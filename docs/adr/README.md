@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | ADR-001 | [Монорепозиторій для всіх компонентів](ADR-001-monorepo.md) | Прийнято |
 | ADR-002 | [Contract-first: OpenAPI як єдине джерело правди, клієнти генеруються](ADR-002-contract-first-openapi.md) | Прийнято |
-| ADR-003 | Бекенд на Kotlin + Spring Boot | Запропоновано, підтвердити |
+| ADR-003 | [Бекенд на Kotlin + Spring Boot](ADR-003-backend-kotlin-spring.md) | Прийнято |
 | ADR-004 | [Два мобільні клієнти: нативний Android і Flutter від одного контракту](ADR-004-two-mobile-clients.md) | Прийнято |
 | ADR-005 | [Агентна розробка в Claude Code, людина апрувить кожен merge](ADR-005-agentic-development.md) | Прийнято |
 | ADR-006 | Стратегія сканування кімнати на Android | Після технічного spike |
