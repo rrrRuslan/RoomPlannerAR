@@ -20,6 +20,7 @@
       "Read(**/*.p8)",
       "Read(**/*.mobileprovision)",
       "Read(**/key.properties)",
+      "Read(**/GoogleService-Info.plist)",
       "Bash(git push origin main *)",
       "Bash(git push origin HEAD:main *)",
       "Bash(git push --force *)",

@@ -1,0 +1,3 @@
+[submodule "reference/ios-app"]
+	path = reference/ios-app
+	url = git@ssh.bitbucket.org:lampa_work/room-planner.git
