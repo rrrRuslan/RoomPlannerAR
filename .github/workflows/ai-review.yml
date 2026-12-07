@@ -74,6 +74,13 @@ jobs:
             --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["APPROVE","CHANGES_REQUESTED"]},"report":{"type":"string"}},"required":["verdict","report"],"additionalProperties":false}'
 
+      # Обидва запуски пишуть в один файл виконання, тож зберігаємо копію першого.
+      - name: Keep reviewer execution log
+        if: always() && steps.reviewer.outputs.execution_file != ''
+        env:
+          EXEC_FILE: ${{ steps.reviewer.outputs.execution_file }}
+        run: cp "$EXEC_FILE" "$RUNNER_TEMP/reviewer-execution.json"
+
       - name: Security review (security-reviewer)
         id: security
         continue-on-error: true
@@ -98,9 +105,26 @@ jobs:
             --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Bash(git add:*),Bash(git commit:*),Bash(git push:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["APPROVE","CHANGES_REQUESTED"]},"report":{"type":"string"}},"required":["verdict","report"],"additionalProperties":false}'
 
+      # Action ховає вивід Claude; друкуємо лише підсумкове повідомлення (напр. помилку API).
       - name: Fail if a review did not run
         if: steps.reviewer.outcome == 'failure' || steps.security.outcome == 'failure'
+        env:
+          REVIEWER_OUTCOME: ${{ steps.reviewer.outcome }}
+          SECURITY_OUTCOME: ${{ steps.security.outcome }}
+          REVIEWER_LOG: ${{ runner.temp }}/reviewer-execution.json
+          SECURITY_LOG: ${{ steps.security.outputs.execution_file }}
         run: |
+          for name in reviewer security; do
+            outcome_var="${name^^}_OUTCOME"; log_var="${name^^}_LOG"
+            [ "${!outcome_var}" = failure ] || continue
+            echo "::group::$name: результат Claude"
+            if [ -f "${!log_var}" ]; then
+              jq -r '(if type == "array" then .[] else . end) | select(.type? == "result") | .result // "(без тексту)"' "${!log_var}" || true
+            else
+              echo "Файл виконання не знайдено."
+            fi
+            echo "::endgroup::"
+          done
           echo "::error::Один із рецензентів завершився з помилкою, дивись кроки вище."
           exit 1
 
