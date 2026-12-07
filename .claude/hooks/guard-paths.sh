@@ -23,6 +23,9 @@ dir="$(dirname "$path")"
 while [[ ! -d "$dir" && "$dir" != "/" ]]; do dir="$(dirname "$dir")"; done
 root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)"
 root="$(cd "$root" 2>/dev/null && pwd -P || true)"
+# Файл у submodule (reference/ios-app): рахуємо шлях від кореня основного репозиторію.
+super="$(git -C "$dir" rev-parse --show-superproject-working-tree 2>/dev/null || true)"
+[[ -n "$super" ]] && root="$(cd "$super" && pwd -P)"
 dir_real="$(cd "$dir" && pwd -P)"
 path="$dir_real/${path#"$dir"/}"
 
@@ -39,6 +42,8 @@ deny() {
 case "$rel" in
   flutter_app/packages/api_client/*|*.g.dart|*.freezed.dart|*/build/generated/*|build/generated/*)
     deny "Це згенерований код: змініть contracts/ або генератор і перегенеруйте." ;;
+  reference/ios-app/*)
+    deny "Старий iOS-додаток — read-only референс (docs/PROJECT.md, розділ 2.1)." ;;
 esac
 
 # 2. Основна сесія і вбудовані агенти — без обмежень за ролями.
