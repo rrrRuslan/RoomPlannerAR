@@ -9,7 +9,7 @@
 | ADR-003 | [Бекенд на Kotlin + Spring Boot](ADR-003-backend-kotlin-spring.md) | Прийнято |
 | ADR-004 | [Два мобільні клієнти: нативний Android і Flutter від одного контракту](ADR-004-two-mobile-clients.md) | Прийнято |
 | ADR-005 | [Агентна розробка в Claude Code, людина апрувить кожен merge](ADR-005-agentic-development.md) | Прийнято |
-| ADR-006 | Стратегія сканування кімнати на Android | Після технічного spike |
+| ADR-006 | Стратегія сканування кімнати і відновлення дизайну на Android | Після технічного spike |
 | ADR-007 | [Новий незалежний продукт; старий iOS-додаток — лише референс](ADR-007-independent-product.md) | Прийнято |
 | ADR-008 | [Специфікації й зміни ведуться в OpenSpec](ADR-008-openspec.md) | Прийнято |
 
