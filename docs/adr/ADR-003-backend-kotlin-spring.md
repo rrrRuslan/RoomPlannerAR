@@ -4,7 +4,7 @@
 
 ## Контекст
 
-Новий продукт має власний бекенд, щоб розширювати функціонал у майбутньому; старий iOS-додаток бекенду не має і зберігає моделі у Firestore ([ADR-007](ADR-007-independent-product.md)). API ведеться за контрактом `contracts/openapi.yaml`, з якого генерується код для бекенду й обох клієнтів ([ADR-002](ADR-002-contract-first-openapi.md)).
+Новий продукт має власний бекенд, щоб розширювати функціонал у майбутньому; старий iOS-додаток бекенду не має: каталог читає з Firebase Remote Config, файли моделей — з Firebase Storage, а дані користувача тримає лише на пристрої ([ADR-007](ADR-007-independent-product.md)). У першому релізі бекенд віддає каталог, файли моделей і конфігурацію застосунку; акаунти й синхронізація додаються пізніше. API ведеться за контрактом `contracts/openapi.yaml`, з якого генерується код для бекенду й обох клієнтів ([ADR-002](ADR-002-contract-first-openapi.md)).
 
 Техлід — Android/Kotlin-розробник і сам рецензує весь код, включно із серверним ([ADR-005](ADR-005-agentic-development.md)). Нативний Android-клієнт пишеться на Kotlin ([ADR-004](ADR-004-two-mobile-clients.md)).
 
@@ -15,8 +15,8 @@
 - Spring Boot: Web, Security, Validation, Actuator;
 - PostgreSQL 16 з міграціями Flyway; Redis для кешу й черг;
 - Spring Data JPA для простих CRUD, jOOQ або SQL для складних запитів;
-- JWT access + refresh, OAuth2 (Google, Apple) за потреби паритету;
-- S3-сумісне сховище файлів (MinIO локально), push через Firebase Cloud Messaging;
+- після першого релізу, разом з акаунтами: JWT access + refresh, OAuth2 (Google, Apple);
+- S3-сумісне сховище файлів (MinIO локально) для моделей, текстур і відео; push поки не плануємо;
 - тести: JUnit 5, Kotest, MockK, Testcontainers;
 - інтерфейси й DTO генеруються з контракту openapi-generator `kotlin-spring` (`interfaceOnly=true`); springdoc — лише для перевірки.
 
@@ -41,4 +41,4 @@
 
 - **Ktor (Kotlin).** Відхилено: та сама мова, але безпеку, валідацію, моніторинг і доступ до даних довелося б збирати з окремих бібліотек; для Spring є готовий генератор `kotlin-spring`.
 - **Інша мова бекенду (напр. Node.js, Go).** Відхилено: техлід не зможе так само впевнено рецензувати серверний код, і зникає спільна мова з Android-клієнтом.
-- **Лишитися на Firestore без власного бекенду.** Відхилено в [ADR-007](ADR-007-independent-product.md): продукт планується розширювати, потрібна власна серверна логіка й API за контрактом.
+- **Лишитися на Firebase (Remote Config і Storage) без власного бекенду.** Відхилено в [ADR-007](ADR-007-independent-product.md): продукт планується розширювати, потрібна власна серверна логіка й API за контрактом.
