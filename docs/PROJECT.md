@@ -647,7 +647,7 @@ CI на GitHub Actions запускає лише ті пайплайни, чиї
 | `backend.yml` | `backend/**`, `contracts/**` | ktlint, detekt → тести з Testcontainers → Docker-образ → push у registry |
 | `android.yml` | `android/**`, `contracts/**` | ktlint, detekt, lint → юніт + Roborazzi → assembleDebug → JaCoCo |
 | `flutter.yml` | `flutter_app/**`, `contracts/**` | analyze, format → `flutter test --coverage` → build apk; build ios на macOS runner |
-| `ai-review.yml` | кожен PR, крім чернеток і форків | Claude Code у headless-режимі з промптами `reviewer` і `security-reviewer` (беруться з базової гілки, лише інструменти читання) → один коментар у PR з вердиктами обох, оновлюється на кожен push; дорадчий, не обовʼязковий для merge; ключ — секрет `ANTHROPIC_API_KEY` |
+| `ai-review.yml` | кожен PR, крім чернеток і форків | Claude Code у headless-режимі з промптами `reviewer` і `security-reviewer` (беруться з базової гілки, лише інструменти читання) → один коментар у PR з вердиктами обох, оновлюється на кожен push; дорадчий, не обовʼязковий для merge; доступ — токен підписки Claude у секреті `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) |
 | `e2e-nightly.yml` | щоночі | стенд stage → паритетні E2E на емуляторі / симуляторі → оновлення матриці паритету |
 | `release.yml` | тег `v*` | збірка релізних артефактів, підписування (секрети в GitHub Environments з ручним апрувом) |
 
