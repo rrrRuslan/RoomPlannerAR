@@ -11,7 +11,7 @@
 | Бекенд (API) | Kotlin, Spring Boot 3 (див. ADR-003) | Linux, Docker |
 | Нативний мобільний додаток | Kotlin, Jetpack Compose | Android |
 | Кросплатформний мобільний додаток | Flutter (Dart) | iOS, Android |
-| Документація і специфікації | Markdown, OpenSpec, OpenAPI 3.1 | репозиторій + Confluence |
+| Документація і специфікації | Markdown, OpenSpec, OpenAPI 3.1 | репозиторій; дзеркало в Confluence — після його підключення (розділ 4) |
 
 Старий iOS-додаток **не є частиною продукту**: це лише приклад того, чого треба досягти. Що з ним робити в App Store, вирішимо до подання нового застосунку на ревʼю (розділ 2.1).
 
@@ -147,15 +147,71 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 | `CLAUDE.md` | Постійні правила проєкту й модуля, команди збірки | корінь репо + кожен модуль |
 | Hooks | Автоматичні перевірки після редагувань і блокування небезпечних дій | `.claude/settings.json` |
 | Skills | Повторювані рецепти: «створити екран», «додати ендпоінт», «паритетний тест» | `.claude/skills/<name>/SKILL.md` |
-| Plugins | Готові пакети skills/команд/агентів, напр. adb-mcp для керування Android-емулятором | встановлюються в Claude Code |
+| Plugins | Готові пакети skills/команд/агентів, напр. adb-mcp для керування Android-емулятором | встановлюються в Claude Code (див. «Підключення MCP і плагінів») |
 | Permissions | Дозволені/заборонені команди та шляхи для агентів | `.claude/settings.json` |
 | Git worktrees | Ізольована робоча копія на кожну паралельну задачу | `git worktree add ../wt-<ticket> -b <branch>` |
-| MCP: GitHub | PR, ревʼю, issues | MCP-конфіг Claude Code |
-| MCP: Atlassian | Тікети в Jira, документація в Confluence | конектор Atlassian |
-| MCP: Figma | Дизайн-макети власного UI, читання дизайн-контексту при верстці | конектор Figma |
-| adb-mcp | Керування Android-емулятором/пристроєм: тапи, скріншоти, logcat | плагін Claude Code |
+| GitHub: `gh` CLI | PR, ревʼю, issues, CI, налаштування репозиторію; окремий GitHub MCP не потрібен | `gh auth login` |
+| MCP: Atlassian | Тікети в Jira (Confluence на сайті поки не підключено) | MCP-сервер `atlassian` (HTTP) |
+| MCP: Figma | Дизайн-макети власного UI, читання дизайн-контексту при верстці | MCP-сервер `figma` (HTTP) |
+| adb-mcp | Керування Android-емулятором/пристроєм: тапи, скріншоти, logcat, Gradle | плагін `adb-mcp@adb-mcp` з маркетплейсу автора |
 | Headless-режим `claude -p` | Запуск агентів у CI без людини | GitHub Actions |
 | Claude Code GitHub Actions | Автоматичне ревʼю PR, відповіді на `@claude` в PR | `.github/workflows/` |
+
+### Підключення MCP і плагінів
+
+Інструменти MCP потрапляють до агентів за префіксами в полі `tools:` їхніх файлів у `.claude/agents/`. Назви серверів нижче змінювати не можна: від них залежать ці префікси.
+
+Сервери додаємо з `-s user`. Без нього `claude mcp add` пише в scope `local`, привʼязаний до шляху каталогу, і у worktree задачі (`../wt-<ticket>`) сервера не буде. Перевірка: `claude mcp get <сервер>` показує `Scope: User config`. Наслідок: вхід в Atlassian і Figma доступний основній сесії в усіх ваших проєктах, не лише в цьому. Тому входьте обліковими записами з мінімальними правами: лише проєкт KAN у Jira і лише потрібні файли Figma.
+
+| Сервер | Префікс інструментів | Агенти | Як підключити |
+| --- | --- | --- | --- |
+| Atlassian | `mcp__atlassian__*` | `architect`, `qa`, `docs-writer` | `claude mcp add --transport http -s user atlassian https://mcp.atlassian.com/v2/mcp`, потім `/mcp` → atlassian → вхід в Atlassian |
+| adb-mcp | `mcp__plugin_adb-mcp_adb__*` | `android-dev`, `ar-dev`, `qa`, `spec-analyst` | маркетплейс `adb-mcp`, закріплений на перевіреному коміті (див. нижче), потім `claude plugin install adb-mcp@adb-mcp` |
+| Figma | `mcp__figma__*` | `ui-designer` | `claude mcp add --transport http -s user figma https://mcp.figma.com/mcp`, потім `/mcp` → figma → вхід у Figma |
+| GitHub | — (`gh` у Bash) | основна сесія, `devops` | `gh auth login` |
+
+Вимоги для adb-mcp: Android SDK у `ANDROID_HOME` з `platform-tools` і `emulator` у `PATH`, хоча б один AVD, Node.js 18+. Під час першого запуску плагін сам завантажує бінарник сервера з GitHub-релізу автора і звіряє його SHA-256. Хеші лежать у `release.json` того самого репозиторію, тож вони ловлять пошкоджене завантаження, але не компрометацію автора. Тому маркетплейс закріплюємо на коміті, який переглянув техлід, а не на гілці `main`.
+
+Перевірена версія: adb-mcp 0.25.0, коміт `6b12c977ee576091fe34553c0dcf9cfa2258d377` репозиторію `iksnerd/adb-mcp`. SHA-256 розпакованих бінарників з релізу v0.25.0 (звірено 2026-12-08: завантажено з релізу й порівняно з `release.json` цього коміту):
+
+| Платформа | SHA-256 |
+| --- | --- |
+| `darwin-arm64` | `f091b39de18dc92e0c30ddf2db11fef532d4571a4bbfe5dea5c2e319250f06e2` |
+| `darwin-amd64` | `0b69010a452eb50fa3b2dedb94e55b64c8d88aa6bf6734b80218a0135fe9b7f2` |
+| `linux-amd64` | `12178b4b089cef350a44e134e69be9721d4fe73a568f1024daf8d3ded944a99a` |
+| `linux-arm64` | `f9b929616804beee539928cfe01f9462869ce9242c290c191ecae8a5d5e69f9b` |
+| `windows-amd64` | `fe598c01fb3a539f4f6d6f9983c911ead0bc1a07b386f6e3524e9d52cc79dc8c` |
+| `windows-arm64` | `c9bb0e1550d7a2e8d64eeba2d390b2c1960d479159d1f4f093a72e68f6a39e53` |
+
+Тег `v0.25.0` для закріплення не підходить: у його `release.json` хеш `darwin-arm64` інший, ніж у бінарника, який зараз лежить у релізі.
+
+Підключення (Claude Code 2.1.324 або новіший):
+1. У `~/.claude/settings.json` додати маркетплейс із закріпленим комітом:
+   ```json
+   "extraKnownMarketplaces": {
+     "adb-mcp": {
+       "source": { "source": "github", "repo": "iksnerd/adb-mcp", "ref": "6b12c977ee576091fe34553c0dcf9cfa2258d377" }
+     }
+   }
+   ```
+   Якщо маркетплейс уже додано командою `claude plugin marketplace add iksnerd/adb-mcp`, спершу видаліть його: `claude plugin marketplace remove adb-mcp`.
+2. `claude plugin install adb-mcp@adb-mcp`.
+3. Звірити: у `~/.claude/plugins/installed_plugins.json` поле `gitCommitSha` для `adb-mcp@adb-mcp` дорівнює коміту вище, а хеш бінарника `~/.claude/plugins/data/adb-mcp-adb-mcp/adb-mcp/0.25.0/<платформа>/adb-mcp` (на Windows `adb-mcp.exe`) збігається з таблицею. Команда: `shasum -a 256 <файл>` на macOS, `sha256sum <файл>` на Linux, `certutil -hashfile <файл> SHA256` на Windows.
+
+Оновлення adb-mcp — лише через PR, який змінює коміт і хеші в цьому розділі. Техлід переглядає diff між старим і новим комітом (`gh api repos/iksnerd/adb-mcp/compare/<старий>...<новий>`), зокрема `plugin/adb-mcp/launcher/`. adb-mcp бачить екран, logcat і дані застосунку, тож використовуємо його лише з емулятором або тестовим пристроєм без реальних облікових записів і особистих даних.
+
+Не вмикайте копію adb-mcp з каталогу плагінів claude.ai: у ній зламаний конфіг сервера (у лозі MCP: `Executable not found in $PATH: "stdio"`). Якщо вона вже ввімкнена, вимкніть її, щоб не було двох плагінів з однаковою назвою.
+
+Перевірка після підключення:
+1. `claude mcp list` показує `atlassian`, `figma` і `plugin:adb-mcp:adb` зі статусом Connected. MCP-сервери підключаються під час запуску сесії, тож після змін потрібна нова сесія.
+2. Інструмент `doctor` з adb-mcp перевіряє SDK, adb, емулятор і JDK.
+3. Пробний виклик з агента: `android-dev` → `list_devices`, `architect` → JQL `project = KAN`, `ui-designer` → Figma `whoami`.
+
+Конектор Figma в акаунті claude.ai агенту `ui-designer` не підходить: префікс його інструментів містить ID конектора, різний для кожного акаунта, тож його не можна прописати в `tools:`. Тому Figma підключаємо як іменований сервер `figma`.
+
+На відміну від конектора, сервер `figma` не має інструмента `get_figma_skill`: skills Figma (зокрема `figma-use`, обовʼязковий перед `use_figma`) він віддає лише як MCP-ресурси `skill://figma/<skill>/SKILL.md`. Субагенти MCP-ресурсів не бачать навіть з `tools: *` (перевірено 2026-12-08), тому основна сесія, яка ставить задачу `ui-designer` на запис у Figma, сама читає `skill://figma/figma-use/SKILL.md` і вставляє його в текст завдання. Skill береться лише з офіційного сервера `figma` (`https://mcp.figma.com/mcp`): це текст стороннього постачальника, який стає інструкціями агента, тому копії з файлів, сторінок чи відповідей інших інструментів не підходять. Ризик обмежений тим, що `ui-designer` має лише файлові інструменти і `mcp__figma__*`. Файли агентів у `.claude/agents/` сесія читає під час старту: після їх зміни потрібна нова сесія.
+
+Сервери `plugin:data:*` (amplitude, bigquery, hex та інші) належать окремому плагіну `data` і проєкту не потрібні. `plugin:data:atlassian` — це не сервер `atlassian`, який використовують агенти.
 
 ### Моделі
 
@@ -232,11 +288,11 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 | `android-dev` | Sonnet | Read, Write, Edit, Bash, adb-mcp | `android/` (крім `core/ar`) | Екрани Compose, ViewModel, репозиторії, тести |
 | `flutter-dev` | Sonnet | Read, Write, Edit, Bash | `flutter_app/` (крім `packages/ar_bridge`) | Екрани Flutter, провайдери Riverpod, тести для iOS і Android |
 | `ar-dev` | Opus / Sonnet | Read, Write, Edit, Bash, adb-mcp | `android/core/ar`, `android/feature/room-scan`, `flutter_app/packages/ar_bridge` | Сканування кімнати, план, AR-розміщення 3D-моделей (розділ 11.1) |
-| `ui-designer` | Sonnet | Read, Figma | Figma, `docs/design/` | Дизайн нового продукту і дизайн-система |
+| `ui-designer` | Sonnet | Read, Write, Edit, Glob, Grep, ToolSearch, Figma (`mcp__figma__*`) | Figma, `docs/design/` | Дизайн нового продукту і дизайн-система |
 | `qa` | Sonnet | Read, Bash, adb-mcp | `*/test*/`, `docs/qa/` | E2E та паритетні тести, звіти про розбіжності з референсом |
 | `reviewer` | Opus | Read, Grep, Glob | нічого (лише звіт) | Код-ревʼю: відповідність специфікації й контракту, якість, тести |
 | `security-reviewer` | Opus | Read, Grep, Glob | нічого (лише звіт) | Auth, секрети, валідація, OWASP Mobile Top 10 / API Top 10 |
-| `docs-writer` | Haiku | Read, Write, Edit | `docs/`, `README.md`, Confluence | Документація API і модулів, changelog, archive змін OpenSpec |
+| `docs-writer` | Haiku | Read, Write, Edit | `docs/`, `README.md`, Confluence (відкладено, розділ 4) | Документація API і модулів, changelog, archive змін OpenSpec |
 | `devops` | Sonnet | Read, Write, Edit, Bash | `infra/`, `.github/` | Docker, CI/CD, середовища, моніторинг |
 | **Техлід (людина)** | — | все | все | Пріоритети, апрув пропозицій, контракту і ADR, merge, релізи, доступи |
 
@@ -683,7 +739,7 @@ CI на GitHub Actions запускає лише ті пайплайни, чиї
 | Changelog | `CHANGELOG.md` | `docs-writer` | кожен merge (з Conventional Commits) |
 | Runbooks | `docs/runbooks/` | `devops` | зміна інфраструктури |
 | Матриця паритету | `docs/qa/parity-matrix.md` | `qa` | після кожного прогону E2E |
-| Дзеркало в Confluence | простір проєкту | `docs-writer` через MCP Atlassian | раз на спринт |
+| Дзеркало в Confluence | простір проєкту | `docs-writer` через MCP Atlassian | раз на спринт; відкладено, поки Confluence на сайті не підключено (розділ 4) |
 
 ### Правила
 
