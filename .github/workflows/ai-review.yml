@@ -17,10 +17,11 @@ concurrency:
 
 jobs:
   review:
-    # Чернетки пропускаємо; PR з форків не отримують секретів, тому теж пропускаємо.
+    # Чернетки пропускаємо; PR з форків і від Dependabot не отримують секретів, тому теж пропускаємо.
     if: >-
       github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -40,7 +41,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Промпти беремо з базової гілки, щоб PR не міг послабити власне ревʼю.
+      # Промпти беремо з базової гілки, щоб PR не міг послабити власне ревʼю. Конфігурацію Claude
+      # (.claude/, кореневий CLAUDE.md, .mcp.json) action сама відновлює з базової гілки перед запуском.
       - name: Load reviewer prompts from base branch
         id: prompts
         run: |
@@ -53,7 +55,7 @@ jobs:
       - name: Code review (reviewer)
         id: reviewer
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -84,7 +86,7 @@ jobs:
       - name: Security review (security-reviewer)
         id: security
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -153,7 +155,12 @@ jobs:
               printf '### %s\n\n⚠️ Ревʼю не виконано, дивись [лог workflow](%s).\n\n' "$1" "$RUN_URL"
               return
             fi
-            printf '### %s: `%s`\n\n%s\n\n' "$1" "$verdict" "$(jq -r '.report' <<<"$2")"
+            local report
+            report="$(jq -r '.report' <<<"$2")"
+            if [ "${#report}" -gt 30000 ]; then
+              report="${report:0:30000}"$'\n\n'"…звіт обрізано до 30 000 символів (ліміт коментаря GitHub)."
+            fi
+            printf '### %s: `%s`\n\n%s\n\n' "$1" "$verdict" "$report"
           }
           {
             echo "$marker"
@@ -164,8 +171,9 @@ jobs:
             echo "_Коміт ${HEAD_SHA:0:7}, [запуск]($RUN_URL). Вердикт дорадчий, рішення про merge ухвалює техлід._"
           } > body.md
 
-          id="$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)"
+          ids="$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")"
+          id="${ids%%$'\n'*}"
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md > /dev/null
           else
