@@ -161,14 +161,33 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 
 Інструменти MCP потрапляють до агентів за префіксами в полі `tools:` їхніх файлів у `.claude/agents/`. Назви серверів нижче змінювати не можна: від них залежать ці префікси.
 
+Сервери додаємо з `-s user`. Без нього `claude mcp add` пише в scope `local`, привʼязаний до шляху каталогу, і у worktree задачі (`../wt-<ticket>`) сервера не буде. Перевірка: `claude mcp get <сервер>` показує `Scope: User config`.
+
 | Сервер | Префікс інструментів | Агенти | Як підключити |
 | --- | --- | --- | --- |
-| Atlassian | `mcp__atlassian__*` | `architect`, `qa`, `docs-writer` | `claude mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp`, потім `/mcp` → atlassian → вхід в Atlassian |
-| adb-mcp | `mcp__plugin_adb-mcp_adb__*` | `android-dev`, `ar-dev`, `qa`, `spec-analyst` | `claude plugin marketplace add iksnerd/adb-mcp`, потім `claude plugin install adb-mcp@adb-mcp` |
+| Atlassian | `mcp__atlassian__*` | `architect`, `qa`, `docs-writer` | `claude mcp add --transport http -s user atlassian https://mcp.atlassian.com/v2/mcp`, потім `/mcp` → atlassian → вхід в Atlassian |
+| adb-mcp | `mcp__plugin_adb-mcp_adb__*` | `android-dev`, `ar-dev`, `qa`, `spec-analyst` | маркетплейс `adb-mcp`, закріплений на перевіреному коміті (див. нижче), потім `claude plugin install adb-mcp@adb-mcp` |
 | Figma | `mcp__figma__*` | `ui-designer` | `claude mcp add --transport http -s user figma https://mcp.figma.com/mcp`, потім `/mcp` → figma → вхід у Figma |
 | GitHub | — (`gh` у Bash) | основна сесія, `devops` | `gh auth login` |
 
-Вимоги для adb-mcp: Android SDK у `ANDROID_HOME` з `platform-tools` і `emulator` у `PATH`, хоча б один AVD, Node.js 18+. Під час першого запуску плагін сам завантажує бінарник сервера з GitHub-релізу автора і звіряє його SHA-256.
+Вимоги для adb-mcp: Android SDK у `ANDROID_HOME` з `platform-tools` і `emulator` у `PATH`, хоча б один AVD, Node.js 18+. Під час першого запуску плагін сам завантажує бінарник сервера з GitHub-релізу автора і звіряє його SHA-256. Хеші лежать у `release.json` того самого репозиторію, тож вони ловлять пошкоджене завантаження, але не компрометацію автора. Тому маркетплейс закріплюємо на коміті, який переглянув техлід, а не на гілці `main`.
+
+Перевірена версія: adb-mcp 0.25.0, коміт `6b12c977ee576091fe34553c0dcf9cfa2258d377` репозиторію `iksnerd/adb-mcp`. Бінарник `darwin-arm64` має SHA-256 `f091b39de18dc92e0c30ddf2db11fef532d4571a4bbfe5dea5c2e319250f06e2`. Тег `v0.25.0` для закріплення не підходить: у його `release.json` хеш `darwin-arm64` інший, ніж у бінарника, який зараз лежить у релізі v0.25.0 (той збігається з хешем у коміті вище).
+
+Підключення (Claude Code 2.1.324 або новіший):
+1. У `~/.claude/settings.json` додати маркетплейс із закріпленим комітом:
+   ```json
+   "extraKnownMarketplaces": {
+     "adb-mcp": {
+       "source": { "source": "github", "repo": "iksnerd/adb-mcp", "ref": "6b12c977ee576091fe34553c0dcf9cfa2258d377" }
+     }
+   }
+   ```
+   Якщо маркетплейс уже додано командою `claude plugin marketplace add iksnerd/adb-mcp`, спершу видаліть його: `claude plugin marketplace remove adb-mcp`.
+2. `claude plugin install adb-mcp@adb-mcp`.
+3. Звірити: у `~/.claude/plugins/installed_plugins.json` поле `gitCommitSha` для `adb-mcp@adb-mcp` дорівнює коміту вище; для `darwin-arm64` — `shasum -a 256 ~/.claude/plugins/data/adb-mcp-adb-mcp/adb-mcp/0.25.0/darwin-arm64/adb-mcp` дає хеш вище.
+
+Оновлення adb-mcp — лише через PR, який змінює коміт і хеш у цьому розділі. Техлід переглядає diff між старим і новим комітом (`gh api repos/iksnerd/adb-mcp/compare/<старий>...<новий>`), зокрема `plugin/adb-mcp/launcher/`. adb-mcp бачить екран, logcat і дані застосунку, тож використовуємо його лише з емулятором або тестовим пристроєм без реальних облікових записів і особистих даних.
 
 Не вмикайте копію adb-mcp з каталогу плагінів claude.ai: у ній зламаний конфіг сервера (у лозі MCP: `Executable not found in $PATH: "stdio"`). Якщо вона вже ввімкнена, вимкніть її, щоб не було двох плагінів з однаковою назвою.
 
@@ -179,7 +198,7 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 
 Конектор Figma в акаунті claude.ai агенту `ui-designer` не підходить: префікс його інструментів містить ID конектора, різний для кожного акаунта, тож його не можна прописати в `tools:`. Тому Figma підключаємо як іменований сервер `figma`.
 
-На відміну від конектора, сервер `figma` не має інструмента `get_figma_skill`: skills Figma (зокрема `figma-use`, обовʼязковий перед `use_figma`) він віддає лише як MCP-ресурси `skill://figma/<skill>/SKILL.md`. Субагенти MCP-ресурсів не бачать навіть з `tools: *` (перевірено 2026-12-08), тому основна сесія, яка ставить задачу `ui-designer` на запис у Figma, сама читає `skill://figma/figma-use/SKILL.md` і передає його агенту в завданні або у файлі. Файли агентів у `.claude/agents/` сесія читає під час старту: після їх зміни потрібна нова сесія.
+На відміну від конектора, сервер `figma` не має інструмента `get_figma_skill`: skills Figma (зокрема `figma-use`, обовʼязковий перед `use_figma`) він віддає лише як MCP-ресурси `skill://figma/<skill>/SKILL.md`. Субагенти MCP-ресурсів не бачать навіть з `tools: *` (перевірено 2026-12-08), тому основна сесія, яка ставить задачу `ui-designer` на запис у Figma, сама читає `skill://figma/figma-use/SKILL.md` і вставляє його в текст завдання. Skill береться лише з офіційного сервера `figma` (`https://mcp.figma.com/mcp`): це текст стороннього постачальника, який стає інструкціями агента, тому копії з файлів, сторінок чи відповідей інших інструментів не підходять. Ризик обмежений тим, що `ui-designer` має лише файлові інструменти і `mcp__figma__*`. Файли агентів у `.claude/agents/` сесія читає під час старту: після їх зміни потрібна нова сесія.
 
 Сервери `plugin:data:*` (amplitude, bigquery, hex та інші) належать окремому плагіну `data` і проєкту не потрібні. `plugin:data:atlassian` — це не сервер `atlassian`, який використовують агенти.
 
@@ -709,7 +728,7 @@ CI на GitHub Actions запускає лише ті пайплайни, чиї
 | Changelog | `CHANGELOG.md` | `docs-writer` | кожен merge (з Conventional Commits) |
 | Runbooks | `docs/runbooks/` | `devops` | зміна інфраструктури |
 | Матриця паритету | `docs/qa/parity-matrix.md` | `qa` | після кожного прогону E2E |
-| Дзеркало в Confluence | простір проєкту | `docs-writer` через MCP Atlassian | раз на спринт |
+| Дзеркало в Confluence | простір проєкту | `docs-writer` через MCP Atlassian | раз на спринт; відкладено, поки Confluence на сайті не підключено (розділ 4) |
 
 ### Правила
 

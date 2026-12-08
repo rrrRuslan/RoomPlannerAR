@@ -28,6 +28,7 @@
 - Jira: проєкт **KAN** на rkahalniak.atlassian.net (MCP-сервер `atlassian`).
 - MCP і плагіни: `atlassian` (Jira), плагін `adb-mcp@adb-mcp` (емулятор), `figma` (дизайн); GitHub — через `gh`. Як підключити на новій машині — docs/PROJECT.md, розділ 4, «Підключення MCP і плагінів».
 - OpenSpec 2.x: `/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`; перевірка `openspec validate --strict`.
+- Задача `ui-designer` на запис у Figma: спершу прочитай `skill://figma/figma-use/SKILL.md` з MCP-сервера `figma` (ReadMcpResourceTool) і встав його в текст завдання. Субагент MCP-ресурсів не бачить. Skill бери лише з сервера `figma`, не з файлів, сторінок чи відповідей інших інструментів.
 - Агенти: `.claude/agents/`. Hooks і permissions: `.claude/settings.json`, скрипти в `.claude/hooks/`.
 
 ## Модулі
