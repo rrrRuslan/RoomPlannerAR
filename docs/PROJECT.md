@@ -147,15 +147,37 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 | `CLAUDE.md` | Постійні правила проєкту й модуля, команди збірки | корінь репо + кожен модуль |
 | Hooks | Автоматичні перевірки після редагувань і блокування небезпечних дій | `.claude/settings.json` |
 | Skills | Повторювані рецепти: «створити екран», «додати ендпоінт», «паритетний тест» | `.claude/skills/<name>/SKILL.md` |
-| Plugins | Готові пакети skills/команд/агентів, напр. adb-mcp для керування Android-емулятором | встановлюються в Claude Code |
+| Plugins | Готові пакети skills/команд/агентів, напр. adb-mcp для керування Android-емулятором | встановлюються в Claude Code (див. «Підключення MCP і плагінів») |
 | Permissions | Дозволені/заборонені команди та шляхи для агентів | `.claude/settings.json` |
 | Git worktrees | Ізольована робоча копія на кожну паралельну задачу | `git worktree add ../wt-<ticket> -b <branch>` |
-| MCP: GitHub | PR, ревʼю, issues | MCP-конфіг Claude Code |
-| MCP: Atlassian | Тікети в Jira, документація в Confluence | конектор Atlassian |
-| MCP: Figma | Дизайн-макети власного UI, читання дизайн-контексту при верстці | конектор Figma |
-| adb-mcp | Керування Android-емулятором/пристроєм: тапи, скріншоти, logcat | плагін Claude Code |
+| GitHub: `gh` CLI | PR, ревʼю, issues, CI, налаштування репозиторію; окремий GitHub MCP не потрібен | `gh auth login` |
+| MCP: Atlassian | Тікети в Jira (Confluence на сайті поки не підключено) | MCP-сервер `atlassian` (HTTP) |
+| MCP: Figma | Дизайн-макети власного UI, читання дизайн-контексту при верстці | конектор Figma в акаунті claude.ai |
+| adb-mcp | Керування Android-емулятором/пристроєм: тапи, скріншоти, logcat, Gradle | плагін `adb-mcp@adb-mcp` з маркетплейсу автора |
 | Headless-режим `claude -p` | Запуск агентів у CI без людини | GitHub Actions |
 | Claude Code GitHub Actions | Автоматичне ревʼю PR, відповіді на `@claude` в PR | `.github/workflows/` |
+
+### Підключення MCP і плагінів
+
+Інструменти MCP потрапляють до агентів за префіксами в полі `tools:` їхніх файлів у `.claude/agents/`. Назви серверів нижче змінювати не можна: від них залежать ці префікси.
+
+| Сервер | Префікс інструментів | Агенти | Як підключити |
+| --- | --- | --- | --- |
+| Atlassian | `mcp__atlassian__*` | `architect`, `qa`, `docs-writer` | `claude mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp`, потім `/mcp` → atlassian → вхід в Atlassian |
+| adb-mcp | `mcp__plugin_adb-mcp_adb__*` | `android-dev`, `ar-dev`, `qa`, `spec-analyst` | `claude plugin marketplace add iksnerd/adb-mcp`, потім `claude plugin install adb-mcp@adb-mcp` |
+| Figma | конектор claude.ai (`mcp__<id конектора>__*`) | `ui-designer` (успадковує всі інструменти) | claude.ai → Settings → Connectors → Figma |
+| GitHub | — (`gh` у Bash) | основна сесія, `devops` | `gh auth login` |
+
+Вимоги для adb-mcp: Android SDK у `ANDROID_HOME` з `platform-tools` і `emulator` у `PATH`, хоча б один AVD, Node.js 18+. Під час першого запуску плагін сам завантажує бінарник сервера з GitHub-релізу автора і звіряє його SHA-256.
+
+Не вмикайте копію adb-mcp з каталогу плагінів claude.ai: у ній зламаний конфіг сервера (у лозі MCP: `Executable not found in $PATH: "stdio"`). Якщо вона вже ввімкнена, вимкніть її, щоб не було двох плагінів з однаковою назвою.
+
+Перевірка після підключення:
+1. `claude mcp list` показує `atlassian` і `plugin:adb-mcp:adb` зі статусом Connected. MCP-сервери підключаються під час запуску сесії, тож після змін потрібна нова сесія.
+2. Інструмент `doctor` з adb-mcp перевіряє SDK, adb, емулятор і JDK.
+3. Пробний виклик з агента: `android-dev` → `list_devices`, `architect` → JQL `project = KAN`, `ui-designer` → Figma `whoami`.
+
+Сервери `plugin:data:*` (amplitude, bigquery, hex та інші) належать окремому плагіну `data` і проєкту не потрібні. `plugin:data:atlassian` — це не сервер `atlassian`, який використовують агенти.
 
 ### Моделі
 
