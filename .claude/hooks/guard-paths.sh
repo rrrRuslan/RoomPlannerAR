@@ -2,41 +2,82 @@
 # PreToolUse hook для Edit|Write|NotebookEdit.
 # Блокує (exit 2) запис у згенерований код і запис субагента поза каталогами його ролі
 # (docs/PROJECT.md, розділ 6). Роль береться з поля agent_type вхідного JSON:
-# воно є, лише коли виклик робить субагент. Основна сесія (техлід) і вбудовані
-# агенти (Explore, Plan, general-purpose) обмежуються лише забороною згенерованого коду.
+# воно є, лише коли виклик робить субагент. Основна сесія (техлід) обмежується лише
+# забороною згенерованого коду. Будь-який субагент, зокрема вбудований (Explore, Plan,
+# general-purpose), не пише поза коренем репозиторію проєкту ($CLAUDE_PROJECT_DIR) і
+# в конфігурацію Claude Code та git усередині нього (.claude/, .mcp.json, .git): інакше
+# підкинутий у задачу текст міг би змусити агента дописати hooks у ~/.claude/settings.json,
+# тобто виконати довільні команди.
 #
 # Обмеження: hook бачить тільки інструменти Edit/Write/NotebookEdit. Запис через Bash
 # він не ловить — тому dev-агентам Bash дається лише для збірок і тестів (див. файли агентів).
+# Перевірка: .claude/hooks/test-guard-paths.sh.
 set -euo pipefail
 
 input="$(cat)"
 agent="$(jq -r '.agent_type // ""' <<<"$input")"
 path="$(jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' <<<"$input")"
 cwd="$(jq -r '.cwd // ""' <<<"$input")"
+# Код виходу, відмінний від 2, Claude Code вважає неблокуючою помилкою і дозволяє запис.
+# Для субагента внутрішня помилка hook означає відмову.
+trap '[[ -n "${agent:-}" ]] && { echo "guard-paths: внутрішня помилка, запис для агента $agent відхилено." >&2; exit 2; }' ERR
 
 [[ -z "$path" ]] && exit 0
 [[ "$path" != /* ]] && path="${cwd:-$PWD}/$path"
 
-# Корінь git-репозиторію (або worktree), до якого належить файл. Для нового файлу
-# піднімаємось до першого наявного каталогу.
+# Лексично прибираємо "." і ".." так само, як це зробить інструмент запису. Інакше
+# "docs/design/new/../../../../x" через неіснуючий каталог виглядав би як шлях у репо.
+normalize() {
+  local rest="$1" part out=""
+  while [[ -n "$rest" ]]; do
+    part="${rest%%/*}"
+    if [[ "$rest" == */* ]]; then rest="${rest#*/}"; else rest=""; fi
+    case "$part" in
+      ''|.) ;;
+      ..) out="${out%/*}" ;;
+      *) out="$out/$part" ;;
+    esac
+  done
+  printf '%s\n' "${out:-/}"
+}
+path="$(normalize "$path")"
+
+# Корінь git-репозиторію (або worktree), до якого належить каталог; для файлу в
+# submodule (reference/ios-app) — корінь основного репозиторію. Без символьних посилань.
+repo_root() {
+  local d="$1" r super
+  r="$(git -C "$d" rev-parse --show-toplevel 2>/dev/null || true)"
+  super="$(git -C "$d" rev-parse --show-superproject-working-tree 2>/dev/null || true)"
+  [[ -n "$super" ]] && r="$super"
+  [[ -n "$r" ]] && (cd "$r" 2>/dev/null && pwd -P) || true
+}
+
+# Для нового файлу піднімаємось до першого наявного каталогу.
 dir="$(dirname "$path")"
 while [[ ! -d "$dir" && "$dir" != "/" ]]; do dir="$(dirname "$dir")"; done
-root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)"
-root="$(cd "$root" 2>/dev/null && pwd -P || true)"
-# Файл у submodule (reference/ios-app): рахуємо шлях від кореня основного репозиторію.
-super="$(git -C "$dir" rev-parse --show-superproject-working-tree 2>/dev/null || true)"
-[[ -n "$super" ]] && root="$(cd "$super" && pwd -P)"
+root="$(repo_root "$dir")"
 dir_real="$(cd "$dir" && pwd -P)"
-path="$dir_real/${path#"$dir"/}"
-
-# Поза репозиторієм (scratchpad, /tmp) — не наша зона відповідальності.
-[[ -z "$root" || "$path" != "$root"/* ]] && exit 0
-rel="${path#"$root"/}"
+path="${dir_real%/}/${path#"${dir%/}"/}"
 
 deny() {
-  echo "guard-paths: запис у '$rel' заборонено${agent:+ для агента '$agent'}. $1" >&2
+  echo "guard-paths: запис у '${rel:-$path}' заборонено${agent:+ для агента '$agent'}. $1" >&2
   exit 2
 }
+
+if [[ -n "$agent" ]]; then
+  # Корінь проєкту, у якому працює сесія. Без нього вирішити не можемо — відмовляємо.
+  project="$(repo_root "${CLAUDE_PROJECT_DIR:-${cwd:-$PWD}}")"
+  [[ -z "$project" ]] && deny "Не вдалося визначити корінь проєкту (CLAUDE_PROJECT_DIR)."
+  # Поза репозиторієм проєкту (~/.claude, scratchpad, /tmp, інший репозиторій чи worktree).
+  [[ "$root" != "$project" || "$path" != "$project"/* ]] \
+    && deny "Субагентам заборонено писати поза репозиторієм проєкту ($project)."
+  # Сам файл — символьне посилання: запис пішов би туди, куди воно вказує.
+  [[ -L "$path" ]] && { rel="${path#"$project"/}"; deny "Файл є символьним посиланням."; }
+fi
+
+# Поза репозиторієм (scratchpad, /tmp, пам'ять) — для основної сесії не обмежуємо.
+[[ -z "$root" || "$path" != "$root"/* ]] && exit 0
+rel="${path#"$root"/}"
 
 # 1. Згенерований код — нікому.
 case "$rel" in
@@ -46,8 +87,15 @@ case "$rel" in
     deny "Старий iOS-додаток — read-only референс (docs/PROJECT.md, розділ 2.1)." ;;
 esac
 
-# 2. Основна сесія і вбудовані агенти — без обмежень за ролями.
+# 2. Основна сесія — без обмежень за ролями.
 [[ -z "$agent" ]] && exit 0
+
+# 3. Конфігурація Claude Code і git — лише основна сесія (техлід): hooks, permissions,
+# MCP-сервери, skills і git hooks виконують команди або керують агентами.
+case "$rel" in
+  .claude|.claude/*|*/.claude|*/.claude/*|.agents|.agents/*|.mcp.json|*/.mcp.json|.git|.git/*|*/.git|*/.git/*)
+    deny "Конфігурацію Claude Code і git змінює лише основна сесія (docs/PROJECT.md, розділ 16)." ;;
+esac
 
 # Відмітка виконаних задач у tasks.md активної зміни дозволена всім виконавцям.
 tasks_md() { [[ "$rel" == openspec/changes/*/tasks.md ]]; }
@@ -97,7 +145,8 @@ case "$agent" in
   reviewer|security-reviewer)
     deny "Рецензенти лише звітують і не змінюють файли." ;;
   *)
-    # Невідомий або вбудований агент (Explore, Plan, general-purpose) — як основна сесія.
+    # Невідомий або вбудований агент (Explore, Plan, general-purpose) — у межах репозиторію
+    # як основна сесія.
     exit 0 ;;
 esac
 
