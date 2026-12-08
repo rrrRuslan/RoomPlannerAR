@@ -26,7 +26,7 @@
 
 ## Інструменти
 - Jira: проєкт **KAN** на rkahalniak.atlassian.net (MCP-сервер `atlassian`).
-- MCP і плагіни: `atlassian` (Jira), плагін `adb-mcp@adb-mcp` (емулятор), конектор Figma; GitHub — через `gh`. Як підключити на новій машині — docs/PROJECT.md, розділ 4, «Підключення MCP і плагінів».
+- MCP і плагіни: `atlassian` (Jira), плагін `adb-mcp@adb-mcp` (емулятор), `figma` (дизайн); GitHub — через `gh`. Як підключити на новій машині — docs/PROJECT.md, розділ 4, «Підключення MCP і плагінів».
 - OpenSpec 2.x: `/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`; перевірка `openspec validate --strict`.
 - Агенти: `.claude/agents/`. Hooks і permissions: `.claude/settings.json`, скрипти в `.claude/hooks/`.
 
