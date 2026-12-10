@@ -41,8 +41,9 @@ jobs:
             exit 0
           fi
 
-          # Недовірене значення: прибираємо символи, які інтерпретує workflow-команда.
-          safe_title="$(printf '%s' "$TITLE" | tr -d '%\r\n')"
+          # Недовірене значення: прибираємо символи, які інтерпретує workflow-команда (%, CR, LF),
+          # і бектики, щоб назва не вийшла з inline-коду в step summary.
+          safe_title="$(printf '%s' "$TITLE" | tr -d '%\r\n`')"
           hint='Expected: <type>[(scope)][!]: KAN-<n> <description>. Allowed types: feat, fix, docs, chore, ci, refactor, test, build, perf, style, revert. Example: ci: KAN-9 add AI review workflow for pull requests'
           echo "::error title=PR title::Invalid PR title: \"${safe_title}\". ${hint}"
           {
