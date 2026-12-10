@@ -4,7 +4,8 @@
 # (docs/PROJECT.md, розділ 6). Роль береться з поля agent_type вхідного JSON:
 # воно є, лише коли виклик робить субагент. Основна сесія (техлід) обмежується лише
 # забороною згенерованого коду. Будь-який субагент, зокрема вбудований (Explore, Plan,
-# general-purpose), не пише поза коренем репозиторію проєкту ($CLAUDE_PROJECT_DIR) і
+# general-purpose), не пише поза коренем репозиторію проєкту ($CLAUDE_PROJECT_DIR, а для
+# субагента з ізоляцією worktree — поза своїм worktree того самого репозиторію) і
 # в конфігурацію Claude Code та git усередині нього (.claude/, .mcp.json, .git): інакше
 # підкинутий у задачу текст міг би змусити агента дописати hooks у ~/.claude/settings.json,
 # тобто виконати довільні команди.
@@ -52,6 +53,18 @@ repo_root() {
   [[ -n "$r" ]] && (cd "$r" 2>/dev/null && pwd -P) || true
 }
 
+# Чи належать два корені (основний checkout і worktree) одному репозиторію: спільний git common dir.
+# --path-format=absolute потребує git 2.31+; на старішому git запис у worktree буде відхилено.
+same_repo() {
+  local a b
+  a="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  b="$(git -C "$2" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  [[ -n "$a" && -n "$b" ]] || return 1
+  a="$(cd "$a" 2>/dev/null && pwd -P)" || return 1
+  b="$(cd "$b" 2>/dev/null && pwd -P)" || return 1
+  [[ "$a" == "$b" ]]
+}
+
 # Для нового файлу піднімаємось до першого наявного каталогу.
 dir="$(dirname "$path")"
 while [[ ! -d "$dir" && "$dir" != "/" ]]; do dir="$(dirname "$dir")"; done
@@ -68,6 +81,16 @@ if [[ -n "$agent" ]]; then
   # Корінь проєкту, у якому працює сесія. Без нього вирішити не можемо — відмовляємо.
   project="$(repo_root "${CLAUDE_PROJECT_DIR:-${cwd:-$PWD}}")"
   [[ -z "$project" ]] && deny "Не вдалося визначити корінь проєкту (CLAUDE_PROJECT_DIR)."
+  # Субагент з ізоляцією worktree працює у власному worktree того самого репозиторію
+  # (.claude/worktrees/agent-…), а CLAUDE_PROJECT_DIR вказує на основний checkout.
+  # Тоді межа запису — корінь його worktree (за cwd), а не основний checkout і не чужий worktree.
+  # Приймаємо лише worktree у .claude/worktrees/ проєкту: інакше агент через Bash міг би
+  # створити worktree, напр., у ~/.claude/skills і писати туди. Обмеження: cwd задає сам
+  # агент, тож cd у чужий worktree у .claude/worktrees/ hook не відрізнить — як і запис через Bash.
+  own="$(repo_root "${cwd:-$PWD}")"
+  if [[ -n "$own" && "$own" == "$project"/.claude/worktrees/* ]] && same_repo "$own" "$project"; then
+    project="$own"
+  fi
   # Поза репозиторієм проєкту (~/.claude, scratchpad, /tmp, інший репозиторій чи worktree).
   [[ "$root" != "$project" || "$path" != "$project"/* ]] \
     && deny "Субагентам заборонено писати поза репозиторієм проєкту ($project)."
