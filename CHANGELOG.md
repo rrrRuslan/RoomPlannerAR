@@ -15,3 +15,4 @@
 
 ### Security
 - KAN-13: hook `guard-paths.sh` забороняє субагентам запис поза репозиторієм проєкту (`~/.claude/`, `~/.claude.json`, `/tmp`, інші репозиторії й worktree) і в `.claude/`, `.agents/`, `.mcp.json`, `.git`; шлях нормалізується (`..`, символьні посилання), помилка hook для субагента — відмова. Основна сесія без змін. Перевірка — `.claude/hooks/test-guard-paths.sh`.
+- KAN-16: hook `guard-paths.sh` дозволяє субагенту з ізоляцією worktree писати у свій worktree того самого репозиторію (за `cwd` і спільним git common dir); чужий worktree, основний checkout і конфігурація в worktree заборонені. Знайдено на воротах G1.

@@ -11,15 +11,20 @@ trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/repo"; other="$tmp/other-repo"; home="$tmp/home"
 mkdir -p "$repo/docs/design" "$repo/backend" "$other" "$home/.claude"
 git -C "$repo" init -q; git -C "$other" init -q
+for r in "$repo" "$other"; do git -C "$r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init; done
+# Worktree субагентів (як у Claude Code: .claude/worktrees/agent-…) і worktree іншого репозиторію.
+wta="$repo/.claude/worktrees/agent-a"; wtb="$repo/.claude/worktrees/agent-b"; wto="$tmp/other-wt"
+git -C "$repo" worktree add -q "$wta" -b wt-a; git -C "$repo" worktree add -q "$wtb" -b wt-b
+git -C "$other" worktree add -q "$wto" -b wt-o
 ln -s "$home/.claude/settings.json" "$repo/docs/design/link.json"
 
 export CLAUDE_PROJECT_DIR="$repo"
 pass=0; fail=0
 
-# check <очікуваний код> <агент або ""> <шлях> [інструмент]
+# check <очікуваний код> <агент або ""> <шлях> [інструмент]; cwd агента — $CWD або корінь репо.
 check() {
   local want="$1" agent="$2" path="$3" tool="${4:-Write}" got input
-  input="$(jq -n --arg a "$agent" --arg p "$path" --arg c "$repo" --arg t "$tool" \
+  input="$(jq -n --arg a "$agent" --arg p "$path" --arg c "${CWD:-$repo}" --arg t "$tool" \
     '{tool_name: $t, tool_input: {file_path: $p}, cwd: $c} + (if $a == "" then {} else {agent_type: $a} end)')"
   "$hook" <<<"$input" >/dev/null 2>&1; got=$?
   if [[ "$got" == "$want" ]]; then pass=$((pass + 1))
@@ -59,6 +64,19 @@ check 2 ui-designer "$repo/docs/design/new/../../../../home/.claude/settings.jso
 check 2 ui-designer "docs/design/a/b/../../../../../home/.claude/settings.json"
 check 0 ui-designer "$repo/docs/design/new/../tokens.json"
 check 2 ui-designer "$repo/docs/design/link.json"
+
+# Субагент з ізоляцією worktree: пише лише у свій worktree, за правилами ролі.
+CWD="$wta" check 0 ui-designer     "$wta/docs/design/tokens.json"
+CWD="$wta" check 0 architect       "$wta/openspec/changes/c/proposal.md"
+CWD="$wta" check 0 architect       "openspec/changes/c/tasks.md"          # відносний шлях від cwd
+CWD="$wta" check 2 ui-designer     "$wta/backend/App.kt"                  # не його каталог
+CWD="$wta" check 2 general-purpose "$wta/.claude/settings.json"           # конфігурація у worktree
+CWD="$wta" check 2 qa              "$wta/.git"
+CWD="$wta" check 2 ui-designer     "$wtb/docs/design/tokens.json"         # чужий worktree
+CWD="$wta" check 2 ui-designer     "$repo/docs/design/tokens.json"        # основний checkout
+CWD="$wta" check 2 ui-designer     "$home/.claude/settings.json"
+CWD="$wto" check 2 ui-designer     "$wto/docs/design/tokens.json"         # worktree іншого репозиторію
+check 2 ui-designer "$wta/docs/design/tokens.json"                        # з основного checkout у worktree
 
 # Без кореня проєкту субагенту відмовляємо.
 CLAUDE_PROJECT_DIR="$tmp/missing" check 2 ui-designer "$tmp/missing/docs/design/x.md"
