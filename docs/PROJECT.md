@@ -704,6 +704,7 @@ CI на GitHub Actions запускає лише ті пайплайни, чиї
 | `android.yml` | `android/**`, `contracts/**` | ktlint, detekt, lint → юніт + Roborazzi → assembleDebug → JaCoCo |
 | `flutter.yml` | `flutter_app/**`, `contracts/**` | analyze, format → `flutter test --coverage` → build apk; build ios на macOS runner |
 | `ai-review.yml` | кожен PR, крім чернеток і форків | Claude Code у headless-режимі з промптами `reviewer` і `security-reviewer` (беруться з базової гілки, лише інструменти читання) → один коментар у PR з вердиктами обох, оновлюється на кожен push; дорадчий, не обовʼязковий для merge; доступ — токен підписки Claude у секреті `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) |
+| `pr-title.yml` | кожен PR у `main`, зокрема чернетки: відкриття, повторне відкриття, зміна назви, нові коміти, вихід із чернетки | job `pr-title` (статус `pr-title`): перевірка назви на формат `<type>[(scope)][!]: KAN-<n> <опис>` (Conventional Commits з ключем KAN); при провалі — повідомлення з форматом і прикладом; PR від Dependabot пропускаються за автором; без секретів і checkout, `permissions: {}`; статус дорадчий, доки техлід не додасть `pr-title` у required checks |
 | `e2e-nightly.yml` | щоночі | стенд stage → паритетні E2E на емуляторі / симуляторі → оновлення матриці паритету |
 | `release.yml` | тег `v*` | збірка релізних артефактів, підписування (секрети в GitHub Environments з ручним апрувом) |
 
@@ -745,6 +746,7 @@ CI на GitHub Actions запускає лише ті пайплайни, чиї
 
 - PR, що змінює поведінку, без оновлення відповідної документації не проходить ревʼю.
 - Коміти в форматі Conventional Commits з ключем тікета: `feat(android): KAN-31 edit profile screen`.
+- Формат назви PR (`<type>[(scope)][!]: KAN-<n> <опис>`) перевіряє CI, статус `pr-title` (розділ 14).
 - Документація пишеться для агента, який бачить проєкт уперше: що це, як запустити, де шукати правила.
 - `CLAUDE.md` короткий (до ~200 рядків); деталі — посиланнями на `docs/`, щоб не перевантажувати контекст агентів.
 

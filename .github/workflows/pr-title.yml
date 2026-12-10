@@ -1,0 +1,59 @@
+name: pr-title
+
+# Перевірка назви PR у main (openspec: add-pr-title-check, KAN-15): Conventional Commits
+# з ключем тікета KAN. Без checkout, без секретів, без сторонніх actions. Назва PR і автор
+# передаються лише через env. Статус `pr-title` дорадчий, доки техлід не зробить його
+# обовʼязковим у branch protection.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    env:
+      TITLE: ${{ github.event.pull_request.title }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - name: Check PR title format
+        shell: bash
+        run: |
+          # Виняток за автором, а не за назвою.
+          if [[ "$AUTHOR" == "dependabot[bot]" ]]; then
+            echo "::notice title=PR title::Dependabot PR: title format check skipped"
+            exit 0
+          fi
+
+          re='^(feat|fix|docs|chore|ci|refactor|test|build|perf|style|revert)(\([^()[:space:]][^()]*\))?!?: KAN-[0-9]+ .*[^[:space:]]'
+          if [[ "$TITLE" =~ $re ]]; then
+            echo "PR title OK"
+            exit 0
+          fi
+
+          # Недовірене значення: прибираємо символи, які інтерпретує workflow-команда (%, CR, LF),
+          # і бектики, щоб назва не вийшла з inline-коду в step summary.
+          safe_title="$(printf '%s' "$TITLE" | tr -d '%\r\n`')"
+          hint='Expected: <type>[(scope)][!]: KAN-<n> <description>. Allowed types: feat, fix, docs, chore, ci, refactor, test, build, perf, style, revert. Example: ci: KAN-9 add AI review workflow for pull requests'
+          echo "::error title=PR title::Invalid PR title: \"${safe_title}\". ${hint}"
+          {
+            echo '### PR title check failed'
+            echo
+            printf 'Actual title: `%s`\n\n' "$safe_title"
+            echo 'Expected format: `<type>[(scope)][!]: KAN-<n> <description>`'
+            echo
+            echo 'Allowed types: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`, `build`, `perf`, `style`, `revert`'
+            echo
+            echo 'Example: `ci: KAN-9 add AI review workflow for pull requests`'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1

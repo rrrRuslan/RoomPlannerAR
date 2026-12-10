@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- KAN-15: workflow `pr-title.yml` перевіряє назву кожного PR у `main` на формат Conventional Commits з ключем KAN (`<type>[(scope)][!]: KAN-<n> <опис>`); статус `pr-title` дорадчий, доки техлід не додасть його в required checks.
 - Фаза 0: структура монорепозиторію, `CLAUDE.md`, 12 агентів, hooks і permissions, OpenSpec, скелет CI.
 - KAN-6: старий iOS-додаток підключено як read-only submodule `reference/ios-app` на тегу `AppStore-2.0(9)`; hook блокує запис у нього, читання `GoogleService-Info.plist` заборонено.
 - KAN-9: workflow `ai-review.yml`: на кожен PR агенти `reviewer` і `security-reviewer` (промпти з базової гілки, лише інструменти читання) публікують один коментар із вердиктами; доступ — токен підписки Claude у секреті `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`).
