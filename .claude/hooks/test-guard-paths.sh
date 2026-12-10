@@ -16,6 +16,7 @@ for r in "$repo" "$other"; do git -C "$r" -c user.name=t -c user.email=t@t commi
 wta="$repo/.claude/worktrees/agent-a"; wtb="$repo/.claude/worktrees/agent-b"; wto="$tmp/other-wt"
 git -C "$repo" worktree add -q "$wta" -b wt-a; git -C "$repo" worktree add -q "$wtb" -b wt-b
 git -C "$other" worktree add -q "$wto" -b wt-o
+rogue="$tmp/rogue-wt"; git -C "$repo" worktree add -q "$rogue" -b wt-rogue   # той самий репо, поза .claude/worktrees/
 ln -s "$home/.claude/settings.json" "$repo/docs/design/link.json"
 
 export CLAUDE_PROJECT_DIR="$repo"
@@ -65,7 +66,8 @@ check 2 ui-designer "docs/design/a/b/../../../../../home/.claude/settings.json"
 check 0 ui-designer "$repo/docs/design/new/../tokens.json"
 check 2 ui-designer "$repo/docs/design/link.json"
 
-# Субагент з ізоляцією worktree: пише лише у свій worktree, за правилами ролі.
+# KAN-16, розділ 6 docs/PROJECT.md: субагент з ізоляцією worktree пише лише у свій worktree
+# (.claude/worktrees/ того самого репозиторію), за правилами ролі.
 CWD="$wta" check 0 ui-designer     "$wta/docs/design/tokens.json"
 CWD="$wta" check 0 architect       "$wta/openspec/changes/c/proposal.md"
 CWD="$wta" check 0 architect       "openspec/changes/c/tasks.md"          # відносний шлях від cwd
@@ -76,6 +78,8 @@ CWD="$wta" check 2 ui-designer     "$wtb/docs/design/tokens.json"         # чу
 CWD="$wta" check 2 ui-designer     "$repo/docs/design/tokens.json"        # основний checkout
 CWD="$wta" check 2 ui-designer     "$home/.claude/settings.json"
 CWD="$wto" check 2 ui-designer     "$wto/docs/design/tokens.json"         # worktree іншого репозиторію
+CWD="$rogue" check 2 ui-designer   "$rogue/docs/design/tokens.json"       # worktree поза .claude/worktrees/
+CWD="$wtb" check 0 ui-designer     "$wtb/docs/design/tokens.json"         # межу задає cwd агента (прийнятий ризик, див. hook)
 check 2 ui-designer "$wta/docs/design/tokens.json"                        # з основного checkout у worktree
 
 # Без кореня проєкту субагенту відмовляємо.

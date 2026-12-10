@@ -54,6 +54,7 @@ repo_root() {
 }
 
 # Чи належать два корені (основний checkout і worktree) одному репозиторію: спільний git common dir.
+# --path-format=absolute потребує git 2.31+; на старішому git запис у worktree буде відхилено.
 same_repo() {
   local a b
   a="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
@@ -83,8 +84,11 @@ if [[ -n "$agent" ]]; then
   # Субагент з ізоляцією worktree працює у власному worktree того самого репозиторію
   # (.claude/worktrees/agent-…), а CLAUDE_PROJECT_DIR вказує на основний checkout.
   # Тоді межа запису — корінь його worktree (за cwd), а не основний checkout і не чужий worktree.
+  # Приймаємо лише worktree у .claude/worktrees/ проєкту: інакше агент через Bash міг би
+  # створити worktree, напр., у ~/.claude/skills і писати туди. Обмеження: cwd задає сам
+  # агент, тож cd у чужий worktree у .claude/worktrees/ hook не відрізнить — як і запис через Bash.
   own="$(repo_root "${cwd:-$PWD}")"
-  if [[ -n "$own" && "$own" != "$project" ]] && same_repo "$own" "$project"; then
+  if [[ -n "$own" && "$own" == "$project"/.claude/worktrees/* ]] && same_repo "$own" "$project"; then
     project="$own"
   fi
   # Поза репозиторієм проєкту (~/.claude, scratchpad, /tmp, інший репозиторій чи worktree).
