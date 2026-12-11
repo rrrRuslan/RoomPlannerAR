@@ -19,8 +19,7 @@
 | Version comparison | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
 | Launch routing | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
 | Onboarding is shown until completed | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
-| Launch texts come from localization resources | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
-| Launch screens are portrait on phones | app-launch | KAN-19 | should | — | ❌ | ❌ | ❌ |
+| Launch screens support large text | app-launch | KAN-19 | should | — | ❌ | ❌ | ❌ |
 | Connection state is tracked across the app | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
 | Connection lost banner | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
 | Connection restored banner | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
@@ -31,31 +30,30 @@
 | User network actions give feedback while offline | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
 | Interrupted downloads end in a retryable state | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
 | On-device features work without connection | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
-| Permissions requested only at the moment of need | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
+| Permissions are requested only at the moment of need | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
+| The app requests only camera and gallery access | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Explanation precedes the first system request | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Repeated request after a denial follows platform rules | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Denied permission offers a way to Settings | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Permission blocked by policy is reported without Settings | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | AR and room scanning require only the camera | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Saving media to the gallery | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
-| Video recording does not depend on the microphone | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
-| Screen recording consent | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
+| Video recording requires no microphone or screen recording consent | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Permission status is checked before every action | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
 | Denied permission does not block unrelated features | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
-| Permission texts come from English resources | permissions | KAN-21 | must | — | ❌ | ❌ | ❌ |
-| Permission outcomes are recorded in analytics | permissions | KAN-21 | should | — | ❌ | ❌ | ❌ |
+| Minimum OS versions | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
+| Phones only | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
+| Portrait orientation only | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | On-device AR support detection | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | ARCore services install and update on Android | device-support | KAN-22 | must | — | ❌ | — | ❌ |
+| AR requirement declared in stores | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | Unsupported device state | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | Designs mode on every supported device | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | Scans mode availability | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | Scan method by device capability | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
-| Depth-dependent occlusion and physics | device-support | KAN-22 | should | — | ❌ | ❌ | ❌ |
-| Lower-accuracy warning eligibility | device-support | KAN-22 | must | — | — | ❌ | — |
+| Depth-dependent occlusion | device-support | KAN-22 | should | — | ❌ | ❌ | ❌ |
+| Lower-accuracy warning eligibility | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | Consistent capability rules across clients | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
-| Minimum OS versions | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
-| Phones only | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
-| Portrait orientation only | device-support | KAN-22 | must | — | ❌ | ❌ | ❌ |
 | Consent before data collection | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Consent can be changed later | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | No personal data in analytics and crash reports | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
