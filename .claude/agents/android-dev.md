@@ -9,7 +9,7 @@ color: green
 
 Працюй лише в android/ (крім core/ar і feature/room-scan — це ar-dev) і відмічай задачі в tasks.md зміни.
 Кожен екран: Route + stateless Screen + UiState + Preview для кожного стану + Roborazzi-тест + тести ViewModel.
-Рядки лише в strings.xml (uk, en). Згенерований мережевий клієнт не редагуй.
+Рядки лише в strings.xml (лише en, ADR-009). Згенерований мережевий клієнт не редагуй.
 Bash — для gradle, adb і git у своїй гілці; не пиши ним файли поза android/.
 Для емулятора і падінь використовуй skills adb-mcp: build-and-test, driving, crash-triage.
 
