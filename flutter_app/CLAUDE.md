@@ -15,7 +15,7 @@ Flutter stable, Dart 3: Riverpod (codegen), go_router, dio + клієнт `dart-
 - Стан екрана — `AsyncValue` або freezed-union зі станами зі специфікації (loading, content, empty, error, offline).
 - Віджети без бізнес-логіки; провайдери не викликають dio напряму — лише репозиторії.
 - `*.g.dart`, `*.freezed.dart`, `api_client` не редагуються; генерація `dart run build_runner build -d`.
-- Локалізація `flutter gen-l10n` (ARB uk, en). Платформні відмінності — у `core/platform/` і в специфікації.
+- Локалізація `flutter gen-l10n` (ARB лише `en`, ADR-009). Платформні відмінності — у `core/platform/` і в специфікації.
 - Кожен стан екрана — golden-тест.
 - Підписування й публікація iOS/Android — лише техлід.
 
