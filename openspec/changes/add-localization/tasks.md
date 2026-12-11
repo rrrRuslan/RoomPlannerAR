@@ -1,11 +1,11 @@
 # Tasks: add-localization
 
-Тікет: KAN-24. Гілка: `feat/KAN-24-add-localization`. API-контракт у цій зміні не змінюється, тому окремого PR контракту немає. Назви тестів містять можливість `localization` і назву вимоги, напр. `localization_MeasurementDisplayFormats_imperialValues`.
+Тікет: KAN-24. Гілка: `feat/KAN-24-add-localization`. API-контракт у цій зміні не змінюється, тому окремого PR контракту немає. Рішення техліда (KAN-17, 2026-12-12) — у `proposal.md`; узгодження `docs/PROJECT.md` і CLAUDE.md модулів з ресурсами лише `en` робить ADR-009 (KAN-38), тут задач на це немає. Назви тестів містять можливість `localization` і назву вимоги, напр. `localization_MeasurementDisplayFormats_imperialValues`.
 
 ## 1. architect — рішення без зміни контракту
 
 - [ ] 1.1 Відповісти на відкрите питання про локалізований контент бекенду (каталог, теги, меню, гайд): як клієнт передає бажану мову, де живуть переклади, що повертати без перекладу; перевірка: ADR у `docs/adr/` або коментар у KAN-24 з рішенням, контракт першого релізу не змінено.
-- [ ] 1.2 Підтвердити, що `contracts/room-model.schema.json` фіксує метри для всіх вимірів і не містить відформатованих рядків чи одиниць відображення (вимога «Locale-independent saved data»); перевірка: посилання на поле одиниць у схемі в коментарі до PR.
+- [ ] 1.2 Під час створення `contracts/room-model.schema.json` (окрема задача `architect`, схеми ще немає) зафіксувати метри для всіх вимірів і відсутність відформатованих рядків чи одиниць відображення (вимога «Locale-independent saved data»); перевірка: опис одиниць у схемі й посилання на нього в PR схеми.
 
 ## 2. backend-dev — контент англійською
 
@@ -20,7 +20,9 @@
 - [ ] 3.5 Визначення системи одиниць за регіоном (з пріоритетом системного налаштування, якщо воно є) і перерахунок при поверненні в застосунок; перевірка: тести `localization_MeasurementSystemFollowsDeviceRegion_*`.
 - [ ] 3.6 Форматування вимірів (m/m²/m³, ft-in/ft²/ft³, прочерк для некоректних значень) для плану, деталей і PDF; перевірка: unit-тести `localization_MeasurementDisplayFormats_*` з точними значеннями зі spec і скриншот-тест плану в обох системах.
 - [ ] 3.7 Незалежні від локалі збережені дані й експорт PDF за правилами локалі; перевірка: тести `localization_LocaleIndependentSavedData_*` (зміна регіону й часового поясу після збереження) і `localization_ExportedDocumentsFollowLocaleRules_*`.
-- [ ] 3.8 Власні рядки замість системних повідомлень про помилки, системний текст лише в лог; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_systemError`.
+- [ ] 3.8 Власні рядки замість системних повідомлень про помилки; у лог — лише тип і код помилки без персональних даних і токенів, у release-збірках без довільного системного тексту; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_systemError` перевіряє і показаний текст, і вміст логу.
+- [ ] 3.9 Тексти контенту з бекенду показуються як простий текст без інтерпретації розмітки й активних посилань; перевірка: тест `localization_BackendContentLanguage_markupShownAsPlainText`.
+- [ ] 3.10 Розмітка екранів витримує довші переклади; перевірка: скриншот-тест `localization_LayoutsTolerateLongerTranslations_pseudoLocale` основних екранів на найвужчій підтримуваній ширині.
 
 ## 4. flutter-dev — Flutter (iOS + Android)
 
@@ -31,7 +33,9 @@
 - [ ] 4.5 Система одиниць: на iOS — системне налаштування системи вимірювань, на Android — регіон (або системне налаштування, якщо є); перерахунок при поверненні в застосунок; перевірка: тести `localization_MeasurementSystemFollowsDeviceRegion_*` для обох платформ.
 - [ ] 4.6 Форматування вимірів для плану, деталей і PDF; перевірка: тести `localization_MeasurementDisplayFormats_*` зі значеннями зі spec і golden-тест плану в обох системах.
 - [ ] 4.7 Незалежні від локалі збережені дані й експорт PDF за правилами локалі; перевірка: тести `localization_LocaleIndependentSavedData_*` і `localization_ExportedDocumentsFollowLocaleRules_*`.
-- [ ] 4.8 Власні рядки замість системних повідомлень про помилки; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_systemError`.
+- [ ] 4.8 Власні рядки замість системних повідомлень про помилки; у лог — лише тип і код помилки без персональних даних і токенів, у release-збірках без довільного системного тексту; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_systemError` перевіряє і показаний текст, і вміст логу.
+- [ ] 4.9 Тексти контенту з бекенду показуються як простий текст без інтерпретації розмітки й активних посилань; перевірка: тест `localization_BackendContentLanguage_markupShownAsPlainText`.
+- [ ] 4.10 Розмітка екранів витримує довші переклади; перевірка: golden-тест `localization_LayoutsTolerateLongerTranslations_pseudoLocale` основних екранів на найвужчій підтримуваній ширині.
 
 ## 5. ar-dev — AR-модуль
 
@@ -46,8 +50,7 @@
 
 ## 7. docs-writer — документація
 
-- [ ] 7.1 Узгодити `docs/PROJECT.md`, розділи 10 і 11 («ресурси uk, en») з рішенням KAN-17 (перший реліз лише `en`, нова мова — лише ресурсами); перевірка: розділи не суперечать spec `localization`.
-- [ ] 7.2 Звірити рядки `localization` у `docs/qa/parity-matrix.md` з вимогами spec (по рядку на вимогу) і додати запис `KAN-24` у `CHANGELOG.md`; перевірка: кожна вимога має рядок, запис є в diff PR.
+- [ ] 7.1 Переконатися, що в `docs/qa/parity-matrix.md` є рядок на кожну вимогу `localization` (за потреби додати відсутні), і додати запис `KAN-24` у `CHANGELOG.md`; перевірка: 12 рядків `localization` у матриці, запис є в diff PR.
 
 ## Workflow follow-up
 
