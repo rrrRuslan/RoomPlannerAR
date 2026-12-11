@@ -593,7 +593,7 @@ AR не реалізується в Dart. Flutter-версія отримує AR
 
 ### Пристрої і тестування
 
-- Мінімальний набір: флагман з Depth API, середній ARCore-сумісний телефон без Depth API, iPhone або iPad з LiDAR як еталон. Актуальний список — [ARCore supported devices](https://developers.google.com/ar/devices).
+- Мінімальний набір: флагман з Depth API, середній ARCore-сумісний телефон без Depth API, iPhone з LiDAR як еталон (iPad не підтримується, ADR-009). Актуальний список — [ARCore supported devices](https://developers.google.com/ar/devices).
 - AR не працює в емуляторі, тож E2E-сценарії AR проганяються лише на фізичних пристроях (adb-mcp).
 - Паритетний тест сканування: 3–5 реальних кімнат, порівняння розмірів з RoomPlan і рулеткою, допустима похибка фіксується в ADR.
 
