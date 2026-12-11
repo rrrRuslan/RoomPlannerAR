@@ -1,0 +1,49 @@
+# Tasks: add-permissions
+
+Тікет: KAN-21. Гілка: `feat/KAN-21-add-permissions`. API-контракт не змінюється, бекенд не зачеплено, тому груп `architect` і `backend-dev` немає. Вимоги — `specs/permissions/spec.md`; у назві кожного тесту — `permissions` і назва вимоги. Події дозволів реалізуються за `analytics` («Permission events»), тексти — за `localization` («Externalized interface strings»), мінімальні ОС — за `device-support`; тут на них лише посилання.
+
+Очікуваний набір оголошень дозволів (allowlist для задач 1.1 і 2.1):
+
+- Android, дозволи, якими керує користувач: лише `android.permission.CAMERA`.
+- Android, звичайні дозволи: `android.permission.INTERNET`, `android.permission.ACCESS_NETWORK_STATE`. Будь-який інший звичайний дозвіл, який додає бібліотека, потрапляє в allowlist лише після погодження техліда в PR.
+- Android, заборонені навіть як залежності бібліотек (прибираються при злитті маніфестів): `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `com.google.android.gms.permission.AD_ID`, `android.permission.ACCESS_ADSERVICES_AD_ID`, `android.permission.ACCESS_ADSERVICES_ATTRIBUTION`.
+- iOS, системні описи призначення: лише `NSCameraUsageDescription` і `NSPhotoLibraryAddUsageDescription`; без `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSUserTrackingUsageDescription` і описів геолокації.
+
+## 1. android-dev — нативний Android (`android/`)
+
+- [ ] 1.1 Оголосити дозволи рівно за allowlist вище і явно прибрати заборонені, які додають бібліотеки; перевірка: тест злитого маніфесту release-APK порівнює список дозволів з allowlist і падає з назвою кожного зайвого (вимога «The app requests only camera and gallery access»).
+- [ ] 1.2 Спільний компонент запиту дозволу: екран-пояснення з єдиною «Continue», системний запит, розрізнення першої відмови, закритого запиту, «більше не питати», одноразового дозволу і блокування політикою пристрою; перевірка: unit-тести на кожен стан і сценарії вимог «Explanation precedes the first system request», «Repeated request after a denial follows platform rules», «Permission blocked by policy is reported without Settings».
+- [ ] 1.3 Діалог переходу в Settings з «Open Settings» і «Cancel», запасне повідомлення, якщо сторінку Settings не відкрити; перевірка: Compose UI-тест і ручна перевірка на емуляторі через adb-mcp (відкривається сторінка застосунку в Settings).
+- [ ] 1.4 Перевірка статусу перед кожною дією без кешу, без перезапуску і без автопродовження після повернення з Settings; перевірка: інструментальний тест — надати й відкликати дозвіл через `pm grant`/`pm revoke` і повторити дію.
+- [ ] 1.5 Збереження знімків і відео в галерею без запиту дозволу; запис відео без мікрофона і без системного запиту на запис екрана; перевірка: інструментальні тести сценаріїв вимог «Saving media to the gallery» (Android) і «Video recording requires no microphone or screen recording consent».
+- [ ] 1.6 Тексти екрана-пояснення, діалогу Settings і повідомлень про обмеження — з ресурсів за `localization`; події `permission_requested`, `permission_result`, `permission_settings_opened` — за `analytics`; перевірка: lint без hardcoded text у модулі дозволів і unit-тест, що для кожного стану надсилається подія з полями лише з каталогу `analytics`.
+
+## 2. flutter-dev — Flutter iOS і Android (`flutter_app/`)
+
+- [ ] 2.1 iOS: лише системні описи з allowlist, англійською, з текстами, затвердженими в ревʼю (proposal, «Відкриті питання», п. 1); Android-гілка: маніфест за allowlist, як у 1.1; перевірка: тест конфігурації збірки читає `Info.plist` і злитий маніфест і падає з назвою кожного зайвого або відсутнього запису.
+- [ ] 2.2 Спільний сервіс дозволів у Dart з однаковими станами для обох платформ (не запитувався, надано, обмежено, одноразово, відмовлено, назавжди відмовлено, заблоковано політикою); перевірка: unit-тести на зіставлення платформних станів.
+- [ ] 2.3 Екран-пояснення з єдиною «Continue» (без способу пропустити системний запит на iOS), діалог переходу в Settings і повідомлення про обмеження політикою, тексти за `localization`; перевірка: widget-тести і golden-тести.
+- [ ] 2.4 iOS: запит лише на додавання в галерею при першому знімку чи перед стартом запису, обмежений доступ з Settings приймається, перша відмова при збереженні дає повідомлення, повторна — діалог Settings; перевірка: інтеграційні тести сценаріїв вимоги «Saving media to the gallery» на iPhone з мінімальною підтримуваною iOS.
+- [ ] 2.5 Android-гілка: «більше не питати», закритий запит, одноразовий дозвіл, збереження без запиту; перевірка: інтеграційні тести на емуляторі з мінімальною підтримуваною і найновішою Android.
+- [ ] 2.6 Перевірка статусу перед кожною дією і після повернення з Settings без перезапуску і без автопродовження; перевірка: інтеграційний тест зміни дозволу в Settings.
+- [ ] 2.7 Події дозволів за `analytics`, як у 1.6; перевірка: unit-тест на набір подій і полів.
+
+## 3. ar-dev — AR-модуль (`android/core/ar`, `android/feature/room-scan`, `flutter_app/packages/ar_bridge`)
+
+- [ ] 3.1 AR-екран і екран сканування не запитують дозволів самі: відкриваються лише після надання камери застосунком і не перевіряють галерею; перевірка: тест сценаріїв вимоги «AR and room scanning require only the camera» на фізичному пристрої.
+- [ ] 3.2 Запис відео з рендеру AR-сцени без звуку, без системного запису екрана і без вмісту поза сценою; перевірка: на фізичних Android і iPhone записати відео під час вхідного сповіщення — у файлі немає звукової доріжки і сповіщення, системний запит не зʼявився (результат в описі PR).
+- [ ] 3.3 Якщо доступ до камери втрачено під час відкритого AR-екрана, модуль повідомляє про це застосунок, а не падає; перевірка: ручний тест відкликання дозволу на фізичному Android і iPhone, результат в описі PR.
+
+## 4. qa — паритетні кейси
+
+- [ ] 4.1 Паритетні кейси для кожної вимоги `permissions` на нативному Android, Flutter iOS і Flutter Android; для пунктів «Свідомі відмінності» з proposal — кейси, що підтверджують нову поведінку, а не поведінку референсу; перевірка: кейси є в тест-плані й посилаються на вимоги.
+- [ ] 4.2 Ручний прогін на фізичних пристроях: limited з Settings і restricted (Screen Time) на iOS, «більше не питати», одноразовий дозвіл і політика пристрою на Android; перевірка: звіт прогону з версіями ОС у PR.
+
+## 5. docs-writer — документація
+
+- [ ] 5.1 Оновити `docs/qa/parity-matrix.md` рядками вимог `permissions` і статусами тестів; перевірка: кожна вимога зі spec має рядок.
+- [ ] 5.2 Запис `KAN-21` у `CHANGELOG.md`, `[Unreleased]` → `Added`; перевірка: запис є в diff PR.
+
+## Workflow follow-up
+
+- Після merge `docs-writer` архівує зміну (`/openspec-archive-change add-permissions`), і `permissions` зʼявляється в `openspec/specs/`.
