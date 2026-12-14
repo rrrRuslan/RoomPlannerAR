@@ -36,12 +36,12 @@
 - GIVEN мережа доступна
 - WHEN відкривається вступне відео
 - THEN відео стартує автоматично за правилами «Guide video playback», показуються назва теми і «Skip», без позиції серед тем і дій «попередня» / «наступна»
-- AND надсилається `guide_video_opened` з `source` = `onboarding` (за згодою, `analytics`)
+- AND за згодою (`analytics`) надсилаються `screen_view` з `screen_name` = `user_guide_video` і `guide_video_opened` з `source` = `onboarding`; інтро й екран порад надсилають `screen_view` з `screen_name` = `onboarding`
 
 #### Scenario: Intro video ends
-- GIVEN вступне відео програлося до кінця
-- WHEN минає будь-який час без дій користувача
-- THEN екран лишається на цій темі з дією повторного відтворення, як остання тема розділу в `user-guide`, а «Skip» доступна
+- GIVEN вступне відео відтворюється
+- WHEN відтворення завершилося
+- THEN автопереходу немає, показано дію повторного відтворення і «Skip»
 
 #### Scenario: Same intro video without LiDAR
 - GIVEN iPhone без LiDAR, на якому розділ Scans гайду приховано
@@ -63,6 +63,7 @@
 - GIVEN зʼєднання є, але сервер не віддає файл відео або відтворення не почалося за 15 секунд
 - WHEN відкривається вступне відео
 - THEN показується стан error з «Retry» («Guide video load failures»), а «Skip» доступна й веде до екрана порад
+- AND надсилається `guide_video_failed` (за згодою, `analytics`)
 
 #### Scenario: Android back on the intro video
 - GIVEN Android, показано вступне відео
