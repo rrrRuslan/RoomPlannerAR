@@ -1,6 +1,6 @@
 # Tasks: add-user-guide
 
-Тікет: KAN-26. Гілка: `feat/KAN-26-add-user-guide`. Контракт змінюється — перша група `architect`, окремий PR. Тести: `user-guide_<requirementInLowerCamel>_<scenario>`, напр. `user-guide_guideMenuSections_topicsForIosOnly`. Тексти — `localization`, події — каталог `analytics`, зʼєднання — `connectivity`, профіль пристрою — `device-support`.
+Тікет: KAN-26. Гілка: `feat/KAN-26-add-user-guide`. Контракт змінюється — перша група `architect`, окремий PR. Тести: `userGuide_<requirementLowerCamel>_<scenario>`, напр. `userGuide_guideMenuSections_topicsForIosOnly`. Тексти — `localization`, події — каталог `analytics`, зʼєднання — `connectivity`, профіль пристрою — `device-support`.
 
 ## Залежності й блокери
 
@@ -16,8 +16,8 @@
 
 ## 2. backend-dev — зміст гайду й медіа
 
-- [ ] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами; перевірка: контрактний і інтеграційний тести `user-guide_guideMenuSections_*`.
-- [ ] 2.2 Відео з range-запитами і 404 для відсутнього файлу; перевірка: інтеграційні тести `user-guide_guideVideoPlayback_*` і `user-guide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
+- [ ] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`.
+- [ ] 2.2 Відео з range-запитами і 404 для відсутнього файлу; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
 
 ## 3. ui-designer — макети
 
@@ -25,19 +25,19 @@
 
 ## 4. android-dev — нативний Android
 
-- [ ] 4.1 Дія гайду (прихована в режимі вибору), меню з фільтрацією за платформою, невалідних тем і розділу Scans за профілем; перевірка: Compose UI-тести `user-guide_guideEntryOnTheMainScreen_*`, `user-guide_guideMenuSections_*`, `user-guide_scansSectionFollowsScansModeAvailability_*`.
-- [ ] 4.2 Стани меню, кеш іконок, «Retry»; перевірка: тести `user-guide_guideMenuStates_*`, прогін з вимкненою мережею (adb-mcp).
-- [ ] 4.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад», пауза у фоні, звук з гучністю медіа; перевірка: тести `user-guide_guidePlayerNavigation_*`, `user-guide_guideVideoPlayback_*`, `user-guide_guideVideoAdvancesToTheNextTopic_*`, `user-guide_guideFullScreenVideo_*`.
-- [ ] 4.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `user-guide_guideVideoLoadFailures_*`.
-- [ ] 4.5 Доступність і події за каталогом після KAN-39; перевірка: тести `user-guide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
+- [ ] 4.1 Дія гайду (прихована в режимі вибору), меню з фільтрацією за платформою, невалідних тем і розділу Scans за профілем; перевірка: Compose UI-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
+- [ ] 4.2 Стани меню, кеш іконок, «Retry»; перевірка: тести `userGuide_guideMenuStates_*`, прогін з вимкненою мережею (adb-mcp).
+- [ ] 4.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад», пауза у фоні, звук з гучністю медіа; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*`, `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
+- [ ] 4.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
+- [ ] 4.5 Доступність і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
 
 ## 5. flutter-dev — Flutter (iOS і Android)
 
-- [ ] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `user-guide_guideEntryOnTheMainScreen_*`, `user-guide_guideMenuSections_*`, `user-guide_scansSectionFollowsScansModeAvailability_*`.
-- [ ] 5.2 Стани меню, кеш іконок, «Retry»; перевірка: тести `user-guide_guideMenuStates_*` на iOS і Android.
-- [ ] 5.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад» на Android, пауза у фоні, звук у беззвучному режимі iOS; перевірка: тести `user-guide_guidePlayerNavigation_*`, `user-guide_guideVideoPlayback_*` (зокрема `iosSilentMode` на пристрої), `user-guide_guideVideoAdvancesToTheNextTopic_*`, `user-guide_guideFullScreenVideo_*`.
-- [ ] 5.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `user-guide_guideVideoLoadFailures_*`.
-- [ ] 5.5 Доступність (VoiceOver, TalkBack, шрифт) і події за каталогом після KAN-39; перевірка: тести `user-guide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
+- [ ] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
+- [ ] 5.2 Стани меню, кеш іконок, «Retry»; перевірка: тести `userGuide_guideMenuStates_*` на iOS і Android.
+- [ ] 5.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад» на Android, пауза у фоні, звук у беззвучному режимі iOS; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*` (зокрема `iosSilentMode` на пристрої), `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
+- [ ] 5.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
+- [ ] 5.5 Доступність (VoiceOver, TalkBack, шрифт) і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
 
 ## 6. qa — паритет
 

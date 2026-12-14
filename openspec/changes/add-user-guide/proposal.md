@@ -56,7 +56,7 @@
 ## Межі й залежності
 
 - `app-launch` — завантаження, перевірка й кеш змісту гайду, оновлення в сеансі. Тут — лише показ і стани.
-- `onboarding` — вступне відео: перша тема розділу Designs (з урахуванням платформи), режим з «Skip»; правила відтворення й помилок — з цієї зміни.
+- `onboarding` (зміна `add-onboarding`, PR #30) — вступне відео: перша тема розділу Designs, яку показує меню («Guide menu sections»), з «Skip»; відтворення й помилки — за цією зміною.
 - `device-support` — доступність режиму сканів; `gallery` — головний екран і режим вибору; `connectivity` — банери й стан зʼєднання; `localization` — тексти; `analytics` — `screen_view` (`user_guide`, `user_guide_video`), `guide_video_opened`, `guide_video_failed`.
 
 ## Поза обсягом
