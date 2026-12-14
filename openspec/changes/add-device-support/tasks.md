@@ -22,7 +22,7 @@ API-контракт не змінюється, тож задач для `archit
 
 ## 3. flutter-dev: Flutter-застосунок (iOS і Android)
 
-- [ ] 3.1 iOS 17 і Android API 29; лише iPhone і телефони, лише портрет; вимога ARKit в iOS, «AR Required» в Android. Перевірити конфігурацією збірок, widget-тестом повороту на звичайних екранах і ручним прогоном повороту в AR-сесії на фізичних пристроях
+- [ ] 3.1 iOS 17 і Android API 29; лише iPhone і телефони, лише портрет; вимога ARKit в iOS, «AR Required» в Android. Перевірити конфігурацією збірок, widget-тестом повороту на звичайних екранах і ручним прогоном повороту в AR-сесії на фізичних пристроях; запуск на iPad у режимі сумісності перевіряється ручним прогоном (сценарій «iPad runs the iPhone app in compatibility mode»)
 - [ ] 3.2 Головний екран за профілем: на iPhone без LiDAR немає вкладки Scans, лічильника сканів і дій зі сканами. Перевірити widget-тестами вимог «Scans mode availability» і «Consistent capability rules across clients» з підробленим профілем
 - [ ] 3.3 Стани встановлення ARCore, офлайн з «Retry», помилки, «пристрій не підтримується» і помилки читання профілю. Перевірити widget-тестами вимог «ARCore services install and update on Android», «On-device AR support detection», «Unsupported device state» і «Consistent capability rules across clients»
 - [ ] 3.4 Правило одноразового попередження: потрібне на iPhone без LiDAR і Android без Depth API, позначається показаним лише після підтвердження. Ознаку підтвердження зберігає Flutter-застосунок локально, на одне встановлення. Рішення «потрібне / не потрібне» надається для екрана з `onboarding`; до його появи тестується окремо. Перевірити unit-тестом вимоги «Lower-accuracy warning eligibility»
