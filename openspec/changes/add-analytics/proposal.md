@@ -25,11 +25,12 @@
 
 - `guide_video_opened` надсилається при кожній зміні теми в плеєрі гайду.
 - Нові значення `dialog_type`:
-  - `lower_accuracy_warning` — одноразове попередження про нижчу точність AR з кнопкою «Got it» (місце показу визначає `onboarding`, правило показу — `device-support`);
+  - `lower_accuracy_warning` — попередження про нижчу точність AR з кнопкою «Got it» (один раз на встановлення, повторюється до підтвердження; місце показу визначає `onboarding`, правило показу — `device-support`);
   - `discard_scan`.
 - Одноразові підказки редактора подій не мають.
 - `scan_mode` = `guided` (кероване сканування за кутами на Android) замінює нейтральне `manual`; `automatic` на Android лишається умовним до ADR-006.
 - Нові `error_code`: `scan_processing_failed` і `scan_interrupted`.
+- Поведінку переривання сканування визначає зміна `add-room-scan` (KAN-29, вимога «Scan interruption»); тут — лише подія.
 
 ## Свідомі відмінності від референсу
 
