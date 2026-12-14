@@ -1,6 +1,6 @@
 # Tasks: add-model-catalog
 
-Тікет: KAN-27. Гілка: `feat/KAN-27-add-model-catalog`. API-контракт змінюється, тому перша група — `architect`, окремим PR. Назви тестів: `modelCatalog_<Requirement>_<scenario>` (ідентифікатор можливості в camelCase, бо дефіс недопустимий в іменах тестів), наприклад `modelCatalog_ModelIsDownloadedOnFirstSelection_notEnoughStorage`. Тексти — за `localization`, події — за `analytics` «Model catalog events», мережеві стани — за `connectivity`.
+Тікет: KAN-27. Гілка: `feat/KAN-27-add-model-catalog`. API-контракт змінюється, тому перша група — `architect`, окремим PR. Назви тестів: `modelCatalog_<requirementLowerCamel>_<scenario>` (єдиний формат хвилі 2), наприклад `modelCatalog_modelDownloadFailuresAreReported_notEnoughStorage`. Тексти — за `localization`, події — за `analytics` «Model catalog events», мережеві стани — за `connectivity`.
 
 ## Залежності й блокери
 
@@ -15,8 +15,8 @@
 
 ## 2. backend-dev
 
-- [ ] 2.1 Видача даних каталогу за 1.1 у складі стартових даних. Перевірка: контрактні й інтеграційні тести `modelCatalog_CatalogContentComesFromLaunchData_*` і `modelCatalog_CatalogAvailabilityStates_validEmptyCatalog` зелені
-- [ ] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_ModelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_ModelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл); 404 для відсутнього файлу — нефункціональний тест `model-catalog (non-functional): missing file`
+- [ ] 2.1 Видача даних каталогу за 1.1 у складі стартових даних. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
+- [ ] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_modelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл) і `modelCatalog_modelIsDownloadedOnFirstSelection_missingFileReturnsNotFound` (404 для відсутнього файлу)
 
 ## 3. ui-designer
 
