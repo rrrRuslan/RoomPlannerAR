@@ -1,12 +1,13 @@
 # Tasks
 
-Backend не зачеплено: події йдуть від клієнтів напряму до провайдера. Продакшн і непродакшн Firebase-проєкти налаштовує техлід до старту груп 3–5. Назви тестів: `analytics_<вимога>_<сценарій>`.
+Backend не зачеплено: події йдуть від клієнтів напряму до провайдера. Продакшн і непродакшн Firebase-проєкти налаштовує техлід до старту груп 3–5. Назви тестів: `analytics_<вимога>_<сценарій>`, де вимога і сценарій — повні англійські назви в lowerCamelCase (напр. `analytics_noPersonalDataInAnalyticsAndCrashReports_savedScanNameIsNotSent`).
 
 ## 1. architect
 
 - [ ] 1.1 Машиночитний каталог подій, параметрів і значень, `screen_name`, `dialog_type`, `error_code` і властивостей користувача з `specs/analytics/spec.md`; формат і місце — рішення architect; перевірка: кожна подія і значення зі специфікації є в каталозі, окремий PR
 - [ ] 1.2 Генерація констант для Kotlin і Dart і CI-перевірка синхронності каталогу й коду; перевірка: CI падає на розсинхронізації
-- [ ] 1.3 ADR з рішеннями KAN-17 щодо аналітики (провайдер, продакшн і непродакшн проєкти, згода без ATT, автозбір вимкнено на рівні маніфесту й `Info.plist`); перевірка: ADR у `docs/adr/` прийнято техлідом
+- [ ] 1.3 ADR з рішеннями KAN-17 щодо аналітики: провайдер, продакшн і непродакшн проєкти, згода без ATT. ADR перелічує, що вимикається в маніфесті й `Info.plist` до згоди і назавжди: автозбір аналітики й звітів про збої до згоди; автоматичний `screen_view` (власні `screen_view` з каталогу); збір рекламного ID, сигнали рекламної персоналізації, Google Signals, дозвіл `AD_ID` (`tools:node="remove"`), на iOS — SDK без AdSupport. Також перелічує дозволені службові події, як у вимозі Event naming, скидання ідентифікатора екземпляра при відкликанні згоди і що робимо з геоданими провайдера за IP. Перевірка: ADR у `docs/adr/` прийнято техлідом
+- [ ] 1.4 Після прийняття ADR-006 оновити в каталозі й специфікації значення `scan_mode` для Android і параметр способу відновлення в `ar_session_ready`; перевірка: каталог і сценарії Room scan events / AR session and design events посилаються на варіанти з ADR-006
 
 ## 2. ui-designer
 
@@ -14,20 +15,20 @@ Backend не зачеплено: події йдуть від клієнтів �
 
 ## 3. android-dev
 
-- [ ] 3.1 SDK провайдера без збору до згоди: автозбір аналітики, екранів і звітів про збої вимкнено в маніфесті, без дозволу на рекламний ID; перевірка: тести `analytics_noAdvertisingIdentifier_*`, злитий маніфест
+- [ ] 3.1 SDK провайдера без збору до згоди: автозбір аналітики, екранів і звітів про збої вимкнено в маніфесті, без дозволу на рекламний ID; перевірка: тести `analytics_noAdvertisingIdentifierAndNoTracking_*`, злитий маніфест
 - [ ] 3.2 Екран згоди за 2.1 і перемикач у `privacy_settings`, рядки з ресурсів локалізації, видалення ненадісланих подій і звітів при відмові чи відкликанні; перевірка: тести `analytics_consentBeforeDataCollection_*`, `analytics_consentCanBeChangedLater_*`
-- [ ] 3.3 Обгортка на згенерованому каталозі: відкидання подій і параметрів поза каталогом (у журнал лише назви), мапінг `error_code`, властивості користувача (`client_stack` = `native`); перевірка: тести `analytics_eventNaming_*`, `analytics_errorCodesFromAFixedList_*`, `analytics_commonUserProperties_*`, `analytics_noPersonalData_*`
+- [ ] 3.3 Обгортка на згенерованому каталозі: відкидання подій і параметрів поза каталогом (у журнал лише назви), мапінг `error_code`, властивості користувача (`client_stack` = `native`); перевірка: тести `analytics_eventNaming_*`, `analytics_errorCodesFromAFixedList_*`, `analytics_commonUserProperties_*`, `analytics_noPersonalDataInAnalyticsAndCrashReports_*`
 - [ ] 3.4 Клієнтські події всіх груп: Screen view, Dialog, Onboarding and user guide, Gallery, Room scan, Floor plan export, AR session and design, Model catalog, Model placement, Media capture, Permission, Connectivity and engagement (зокрема `design_*`, `scan_saved`, `scan_save_failed`, `ar_session_ready` з `mode` = `restore`); перевірка: тести за назвами вимог, напр. `analytics_roomScanEvents_*`, `analytics_arSessionAndDesignEvents_*`
-- [ ] 3.5 Фатальні й нефатальні звіти без повідомлень винятків і шляхів файлів; перевірка: тести `analytics_crashReporting_nativeCrashOnAndroid`, `analytics_nonFatalErrorReporting_*`
+- [ ] 3.5 Фатальні звіти; нефатальні — з типом помилки, `error_code` і стеком, без повідомлення винятку; правило кодування: власні винятки, додаткові ключі й журнали звітів не містять користувацького тексту й шляхів файлів; перевірка: тести `analytics_crashReporting_nativeCrashOnAndroid`, `analytics_nonFatalErrorReporting_*` (звіт без повідомлення), lint-правило або тест на заборону інтерполяції назв і шляхів у повідомлення винятків
 - [ ] 3.6 Debug-збірки і збірки для тестерів пишуть у непродакшн-проєкт, автотести не надсилають нікуди; перевірка: тести `analytics_nonProductionBuildsAreIsolated_*`, подія зі збірки для тестерів видна лише в непродакшн-проєкті
 
 ## 4. flutter-dev
 
-- [ ] 4.1 SDK для iOS і Android без збору до згоди: автозбір вимкнено в `Info.plist` і маніфесті, без ATT, IDFA і рекламного ID; перевірка: тести `analytics_noAdvertisingIdentifier_*`, в `Info.plist` немає опису відстеження
+- [ ] 4.1 SDK для iOS і Android без збору до згоди: автозбір вимкнено в `Info.plist` і маніфесті, без ATT, IDFA і рекламного ID; перевірка: тести `analytics_noAdvertisingIdentifierAndNoTracking_*`, в `Info.plist` немає опису відстеження
 - [ ] 4.2 Екран згоди за 2.1 і перемикач у `privacy_settings`, рядки з ресурсів локалізації, видалення ненадісланого при відмові чи відкликанні; перевірка: віджет-тести `analytics_consentBeforeDataCollection_*`, `analytics_consentCanBeChangedLater_*`
 - [ ] 4.3 Сервіс на згенерованому каталозі (`client_stack` = `flutter`) з правилами 3.3; перевірка: ті самі тести, що в 3.3
 - [ ] 4.4 Події всіх груп, як у 3.4; `video_shared` на iOS — після завершення надсилання, на Android — після вибору отримувача; перевірка: віджет- та інтеграційні тести за назвами вимог
-- [ ] 4.5 Звіти про неперехоплені помилки Dart, нативні збої і нефатальні помилки, символи для iOS і Android; перевірка: тести `analytics_crashReporting_*`, `analytics_nonFatalErrorReporting_*`, символізований стек тестового збою
+- [ ] 4.5 Звіти про неперехоплені помилки Dart, нативні збої і нефатальні помилки з правилами 3.5 (обробники неперехоплених помилок не передають `toString()` з користувацьким текстом), символи для iOS і Android; перевірка: тести `analytics_crashReporting_*`, `analytics_nonFatalErrorReporting_*`, lint-правило як у 3.5, символізований стек тестового збою
 - [ ] 4.6 Ізоляція непродакшн-збірок, як у 3.6; перевірка: тести `analytics_nonProductionBuildsAreIsolated_*`
 
 ## 5. ar-dev

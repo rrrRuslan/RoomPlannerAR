@@ -30,7 +30,7 @@
 #### Scenario: User revokes consent
 - GIVEN згоду надано і на пристрої є ненадіслані події та звіт про збій
 - WHEN користувач вимикає перемикач у «Privacy»
-- THEN нові події і звіти не збираються, а ненадіслані видаляються
+- THEN нові події і звіти не збираються, ненадіслані видаляються, а ідентифікатор екземпляра аналітики скидається
 
 #### Scenario: User grants consent after declining
 - GIVEN користувач раніше відмовився
@@ -65,10 +65,10 @@
 - WHEN подія надсилається
 - THEN параметр відкидається, подія йде лише з параметрами з каталогу
 
-#### Scenario: Crash report contains no user content
+#### Scenario: Fatal crash report carries no user text from the app
 - GIVEN застосунок упав під час збереження дизайну з введеною назвою
-- WHEN формується звіт про збій або нефатальний звіт
-- THEN звіт не містить назви дизайну, повідомлень винятків чи шляхів файлів з користувацьким текстом
+- WHEN формується звіт про фатальний збій
+- THEN повідомлення винятків, які створює застосунок, не містять назви дизайну чи шляхів файлів з нею
 - AND додаткові ключі й журнали звіту мають лише значення з каталогу
 
 #### Scenario: Offline buffer holds no personal data
@@ -95,7 +95,7 @@
 - THEN аналітика працює так само, бо від рекламного ідентифікатора не залежить
 
 ### Requirement: Event naming
-Назви подій, параметрів і їхні значення SHALL бути англійською в snake_case і братися лише з каталогу цієї специфікації. Нативний Android-клієнт і Flutter-клієнт MUST надсилати для того самого сценарію однакові подію і параметри. Подія, якої немає в каталозі, MUST NOT надсилатися.
+Назви подій, параметрів і значень SHALL бути англійською в snake_case і братися лише з каталогу цієї специфікації; нативний і Flutter-клієнт MUST надсилати для того самого сценарію однакові події. Код застосунку MUST NOT надсилати подій поза каталогом. Службові події, які провайдер надсилає сам і які не вимикаються без вимкнення збору (`first_open`, `session_start`, `user_engagement`, `app_update`, `os_update`, `app_remove`), дозволені.
 
 #### Scenario: Names do not depend on device locale
 - GIVEN мова і регіон пристрою — uk-UA
@@ -262,17 +262,17 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `gallery_items_deleted` з `tab` = `scans` і `scope` = `all` доставляється пізніше
 
 ### Requirement: Room scan events
-Сканування SHALL надсилати `scan_started`, `scan_completed` (`duration_sec`, `wall_count`, `door_count`, `window_count`), `scan_cancelled` (`duration_sec`), `scan_failed` (`error_code`), `scan_saved` і `scan_save_failed` (`error_code`). Кожна подія містить `scan_mode`: `automatic` або `guided_corners`.
+Сканування SHALL надсилати `scan_started`, `scan_completed` (`duration_sec`, `wall_count`, `door_count`, `window_count`), `scan_cancelled` (`duration_sec`), `scan_failed` (`error_code`), `scan_saved` і `scan_save_failed` (`error_code`). Кожна подія містить `scan_mode`: `automatic` або `manual` (з участю користувача). Значення для Android залежать від ADR-006 і уточнюються в каталозі після його прийняття.
 
 #### Scenario: Automatic scan on iOS
 - GIVEN iPhone з LiDAR
 - WHEN користувач завершує сканування кімнати
 - THEN надсилаються `scan_started` і `scan_completed` з `scan_mode` = `automatic` і кількістю стін, дверей і вікон
 
-#### Scenario: Guided corner scan on Android
+#### Scenario: Scan on Android
 - GIVEN Android-пристрій з підтримкою AR
-- WHEN користувач позначає всі кути і замикає контур
-- THEN надсилаються `scan_started` і `scan_completed` з `scan_mode` = `guided_corners`
+- WHEN користувач завершує сканування способом, визначеним ADR-006
+- THEN надсилаються `scan_started` і `scan_completed` з `scan_mode` для цього способу
 
 #### Scenario: Scan fails
 - GIVEN трекінг AR втрачено і не відновлено
@@ -320,15 +320,10 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - WHEN користувач створює на ньому дизайн і зберігає його з трьома моделями
 - THEN надсилаються `design_create_started` з `source` = `scan` і `design_saved` з `model_count` = 3 і `linked_to_scan` = true
 
-#### Scenario: Design restored on iOS
-- GIVEN збережений дизайн на iOS
-- WHEN AR-сесію відновлено і моделі стали на місця
-- THEN надсилається `ar_session_ready` з `mode` = `restore`
-
-#### Scenario: Design restored on Android by plan anchoring
-- GIVEN збережений дизайн, привʼязаний до скану, на Android
-- WHEN користувач позначає кути кімнати і моделі стають на місця
-- THEN надсилається `ar_session_ready` з `mode` = `restore`
+#### Scenario: Design restored in AR
+- GIVEN збережений дизайн на iOS або Android
+- WHEN AR-сесію відновлено способом платформи за ADR-006 і моделі стали на місця
+- THEN надсилається `ar_session_ready` з `mode` = `restore`; параметр способу відновлення додається в каталог після ADR-006
 
 #### Scenario: AR unavailable on Android
 - GIVEN на Android-пристрої немає або не оновлено сервіси AR
@@ -415,7 +410,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `screenshot_taken` доставляється пізніше
 
 ### Requirement: Permission events
-Застосунок SHALL надсилати `permission_requested` (`permission`: `camera` або `photo_library` — лише додавання медіа в галерею) при показі системного запиту, `permission_result` (`permission`, `result`: `granted`, `denied`, `permanently_denied`, `restricted`) після відповіді і `permission_settings_opened` (`permission`) при переході в налаштування ОС. Одноразовий дозвіл Android («Only this time») — це `granted`.
+Застосунок SHALL надсилати `permission_requested` (`permission`: `camera` або `photo_library` — лише додавання медіа в галерею) при показі системного запиту, `permission_result` (`permission`, `result`: `granted`, `denied`, `permanently_denied`, `restricted`) після відповіді і `permission_settings_opened` (`permission`) при переході в налаштування ОС. Одноразовий дозвіл Android («Only this time») — `granted`; системний запит, закритий без вибору, — `denied`.
 
 #### Scenario: Camera permission granted
 - GIVEN дозвіл на камеру ще не запитувався
@@ -499,12 +494,12 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN звіт зберігається на пристрої і доставляється після появи мережі
 
 ### Requirement: Non-fatal error reporting
-Помилки критичних сценаріїв (сканування, збереження й відкриття дизайну чи скану, експорт, завантаження моделі, AR-сесія) SHALL надсилатися як нефатальні звіти з тим самим `error_code`, що й відповідна подія. Очікувані ситуації (скасування користувачем, `network_unavailable`) нефатальних звітів не створюють.
+Помилки критичних сценаріїв (сканування, збереження й відкриття дизайну чи скану, експорт, завантаження моделі, AR-сесія) SHALL надсилатися як нефатальні звіти з типом помилки, тим самим `error_code`, що й подія, і стеком, але MUST NOT містити повідомлень винятків. Скасування і `error_code` `network_unavailable`, `timeout`, `permission_denied`, `storage_full` нефатальних звітів не створюють.
 
 #### Scenario: Design save fails
-- GIVEN запис файлу дизайну завершився помилкою
+- GIVEN запис файлу дизайну завершився помилкою `file_corrupted`
 - WHEN користувач зберігає дизайн
-- THEN надсилаються `design_save_failed` і нефатальний звіт з тим самим `error_code` і стеком
+- THEN надсилаються `design_save_failed` і нефатальний звіт з тим самим `error_code` і стеком, без повідомлення винятку
 
 #### Scenario: Expected situations are not errors
 - GIVEN користувач скасовує сканування або каталог не завантажився без мережі
@@ -513,5 +508,5 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 
 #### Scenario: Non-fatal error offline
 - GIVEN пристрій без мережі
-- WHEN збереження скану не вдається через помилку сховища
+- WHEN збереження скану не вдається з `error_code` = `unknown`
 - THEN надсилається `scan_save_failed`, а нефатальний звіт зберігається і доставляється після появи мережі
