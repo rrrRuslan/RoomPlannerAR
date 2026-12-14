@@ -20,6 +20,7 @@
 | Launch routing | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
 | Onboarding is shown until completed | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
 | Launch screens support large text | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
+| Cached launch data is refreshed in session | app-launch | KAN-19 | must | — | ❌ | ❌ | ❌ |
 | Connection state is tracked across the app | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
 | Connection lost banner | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
 | Connection restored banner | connectivity | KAN-20 | must | — | ❌ | ❌ | ❌ |
