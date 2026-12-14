@@ -1,0 +1,49 @@
+# Tasks: add-gallery
+
+Тікет: KAN-28. Гілка реалізації: `feat/KAN-28-add-gallery` (пропозиція — окремий PR з `docs/KAN-28-add-gallery`). API-контракт не змінюється, бекенд і AR-модуль не зачеплено, тому груп `architect`, `backend-dev` і `ar-dev` немає. Вимоги — `specs/gallery/spec.md`. Назви тестів: `gallery_<RequirementInLowerCamel>_<scenario>`, напр. `gallery_searchByName_noResults`. Тексти — за `localization`, події — за `analytics` («Gallery events», «Screen view events» з `screen_name` = `gallery`), нових подій не потрібно; `gallery_items_deleted` зі `scope` = `all` надсилається і для «Delete All» під час пошуку.
+
+## Залежності й блокери
+
+- Рішення техліда 2026-12-14 (proposal.md): група «Older», «Delete All» під час пошуку лише для знайдених, скрізь «Designs» — обовʼязкові для 1.1, 2.1, 2.3, 2.6, 3.1, 3.3, 3.6.
+- `device-support` (профіль: чи є вкладка Scans), `permissions` (камера перед відкриттям дизайну), `connectivity`, `localization`, `analytics`, `app-launch` («Launch routing») — зміни хвилі 1.
+- Локальне сховище дизайнів, превʼю й відновлення дизайну — `design-persistence` (хвиля 4); дані й превʼю скану — `room-scan`; план кімнати — `floor-plan`. До їх появи галерея тестується з підробленим сховищем, а відкриття — до заглушки екрана призначення.
+- Доля дизайнів, привʼязаних до видаленого скану, — `scan-design-link`; якщо там знадобиться попередження в діалозі видалення, його додасть та зміна.
+- Посилання хвилі 1 на `session-gallery` замість `gallery` виправляє окремий PR KAN-39; його merge потрібен до archive цієї зміни.
+
+## 1. ui-designer — макети (Figma)
+
+- [ ] 1.1 Головний екран у станах: завантаження, вміст списком і сіткою з групами за датою, порожні Designs і Scans, немає результатів пошуку, помилка сховища з «Retry», режим вибору з «Delete All» / «Delete», діалог підтвердження видалення, повідомлення про помилку відкриття; варіанти з вкладками і без (iPhone без LiDAR), з найбільшим шрифтом. Перевірка: посилання на фрейми в PR, кожен стан вимог «Gallery content loading», «Empty tab state», «Search by name», «Selection mode», «Delete confirmation» має фрейм.
+
+## 2. android-dev — нативний Android (`android/`)
+
+- [ ] 2.1 Головний екран: заголовок, пошук, кнопка гайду, меню, лічильник, вкладки Designs і Scans за профілем `device-support`, вибір «Add new design» / «Add new scan» із захистом від подвійного запуску. Перевірка: Compose UI-тести вимог «Gallery main screen», «Designs and Scans tabs», «Create actions on the main screen».
+- [ ] 2.2 Читання елементів з локального сховища: завантаження, вміст, помилка з «Retry», оновлення при поверненні на екран; картка з превʼю чи заглушкою, назвою й датою. Перевірка: unit- і UI-тести вимог «Gallery content loading» і «Gallery item card» з підробленим сховищем (зокрема зіпсоване превʼю й нечитабельний список).
+- [ ] 2.3 Групування за календарними днями в часовому поясі пристрою і сортування за повною датою й часом. Перевірка: unit-тести вимоги «Grouping by date» з фіксованим годинником і часовими поясами, зокрема межі 7/8 і 30/31 днів та дата в майбутньому.
+- [ ] 2.4 Пошук, лічильник «M/N items matched your search», стан «немає результатів» для кожної вкладки; список і сітка. Перевірка: UI-тести вимог «Search by name», «Empty tab state», «List and grid views».
+- [ ] 2.5 Відкриття дизайну (камера за `permissions`, далі відновлення) і скану (план кімнати), повідомлення про помилку відкриття, блокування повторних натискань. Перевірка: UI-тести вимог «Open a saved design» і «Open a saved scan» з пошкодженими файлами й відхиленим дозволом.
+- [ ] 2.6 Режим вибору, діалог підтвердження з ролями кнопок, закриття системною «Назад», повне видалення з превʼю, часткова помилка. Перевірка: UI-тести вимог «Selection mode» і «Delete confirmation»; інструментальний тест вимоги «Deleted items are removed completely» перевіряє, що в каталозі застосунку не лишилося файлів елемента.
+- [ ] 2.7 Описи для TalkBack, тексти станів з ресурсів, найбільший шрифт. Перевірка: Compose UI-тести вимоги «Gallery accessibility» і перевірка доступності Accessibility Scanner через adb-mcp (звіт у PR).
+
+## 3. flutter-dev — Flutter iOS і Android (`flutter_app/`)
+
+- [ ] 3.1 Головний екран і вкладки: на iPhone без LiDAR без вкладок і з прямим запуском нового дизайну, на Android і iPhone з LiDAR — вибір «Add new design» / «Add new scan». Перевірка: widget-тести вимог «Gallery main screen», «Designs and Scans tabs», «Create actions on the main screen» з підробленим профілем пристрою.
+- [ ] 3.2 Читання сховища, стани екрана, картки. Перевірка: unit- і widget-тести вимог «Gallery content loading» і «Gallery item card».
+- [ ] 3.3 Групування й сортування. Перевірка: unit-тести вимоги «Grouping by date», як у 2.3.
+- [ ] 3.4 Пошук, лічильник, «немає результатів», список і сітка. Перевірка: widget- і golden-тести вимог «Search by name», «Empty tab state», «List and grid views».
+- [ ] 3.5 Відкриття дизайну й скану з повідомленням про помилку. Перевірка: integration_test вимог «Open a saved design» і «Open a saved scan» на iOS-симуляторі й Android-емуляторі.
+- [ ] 3.6 Режим вибору, діалог видалення (iOS: закриття без вибору нічого не видаляє; Android: «Назад»), повне видалення. Перевірка: widget- і integration-тести вимог «Selection mode», «Delete confirmation», «Deleted items are removed completely».
+- [ ] 3.7 Доступність: VoiceOver і TalkBack, найбільший шрифт. Перевірка: widget-тести семантики вимоги «Gallery accessibility» і ручний прогін VoiceOver на iPhone (звіт у PR).
+
+## 4. qa — паритетні кейси
+
+- [ ] 4.1 Кейси в `docs/qa/parity/gallery.md` для кожної вимоги; для «Свідомих відмінностей» з proposal кейси підтверджують нову поведінку, а не референс. Перевірка: кожен кейс посилається на вимогу.
+- [ ] 4.2 Ручний прогін на iPhone з LiDAR, iPhone без LiDAR і Android-телефоні з ARCore (adb-mcp): вкладки, групи, пошук, видалення, офлайн. Перевірка: звіт прогону в PR.
+- [ ] 4.3 Оновити `docs/qa/parity-matrix.md` рядками вимог `gallery`. Перевірка: кожна вимога дельти має рядок з точною назвою.
+
+## 5. docs-writer — документація
+
+- [ ] 5.1 Запис `KAN-28` у `CHANGELOG.md`, `[Unreleased]` → `Added`. Перевірка: запис є в diff PR.
+
+## Workflow follow-up
+
+- Після merge архівувати зміну (`/openspec-archive-change add-gallery`), і `gallery` зʼявиться в `openspec/specs/`.
