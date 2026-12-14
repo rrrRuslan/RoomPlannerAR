@@ -136,7 +136,7 @@
 - THEN `measurement_system` = `metric` встановлюється локально і доставляється з наступними подіями
 
 ### Requirement: Error codes from a fixed list
-Параметр `error_code` SHALL мати лише значення: `network_unavailable`, `timeout`, `server_error`, `not_found`, `storage_full`, `permission_denied`, `file_corrupted`, `unsupported_device`, `tracking_lost`, `ar_services_unavailable`, `camera_unavailable`, `unknown`. Текст системних повідомлень про помилки MUST NOT надсилатися.
+Параметр `error_code` SHALL мати лише значення: `network_unavailable`, `timeout`, `server_error`, `not_found`, `storage_full`, `permission_denied`, `file_corrupted`, `unsupported_device`, `tracking_lost`, `ar_services_unavailable`, `camera_unavailable`, `scan_processing_failed`, `scan_interrupted`, `unknown`. Текст системних повідомлень про помилки MUST NOT надсилатися.
 
 #### Scenario: Known error is mapped
 - GIVEN запит файлу моделі завершився таймаутом
@@ -208,7 +208,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `screen_view` з `screen_name` = `gallery` доставляється пізніше
 
 ### Requirement: Dialog events
-Показ діалогу SHALL надсилати `dialog_shown` з `dialog_type`, а відповідь — `dialog_action` з `dialog_type` і `action` (`confirm`, `cancel`, `dismiss`). Значення `dialog_type`: `save_scan`, `save_design`, `discard_changes`, `delete_item`, `delete_all`, `permission_required`, `update_optional`, `update_required`.
+Показ діалогу SHALL надсилати `dialog_shown` з `dialog_type`, а відповідь — `dialog_action` з `dialog_type` і `action` (`confirm`, `cancel`, `dismiss`). Значення `dialog_type`: `save_scan`, `save_design`, `discard_changes`, `discard_scan`, `delete_item`, `delete_all`, `permission_required`, `update_optional`, `update_required`, `lower_accuracy_warning`. Одноразові підказки редактора подій не надсилають.
 
 #### Scenario: User confirms deletion
 - GIVEN користувач обрав дизайн для видалення
@@ -220,18 +220,28 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - WHEN користувач обирає «Later» або закриває діалог жестом
 - THEN надсилається `dialog_action` з `dialog_type` = `update_optional` і `action` = `cancel` чи `dismiss` відповідно
 
+#### Scenario: Lower accuracy warning acknowledged
+- GIVEN пристрій без LiDAR чи Depth API, і попередження про нижчу точність AR ще не показувалося
+- WHEN користувач натискає «Got it»
+- THEN надсилаються `dialog_shown` і `dialog_action` з `dialog_type` = `lower_accuracy_warning` і `action` = `confirm`; повторно попередження і події не показуються
+
 #### Scenario: Dialog shown offline
 - GIVEN пристрій без мережі
 - WHEN показано діалог збереження скану
 - THEN `dialog_shown` з `dialog_type` = `save_scan` доставляється пізніше
 
 ### Requirement: Onboarding and user guide events
-Застосунок SHALL надсилати `onboarding_completed` після завершення онбордингу, `guide_video_opened` (`guide_item_id`, `section`: `designs`/`scans`, `source`: `onboarding`/`guide`) при відкритті відео гайду і `guide_video_failed` (`guide_item_id`, `error_code`), якщо відео не відтворилося.
+Застосунок SHALL надсилати `onboarding_completed` після завершення онбордингу, `guide_video_opened` (`guide_item_id`, `section`: `designs`/`scans`, `source`: `onboarding`/`guide`) при кожній зміні поточної теми в плеєрі гайду (відкриття з меню, стрілки, свайп, автоперехід до наступної теми) і `guide_video_failed` (`guide_item_id`, `error_code`), якщо відео не відтворилося.
 
 #### Scenario: Onboarding finished
 - GIVEN користувач на першому запуску відкрив перше відео гайду з онбордингу
 - WHEN він завершує онбординг
 - THEN надсилаються `guide_video_opened` з `source` = `onboarding` і `onboarding_completed`
+
+#### Scenario: Topic changed in guide player
+- GIVEN у плеєрі гайду відтворюється тема
+- WHEN користувач гортає стрілкою чи свайпом або плеєр сам переходить до наступної теми
+- THEN надсилається `guide_video_opened` з `guide_item_id` нової теми
 
 #### Scenario: Guide video fails to load
 - GIVEN сервер не віддає файл відео
@@ -262,22 +272,27 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `gallery_items_deleted` з `tab` = `scans` і `scope` = `all` доставляється пізніше
 
 ### Requirement: Room scan events
-Сканування SHALL надсилати `scan_started`, `scan_completed` (`duration_sec`, `wall_count`, `door_count`, `window_count`), `scan_cancelled` (`duration_sec`), `scan_failed` (`error_code`), `scan_saved` і `scan_save_failed` (`error_code`). Кожна подія містить `scan_mode`: `automatic` або `manual` (з участю користувача). Значення для Android залежать від ADR-006 і уточнюються в каталозі після його прийняття.
+Сканування SHALL надсилати `scan_started`, `scan_completed` (`duration_sec`, `wall_count`, `door_count`, `window_count`), `scan_cancelled` (`duration_sec`), `scan_failed` (`error_code`), `scan_saved` і `scan_save_failed` (`error_code`). Кожна подія містить `scan_mode`: `automatic` (автоматичне сканування; на Android — лише якщо його затвердить ADR-006) або `guided` (кероване сканування за кутами на Android).
 
 #### Scenario: Automatic scan on iOS
 - GIVEN iPhone з LiDAR
 - WHEN користувач завершує сканування кімнати
 - THEN надсилаються `scan_started` і `scan_completed` з `scan_mode` = `automatic` і кількістю стін, дверей і вікон
 
-#### Scenario: Scan on Android
+#### Scenario: Guided scan on Android
 - GIVEN Android-пристрій з підтримкою AR
-- WHEN користувач завершує сканування способом, визначеним ADR-006
-- THEN надсилаються `scan_started` і `scan_completed` з `scan_mode` для цього способу
+- WHEN користувач позначає кути кімнати і замикає контур
+- THEN надсилаються `scan_started` і `scan_completed` з `scan_mode` = `guided`
 
 #### Scenario: Scan fails
-- GIVEN трекінг AR втрачено і не відновлено
-- WHEN сканування переривається
-- THEN надсилається `scan_failed` з `error_code` = `tracking_lost`
+- GIVEN трекінг AR втрачено і не відновлено, або побудувати план зі скану не вдалося
+- WHEN сканування завершується помилкою
+- THEN надсилається `scan_failed` з `error_code` = `tracking_lost` чи `scan_processing_failed` відповідно
+
+#### Scenario: Scan interrupted
+- GIVEN сканування триває
+- WHEN застосунок іде у фон або сесію AR перериває система (дзвінок, інший застосунок забрав камеру)
+- THEN надсилається `scan_failed` з `error_code` = `scan_interrupted`
 
 #### Scenario: Scan cannot be saved
 - GIVEN на пристрої немає вільного місця
@@ -494,7 +509,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN звіт зберігається на пристрої і доставляється після появи мережі
 
 ### Requirement: Non-fatal error reporting
-Помилки критичних сценаріїв (сканування, збереження й відкриття дизайну чи скану, експорт, завантаження моделі, AR-сесія) SHALL надсилатися як нефатальні звіти з типом помилки, тим самим `error_code`, що й подія, і стеком, але MUST NOT містити повідомлень винятків. Скасування і `error_code` `network_unavailable`, `timeout`, `permission_denied`, `storage_full` нефатальних звітів не створюють.
+Помилки критичних сценаріїв (сканування, збереження й відкриття дизайну чи скану, експорт, завантаження моделі, AR-сесія) SHALL надсилатися як нефатальні звіти з типом помилки, тим самим `error_code`, що й подія, і стеком, але MUST NOT містити повідомлень винятків. Скасування і `error_code` `network_unavailable`, `timeout`, `permission_denied`, `storage_full`, `scan_interrupted` нефатальних звітів не створюють.
 
 #### Scenario: Design save fails
 - GIVEN запис файлу дизайну завершився помилкою `file_corrupted`
