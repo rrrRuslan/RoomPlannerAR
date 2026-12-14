@@ -16,7 +16,7 @@
 - Екран: `XxxRoute` (ViewModel) + stateless `XxxScreen(uiState, onAction)` + `@Preview` для кожного стану.
 - `UiState` — sealed interface або immutable data class; ViewModel віддає `StateFlow`.
 - Жодної логіки в Composable, жодних мережевих викликів з ViewModel — лише через репозиторій / use case.
-- Рядки лише в `strings.xml` (uk, en). Доступність: `contentDescription`, 48dp, великий шрифт.
+- Рядки лише в `strings.xml` (лише `en`, ADR-009). Доступність: `contentDescription`, 48dp, великий шрифт.
 - Кожен стан екрана — Roborazzi-тест; ViewModel — JUnit + MockK + Turbine.
 - AR не працює в емуляторі: позначай сценарії для фізичного пристрою.
 
