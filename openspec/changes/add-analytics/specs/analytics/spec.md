@@ -221,9 +221,24 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN надсилається `dialog_action` з `dialog_type` = `update_optional` і `action` = `cancel` чи `dismiss` відповідно
 
 #### Scenario: Lower accuracy warning acknowledged
-- GIVEN пристрій без LiDAR чи Depth API, і попередження про нижчу точність AR ще не показувалося
+- GIVEN пристрій без LiDAR чи Depth API, і попередження про нижчу точність AR ще не підтверджувалося
 - WHEN користувач натискає «Got it»
 - THEN надсилаються `dialog_shown` і `dialog_action` з `dialog_type` = `lower_accuracy_warning` і `action` = `confirm`; повторно попередження і події не показуються
+
+#### Scenario: Lower accuracy warning shown again
+- GIVEN попередження про нижчу точність показали, але застосунок закрили без «Got it»
+- WHEN попередження показується знову перед наступним входом в AR
+- THEN знову надсилається `dialog_shown` з `dialog_type` = `lower_accuracy_warning`
+
+#### Scenario: Scan discarded
+- GIVEN на Android під час керованого сканування поставлено хоча б один кут
+- WHEN користувач натискає Cancel і підтверджує, що скан треба відкинути, або відмовляється
+- THEN надсилаються `dialog_shown` з `dialog_type` = `discard_scan` і `dialog_action` з `action` = `confirm` чи `cancel` відповідно
+
+#### Scenario: Editor tip shown
+- GIVEN користувач уперше відкрив редактор дизайну
+- WHEN показано одноразову підказку редактора
+- THEN `dialog_shown` та інші події діалогів не надсилаються
 
 #### Scenario: Dialog shown offline
 - GIVEN пристрій без мережі
@@ -291,7 +306,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 
 #### Scenario: Scan interrupted
 - GIVEN сканування триває
-- WHEN застосунок іде у фон або сесію AR перериває система (дзвінок, інший застосунок забрав камеру)
+- WHEN застосунок іде у фон або сесію AR перериває система (дзвінок, інший застосунок забрав камеру), і сканування завершується повідомленням з Restart і Close (відновлення не передбачено, `room-scan` «Scan interruption»)
 - THEN надсилається `scan_failed` з `error_code` = `scan_interrupted`
 
 #### Scenario: Scan cannot be saved

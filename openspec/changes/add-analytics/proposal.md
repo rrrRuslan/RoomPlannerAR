@@ -25,7 +25,7 @@
 
 - `guide_video_opened` надсилається при кожній зміні теми в плеєрі гайду.
 - Нові значення `dialog_type`:
-  - `lower_accuracy_warning` — одноразове попередження онбордингу з кнопкою «Got it»;
+  - `lower_accuracy_warning` — одноразове попередження про нижчу точність AR з кнопкою «Got it» (місце показу визначає `onboarding`, правило показу — `device-support`);
   - `discard_scan`.
 - Одноразові підказки редактора подій не мають.
 - `scan_mode` = `guided` (кероване сканування за кутами на Android) замінює нейтральне `manual`; `automatic` на Android лишається умовним до ADR-006.
