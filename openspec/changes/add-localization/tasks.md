@@ -1,6 +1,6 @@
 # Tasks: add-localization
 
-Тікет: KAN-24. Гілка: `feat/KAN-24-add-localization`. API-контракт у цій зміні не змінюється, тому окремого PR контракту немає. Рішення техліда (KAN-17, 2026-12-12) — у `proposal.md`; узгодження `docs/PROJECT.md` і CLAUDE.md модулів з ресурсами лише `en` робить ADR-009 (KAN-38), тут задач на це немає. Назви тестів містять можливість `localization` і назву вимоги, напр. `localization_MeasurementDisplayFormats_imperialValues`.
+Тікет: KAN-24. Гілка: `feat/KAN-24-add-localization`. API-контракт у цій зміні не змінюється, тому окремого PR контракту немає. Рішення техліда (KAN-17, 2026-12-12) — у `proposal.md`; узгодження `docs/PROJECT.md` і CLAUDE.md модулів з ресурсами лише `en` робить ADR-009 (KAN-38), тут задач на це немає. Назва тесту: `localization_<повна назва вимоги в PascalCase>_<сценарій>`, без скорочень, напр. `localization_MeasurementDisplayFormats_imperialValues`.
 
 ## 1. architect — рішення без зміни контракту
 
@@ -13,33 +13,37 @@
 
 ## 3. android-dev — нативний Android
 
+Передумова: ADR-009 (KAN-38) змерджено — ресурси лише `en`, а не `uk, en`, як у поточному `android/CLAUDE.md`.
+
 - [ ] 3.1 Винести всі тексти інтерфейсу, назви категорій, підписи одиниць і тексти пояснень дозволів у ресурси лише англійською; перевірка: lint на захардкоджені рядки без помилок, тест `localization_ExternalizedInterfaceStrings_*` з псевдолокаллю.
-- [ ] 3.2 Fallback на англійську і список мов застосунку для Android 13+ лише з підтримуваних мов; перевірка: інструментальні тести `localization_FallbackToEnglish_*` для `en-GB`, `uk-UA`, некоректного тегу і мови застосунку, заданої в системних налаштуваннях.
-- [ ] 3.3 Множинні форми й рядки з параметрами через ресурси; перевірка: unit-тести `localization_PluralAndParameterizedStrings_*` для 0, 1, 2 і для тестової мови з формами one/few/many/other.
-- [ ] 3.4 Форматування чисел і дат за регіоном, часовим поясом і налаштуванням 24 год, назви місяців мовою інтерфейсу; перевірка: unit-тести `localization_LocaleAwareNumberFormatting_*` і `localization_LocaleAwareDateAndTimeFormatting_*` за сценаріями spec, включно з `uk-UA` і невідомим регіоном.
-- [ ] 3.5 Визначення системи одиниць за регіоном (з пріоритетом системного налаштування, якщо воно є) і перерахунок при поверненні в застосунок; перевірка: тести `localization_MeasurementSystemFollowsDeviceRegion_*`.
+- [ ] 3.2 Fallback на англійську і список мов застосунку для Android 13+ лише з підтримуваних мов; перевірка: інструментальні тести `localization_FallbackToEnglishForUnsupportedLanguages_*` для `en-GB`, `uk-UA`, некоректного тегу і мови застосунку, заданої в системних налаштуваннях.
+- [ ] 3.3 Множинні форми й рядки з параметрами через ресурси; перевірка ресурсів у CI на відповідність параметрів перекладу оригіналу; перевірка: unit-тести `localization_PluralAndParameterizedStrings_*` для 0, 1, 2, для тестової мови з формами one/few/many/other і для рядка з невідповідними параметрами (показується англійський).
+- [ ] 3.4 Форматування чисел і дат за технічним правилом з `proposal.md`: регіон з локалі пристрою, CLDR `en-<регіон>` або `en-001`, 12/24 год із системного налаштування, часовий пояс пристрою; перевірка: unit-тести `localization_LocaleAwareNumberFormatting_*` і `localization_LocaleAwareDateAndTimeFormatting_*` саме для ресурсів `en` + регіон `DE` (`3,25`, `en-DE`) і `en` + регіон `UA` (`3.25`, день перед місяцем за `en-001`), а також для `US` і невідомого регіону.
+- [ ] 3.5 Визначення системи одиниць за регіоном (з пріоритетом системного налаштування, якщо воно є) і перерахунок при поверненні в застосунок; перевірка: тести `localization_MeasurementSystemFollowsTheDeviceRegion_*`.
 - [ ] 3.6 Форматування вимірів (m/m²/m³, ft-in/ft²/ft³, прочерк для некоректних значень) для плану, деталей і PDF; перевірка: unit-тести `localization_MeasurementDisplayFormats_*` з точними значеннями зі spec і скриншот-тест плану в обох системах.
 - [ ] 3.7 Незалежні від локалі збережені дані й експорт PDF за правилами локалі; перевірка: тести `localization_LocaleIndependentSavedData_*` (зміна регіону й часового поясу після збереження) і `localization_ExportedDocumentsFollowLocaleRules_*`.
-- [ ] 3.8 Власні рядки замість системних повідомлень про помилки; у лог — лише тип і код помилки без персональних даних і токенів, у release-збірках без довільного системного тексту; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_systemError` перевіряє і показаний текст, і вміст логу.
+- [ ] 3.8 Власні рядки замість системних повідомлень про помилки; у лог — лише тип і код помилки без персональних даних і токенів, у release-збірках без довільного системного тексту; перевірка: тест `localization_PlatformMessagesAreNotShownVerbatim_systemError` перевіряє і показаний текст, і вміст логу.
 - [ ] 3.9 Тексти контенту з бекенду показуються як простий текст без інтерпретації розмітки й активних посилань; перевірка: тест `localization_BackendContentLanguage_markupShownAsPlainText`.
 - [ ] 3.10 Розмітка екранів витримує довші переклади; перевірка: скриншот-тест `localization_LayoutsTolerateLongerTranslations_pseudoLocale` основних екранів на найвужчій підтримуваній ширині.
 
 ## 4. flutter-dev — Flutter (iOS + Android)
 
+Передумова: ADR-009 (KAN-38) змерджено — ресурси лише `en`, а не `uk, en`, як у поточному `flutter_app/CLAUDE.md`.
+
 - [ ] 4.1 Винести всі тексти інтерфейсу, назви категорій, підписи одиниць і тексти пояснень дозволів (зокрема системні пояснення iOS) у ресурси лише англійською; перевірка: перевірка на захардкоджені рядки в CI без помилок, віджет-тест `localization_ExternalizedInterfaceStrings_*` з псевдолокаллю.
-- [ ] 4.2 Fallback на англійську; на iOS вибір мови в налаштуваннях застосунку відсутній, на Android 13+ пропонуються лише підтримувані мови; перевірка: тести `localization_FallbackToEnglish_*` на обох платформах.
-- [ ] 4.3 Множинні форми й рядки з параметрами через ресурси; перевірка: тести `localization_PluralAndParameterizedStrings_*`.
-- [ ] 4.4 Форматування чисел і дат за регіоном, часовим поясом і налаштуванням 24 год, назви місяців мовою інтерфейсу, однаково на iOS і Android; перевірка: тести `localization_LocaleAwareNumberFormatting_*` і `localization_LocaleAwareDateAndTimeFormatting_*`.
-- [ ] 4.5 Система одиниць: на iOS — системне налаштування системи вимірювань, на Android — регіон (або системне налаштування, якщо є); перерахунок при поверненні в застосунок; перевірка: тести `localization_MeasurementSystemFollowsDeviceRegion_*` для обох платформ.
+- [ ] 4.2 Fallback на англійську; на iOS вибір мови в налаштуваннях застосунку відсутній, на Android 13+ пропонуються лише підтримувані мови; перевірка: тести `localization_FallbackToEnglishForUnsupportedLanguages_*` на обох платформах.
+- [ ] 4.3 Множинні форми й рядки з параметрами через ресурси; перевірка ресурсів у CI на відповідність параметрів перекладу оригіналу; перевірка: тести `localization_PluralAndParameterizedStrings_*`, включно з рядком з невідповідними параметрами.
+- [ ] 4.4 Форматування чисел і дат за технічним правилом з `proposal.md`: регіон з локалі пристрою, а не з локалі, обраної для ресурсів; CLDR `en-<регіон>` або `en-001`; 12/24 год із системного налаштування; однаково на iOS і Android; перевірка: тести `localization_LocaleAwareNumberFormatting_*` і `localization_LocaleAwareDateAndTimeFormatting_*` саме для ресурсів `en` + регіон `DE` і `en` + регіон `UA` на обох платформах, а також для `US` і невідомого регіону.
+- [ ] 4.5 Система одиниць: на iOS — системне налаштування системи вимірювань, на Android — регіон (або системне налаштування, якщо є); перерахунок при поверненні в застосунок; перевірка: тести `localization_MeasurementSystemFollowsTheDeviceRegion_*` для обох платформ.
 - [ ] 4.6 Форматування вимірів для плану, деталей і PDF; перевірка: тести `localization_MeasurementDisplayFormats_*` зі значеннями зі spec і golden-тест плану в обох системах.
 - [ ] 4.7 Незалежні від локалі збережені дані й експорт PDF за правилами локалі; перевірка: тести `localization_LocaleIndependentSavedData_*` і `localization_ExportedDocumentsFollowLocaleRules_*`.
-- [ ] 4.8 Власні рядки замість системних повідомлень про помилки; у лог — лише тип і код помилки без персональних даних і токенів, у release-збірках без довільного системного тексту; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_systemError` перевіряє і показаний текст, і вміст логу.
+- [ ] 4.8 Власні рядки замість системних повідомлень про помилки; у лог — лише тип і код помилки без персональних даних і токенів, у release-збірках без довільного системного тексту; перевірка: тест `localization_PlatformMessagesAreNotShownVerbatim_systemError` перевіряє і показаний текст, і вміст логу.
 - [ ] 4.9 Тексти контенту з бекенду показуються як простий текст без інтерпретації розмітки й активних посилань; перевірка: тест `localization_BackendContentLanguage_markupShownAsPlainText`.
 - [ ] 4.10 Розмітка екранів витримує довші переклади; перевірка: golden-тест `localization_LayoutsTolerateLongerTranslations_pseudoLocale` основних екранів на найвужчій підтримуваній ширині.
 
 ## 5. ar-dev — AR-модуль
 
-- [ ] 5.1 AR-підказки стану трекінгу з ресурсів застосунку, а не системним текстом, на iOS і Android; перевірка: тест `localization_PlatformMessagesNotShownVerbatim_arTrackingHint` з мовою пристрою `uk-UA`.
+- [ ] 5.1 AR-підказки стану трекінгу з ресурсів застосунку, а не системним текстом, на iOS і Android; перевірка: тест `localization_PlatformMessagesAreNotShownVerbatim_arTrackingHint` з мовою пристрою `uk-UA`.
 - [ ] 5.2 Підписи вимірів у AR через спільні правила форматування вимірів, а дані `ar_bridge` лишаються в метрах; перевірка: тест `localization_MeasurementDisplayFormats_*` для AR-підписів у метричній і імперській системах.
 
 ## 6. qa — паритетні кейси
