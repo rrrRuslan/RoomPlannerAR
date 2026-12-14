@@ -1,10 +1,10 @@
 # Tasks: add-gallery
 
-Тікет: KAN-28. Гілка реалізації: `feat/KAN-28-add-gallery` (пропозиція — окремий PR з `docs/KAN-28-add-gallery`). API-контракт не змінюється, бекенд і AR-модуль не зачеплено, тому груп `architect`, `backend-dev` і `ar-dev` немає. Вимоги — `specs/gallery/spec.md`. Назви тестів: `gallery_<RequirementInLowerCamel>_<scenario>`, напр. `gallery_searchByName_noResults`. Тексти — за `localization`, події — за `analytics` («Gallery events», «Screen view events» з `screen_name` = `gallery`), нових подій не потрібно; `gallery_items_deleted` зі `scope` = `all` надсилається і для «Delete All» під час пошуку.
+Тікет: KAN-28. Гілка реалізації: `feat/KAN-28-add-gallery` (пропозиція — окремий PR з `docs/KAN-28-add-gallery`). API-контракт не змінюється, бекенд і AR-модуль не зачеплено, тому груп `architect`, `backend-dev` і `ar-dev` немає. Вимоги — `specs/gallery/spec.md`. Назви тестів: `<capabilityLowerCamel>_<requirementLowerCamel>_<scenario>`, напр. `gallery_selectionMode_searchIsUnavailableInSelectionMode`, `gallery_searchByName_noResults`. Тексти — за `localization`, події — за `analytics` («Gallery events», «Screen view events» з `screen_name` = `gallery`), нових подій не потрібно.
 
 ## Залежності й блокери
 
-- Рішення техліда 2026-12-14 (proposal.md): група «Older», «Delete All» під час пошуку лише для знайдених, скрізь «Designs» — обовʼязкові для 1.1, 2.1, 2.3, 2.6, 3.1, 3.3, 3.6.
+- Рішення техліда й координатора 2026-12-14 (proposal.md): група «Older» і включна межа 7 днів, «Delete All» під час пошуку лише для знайдених, скрізь «Designs», лічильник «N items», пошук недоступний у режимі вибору, пріоритет порожнього стану над «немає результатів», вміст лишається при збої оновлення — обовʼязкові для 1.1 і задач груп 2–3.
 - `device-support` (профіль: чи є вкладка Scans), `permissions` (камера перед відкриттям дизайну), `connectivity`, `localization`, `analytics`, `app-launch` («Launch routing») — зміни хвилі 1.
 - Локальне сховище дизайнів, превʼю й відновлення дизайну — `design-persistence` (хвиля 4); дані й превʼю скану — `room-scan`; план кімнати — `floor-plan`. До їх появи галерея тестується з підробленим сховищем, а відкриття — до заглушки екрана призначення.
 - Доля дизайнів, привʼязаних до видаленого скану, — `scan-design-link`; якщо там знадобиться попередження в діалозі видалення, його додасть та зміна.
