@@ -6,7 +6,7 @@
 
 Групи 4 (`android-dev`) і 5 (`flutter-dev`) НЕ стартують, доки в `main` не змерджено всі три:
 
-- ADR-009 «Цільові платформи, форм-фактор і мова інтерфейсу першого релізу» (KAN-38, PR #24) — разом з оновленням docs/PROJECT.md і CLAUDE.md модулів (ресурси лише `en`);
+- ADR-009 «Цільові платформи, форм-фактор і мова інтерфейсу першого релізу» (прийнято; KAN-38, PR #24) — разом з оновленням docs/PROJECT.md і CLAUDE.md модулів (ресурси лише `en`);
 - зміну `add-localization` (PR #22) — мова інтерфейсу, тексти лише з ресурсів, формати;
 - зміну `add-device-support` (PR #20) — мінімальні ОС (iOS 17, Android 10), лише телефони, портрет.
 
@@ -14,7 +14,6 @@
 
 - Задача 1.2 чекає затвердження зміни `add-model-catalog` (операції каталогу); до того `architect` описує лише конфігурацію клієнта (1.1, 1.3).
 - Групи 4 і 5 також чекають на 1.4 (`design.md`) і на 3.1 (затверджені макети).
-- Рішення техліда про certificate pinning (окремий ADR або явна відмова) — до старту груп 4 і 5 (див. «Відкриті питання» в `proposal.md`).
 
 ## 1. architect — контракт і дизайн кешу (окремий PR)
 
@@ -37,7 +36,7 @@
 ## 4. android-dev — нативний Android
 
 - [ ] 4.1 Splash: повна анімація на першому запуску, пропуск дотиком на наступних, статичний запасний екран, системний splash на Android 12+; перевірка: UI-тести `app-launch: Branded splash on cold start` зелені.
-- [ ] 4.2 Завантаження стартових даних паралельно зі splash лише через HTTPS (без cleartext-трафіку), не більше одного виклику кожної операції за спробу, екран завантаження й тайм-аут 10 с; перевірка: unit-тести `app-launch: Launch data is loaded once per cold start` і `app-launch: Launch loading state` зелені, зокрема «Timeout during the first-launch splash».
+- [ ] 4.2 Завантаження стартових даних паралельно зі splash; транспорт за ADR-010 (лише HTTPS, системне сховище сертифікатів, без cleartext, у release без довіри до користувацьких CA, без pinning); не більше одного виклику кожної операції за спробу, екран завантаження й тайм-аут 10 с; перевірка: unit-тести `app-launch: Launch data is loaded once per cold start` і `app-launch: Launch loading state` зелені, зокрема «Timeout during the first-launch splash».
 - [ ] 4.3 Кеш стартових даних у приватному сховищі з окремою перевіркою кожної частини, і свіжої, і кешованої, за `design.md`; перевірка: unit-тести `app-launch: Launch data cache` і `app-launch: Launch data parts are validated independently` зелені, зокрема «Corrupted cached part» і «Oversized response is invalid» (клієнтський ліміт розміру з `design.md`).
 - [ ] 4.4 Екрани помилки й офлайну запуску з «Retry», «Continue» і автоповтором лише після відновлення зʼєднання; перевірка: UI-тести `app-launch: Launch error state without cached catalog` і `app-launch: Launch offline state without cached catalog` зелені на емуляторі з вимкненою мережею.
 - [ ] 4.5 Порівняння версій, блокуючий екран примусового оновлення (зокрема системна дія «Назад»), діалог мʼякого оновлення з «Later» на 7 днів, відкриття Google Play з перевіркою посилання (точні схема й хост, `id` цього застосунку) і веб-запасним варіантом; перевірка: unit- і UI-тести `app-launch: Version comparison`, `app-launch: Forced update blocks the app`, `app-launch: Soft update can be postponed`, `app-launch: Update action opens the store page` зелені.
@@ -48,7 +47,7 @@
 ## 5. flutter-dev — Flutter (iOS і Android)
 
 - [ ] 5.1 Splash з тими самими правилами, системний екран запуску iOS і системний splash Android 12+; перевірка: widget- і integration-тести `app-launch: Branded splash on cold start` зелені на iOS і Android.
-- [ ] 5.2 Завантаження лише через HTTPS (ATS на iOS, без cleartext на Android), не більше одного виклику кожної операції за спробу, екран завантаження, тайм-аут 10 с і кеш з окремою перевіркою частин і клієнтським лімітом розміру за `design.md`; перевірка: unit-тести `app-launch: Launch data is loaded once per cold start`, `app-launch: Launch loading state`, `app-launch: Launch data cache`, `app-launch: Launch data parts are validated independently` зелені.
+- [ ] 5.2 Завантаження; транспорт за ADR-010 (лише HTTPS, системне сховище сертифікатів, ATS без винятків на iOS, без cleartext і без довіри до користувацьких CA в release на Android, без pinning); не більше одного виклику кожної операції за спробу, екран завантаження, тайм-аут 10 с і кеш з окремою перевіркою частин і клієнтським лімітом розміру за `design.md`; перевірка: unit-тести `app-launch: Launch data is loaded once per cold start`, `app-launch: Launch loading state`, `app-launch: Launch data cache`, `app-launch: Launch data parts are validated independently` зелені.
 - [ ] 5.3 Екрани помилки й офлайну з «Retry», «Continue» і автоповтором лише після відновлення зʼєднання; перевірка: widget-тести `app-launch: Launch error state without cached catalog` і `app-launch: Launch offline state without cached catalog` зелені.
 - [ ] 5.4 Перевірка версії (зокрема `x.y.z+build`), примусове й мʼяке оновлення, відкриття App Store на iOS з перевіркою посилання (точні схема й хост, ідентифікатор цього застосунку); на Android «Update» лише показує повідомлення про тестову дистрибуцію й не відкриває посилань («Flutter Android has no store listing»), системна дія «Назад» на блокуючому екрані на Android; перевірка: тести `app-launch: Version comparison`, `app-launch: Forced update blocks the app`, `app-launch: Soft update can be postponed`, `app-launch: Update action opens the store page` зелені на обох платформах.
 - [ ] 5.5 Маршрутизація, онбординг до завершення, найбільший системний шрифт; перевірка: тести `app-launch: Launch routing`, `app-launch: Onboarding is shown until completed`, `app-launch: Launch screens support large text` зелені.
