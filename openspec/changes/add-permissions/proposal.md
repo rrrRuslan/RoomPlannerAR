@@ -61,7 +61,7 @@ AR-дизайн, сканування кімнати й збереження з�
 - Зачеплені компоненти: `android` (нативний застосунок), `flutter` (iOS і Android), `ar` як споживач правил: AR-екрани й скан запитують камеру за цими правилами, а відео пишеться з AR-сцени. Бекенд не зачеплено.
 - API-контракт (`contracts/openapi.yaml`, `contracts/room-model.schema.json`) не змінюється: дозволи — суто клієнтська поведінка.
 - Конфігурація платформ: фіксований перелік оголошених дозволів Android і системних описів призначення iOS, який перевіряється тестом.
-- Залежні зміни: `add-room-scan`, `add-ar-session-setup`, `add-media-capture`, `add-session-gallery` посилаються на вимоги цієї можливості; `add-analytics` визначає події дозволів, `add-localization` — тексти, `add-device-support` — мінімальні ОС і форм-фактор.
+- Залежні зміни: `add-room-scan`, `add-ar-session-setup`, `add-media-capture`, `add-gallery` посилаються на вимоги цієї можливості; `add-analytics` визначає події дозволів, `add-localization` — тексти, `add-device-support` — мінімальні ОС і форм-фактор.
 
 ## Поза обсягом
 
