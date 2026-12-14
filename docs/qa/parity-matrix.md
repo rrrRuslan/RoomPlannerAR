@@ -91,7 +91,7 @@
 | Exported documents follow locale rules | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Layouts tolerate longer translations | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | First-launch intro screen | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
-| Intro video during onboarding | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Intro video during onboarding | onboarding | KAN-25 | must | ❌ | ❌ | ❌ | ❌ |
 | Usage tips confirmation completes onboarding | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
 | Onboarding completion is recorded only on finish | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
 | Lower-accuracy warning before the first AR session | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
@@ -110,7 +110,7 @@
 | Guide video load failures | user-guide | KAN-26 | must | ❌ | ❌ | ❌ | ❌ |
 | Guide screens are accessible | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
 | Catalog content comes from launch data | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
-| Catalog items without required data are hidden | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Catalog items without required data are hidden | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
 | Catalog availability states | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
 | Room selection | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
 | Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
@@ -150,6 +150,7 @@
 | Cancel scanning | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Scan interruption | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Scan result preview | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Unsaved result across backgrounding | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Restart scan | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Scan name | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Save scan on device | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
