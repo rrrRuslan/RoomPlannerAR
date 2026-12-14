@@ -13,17 +13,18 @@
 
 ## 3. android-dev
 
-- [ ] 3.1 Локальне сховище сканів: атомарний запис моделі, назви, дати й мініатюри; без мініатюри — збереження все одно; брак місця — помилка без часткового запису. Перевірка: тести `roomScan_saveScanOnDevice_*`, `roomScan_savedScanContent_*`
-- [ ] 3.2 Навігація: вкладка Scans → передумови (`device-support`, `permissions`) → екран сканування; після збереження — план, «назад» — вкладка Scans. Перевірка: тести `roomScan_startANewScan_*`
+- [ ] 3.1 Локальне сховище сканів: атомарний запис моделі, назви, дати й мініатюри; без мініатюри — збереження все одно; брак місця чи інша помилка запису — помилка без часткового запису. Перевірка: тести `roomScan_saveScanOnDevice_*` (зокрема `doubleTapOnSave`, `savedScanSurvivesRestart`, `saveOffline`, `notEnoughStorage`, `writeError`), `roomScan_savedScanContent_*`
+- [ ] 3.2 Навігація: вкладка Scans → передумови (`device-support`, `permissions`) → екран сканування; після збереження — план, «назад» — вкладка Scans; результат і назва переживають перехід у фон, а після завершення процесу до збереження відкидаються. Перевірка: тести `roomScan_startANewScan_*`, `roomScan_saveScanOnDevice_scanSaved`, `roomScan_unsavedResultAcrossBackgrounding_*` (зокрема `appSentToBackgroundInPreviewOrNaming`, `processKilledBeforeSave`)
 
 ## 4. flutter-dev
 
 - [ ] 4.1 Екрани порад, станів запуску, перегляду (жест «назад» на iOS не закриває, на Android — підтвердження), діалогу назви (3–30 графем, обрізання пробілів, ліміт 30), збереження й помилок; AR — з плагіна AR-мосту. Перевірка: widget-тести `roomScan_scanName_*`, `roomScan_scanResultPreview_*`, `roomScan_scanSessionStartStates_*`, `roomScan_preScanTips_*`
-- [ ] 4.2 Локальне сховище сканів і навігація, як 3.1–3.2. Перевірка: тести `roomScan_saveScanOnDevice_*`, `roomScan_startANewScan_*`
+- [ ] 4.2 Локальне сховище сканів, навігація і збереження стану при переході у фон, як 3.1–3.2. Перевірка: тести `roomScan_saveScanOnDevice_*`, `roomScan_startANewScan_*`, `roomScan_unsavedResultAcrossBackgrounding_*`
+- [ ] 4.3 UI сканування у Flutter поверх AR-перегляду з плагіна. Android: приціл і кути, скасування кута, поле висоти (межі в метрах, імперське відображення), отвори (лише після замикання, видалення, без перекриття), підказки, Cancel і «назад» з підтвердженням за наявності кутів, переривання, Restart. iOS: автоматичне сканування, Get Scan після першої стіни, Cancel без підтвердження. Перевірка: widget-тести `roomScan_guidedCornerCapture_*`, `roomScan_wallHeightInGuidedCapture_*`, `roomScan_openingsInGuidedCapture_*`, `roomScan_scanningGuidanceHints_*`, `roomScan_cancelScanning_*`, `roomScan_scanInterruption_*`, `roomScan_restartScan_*`, `roomScan_automaticRoomCaptureOnIPhoneWithLidar_*`
 
 ## 5. ar-dev
 
-- [ ] 5.1 Android (`android/core/ar`): кероване сканування — підлога, кути, замикання контуру (≥3 кути), скасування кута, висота стін (типово 2,5 м / 8 ft, межі 1,5–6 м), отвори в межах стіни; результат — модель кімнати за 1.1. Перевірка: unit-тести `roomScan_guidedCornerCapture_*`, `roomScan_wallHeightInGuidedCapture_*`, `roomScan_openingsInGuidedCapture_*` на синтетичних точках
+- [ ] 5.1 Android (`android/core/ar`): кероване сканування — підлога, кути, замикання контуру (≥3 кути), скасування кута, висота стін (типово 2,5 м / 8 ft, межі 1,5–6 м у метрах, не нижче верху отворів), отвори лише після замикання, у межах стіни, без перекриття, з видаленням; результат — модель кімнати за 1.1. Перевірка: unit-тести `roomScan_guidedCornerCapture_*`, `roomScan_wallHeightInGuidedCapture_*`, `roomScan_openingsInGuidedCapture_*` на синтетичних точках
 - [ ] 5.2 Android (`android/feature/room-scan`): поради, стани запуску, підказки, Cancel і «назад» з підтвердженням за наявності кутів, переривання без відновлення кутів, обробка, перегляд з підтвердженням на «назад», Restart, діалог назви. Перевірка: Compose UI-тести `roomScan_cancelScanning_*`, `roomScan_scanInterruption_*`, `roomScan_scanningGuidanceHints_*`, `roomScan_restartScan_*`, `roomScan_scanName_*`
 - [ ] 5.3 Плагін AR-мосту, iOS: автоматичне сканування з LiDAR, Get Scan після першої стіни, Cancel без підтвердження, обробка й помилка (зокрема без стін), переривання, перетворення в модель кімнати (осі, категорія «інше»). Перевірка: тести плагіна `roomScan_automaticRoomCaptureOnIPhoneWithLidar_*`, `roomScan_savedScanContent_iosScanWithFurniture`
 - [ ] 5.4 Плагін AR-мосту, Android: те саме кероване сканування з `android/core/ar` для Flutter. Перевірка: тест плагіна, що для тих самих точок модель збігається з нативною
@@ -42,5 +43,5 @@
 
 - `architect` 1.1 (схема моделі кімнати) блокує 3.1, 4.2, 5.1, 5.3.
 - KAN-39 (значення аналітики) блокує надсилання подій сканування й діалогу підтвердження в 3.x–5.x.
-- ADR-006 блокує лише допуск точності (6.1, сценарій «Measured accuracy») і варіант B — окремою зміною; решта 5.1–5.2 не заблокована.
+- ADR-006 визначає лише допуск точності (6.1, сценарій «Measured accuracy») і варіант B — окремою зміною. До прийняття ADR-006 «Measured accuracy» не блокує archive; решта 5.1–5.2 не заблокована.
 - Залежить від `device-support`, `permissions`, `onboarding` (екран попередження), `localization`, `analytics`, `connectivity`; ціль навігації після збереження — `floor-plan` (хвиля 3), список і мініатюри — `gallery`.
