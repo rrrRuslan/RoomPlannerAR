@@ -39,7 +39,7 @@
 | --- | --- |
 | Тайм-аут завантаження — 10 с | «Launch loading state» |
 | «Later» відкладає мʼяке оновлення на 7 днів; нова рекомендована версія показує діалог знову | «Soft update can be postponed» |
-| Без каталогу (ні мережі, ні кешу) — екран помилки чи офлайну з «Retry» і «Continue» на головний екран з локальними дизайнами, без повного блокування | «Launch error state without cached catalog», «Launch offline state without cached catalog» |
+| Без каталогу (ні мережі, ні кешу) — екран помилки чи офлайну з «Retry» і «Continue», без повного блокування. «Continue» продовжує звичайну маршрутизацію: перевірка версії за доступною конфігурацією клієнта (примусове оновлення блокує й тут), далі онбординг, якщо його не завершено, інакше головний екран з локальними дизайнами | «Launch error state without cached catalog», «Launch offline state without cached catalog», «Launch routing» |
 | Офлайн діє мінімальна версія з кешу; мʼяке оновлення з кешованих даних не показується | «Forced update blocks the app», «Soft update can be postponed» |
 | Перевірка версії — до онбордингу | «Launch routing» |
 | Мʼякий діалог після «Update» лишається відкритим | «Soft update can be postponed» |
