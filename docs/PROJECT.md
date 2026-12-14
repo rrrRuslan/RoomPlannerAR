@@ -311,7 +311,7 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 
 ### Як будується початкова специфікація
 
-1. **Можливості (capabilities).** Агент вивчає вихідний код і запущений старий iOS-додаток і ділить продукт на можливості. Попередній список за аналізом коду референсу: `app-launch`, `onboarding`, `user-guide`, `session-gallery`, `model-catalog`, `ar-session-setup`, `ar-placement`, `session-persistence`, `room-scan`, `floor-plan`, `scan-design-link`, `export`, `media-capture`, `permissions`, `connectivity`, `engagement`. Остаточний список затверджує техлід; `auth` і `material-options` у перший реліз не входять (розділ 2).
+1. **Можливості (capabilities).** Агент вивчає вихідний код і запущений старий iOS-додаток і ділить продукт на можливості. Список, затверджений техлідом 2026-12-12 (KAN-18, задачі KAN-19…37): `app-launch`, `connectivity`, `permissions`, `device-support`, `analytics`, `localization`, `onboarding`, `user-guide`, `model-catalog`, `gallery`, `room-scan`, `ar-session-setup`, `floor-plan`, `ar-placement`, `media-capture`, `export`, `design-persistence`, `scan-design-link`, `engagement`. `auth` і `material-options` у перший реліз не входять (розділ 2).
 2. **Зміна на кожну можливість.** Для кожної створюється зміна `openspec/changes/add-<capability>/`: `proposal.md` (навіщо й що), дельта-специфікація з `## ADDED Requirements` і `tasks.md`. Ці зміни і є беклогом фази 3.
 3. **Вимоги і сценарії.** Кожна вимога описує поведінку, а не реалізацію, і не залежить від платформи. Кожна має сценарії GIVEN / WHEN / THEN для успіху, помилок і офлайну.
 4. **Екрани і стани.** Екрани, стани (loading, content, empty, error, offline) і навігація описуються як вимоги відповідної можливості; скріншоти референсу лежать поза репозиторієм.
@@ -997,7 +997,7 @@ flowchart TD
 ### Відкриті питання
 
 - [x] Стек нового бекенду: Kotlin + Spring Boot (ADR-003, прийнято 2026-12-04).
-- [ ] Який Android-клієнт публікується в Google Play: нативний, Flutter чи обидва (різні applicationId)?
+- [x] У Google Play публікується лише нативний Android-клієнт; applicationId різні й явно вказують клієнт: `com.roomplannerar.native` і `com.roomplannerar.flutter` (рішення 2026-12-14, ADR-009).
 - [x] Мінімальні версії Android і iOS: iOS 17+, Android 10 (API 29)+, `minSdk 29`; лише телефони, портрет (рішення 2026-12-12, ADR-009). Вимога ARCore Depth API для автоматичного сканування лишається за ADR-006 (розділ 11.1).
 - [ ] Де хоститься stage і prod: існуючий сервер чи новий?
 - [ ] Чи потрібна інтеграція з платіжними системами?

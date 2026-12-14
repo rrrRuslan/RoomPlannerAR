@@ -26,7 +26,14 @@
 **Форм-фактор**
 
 - Лише телефони, лише портретна орієнтація.
-- iPad і Android-планшети не підтримуються; окремого режиму чи розкладки для iPad немає.
+- iPad і Android-планшети не підтримуються; окремого режиму чи розкладки для iPad немає. iOS-застосунок оголошено лише для iPhone; встановлення на iPad у режимі сумісності, яке надає iOS, прийнятне й не відсікається.
+
+**Клієнти в магазинах і ідентифікатори**
+
+- У Google Play публікується лише нативний Android-клієнт. Flutter-клієнт на Android у Google Play не публікується; його тестову дистрибуцію визначає devops.
+- В App Store публікується Flutter-клієнт (iOS).
+- Ідентифікатори явно вказують клієнт: нативний Android — applicationId `com.roomplannerar.native`; Flutter — `com.roomplannerar.flutter` (bundle ID на iOS і applicationId на Android).
+- Префікс `com.roomplannerar` може змінитися разом з назвою бренду ([docs/PROJECT.md](../PROJECT.md), розділ 18), суфікси `.native` і `.flutter` — ні.
 
 **Мова й локаль**
 
