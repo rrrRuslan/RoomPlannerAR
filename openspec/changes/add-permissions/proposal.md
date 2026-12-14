@@ -17,7 +17,7 @@ AR-дизайн, сканування кімнати й збереження з�
 - AR-дизайн і сканування потребують лише камери. Галерея потрібна тільки для збереження знімків і відео.
 - Статус дозволу перевіряється перед кожною дією, тож зміни в Settings діють без перезапуску застосунку; перервана дія сама не продовжується.
 - Відмова в одному дозволі не блокує функції, яким він не потрібен.
-- Наскрізні правила не дублюються, а беруться з інших можливостей: мінімальні ОС, лише телефони й портрет — `device-support`; мова й тексти з ресурсів — `localization` («Externalized interface strings»); події дозволів і згода на аналітику — `analytics` («Permission events»). Рішення KAN-17 оформлюються в ADR-009 (KAN-38).
+- Наскрізні правила не дублюються, а беруться з інших можливостей: мінімальні ОС, лише телефони й портрет — `device-support`; мова й тексти з ресурсів — `localization` («Externalized interface strings»); події дозволів і згода на аналітику — `analytics` («Permission events»). Рішення KAN-17 зафіксовано в ADR-009.
 
 ### Свідомі відмінності від референсу
 
@@ -42,9 +42,11 @@ AR-дизайн, сканування кімнати й збереження з�
 - Галерея на iOS запитується лише на додавання медіа; статусу limited для неї немає, достатній будь-який статус, крім «відмовлено» і «заблоковано політикою» (узгоджено з `add-analytics`, де `limited` прибрано).
 - Відображення станів у `result` події `permission_result` каталогу `analytics`: одноразовий дозвіл Android → `granted`; системний запит, закритий без вибору, → `denied`.
 
-## Відкриті питання
+Затверджено 2026-12-14:
 
-1. **Текст опису камери і галереї.** Затвердити в ревʼю PR нові англійські описи призначення. Пропозиція: камера — «Camera access lets you scan rooms and place furniture in augmented reality.»; галерея — «Allows saving photos and videos of your designs to your photo library.».
+- Описи призначення iOS: камера — «Camera access lets you scan rooms and place furniture in augmented reality.»; галерея — «Allows saving photos and videos of your designs to your photo library.».
+- Транзитивні дозволи Android в allowlist: `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`com.roomplannerar.native` для нативного Android і `com.roomplannerar.flutter` для Flutter, ADR-009), `android.permission.WAKE_LOCK`, `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`.
+- Відображення станів у `result`: «більше не питати» → `permanently_denied`; блокування політикою пристрою чи адміністратором → `restricted`.
 
 ## Capabilities
 
