@@ -78,6 +78,7 @@
 | Connectivity and engagement events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Crash reporting | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Non-fatal error reporting | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
+| AR tracking hint events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Externalized interface strings | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Fallback to English for unsupported languages | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Plural and parameterized strings | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
