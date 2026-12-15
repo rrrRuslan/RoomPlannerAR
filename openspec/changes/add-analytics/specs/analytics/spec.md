@@ -376,22 +376,21 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - WHEN сесія зупиняється з помилкою
 - THEN надсилаються `ar_session_failed` з `error_code` = `ar_session_runtime_failed` і нефатальний звіт з тим самим `error_code`
 
-
 #### Scenario: Design saved offline
 - GIVEN пристрій без мережі
 - WHEN користувач зберігає дизайн
 - THEN `design_saved` доставляється пізніше
 
 ### Requirement: AR tracking hint events
-Показ підказки трекінгу SHALL надсилати `ar_tracking_hint_shown` з `hint`: `find_position`, `slow_down`, `tracking_lost`, `restore_tracking`, `low_light`, `low_features` або `off_grid`.
+Показ підказки трекінгу в AR-сесії дизайну (екрани `ar_session_setup`, `ar_editor`, `ar_session_restore`) SHALL надсилати `ar_tracking_hint_shown` з `hint`: `find_position`, `slow_down`, `tracking_lost`, `restore_tracking`, `low_light`, `low_features` або `off_grid`. Підказки сканування кімнати (`room_scan`) цієї події не надсилають.
 
 #### Scenario: Low light hint
-- GIVEN триває сканування оточення в темному приміщенні
+- GIVEN триває сканування оточення нового дизайну в темному приміщенні
 - WHEN трекінг обмежено через нестачу світла
 - THEN надсилається `ar_tracking_hint_shown` з `hint` = `low_light`
 
 #### Scenario: Looking away from the scan grid
-- GIVEN триває сканування оточення
+- GIVEN триває сканування оточення нового дизайну
 - WHEN користувач відводить камеру від сітки і застосунок показує підказку повернутися
 - THEN надсилається `ar_tracking_hint_shown` з `hint` = `off_grid`
 
