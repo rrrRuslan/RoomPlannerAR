@@ -156,3 +156,49 @@
 | Scan name | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Save scan on device | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Saved scan content | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| New design opens the AR session | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| AR session start states | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Start position step | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Surroundings scan progress | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Looking away from the scan grid | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Exit before the session is ready | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Ready for placement state | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Tracking guidance hints | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Limited tracking in the editor | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Start view snapshot stays private | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Backgrounding and returning to the AR session | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| AR session failure | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Screen stays on during AR design sessions | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| AR session hints are accessible | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Floor plan screen | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Floor plan loading and error states | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Floor plan drawing | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Wall length labels | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Plan zoom, pan and rotation | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Floor plan metrics | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Closed wall outline | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Metrics units and rounding | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Surfaces list | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Objects list | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Details panel | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Floor plan is view-only | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Floor plan state across backgrounding | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Floor plan accessibility | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Editor action panel | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Editor state survives interruptions | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Add a model from the catalog | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Placement reticle | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Placement surface by model type | ar-placement | KAN-32 | must | ❌ | ❌ | ❌ | ❌ |
+| Confirm placement | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Cancel a pending model | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Select a placed model | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Move a placed model | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Rotate a placed model | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Item on item placement | ar-placement | KAN-32 | must | ❌ | ❌ | ❌ | ❌ |
+| Stacked items follow their base | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Delete a selected model | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Replace a selected model | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Models are shown at real-world scale | ar-placement | KAN-32 | must | ❌ | ❌ | ❌ | ❌ |
+| Occlusion of placed models | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Leave the editor | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Editor controls are accessible | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
