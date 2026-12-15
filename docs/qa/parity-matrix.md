@@ -113,7 +113,7 @@
 | Catalog items without required data are hidden | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
 | Catalog availability states | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
 | Room selection | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
-| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
 | Category model list | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
 | Tag filtering | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
 | Applied tags are shown above the model grid | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
