@@ -6,12 +6,12 @@
 #### Scenario: New design on a supported phone
 - GIVEN iPhone або Android-телефон з ARCore, доступ до камери надано, попередження не потрібне
 - WHEN користувач запускає новий дизайн
-- THEN відкривається екран AR-сесії в стані «Starting»
+- THEN відкривається екран AR-сесії в стані «Starting», і за згодою один раз надсилається `design_create_started` з `source` = `blank`
 
 #### Scenario: Camera denied
 - GIVEN доступ до камери заборонено
 - WHEN користувач запускає новий дизайн
-- THEN екран AR-сесії не відкривається, діють правила відмови `permissions`
+- THEN екран AR-сесії не відкривається, `design_create_started` не надсилається, діють правила відмови `permissions`
 
 #### Scenario: New design offline
 - GIVEN пристрій без мережі, передумови виконано
@@ -29,7 +29,7 @@
 #### Scenario: Camera is busy
 - GIVEN камеру використовує інший застосунок
 - WHEN відкривається екран AR-сесії
-- THEN показується стан помилки з Retry і Close, і надсилається `ar_session_failed` з `error_code` = `camera_unavailable`
+- THEN показується стан помилки з Retry і Close, і надсилається `ar_session_failed` з `mode` = `new` і `error_code` = `camera_unavailable`
 
 #### Scenario: Retry after the camera is released
 - GIVEN показано стан помилки запуску, камеру звільнено
@@ -88,7 +88,7 @@
 #### Scenario: Hint after looking away
 - GIVEN сітку показано
 - WHEN користувач тримає центр екрана поза сіткою 3 с
-- THEN показується підказка подивитися на вже відскановану ділянку, і прогрес не змінюється
+- THEN показується підказка подивитися на вже відскановану ділянку, прогрес не змінюється, і надсилається `ar_tracking_hint_shown` з `hint` = `off_grid`
 
 #### Scenario: Back to the grid
 - GIVEN показано підказку подивитися на відскановану ділянку
@@ -101,17 +101,22 @@
 - THEN показується крок стартової позиції, прогрес скинуто до 0 %
 
 ### Requirement: Exit before the session is ready
-До стану «Ready for placement» Cancel SHALL закривати екран AR-сесії без підтвердження й відкривати головний екран; дизайн MUST NOT створюватися. На Android системне «назад» діє так само, як Cancel.
+До стану «Ready for placement» Cancel SHALL закривати екран AR-сесії без підтвердження й відкривати головний екран; дизайн MUST NOT створюватися. На Android системне «назад» діє так само, як Cancel. За згодою надсилається `ar_session_cancelled` з `mode` і `stage` (`starting`, `start_position`, `surroundings_scan`).
 
 #### Scenario: Cancel during the surroundings scan
 - GIVEN триває сканування оточення
 - WHEN користувач натискає Cancel
-- THEN без підтвердження відкривається головний екран, у списку дизайнів немає нового
+- THEN без підтвердження відкривається головний екран, у списку дизайнів немає нового, і надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `surroundings_scan`
 
 #### Scenario: Android back before ready
 - GIVEN Android, крок стартової позиції
 - WHEN користувач робить системне «назад»
-- THEN відкривається головний екран без підтвердження
+- THEN відкривається головний екран без підтвердження, і надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `start_position`
+
+#### Scenario: Cancel while starting
+- GIVEN показано стан «Starting»
+- WHEN користувач натискає Cancel
+- THEN відкривається головний екран, і надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `starting`
 
 ### Requirement: Ready for placement state
 Стан «Ready for placement» SHALL наставати після OK у скануванні оточення: показується повідомлення, що сцена готова до редагування, вмикаються елементи редактора `ar-placement`, сесія розпізнає горизонтальні й вертикальні поверхні. Розміщення моделей MUST NOT бути доступним до цього стану. Подія `ar_session_ready` (`mode` = `new`) надсилається один раз.
@@ -142,7 +147,12 @@
 #### Scenario: Low light on a device with another OS language
 - GIVEN мова пристрою `uk-UA`
 - WHEN трекінг обмежено через мало світла
-- THEN підказка увімкнути світло показується англійською з ресурсів застосунку, а не системним текстом
+- THEN підказка увімкнути світло показується англійською з ресурсів застосунку, а не системним текстом, і надсилається `ar_tracking_hint_shown` з `hint` = `low_light`
+
+#### Scenario: Few features
+- GIVEN камеру наведено на однотонну стіну
+- WHEN платформа повідомляє, що бракує деталей для трекінгу
+- THEN показується підказка навести на поверхні з текстурою, і надсилається `ar_tracking_hint_shown` з `hint` = `low_features`
 
 #### Scenario: Hint disappears after recovery
 - GIVEN показано підказку про мало деталей
@@ -182,6 +192,29 @@
 - WHEN трекінг обмежено, а потім відновлено
 - THEN діалог показується з тим самим текстом
 
+### Requirement: Start view snapshot stays private
+Знімок стартового виду SHALL зберігатися лише в памʼяті або приватному кеші застосунку, MUST NOT потрапляти в галерею, аналітику, звіти про збої й логи, і MUST видалятися при виході з AR-сесії. Після завершення процесу знімок не відновлюється. Мініатюра збереженого дизайну — окремо, за `design-persistence`.
+
+#### Scenario: Snapshot deleted on exit
+- GIVEN зроблено знімок стартового виду
+- WHEN користувач виходить з AR-сесії
+- THEN у памʼяті й кеші застосунку знімка немає
+
+#### Scenario: Snapshot not in the gallery
+- GIVEN зроблено знімок стартового виду
+- WHEN користувач відкриває галерею пристрою
+- THEN знімка там немає
+
+#### Scenario: Snapshot after process death
+- GIVEN Android, зроблено знімок стартового виду, застосунок у фоні
+- WHEN система завершує процес, а користувач знову запускає застосунок
+- THEN у кеші застосунку знімка немає
+
+#### Scenario: Snapshot not in reports
+- GIVEN за згодою збирається аналітика, і AR-сесія завершилась збоєм
+- WHEN надсилаються `ar_session_failed` і нефатальний звіт
+- THEN ні подія, ні звіт, ні лог не містять знімка чи шляху до нього
+
 ### Requirement: Backgrounding and returning to the AR session
 Коли застосунок іде у фон або сесію перериває дзвінок, AR-сесія SHALL призупинятися, а розміщені моделі й крок підготовки — зберігатися. Після повернення сесія MUST відновлювати трекінг (діють «Tracking guidance hints» і «Limited tracking in the editor»). Якщо система завершила процес, незбережений дизайн MUST NOT відновлюватися.
 
@@ -211,7 +244,7 @@
 #### Scenario: Session fails during the surroundings scan
 - GIVEN триває сканування оточення
 - WHEN AR-сесія зупиняється з помилкою
-- THEN показується стан помилки з Retry і Close без системного тексту, а за згодою надсилаються `ar_session_failed` з `mode` = `new` і нефатальний звіт з тим самим `error_code`
+- THEN показується стан помилки з Retry і Close без системного тексту, а за згодою надсилаються `ar_session_failed` з `mode` = `new` і `error_code` = `ar_session_runtime_failed` і нефатальний звіт з тим самим `error_code`
 
 #### Scenario: Retry after failure
 - GIVEN показано стан помилки сесії
@@ -221,7 +254,12 @@
 #### Scenario: Failure in the editor with placed models
 - GIVEN «Ready for placement», розміщено три моделі
 - WHEN AR-сесія зупиняється з помилкою
-- THEN стан помилки попереджає, що Retry відкине розміщені моделі, а після Retry нова сесія починається без них
+- THEN стан помилки попереджає, що Retry відкине розміщені моделі, і за згодою надсилаються `ar_session_failed` з `error_code` = `ar_session_runtime_failed` і нефатальний звіт
+
+#### Scenario: Retry discards placed models
+- GIVEN стан помилки сесії з попередженням про три розміщені моделі
+- WHEN користувач обирає Retry
+- THEN нова сесія починається з кроку стартової позиції без жодної з трьох моделей
 
 #### Scenario: Failure offline
 - GIVEN пристрій без мережі

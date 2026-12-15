@@ -32,8 +32,10 @@
 
 1. Якщо трекінг у редакторі не відновлюється — лише вихід за `ar-placement`, без дії перезапуску сесії (у першому релізі).
 2. Retry після збою сесії в редакторі відкидає розміщені моделі; стан помилки попереджає про це до натискання Retry.
-3. Екран не вимикається і під час сканування кімнати — додається в `add-room-scan` окремим PR KAN-40; вимога «Screen stays on during AR design sessions» лише посилається на нього.
-4. Нові значення `hint`, подія на Cancel до «Ready for placement» і `error_code` для збою сесії під час роботи додає PR KAN-40 в `add-analytics`.
+3. Екран не вимикається і під час сканування кімнати — це вимога `add-room-scan`; вимога «Screen stays on during AR design sessions» лише посилається на неї.
+4. Значення аналітики: `ar_tracking_hint_shown.hint` = `low_light`, `low_features`, `off_grid`; подія `ar_session_cancelled` (`mode` = `new`/`restore`, `stage` = `starting`/`start_position`/`surroundings_scan`) на Cancel чи «назад» на Android до «Ready for placement»; `error_code` = `ar_session_runtime_failed` в `ar_session_failed` для збою запущеної сесії.
+
+Пункти 3 і 4 вносить один тікет KAN-40 одним PR #33, що змінює `add-analytics` і `add-room-scan`.
 
 ## Свідомі відмінності від референсу
 
@@ -57,7 +59,8 @@
 
 - Компоненти: `android` (`core/ar`, екран сесії дизайну), `flutter` (екрани й стани поверх AR-перегляду з плагіна AR-мосту, iOS і Android), `ar`. Бекенд не зачеплено.
 - API-контракт не змінюється.
-- `analytics`: використовуються `screen_view` (`ar_session_setup`, `ar_editor`), `ar_session_ready`, `ar_session_failed`, `ar_tracking_hint_shown`; нові значення — KAN-40 (tasks 1.1).
+- `analytics`: використовуються `screen_view` (`ar_session_setup`, `ar_editor`), `design_create_started` (`source` = `blank`, у момент відкриття екрана AR-сесії нового дизайну), `ar_session_ready`, `ar_session_failed`, `ar_tracking_hint_shown`, `ar_session_cancelled`; значення з пункту 4 рішень — KAN-40 (PR #33).
+- Знімок стартового виду — лише в памʼяті чи приватному кеші, видаляється при виході з AR-сесії (вимога «Start view snapshot stays private»).
 
 ## Поза обсягом
 
