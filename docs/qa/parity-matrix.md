@@ -71,6 +71,7 @@
 | Room scan events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Floor plan export events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR session and design events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
+| AR tracking hint events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Model catalog events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Model placement events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Media capture events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
@@ -78,7 +79,6 @@
 | Connectivity and engagement events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Crash reporting | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Non-fatal error reporting | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
-| AR tracking hint events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Externalized interface strings | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Fallback to English for unsupported languages | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Plural and parameterized strings | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
