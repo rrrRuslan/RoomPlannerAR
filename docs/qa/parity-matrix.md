@@ -90,3 +90,68 @@
 | Platform messages are not shown verbatim | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Exported documents follow locale rules | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
 | Layouts tolerate longer translations | localization | KAN-24 | must | — | ❌ | ❌ | ❌ |
+| First-launch intro screen | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Intro video during onboarding | onboarding | KAN-25 | must | ❌ | ❌ | ❌ | ❌ |
+| Usage tips confirmation completes onboarding | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Onboarding completion is recorded only on finish | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Lower-accuracy warning before the first AR session | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Editor basics tips are shown once | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Model editing tips are shown once | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Editor tips do not block the editor | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| One-time screens support large text | onboarding | KAN-25 | must | — | ❌ | ❌ | ❌ |
+| Guide entry on the main screen | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Guide menu sections | user-guide | KAN-26 | must | ❌ | ❌ | ❌ | ❌ |
+| Scans section follows scans mode availability | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Guide menu states | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Guide player navigation | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Guide video playback | user-guide | KAN-26 | must | ❌ | ❌ | ❌ | ❌ |
+| Guide video advances to the next topic | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Guide full-screen video | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Guide video load failures | user-guide | KAN-26 | must | ❌ | ❌ | ❌ | ❌ |
+| Guide screens are accessible | user-guide | KAN-26 | must | — | ❌ | ❌ | ❌ |
+| Catalog content comes from launch data | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
+| Catalog items without required data are hidden | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
+| Catalog availability states | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
+| Room selection | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
+| Category model list | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Tag filtering | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Applied tags are shown above the model grid | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Model is downloaded on first selection | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
+| Model download failures are reported | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Downloaded models are cached on the device | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Model version updates | model-catalog | KAN-27 | must | ❌ | ❌ | ❌ | ❌ |
+| Catalog entry and exit | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Model replacement selection | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Catalog screens are accessible | model-catalog | KAN-27 | must | — | ❌ | ❌ | ❌ |
+| Gallery main screen | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Designs and Scans tabs | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Create actions on the main screen | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Gallery item card | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Grouping by date | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Gallery content loading | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Empty tab state | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Search by name | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| List and grid views | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Open a saved design | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Open a saved scan | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Selection mode | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Delete confirmation | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Deleted items are removed completely | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Gallery accessibility | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Start a new scan | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Scan session start states | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Pre-scan tips | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Automatic room capture on iPhone with LiDAR | room-scan | KAN-29 | must | — | — | ❌ | — |
+| Guided corner capture on Android | room-scan | KAN-29 | must | — | ❌ | — | ❌ |
+| Wall height in guided capture | room-scan | KAN-29 | must | — | ❌ | — | ❌ |
+| Openings in guided capture | room-scan | KAN-29 | must | — | ❌ | — | ❌ |
+| Scanning guidance hints | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Cancel scanning | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Scan interruption | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Scan result preview | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Unsaved result across backgrounding | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Restart scan | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Scan name | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Save scan on device | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
+| Saved scan content | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
