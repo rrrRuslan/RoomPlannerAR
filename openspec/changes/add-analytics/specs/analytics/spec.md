@@ -136,7 +136,7 @@
 - THEN `measurement_system` = `metric` встановлюється локально і доставляється з наступними подіями
 
 ### Requirement: Error codes from a fixed list
-Параметр `error_code` SHALL мати лише значення: `network_unavailable`, `timeout`, `server_error`, `not_found`, `storage_full`, `permission_denied`, `file_corrupted`, `unsupported_device`, `tracking_lost`, `ar_services_unavailable`, `camera_unavailable`, `scan_processing_failed`, `scan_interrupted`, `unknown`. Текст системних повідомлень про помилки MUST NOT надсилатися.
+Параметр `error_code` SHALL мати лише значення: `network_unavailable`, `timeout`, `server_error`, `not_found`, `storage_full`, `permission_denied`, `file_corrupted`, `unsupported_device`, `tracking_lost`, `ar_services_unavailable`, `camera_unavailable`, `scan_processing_failed`, `scan_interrupted`, `ar_session_runtime_failed`, `unknown`. Текст системних повідомлень про помилки MUST NOT надсилатися.
 
 #### Scenario: Known error is mapped
 - GIVEN запит файлу моделі завершився таймаутом
@@ -344,7 +344,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN експорт працює, а `floor_plan_export_completed` доставляється пізніше
 
 ### Requirement: AR session and design events
-Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_tracking_hint_shown` (`hint`: `find_position`, `slow_down`, `tracking_lost`, `restore_tracking`), `design_saved` (`model_count`, `linked_to_scan`), `design_save_failed` (`error_code`), `design_discarded` (`model_count`).
+Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`) при виході до готовності сесії, `design_saved` (`model_count`, `linked_to_scan`), `design_save_failed` (`error_code`), `design_discarded` (`model_count`).
 
 #### Scenario: Design created on a scanned plan
 - GIVEN у галереї є збережений скан
@@ -366,10 +366,38 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - WHEN користувач створює новий дизайн
 - THEN надсилається `ar_session_failed` з `error_code` = `unsupported_device`
 
+#### Scenario: Exit before the session is ready
+- GIVEN триває сканування оточення нового дизайну
+- WHEN користувач натискає Cancel або, на Android, системне «назад»
+- THEN надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `surroundings_scan`, а `ar_session_ready` не надсилається
+
+#### Scenario: Session fails while editing
+- GIVEN AR-сесія готова, користувач розміщує моделі
+- WHEN сесія зупиняється з помилкою
+- THEN надсилаються `ar_session_failed` з `error_code` = `ar_session_runtime_failed` і нефатальний звіт з тим самим `error_code`
+
 #### Scenario: Design saved offline
 - GIVEN пристрій без мережі
 - WHEN користувач зберігає дизайн
 - THEN `design_saved` доставляється пізніше
+
+### Requirement: AR tracking hint events
+Показ підказки трекінгу в AR-сесії дизайну (екрани `ar_session_setup`, `ar_editor`, `ar_session_restore`) SHALL надсилати `ar_tracking_hint_shown` з `hint`: `find_position`, `slow_down`, `tracking_lost`, `restore_tracking`, `low_light`, `low_features` або `off_grid`. Підказки сканування кімнати (`room_scan`) цієї події не надсилають.
+
+#### Scenario: Low light hint
+- GIVEN триває сканування оточення нового дизайну в темному приміщенні
+- WHEN трекінг обмежено через нестачу світла
+- THEN надсилається `ar_tracking_hint_shown` з `hint` = `low_light`
+
+#### Scenario: Looking away from the scan grid
+- GIVEN триває сканування оточення нового дизайну
+- WHEN користувач відводить камеру від сітки і застосунок показує підказку повернутися
+- THEN надсилається `ar_tracking_hint_shown` з `hint` = `off_grid`
+
+#### Scenario: Hint shown offline
+- GIVEN пристрій без мережі
+- WHEN показано підказку через брак деталей у кадрі
+- THEN `ar_tracking_hint_shown` з `hint` = `low_features` доставляється пізніше
 
 ### Requirement: Model catalog events
 Каталог SHALL надсилати: `catalog_category_opened` (`category_id`), `catalog_filter_applied` (`category_id`, `tag_count`), `catalog_model_selected` (`model_id`, `category_id`), `catalog_load_failed` (`error_code`), `model_download_failed` (`model_id`, `error_code`).

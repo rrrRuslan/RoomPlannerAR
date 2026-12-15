@@ -32,6 +32,13 @@
 - Нові `error_code`: `scan_processing_failed` і `scan_interrupted`.
 - Поведінку переривання сканування визначає зміна `add-room-scan` (KAN-29, вимога «Scan interruption»); тут — лише подія.
 
+Оновлення 2026-12-15 (KAN-40, потреби `add-ar-session-setup`, PR #32 — вона вже використовує ці значення):
+
+- Нові значення `hint` в `ar_tracking_hint_shown`: `low_light`, `low_features`, `off_grid`. Подію винесено в окрему вимогу «AR tracking hint events», бо опис «AR session and design events» перевищив ліміт довжини.
+- Нова подія `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`) — вихід до готовності сесії.
+- Новий `error_code` `ar_session_runtime_failed` — збій уже запущеної сесії. Він створює нефатальний звіт, на відміну від очікуваного `scan_interrupted`.
+- `ar_tracking_hint_shown` стосується лише AR-сесії дизайну; підказки сканування кімнати подій не надсилають.
+
 ## Свідомі відмінності від референсу
 
 Вади `reference/ios-app` (теґ `AppStore-2.0(9)`), які не відтворюються:
