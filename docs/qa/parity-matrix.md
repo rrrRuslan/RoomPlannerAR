@@ -164,6 +164,7 @@
 | Ready for placement state | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Tracking guidance hints | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Limited tracking in the editor | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Start view snapshot stays private | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Backgrounding and returning to the AR session | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | AR session failure | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Screen stays on during AR design sessions | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
