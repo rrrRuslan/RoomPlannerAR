@@ -175,6 +175,7 @@
 | Wall length labels | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
 | Plan zoom, pan and rotation | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
 | Floor plan metrics | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
+| Closed wall outline | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
 | Metrics units and rounding | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
 | Surfaces list | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
 | Objects list | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
