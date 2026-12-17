@@ -136,7 +136,7 @@
 - THEN `measurement_system` = `metric` встановлюється локально і доставляється з наступними подіями
 
 ### Requirement: Error codes from a fixed list
-Параметр `error_code` SHALL мати лише значення: `network_unavailable`, `timeout`, `server_error`, `not_found`, `storage_full`, `permission_denied`, `file_corrupted`, `unsupported_device`, `tracking_lost`, `ar_services_unavailable`, `camera_unavailable`, `scan_processing_failed`, `scan_interrupted`, `ar_session_runtime_failed`, `unknown`. Текст системних повідомлень про помилки MUST NOT надсилатися.
+Параметр `error_code` SHALL мати лише значення: `network_unavailable`, `timeout`, `server_error`, `not_found`, `storage_full`, `permission_denied`, `file_corrupted`, `unsupported_device`, `tracking_lost`, `ar_services_unavailable`, `camera_unavailable`, `scan_processing_failed`, `scan_interrupted`, `ar_session_runtime_failed`, `recording_unavailable`, `unknown`. Текст системних повідомлень про помилки MUST NOT надсилатися.
 
 #### Scenario: Known error is mapped
 - GIVEN запит файлу моделі завершився таймаутом
@@ -344,7 +344,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN експорт працює, а `floor_plan_export_completed` доставляється пізніше
 
 ### Requirement: AR session and design events
-Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`) при виході до готовності сесії, `design_saved` (`model_count`, `linked_to_scan`), `design_save_failed` (`error_code`), `design_discarded` (`model_count`).
+Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`/`restore_position`) при виході до готовності сесії. Події збереження дизайну — у вимозі «Design save events».
 
 #### Scenario: Design created on a scanned plan
 - GIVEN у галереї є збережений скан
@@ -371,15 +371,43 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - WHEN користувач натискає Cancel або, на Android, системне «назад»
 - THEN надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `surroundings_scan`, а `ar_session_ready` не надсилається
 
+#### Scenario: Exit while returning to the start position
+- GIVEN відкрито збережений дизайн, і користувач повертається на стартову позицію
+- WHEN він натискає Cancel до відновлення сесії
+- THEN надсилається `ar_session_cancelled` з `mode` = `restore` і `stage` = `restore_position`
+
 #### Scenario: Session fails while editing
 - GIVEN AR-сесія готова, користувач розміщує моделі
 - WHEN сесія зупиняється з помилкою
 - THEN надсилаються `ar_session_failed` з `error_code` = `ar_session_runtime_failed` і нефатальний звіт з тим самим `error_code`
 
+#### Scenario: Session cancelled offline
+- GIVEN пристрій без мережі
+- WHEN користувач виходить зі старту AR-сесії до готовності
+- THEN `ar_session_cancelled` доставляється пізніше
+
+### Requirement: Design save events
+Збереження дизайну SHALL надсилати `design_saved` (`model_count`, `linked_to_scan`, `save_mode`: `new` — новий дизайн, `overwrite` — «Save» відкритого дизайну, `copy` — «Save as Copy»), помилка збереження — `design_save_failed` (`error_code`), відмова від змін — `design_discarded` (`model_count`).
+
+#### Scenario: Open design saved over
+- GIVEN відкрито збережений дизайн з двома моделями
+- WHEN користувач додає модель і обирає «Save»
+- THEN надсилається `design_saved` з `save_mode` = `overwrite` і `model_count` = 3
+
+#### Scenario: Open design saved as a copy
+- GIVEN відкрито збережений дизайн
+- WHEN користувач обирає «Save as Copy»
+- THEN надсилається `design_saved` з `save_mode` = `copy`
+
+#### Scenario: Design save fails
+- GIVEN на пристрої немає вільного місця
+- WHEN користувач зберігає новий дизайн
+- THEN надсилається `design_save_failed` з `error_code` = `storage_full`, а `design_saved` не надсилається
+
 #### Scenario: Design saved offline
 - GIVEN пристрій без мережі
-- WHEN користувач зберігає дизайн
-- THEN `design_saved` доставляється пізніше
+- WHEN користувач зберігає новий дизайн
+- THEN `design_saved` з `save_mode` = `new` доставляється пізніше
 
 ### Requirement: AR tracking hint events
 Показ підказки трекінгу в AR-сесії дизайну (екрани `ar_session_setup`, `ar_editor`, `ar_session_restore`) SHALL надсилати `ar_tracking_hint_shown` з `hint`: `find_position`, `slow_down`, `tracking_lost`, `restore_tracking`, `low_light`, `low_features` або `off_grid`. Підказки сканування кімнати (`room_scan`) цієї події не надсилають.
@@ -441,12 +469,22 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `model_placed` доставляється пізніше
 
 ### Requirement: Media capture events
-Застосунок SHALL надсилати: `screenshot_taken`, `screenshot_failed` (`error_code`), `video_recording_started`, `video_recording_stopped` (`duration_sec`), `video_saved`, `video_save_failed` (`error_code`), `video_shared`.
+Застосунок SHALL надсилати: `screenshot_taken`, `screenshot_failed` (`error_code`), `video_recording_started`, `video_recording_failed` (`error_code`: `storage_full`/`recording_unavailable`/`unknown`), якщо запис не вдалося почати, `video_recording_stopped` (`duration_sec`, `reason`: `user`/`duration_limit`/`interrupted`/`storage_full`), `video_saved`, `video_save_failed` (`error_code`), `video_shared`.
 
 #### Scenario: Video recorded and saved
 - GIVEN користувач у редакторі AR
 - WHEN він записує 15 секунд відео і зберігає його в галерею пристрою
-- THEN надсилаються `video_recording_started`, `video_recording_stopped` з `duration_sec` = 15 і `video_saved`
+- THEN надсилаються `video_recording_started`, `video_recording_stopped` з `duration_sec` = 15 і `reason` = `user`, і `video_saved`
+
+#### Scenario: Recording stopped by the app
+- GIVEN триває запис відео
+- WHEN запис досягає ліміту тривалості, переривається дзвінком чи переходом у фон або закінчується місце
+- THEN надсилається `video_recording_stopped` з `reason` = `duration_limit`, `interrupted` чи `storage_full` відповідно
+
+#### Scenario: Recording cannot start
+- GIVEN на пристрої немає вільного місця або запис недоступний
+- WHEN користувач починає запис відео
+- THEN надсилається `video_recording_failed` з `error_code` = `storage_full` чи `recording_unavailable`, а `video_recording_started` не надсилається
 
 #### Scenario: Video shared on iOS
 - GIVEN на iOS відкрито системне меню «Share» для відео

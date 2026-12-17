@@ -37,6 +37,15 @@
 
 Пункти 3 і 4 вносить один тікет KAN-40 одним PR #33, що змінює `add-analytics` і `add-room-scan`.
 
+### Оновлення 2026-12-17 (KAN-41)
+
+Рішення техліда 2026-12-17 (хвиля 4), узгодження з `add-design-persistence` і `add-media-capture`:
+
+1. Нова вимога «Restore session start»: режим `mode` = `restore` — «Starting» → «Restore position» (спосіб повернення на місце — ADR-006, нейтрально) → «Ready for placement» з відновленими моделями; Cancel чи «назад» на Android до готовності з `ar_session_cancelled` (`mode` = `restore`, `stage` = `restore_position`); збій і Retry. Межа: тут — стани AR-сесії, у `design-persistence` («Restore a saved design in AR») — дані дизайну й моделі.
+2. «Start view snapshot stays private»: якщо ADR-006 вимагатиме знімок для відновлення, він зберігається приватно разом з дизайном (`design-persistence`); інакше — як раніше.
+3. «Limited tracking in the editor»: під час запису відео (`media-capture`) замість дії виходу доступна зупинка запису.
+4. «AR session failure»: у режимі `restore` Retry повертає до «Restore session start».
+
 ## Свідомі відмінності від референсу
 
 Шляхи відносно `reference/ios-app/Room planner/` (теґ `AppStore-2.0(9)`).
