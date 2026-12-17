@@ -202,3 +202,39 @@
 | Occlusion of placed models | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
 | Leave the editor | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
 | Editor controls are accessible | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Take a photo of the AR scene | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Captured media shows only the AR scene | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Start video recording | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Recording timer and duration limit | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Editor during recording | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Stop and save a video | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Recorded video preview | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Share a recorded video | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Recording interruption | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Storage space for media | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Media stays on the device | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Media capture controls are accessible | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
+| Export PDF action | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| PDF generation state | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| Share sheet | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| PDF generation errors | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| Export interrupted | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| PDF document layout | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| Whole plan in PDF | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| PDF metrics and units | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| PDF lists and pagination | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| Exported file name | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| Temporary export files | export | KAN-34 | must | — | ❌ | ❌ | ❌ |
+| Save design action | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Design name | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Save design on device | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Save an opened design | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Unsaved changes of an opened design | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Saved design content | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Design thumbnail | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Save failures | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Restore a saved design in AR | design-persistence | KAN-35 | must | ❌ | ❌ | ❌ | ❌ |
+| Models missing on the device | design-persistence | KAN-35 | must | ❌ | ❌ | ❌ | ❌ |
+| Models removed from the catalog | design-persistence | KAN-35 | must | ❌ | ❌ | ❌ | ❌ |
+| Saved designs stay private on the device | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Save and restore are accessible | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
