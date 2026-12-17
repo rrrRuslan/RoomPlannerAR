@@ -71,6 +71,7 @@
 | Room scan events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Floor plan export events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR session and design events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
+| Design save events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR tracking hint events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Model catalog events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Model placement events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
@@ -163,6 +164,7 @@
 | Looking away from the scan grid | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Exit before the session is ready | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Ready for placement state | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Restore session start | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Tracking guidance hints | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Limited tracking in the editor | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Start view snapshot stays private | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
