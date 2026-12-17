@@ -88,7 +88,7 @@
 - THEN запис зупиняється, показується «Recording stopped: 3-minute limit reached», відео тривалістю 3 хв зберігається, надсилається `video_recording_stopped` з `duration_sec` = 180 і `reason` = `duration_limit`
 
 ### Requirement: Editor during recording
-Під час запису SHALL бути доступні лише зупинка й фото; «Cancel», «Save» і додати модель приховані, жести вибору, переміщення й обертання моделей MUST NOT діяти. Жест «назад» на iOS MUST NOT закривати редактор; системне «назад» на Android діє як зупинка. Обмежений трекінг («Limited tracking in the editor», KAN-41) запис не зупиняє: замість виходу доступні зупинка й фото.
+Під час запису SHALL бути доступні лише зупинка й фото; «Cancel», «Save», «Save as Copy» і додати модель приховані, жести вибору, переміщення й обертання моделей MUST NOT діяти. Жест «назад» на iOS MUST NOT закривати редактор; системне «назад» на Android діє як зупинка. Обмежений трекінг («Limited tracking in the editor», KAN-41) запис не зупиняє: замість виходу доступні зупинка й фото.
 
 #### Scenario: Models cannot be selected while recording
 - GIVEN триває запис, розміщено крісло
