@@ -23,6 +23,7 @@
 - [ ] 2.5 Відкриття дизайну (камера за `permissions`, далі відновлення) і скану (план кімнати), повідомлення про помилку відкриття, блокування повторних натискань. Перевірка: UI-тести вимог «Open a saved design» і «Open a saved scan» з пошкодженими файлами й відхиленим дозволом.
 - [ ] 2.6 Режим вибору, діалог підтвердження з ролями кнопок, закриття системною «Назад», повне видалення з превʼю, часткова помилка. Перевірка: UI-тести вимог «Selection mode» і «Delete confirmation»; інструментальний тест вимоги «Deleted items are removed completely» перевіряє, що в каталозі застосунку не лишилося файлів елемента.
 - [ ] 2.7 Описи для TalkBack, тексти станів з ресурсів, найбільший шрифт. Перевірка: Compose UI-тести вимоги «Gallery accessibility» і перевірка доступності Accessibility Scanner через adb-mcp (звіт у PR).
+- [ ] 2.8 (KAN-41) Видалення скану (одного, вибраних, «Delete All») прибирає його тимчасовий PDF експорту. Перевірка: інструментальний тест `gallery_deletedItemsAreRemovedCompletely_exportPdfRemovedWithTheScan`.
 
 ## 3. flutter-dev — Flutter iOS і Android (`flutter_app/`)
 
@@ -33,6 +34,7 @@
 - [ ] 3.5 Відкриття дизайну й скану з повідомленням про помилку. Перевірка: integration_test вимог «Open a saved design» і «Open a saved scan» на iOS-симуляторі й Android-емуляторі.
 - [ ] 3.6 Режим вибору, діалог видалення (iOS: закриття без вибору нічого не видаляє; Android: «Назад»), повне видалення. Перевірка: widget- і integration-тести вимог «Selection mode», «Delete confirmation», «Deleted items are removed completely».
 - [ ] 3.7 Доступність: VoiceOver і TalkBack, найбільший шрифт. Перевірка: widget-тести семантики вимоги «Gallery accessibility» і ручний прогін VoiceOver на iPhone (звіт у PR).
+- [ ] 3.8 (KAN-41) Те саме, що 2.8, для iOS і Android. Перевірка: integration-тест `gallery_deletedItemsAreRemovedCompletely_exportPdfRemovedWithTheScan`.
 
 ## 4. qa — паритетні кейси
 

@@ -39,6 +39,14 @@
 - Новий `error_code` `ar_session_runtime_failed` — збій уже запущеної сесії. Він створює нефатальний звіт, на відміну від очікуваного `scan_interrupted`.
 - `ar_tracking_hint_shown` стосується лише AR-сесії дизайну; підказки сканування кімнати подій не надсилають.
 
+Оновлення 2026-12-17 (KAN-41):
+
+- **Нова подія `video_recording_failed`.** Параметр `error_code`: `storage_full`, `recording_unavailable` або `unknown`. Надсилається, коли запис не вдалося почати. `recording_unavailable` додано у фіксований список `error_code`.
+- **`video_recording_stopped`** отримує параметр `reason`: `user`, `duration_limit`, `interrupted` або `storage_full`.
+- **`ar_session_cancelled.stage`** отримує значення `restore_position`: вихід під час повернення на стартову позицію в режимі `restore`.
+- **`design_saved`** отримує параметр `save_mode`: `new`, `overwrite` («Save» відкритого дизайну) або `copy` («Save as Copy»).
+- **Нова вимога «Design save events».** Події збереження дизайну винесено з «AR session and design events» в окрему вимогу: так опис першої не перевищує ліміту довжини.
+
 ## Свідомі відмінності від референсу
 
 Вади `reference/ios-app` (теґ `AppStore-2.0(9)`), які не відтворюються:
