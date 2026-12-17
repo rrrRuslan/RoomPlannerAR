@@ -34,7 +34,13 @@
 1. Відео автоматично зберігається в галерею, потім відкривається екран перегляду з «Share» і «Done» (у референсі перегляду немає: його прибрано комітом `c95cc8f`). Вимоги «Stop and save a video», «Recorded video preview», «Share a recorded video».
 2. Тривалість запису — до 3 хв; перед стартом перевіряється вільне місце (у референсі ліміту немає). Вимоги «Recording timer and duration limit», «Storage space for media».
 3. Жести моделей під час запису вимкнено (у референсі вони діють). Вимога «Editor during recording».
-4. KAN-41 (координатор вносить у змерджені зміни): в `analytics` — подія `video_recording_failed` (`error_code`: `storage_full`, `recording_unavailable`, `unknown`) і параметр `reason` у `video_recording_stopped` (`user`, `duration_limit`, `interrupted`, `storage_full`); в `ar-session-setup` «Limited tracking in the editor» під час запису замість виходу доступна зупинка; в `ar-placement` «Leave the editor» під час запису виходу немає, «назад» на Android зупиняє запис.
+4. KAN-41 (координатор вносить у змерджені зміни, PR #39): в `analytics` — подія `video_recording_failed` (`error_code`: `storage_full`, `recording_unavailable`, `unknown`), значення `recording_unavailable` у «Error codes from a fixed list» і параметр `reason` у `video_recording_stopped` (`user`, `duration_limit`, `interrupted`, `storage_full`); в `ar-session-setup` «Limited tracking in the editor» під час запису замість виходу доступна зупинка, а «AR session failure» показує результат збереження відео; в `ar-placement` «Leave the editor» під час запису виходу немає, «назад» на Android зупиняє запис.
+
+Рішення координатора за ревʼю PR #37 (2026-12-17):
+
+5. Приватний файл відео живе до закриття перегляду («Done» чи «назад»), «Discard», виходу з редактора або наступного запуску; перегляд і «Share» працюють з ним, бо на iOS застосунок не читає галерею (`permissions`). Вимоги «Recorded video preview», «Share a recorded video», «Media stays on the device».
+6. Сесія падає під час запису: запис зупиняється з `reason` = `interrupted` і зберігається; «Video saved to your gallery» — у стані помилки сесії; якщо зберегти не вдалося — спершу «Video not saved», потім стан помилки. Вимога «Recording interruption».
+7. Фото під час запису доступне й при обмеженому трекінгу: знімок того, що видно (у референсі кнопки запису не ховаються, `setInterfaceHidden` під час запису не діє). Вимога «Editor during recording».
 
 ## Рішення аналітика
 
@@ -56,7 +62,7 @@
 
 ## Наслідки для змерджених змін
 
-Правки `analytics`, `ar-session-setup` і `ar-placement` вносить координатор у KAN-41 (рішення техліда 4); ця зміна вже використовує узгоджені назви.
+Правки `analytics` (зокрема `recording_unavailable` у «Error codes from a fixed list»), `ar-session-setup` («Limited tracking in the editor», «AR session failure») і `ar-placement` («Leave the editor») вносить координатор у KAN-41, PR #39 (рішення 4 і 6); ця зміна вже використовує узгоджені назви.
 
 ## Відкриті питання
 
