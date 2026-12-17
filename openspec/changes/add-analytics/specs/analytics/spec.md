@@ -478,8 +478,13 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 
 #### Scenario: Recording stopped by the app
 - GIVEN триває запис відео
-- WHEN запис досягає ліміту тривалості, переривається дзвінком чи переходом у фон або закінчується місце
+- WHEN запис досягає ліміту тривалості, переривається (будь-яке переривання за media-capture «Recording interruption»: дзвінок, фон, блокування екрана, збій AR-сесії) або закінчується місце
 - THEN надсилається `video_recording_stopped` з `reason` = `duration_limit`, `interrupted` чи `storage_full` відповідно
+
+#### Scenario: Recording stopped by an AR session failure
+- GIVEN триває запис відео в редакторі AR
+- WHEN AR-сесія зупиняється з помилкою
+- THEN надсилаються `video_recording_stopped` з `reason` = `interrupted` і `ar_session_failed` з `error_code` = `ar_session_runtime_failed`
 
 #### Scenario: Recording cannot start
 - GIVEN на пристрої немає вільного місця або запис недоступний
