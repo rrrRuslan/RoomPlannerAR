@@ -20,6 +20,14 @@ Widget _app(GalleryState state) => MaterialApp(
   home: GalleryView(state: state, onRetry: () {}),
 );
 
+const _requirement = {
+  'loading': 'galleryContentLoading',
+  'content': 'galleryMainScreen',
+  'empty': 'emptyTabState',
+  'error': 'galleryContentLoading',
+  'offline': 'galleryMainScreen',
+};
+
 void main() {
   final cases = <String, GalleryState>{
     'loading': const GalleryState.loading(),
@@ -30,7 +38,7 @@ void main() {
   };
 
   for (final MapEntry(:key, :value) in cases.entries) {
-    testWidgets('gallery_galleryContentLoading_${key}StateGolden', (
+    testWidgets('gallery_${_requirement[key]}_${key}StateGolden', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390 * 2, 844 * 2);

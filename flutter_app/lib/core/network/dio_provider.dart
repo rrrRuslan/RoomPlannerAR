@@ -1,14 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'dio_provider.g.dart';
 
-/// Backend base URL; override with `--dart-define=API_BASE_URL=...`.
-/// The default works for the iOS simulator; on the Android emulator use
-/// `http://10.0.2.2:8080` (cleartext is for local development only, ADR-010).
+/// Backend base URL; set with `--dart-define=API_BASE_URL=...`.
+/// Only debug builds have a default (iOS simulator; on the Android emulator
+/// use `http://10.0.2.2:8080`). Cleartext is for local development only
+/// (ADR-010); a release build without the define fails fast.
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'http://localhost:8080',
+  defaultValue: kDebugMode ? 'http://localhost:8080' : '',
 );
 
 /// The only place a [Dio] is created. Repositories in `features/*/data`
@@ -16,6 +18,11 @@ const apiBaseUrl = String.fromEnvironment(
 /// must not use it directly.
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {
+  if (apiBaseUrl.isEmpty) {
+    throw StateError(
+      'API_BASE_URL is not set (--dart-define=API_BASE_URL=...)',
+    );
+  }
   return Dio(
     BaseOptions(
       baseUrl: apiBaseUrl,

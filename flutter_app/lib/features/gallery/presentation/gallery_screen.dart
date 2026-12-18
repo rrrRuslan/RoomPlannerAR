@@ -12,7 +12,9 @@ class GalleryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(galleryControllerProvider.notifier);
     ref.listen(galleryControllerProvider, (_, next) {
-      if (next.value case GalleryContent(refreshFailed: true)) {
+      if (next.value case GalleryContent(refreshing: true)) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      } else if (next.value case GalleryContent(refreshFailed: true)) {
         final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -28,14 +30,17 @@ class GalleryScreen extends ConsumerWidget {
       }
     });
     final state = ref.watch(galleryControllerProvider);
+    // Items stay on screen while a refresh runs (value is kept on loading).
+    final value = state.value;
     return GalleryView(
-      state: state.when(
-        data: (s) => s,
-        loading: () => const GalleryState.loading(),
-        // The controller maps every Exception to a state; only an Error
-        // reaches here.
-        error: (_, _) => const GalleryState.error(),
-      ),
+      state:
+          value ??
+          (state.isLoading
+              ? const GalleryState.loading()
+              // The controller maps every Exception to a state; only an
+              // Error reaches here.
+              : const GalleryState.error()),
+      refreshing: value is GalleryContent && value.refreshing,
       onRetry: controller.reload,
     );
   }

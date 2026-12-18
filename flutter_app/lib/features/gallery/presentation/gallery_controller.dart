@@ -13,10 +13,18 @@ class GalleryController extends _$GalleryController {
 
   /// Re-reads the storage. Shown items stay on screen if the read fails;
   /// without items the full error state is shown (and loading while retrying).
+  ///
+  /// While re-reading, the shown items are kept with `refreshing` set, so the
+  /// screen can show progress and a repeated failure is a new state change
+  /// (it notifies listeners again).
+  // TODO: also re-read whenever the main screen becomes visible again
+  // ("Gallery content loading"); implemented in the `add-gallery` change.
   Future<void> reload() async {
     final previous = _shownItems();
-    if (previous == null) state = const AsyncLoading();
-    state = AsyncData(await _read(previous: previous));
+    state = previous == null
+        ? const AsyncLoading()
+        : AsyncData(GalleryState.content(previous, refreshing: true));
+    state = await AsyncValue.guard(() => _read(previous: previous));
   }
 
   List<DesignSummary>? _shownItems() => switch (state.value) {

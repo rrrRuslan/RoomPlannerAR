@@ -40,7 +40,7 @@ lib/
   l10n/       ARB (en only)
 ```
 
-`features/gallery` is the reference feature: a freezed `GalleryState` union (loading, content, empty, error, offline), a repository behind an interface, a Riverpod controller, a pure `GalleryView`, and one golden test per state.
+`features/gallery` is the reference feature (partial: the "refresh when the screen becomes visible" part of "Gallery content loading" is left to `add-gallery`): a freezed `GalleryState` union (loading, content, empty, error, offline), a repository behind an interface, a Riverpod controller, a pure `GalleryView`, and one golden test per state.
 
 ## API client (`packages/api_client`)
 

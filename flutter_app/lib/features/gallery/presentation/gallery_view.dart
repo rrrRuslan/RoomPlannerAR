@@ -5,16 +5,30 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// Pure rendering of a [GalleryState]; no providers, no logic.
 class GalleryView extends StatelessWidget {
-  const GalleryView({required this.state, this.onRetry, super.key});
+  const GalleryView({
+    required this.state,
+    this.refreshing = false,
+    this.onRetry,
+    super.key,
+  });
 
   final GalleryState state;
+  final bool refreshing;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.galleryTitle)),
+      appBar: AppBar(
+        title: Text(l10n.galleryTitle),
+        bottom: refreshing
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(),
+              )
+            : null,
+      ),
       body: switch (state) {
         GalleryLoading() => const Center(child: CircularProgressIndicator()),
         GalleryEmpty() => Column(

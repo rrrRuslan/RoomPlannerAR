@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
 import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -64,4 +65,60 @@ void main() {
     expect(find.text('Design 1'), findsOneWidget);
     verify(repo.listDesigns).called(2);
   });
+
+  testWidgets(
+    'gallery_galleryContentLoading_refreshFailsShowsSnackbarWithRetry',
+    (tester) async {
+      final repo = _MockRepo();
+      when(repo.listDesigns).thenAnswer((_) async => [_design(1)]);
+      await _pump(tester, repo);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(GalleryScreen)),
+      );
+
+      when(repo.listDesigns).thenThrow(Exception('boom'));
+      await container.read(galleryControllerProvider.notifier).reload();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Design 1'), findsOneWidget);
+      expect(find.text('Could not refresh your designs.'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'gallery_galleryContentLoading_secondRefreshFailureShowsSnackbarAgain',
+    (tester) async {
+      final repo = _MockRepo();
+      when(repo.listDesigns).thenAnswer((_) async => [_design(1)]);
+      await _pump(tester, repo);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(GalleryScreen)),
+      );
+      when(repo.listDesigns).thenThrow(Exception('boom'));
+      await container.read(galleryControllerProvider.notifier).reload();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump(); // snackbar hidden, retry started
+      await tester.pumpAndSettle();
+
+      expect(find.text('Design 1'), findsOneWidget);
+      expect(find.text('Could not refresh your designs.'), findsOneWidget);
+      verify(repo.listDesigns).called(3);
+    },
+  );
+
+  testWidgets(
+    'gallery_galleryContentLoading_readErrorThrownAsErrorGivesErrorState',
+    (tester) async {
+      final repo = _MockRepo();
+      when(repo.listDesigns).thenThrow(Exception('boom'));
+      await _pump(tester, repo);
+      when(repo.listDesigns).thenThrow(StateError('bug'));
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Retry'), findsOneWidget);
+    },
+  );
 }
