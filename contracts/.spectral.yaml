@@ -1,0 +1,132 @@
+# Spectral ruleset для contracts/openapi.yaml.
+# Запуск з кореня репозиторію: spectral lint --ruleset contracts/.spectral.yaml contracts/openapi.yaml
+# Правила контракту — docs/PROJECT.md, розділ 8; ADR-002.
+extends: ["spectral:oas"]
+rules:
+  operation-operationId: error
+  operation-description: error
+  operation-tags: error
+  operation-tag-defined: error
+  oas3-valid-media-example: error
+  oas3-valid-schema-example: error
+
+  rp-paths-api-v1:
+    description: Шляхи версіонуються в префіксі /api/v1/.
+    severity: error
+    given: $.paths
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^/api/v1/"
+
+  rp-errors-problem-json:
+    description: Відповіді 4xx і 5xx — лише application/problem+json (RFC 9457).
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))].content"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: ["application/problem+json"]
+          maxProperties: 1
+
+  rp-error-responses-present:
+    description: Кожна операція документує 429 і 500.
+    severity: error
+    given: "$.paths[*][*].responses"
+    then:
+      - field: "429"
+        function: truthy
+      - field: "500"
+        function: truthy
+
+  rp-json-responses-have-examples:
+    description: Кожна JSON-відповідь 2xx має приклади (з contracts/examples/).
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^2/))].content['application/json']"
+    then:
+      field: examples
+      function: truthy
+
+  rp-uuid-identifiers:
+    description: Ідентифікатори (id, *Id) — UUID-рядки.
+    severity: error
+    given: "$..properties[?(@property === 'id' || @property.match(/Id$/))]"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [format]
+          properties:
+            format: { const: uuid }
+
+  rp-uuid-identifier-lists:
+    description: Списки ідентифікаторів (*Ids) містять UUID-рядки.
+    severity: error
+    given: "$..properties[?(@property.match(/Ids$/))].items"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [format]
+          properties:
+            format: { const: uuid }
+
+  rp-timestamps-date-time:
+    description: Мітки часу (*At) — ISO 8601 UTC, format date-time.
+    severity: error
+    given: "$..properties[?(@property.match(/At$/))]"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [format]
+          properties:
+            format: { const: date-time }
+
+  rp-launch-items-types-only:
+    description: >-
+      Елементи стартових документів задають лише типи: без required (крім id),
+      pattern, довжин, меж і format, крім uuid/int64. Правила елементів — в описі
+      («Правила імпорту»), щоб парсер не відкидав документ через один елемент.
+    severity: error
+    given:
+      - "$.components.schemas[ClientUpdatePolicy,Room,Category,TagType,Tag,CatalogModel,Placement,Dimensions,ModelFiles,ModelFile,GuideTopic]"
+      - "$.components.schemas[ClientUpdatePolicy,Room,Category,TagType,Tag,CatalogModel,Placement,Dimensions,ModelFiles,ModelFile,GuideTopic].properties[*]"
+      - "$.components.schemas[ClientUpdatePolicy,Room,Category,TagType,Tag,CatalogModel,Placement,Dimensions,ModelFiles,ModelFile,GuideTopic].properties[*].items"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          properties:
+            required: { type: array, maxItems: 1, items: { const: id } }
+            format: { enum: [uuid, int64] }
+          not:
+            anyOf:
+              - required: [pattern]
+              - required: [minLength]
+              - required: [maxLength]
+              - required: [minimum]
+              - required: [maximum]
+              - required: [exclusiveMinimum]
+              - required: [exclusiveMaximum]
+              - required: [minItems]
+              - required: [maxItems]
+              - required: [uniqueItems]
+              - required: [enum]
+              - required: [const]
+
+  rp-cursor-pagination:
+    description: Пагінація лише курсорна (cursor, limit, nextCursor), без page/offset.
+    severity: error
+    given: "$.paths[*][*].parameters[?(@.in === 'query')].name"
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "^(page|offset|pageSize|pageNumber|size)$"

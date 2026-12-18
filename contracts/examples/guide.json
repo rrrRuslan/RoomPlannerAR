@@ -1,0 +1,52 @@
+{
+  "summary": "Both sections, platform-specific and invalid topics",
+  "description": "user-guide: «Both sections present»; «Topics for iOS only» (Room scan with LiDAR); тема лише для Android (Corner capture); «Invalid topic is skipped» (тема без назви і тема з невідомим розділом `tours`). onboarding: перша тема designs (Placing your first model) — вступне відео.",
+  "value": {
+    "topics": [
+      {
+        "id": "77777777-7777-4777-8777-000000000001",
+        "section": "designs",
+        "position": 0,
+        "title": "Placing your first model",
+        "iconUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000401",
+        "videoUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000501"
+      },
+      {
+        "id": "77777777-7777-4777-8777-000000000002",
+        "section": "designs",
+        "position": 1,
+        "title": "Saving and restoring a design",
+        "videoUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000502"
+      },
+      {
+        "id": "77777777-7777-4777-8777-000000000003",
+        "section": "scans",
+        "position": 0,
+        "title": "Room scan with LiDAR",
+        "videoUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000503",
+        "platforms": ["ios"]
+      },
+      {
+        "id": "77777777-7777-4777-8777-000000000004",
+        "section": "scans",
+        "position": 1,
+        "title": "Corner capture",
+        "videoUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000504",
+        "platforms": ["android"]
+      },
+      {
+        "id": "77777777-7777-4777-8777-000000000005",
+        "section": "designs",
+        "position": 2,
+        "videoUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000505"
+      },
+      {
+        "id": "77777777-7777-4777-8777-000000000006",
+        "section": "tours",
+        "position": 0,
+        "title": "Virtual tour",
+        "videoUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000506"
+      }
+    ]
+  }
+}

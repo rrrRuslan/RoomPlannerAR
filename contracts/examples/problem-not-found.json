@@ -1,0 +1,11 @@
+{
+  "summary": "Asset not found",
+  "description": "Відсутній файл, невідомий або невалідний assetId (не UUID, `../`): завжди 404 `not_found`. model-catalog «New model version fails to download», design-persistence «Download fails», user-guide «Server error or missing video».",
+  "value": {
+    "type": "urn:roomplannerar:problem:not_found",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "The requested asset does not exist.",
+    "code": "not_found"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "summary": "Rate limit exceeded",
+  "value": {
+    "type": "urn:roomplannerar:problem:rate_limited",
+    "title": "Too Many Requests",
+    "status": 429,
+    "detail": "Request rate limit exceeded. Retry after 30 seconds.",
+    "code": "rate_limited"
+  }
+}

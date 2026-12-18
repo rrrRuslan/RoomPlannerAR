@@ -1,0 +1,740 @@
+openapi: 3.1.0
+info:
+  title: RoomPlannerAR API
+  version: 1.0.0
+  summary: Публічний read-only API першого релізу RoomPlannerAR.
+  description: |
+    Єдине джерело правди API (ADR-002). Акаунтів немає: API віддає конфігурацію
+    клієнтів, каталог 3D-моделей, зміст гайду й файли. Дизайни й скани лишаються на
+    пристрої (ADR-007). Правила — docs/PROJECT.md, розділ 8:
+    - автентифікації немає (`security: []`); ліміт частоти — 429 з `Retry-After`;
+    - помилки — RFC 9457 (`application/problem+json`: `type`, `title`, `status`,
+      `detail`, `code`); ідентифікатори — UUID-рядки; шляхи — `/api/v1/...`;
+    - тексти контенту лише англійською, простим текстом; `Accept-Language`
+      ігнорується (`localization`, «Backend content language»);
+    - стартові дані (`app-launch`) — пʼять незалежних документів зі своїм `ETag`,
+      без пагінації: кожну операцію клієнт викликає не більше одного разу за спробу;
+    - валідація стартових документів має два рівні:
+      1. структура документа — схема: корінь-обʼєкт, обовʼязкові масиви верхнього
+         рівня, типи полів, `id` і посилання як UUID (їх генерує бекенд). Порушення
+         структури робить невалідним увесь документ (`app-launch`, «Launch data
+         parts are validated independently»). На рівні елементів схема задає лише
+         типи: без `required` (крім `id`), `pattern`, `maxLength`, `maximum`, `format`
+         для URL, щоб згенерований парсер не відкидав документ через один елемент;
+      2. правила елементів — у описах схем («Правила імпорту»). Бекенд не публікує
+         документ, що їх порушує; клієнт приховує елемент, що їх порушує чи не має
+         потрібних для показу даних (`model-catalog`, «Catalog items without required
+         data are hidden»; `user-guide`, «Guide menu sections»). Винятки — версії й
+         `storeUrl` у конфігурації, які клієнт ігнорує поштучно;
+    - розмір: головне обмеження — `x-max-body-bytes` (4 MiB без стиснення), бекенд
+      перевіряє його на імпорті; клієнтський ліміт — у `design.md` зміни
+      `add-app-launch` (задача 1.4). `maxItems` масивів верхнього рівня — межа
+      публікації (більший документ не публікується) і на парсинг не впливає.
+      Правила імпорту підібрано так, що найбільший документ у їхніх межах вміщається
+      в ліміт (текст — до 4 байтів UTF-8 на символ, URL — ASCII, число — до 24
+      байтів): модель ≤ 3,5 KB × 1000 ≈ 3,4 MiB, меню ≤ 0,9 MiB, теги ≤ 0,9 MiB,
+      гайд ≤ 0,4 MiB, конфігурація ≤ 8 KB;
+    - інші помилки фреймворку (405, 406) теж віддаються як Problem Details; `HEAD`
+      поводиться як `GET` без тіла (RFC 9110).
+  contact:
+    name: RoomPlannerAR architect
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api.roomplannerar.invalid
+    description: Production. Домен ще не визначено (devops); значення-заглушка.
+  - url: http://localhost:8080
+    description: |
+      Локальний бекенд з docker compose, лише для розробки. Клієнти беруть базовий URL
+      з конфігурації збірки; cleartext дозволено лише в debug (ADR-010). URL файлів
+      у документах завжди HTTPS, тож для завантаження файлів локально потрібен
+      TLS-проксі (задача devops).
+security: []
+tags:
+  - name: Launch
+    description: Конфігурація клієнтів (`app-launch`).
+  - name: Catalog
+    description: Каталог 3D-моделей (`model-catalog`, `ar-placement`, `design-persistence`).
+  - name: Guide
+    description: Зміст гайду (`user-guide`, `onboarding`).
+  - name: Assets
+    description: Файли моделей, превʼю, постери, іконки й відео.
+paths:
+  /api/v1/client-config:
+    get:
+      operationId: getClientConfig
+      x-max-body-bytes: 4194304
+      tags: [Launch]
+      summary: Get update policy for all clients
+      description: |
+        Мінімальна й рекомендована версії та посилання на магазин для кожного з трьох
+        клієнтів окремо (ADR-009); клієнт бере лише свій запис. Відсутній запис чи
+        невалідна версія не є помилкою документа: клієнт пропускає відповідну перевірку
+        («Version comparison»). `storeUrl` клієнт перевіряє за своїм списком дозволених
+        форм. Відповідь 304 означає, що збережена конфігурація актуальна: для мʼякого
+        оновлення вона вважається свіжою, а не кешованою.
+      x-requirements:
+        - "app-launch: Launch data cache"
+        - "app-launch: Launch data parts are validated independently"
+        - "app-launch: Forced update blocks the app"
+        - "app-launch: Update action opens the store page"
+        - "app-launch: Soft update can be postponed"
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Конфігурація клієнтів.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlRevalidate' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientConfig' }
+              examples:
+                versionsPerClient: { $ref: './examples/client-config-versions-per-client.json' }
+                softUpdate: { $ref: './examples/client-config-soft-update.json' }
+                minimumAboveRecommended: { $ref: './examples/client-config-minimum-above-recommended.json' }
+                invalidVersionValue: { $ref: './examples/client-config-invalid-version.json' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/catalog/menu:
+    get:
+      operationId: getCatalogMenu
+      x-max-body-bytes: 4194304
+      tags: [Catalog]
+      summary: Get rooms and categories
+      description: |
+        Меню каталогу: кімнати (з тегом кімнати й упорядкованими категоріями) і
+        категорії. Порядок масивів — порядок показу; клієнт показує активні кімнати
+        першими. Неактивні кімнати й категорії клієнт показує з позначкою «Coming soon»;
+        активну категорію без моделей — так само.
+      x-requirements:
+        - "app-launch: Launch data cache"
+        - "app-launch: Launch data parts are validated independently"
+        - "model-catalog: Catalog content comes from launch data"
+        - "model-catalog: Catalog items without required data are hidden"
+        - "model-catalog: Unavailable rooms and categories are shown as coming soon"
+        - "localization: Backend content language"
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Меню каталогу.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlRevalidate' }
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogMenu' }
+              examples:
+                menu: { $ref: './examples/catalog-menu.json' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/catalog/tags:
+    get:
+      operationId: getCatalogTags
+      x-max-body-bytes: 4194304
+      tags: [Catalog]
+      summary: Get tag types and tags
+      description: |
+        Типи тегів (кімната, матеріал, колір тощо) і теги для фільтра каталогу. Тип з
+        `isRoom: true` містить теги кімнат; теги неактивних кімнат клієнт блокує.
+      x-requirements:
+        - "app-launch: Launch data cache"
+        - "app-launch: Launch data parts are validated independently"
+        - "model-catalog: Catalog content comes from launch data"
+        - "model-catalog: Catalog items without required data are hidden"
+        - "localization: Backend content language"
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Типи тегів і теги.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlRevalidate' }
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogTags' }
+              examples:
+                tags: { $ref: './examples/catalog-tags.json' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/catalog/models:
+    get:
+      operationId: getCatalogModels
+      x-max-body-bytes: 4194304
+      tags: [Catalog]
+      summary: Get all catalog models
+      description: |
+        Усі опубліковані моделі каталогу з версією, файлами для iOS (USDZ) і Android
+        (GLB), даними перевірки файлу, атрибутами розміщення й габаритами. Порожній
+        масив `models` — валідний каталог (стан empty), а не помилка.
+
+        Ідентифікатор моделі стабільний і повторно не використовується: збережені на
+        пристрої дизайни посилаються на нього. Модель, прибрана з каталогу, просто
+        відсутня в масиві, а її файли більше не віддаються (404 у `getAsset`).
+        Нова версія моделі має більший `version` і нові URL файлів.
+      x-requirements:
+        - "app-launch: Launch data cache"
+        - "app-launch: Launch data parts are validated independently"
+        - "model-catalog: Catalog content comes from launch data"
+        - "model-catalog: Catalog items without required data are hidden"
+        - "model-catalog: Catalog availability states"
+        - "model-catalog: Model is downloaded on first selection"
+        - "model-catalog: Model version updates"
+        - "ar-placement: Placement surface by model type"
+        - "ar-placement: Item on item placement"
+        - "ar-placement: Models are shown at real-world scale"
+        - "design-persistence: Restore a saved design in AR"
+        - "design-persistence: Models missing on the device"
+        - "design-persistence: Models removed from the catalog"
+        - "localization: Backend content language"
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Моделі каталогу.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlRevalidate' }
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogModels' }
+              examples:
+                models: { $ref: './examples/catalog-models.json' }
+                emptyCatalog: { $ref: './examples/catalog-models-empty.json' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/guide:
+    get:
+      operationId: getGuide
+      x-max-body-bytes: 4194304
+      tags: [Guide]
+      summary: Get user guide topics
+      description: |
+        Теми гайду з розділом, порядком, назвою, іконкою, відео й платформами. Клієнт
+        групує теми в розділи Designs і Scans (саме в цьому порядку), упорядковує їх за
+        `position`, показує теми своєї платформи і теми без `platforms`. Тема без назви,
+        з невідомим розділом чи без відео пропускається і не робить документ невалідним.
+        Вступне відео онбордингу — перша тема розділу `designs`; щоб воно було однаковим
+        на всіх пристроях, бекенд не задає цій темі `platforms`.
+      x-requirements:
+        - "app-launch: Launch data cache"
+        - "app-launch: Launch data parts are validated independently"
+        - "user-guide: Guide menu sections"
+        - "onboarding: Intro video during onboarding"
+        - "localization: Backend content language"
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Зміст гайду.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlRevalidate' }
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GuideContent' }
+              examples:
+                guide: { $ref: './examples/guide.json' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /api/v1/assets/{assetId}:
+    get:
+      operationId: getAsset
+      tags: [Assets]
+      summary: Download an asset file
+      description: |
+        Файл з фіксованого сховища за ідентифікатором: модель (GLB, USDZ), превʼю,
+        постер, іконка або відео гайду. Клієнт не будує цей шлях сам, а бере URL з
+        каталогу чи гайду як є (у v1 вони вказують на цю операцію). Віддаються лише
+        файли, на які посилаються опубліковані документи каталогу чи гайду; на решту
+        (чернетки, прибрані моделі) — 404.
+
+        Вміст за `assetId` незмінний: новий вміст отримує новий ідентифікатор, тож
+        відповідь кешується як `immutable`. Підтримується один діапазон байтів у
+        `Range` (стрімінг відео, дозавантаження), за RFC 9110 §14.1.2: `last-pos` за
+        межами файлу обрізається до його кінця (206); 416 — якщо `first-pos` не менший
+        за розмір файлу або діапазонів кілька; синтаксично невалідний `Range`
+        ігнорується (200). `If-Range` у v1 не підтримується (ігнорується). Клієнт
+        перевіряє розмір і SHA-256 файлу моделі за даними каталогу.
+
+        Будь-який невідомий чи невалідний `assetId` (не UUID, `../`, видалений файл)
+        дає 404 `not_found`, а не 400: відповідь не розкриває форму ідентифікатора, а
+        клієнт обробляє всі випадки однаково («Guide video load failures»).
+      x-requirements:
+        - "model-catalog: Model is downloaded on first selection"
+        - "model-catalog: Model version updates"
+        - "user-guide: Guide video playback"
+        - "user-guide: Guide video load failures"
+        - "onboarding: Intro video during onboarding"
+        - "design-persistence: Restore a saved design in AR"
+        - "design-persistence: Models missing on the device"
+        - "design-persistence: Models removed from the catalog"
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          description: |
+            UUID файлу з URL у каталозі чи гайді. Схема навмисно без `format: uuid` і
+            `maxLength`: бекенд перевіряє значення вручну, і будь-яке невалідне чи
+            задовге (понад 36 символів) дає 404, а не 400 від валідації.
+          schema: { type: string }
+          example: 66666666-6666-4666-8666-000000000001
+        - name: Range
+          in: header
+          required: false
+          description: |
+            Один діапазон байтів (RFC 9110); 416 — кілька діапазонів або `first-pos`
+            не менший за розмір файлу. Синтаксично невалідне значення або довше за 128 символів
+            бекенд ігнорує (200); `maxLength` у схемі навмисно немає, щоб валідація не
+            давала незадокументовану 400.
+          schema: { type: string }
+          example: bytes=0-1048575
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Файл повністю.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlImmutable' }
+            Accept-Ranges: { $ref: '#/components/headers/AcceptRanges' }
+            X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+          content:
+            model/gltf-binary: { schema: { $ref: '#/components/schemas/Binary' } }
+            model/vnd.usdz+zip: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/png: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/jpeg: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/webp: { schema: { $ref: '#/components/schemas/Binary' } }
+            video/mp4: { schema: { $ref: '#/components/schemas/Binary' } }
+        '206':
+          description: Запитаний діапазон байтів.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControlImmutable' }
+            Content-Range:
+              description: Діапазон і повний розмір, напр. `bytes 0-1048575/52428800`.
+              required: true
+              schema: { type: string }
+            Accept-Ranges: { $ref: '#/components/headers/AcceptRanges' }
+            X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+          content:
+            model/gltf-binary: { schema: { $ref: '#/components/schemas/Binary' } }
+            model/vnd.usdz+zip: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/png: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/jpeg: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/webp: { schema: { $ref: '#/components/schemas/Binary' } }
+            video/mp4: { schema: { $ref: '#/components/schemas/Binary' } }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '416': { $ref: '#/components/responses/RangeNotSatisfiable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+components:
+  parameters:
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: |
+        `ETag` з попередньої відповіді. Якщо ресурс не змінився, сервер відповідає 304
+        без тіла, і клієнт використовує свою збережену копію. Невалідне значення або
+        довше за 256 символів сервер ігнорує (відповідь 200), а не відхиляє;
+        `maxLength` у схемі навмисно немає, щоб валідація не давала 400.
+      schema: { type: string }
+      example: '"5d41402abc4b2a76b9719d911017c592"'
+  headers:
+    ETag:
+      description: Сильний валідатор поточного вмісту (RFC 9110).
+      required: true
+      schema: { type: string }
+      example: '"5d41402abc4b2a76b9719d911017c592"'
+    CacheControlRevalidate:
+      description: |
+        Для стартових даних — `public, no-cache`: копію можна зберігати, але перед
+        використанням з мережі її треба перевірити через `If-None-Match`.
+      required: true
+      schema: { type: string }
+      example: public, no-cache
+    CacheControlImmutable:
+      description: Для файлів — `public, max-age=31536000, immutable`.
+      required: true
+      schema: { type: string }
+      example: public, max-age=31536000, immutable
+    ContentLanguage:
+      description: Мова текстів контенту. У першому релізі завжди `en`.
+      required: true
+      schema: { type: string, const: en }
+    AcceptRanges:
+      description: Завжди `bytes`.
+      required: true
+      schema: { type: string, const: bytes }
+    NoSniff:
+      description: Завжди `nosniff`.
+      required: true
+      schema: { type: string, const: nosniff }
+    RetryAfter:
+      description: Через скільки секунд можна повторити запит.
+      required: true
+      schema: { type: integer, minimum: 1 }
+      example: 30
+  responses:
+    NotModified:
+      description: Вміст не змінився з `If-None-Match`; тіла немає.
+      headers:
+        ETag: { $ref: '#/components/headers/ETag' }
+        Cache-Control:
+          description: |
+            Те саме значення, що в 200 цієї операції (RFC 9110, §15.4.5):
+            `public, no-cache` для стартових даних, `public, max-age=31536000, immutable`
+            для файлів.
+          required: true
+          schema: { type: string }
+    NotFound:
+      description: Файлу немає або `assetId` невідомий чи невалідний.
+      headers:
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notFound: { $ref: './examples/problem-not-found.json' }
+    RangeNotSatisfiable:
+      description: Діапазон поза межами файлу або запитано кілька діапазонів.
+      headers:
+        Content-Range:
+          description: Повний розмір файлу, напр. `bytes */52428800`.
+          required: true
+          schema: { type: string }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            rangeNotSatisfiable: { $ref: './examples/problem-range-not-satisfiable.json' }
+    TooManyRequests:
+      description: Перевищено ліміт частоти запитів з однієї адреси.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            rateLimited: { $ref: './examples/problem-rate-limited.json' }
+    InternalError:
+      description: Внутрішня помилка сервера.
+      headers:
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            internalError: { $ref: './examples/problem-internal-error.json' }
+    ServiceUnavailable:
+      description: Сервіс тимчасово недоступний (розгортання, перевантаження).
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            serviceUnavailable: { $ref: './examples/problem-service-unavailable.json' }
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: |
+            Тип проблеми — URN `urn:roomplannerar:problem:<code>`. Це ідентифікатор,
+            а не адреса; типи описано значеннями `code` нижче.
+        title: { type: string, maxLength: 256, description: Короткий опис типу проблеми. }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, maxLength: 1024, description: Пояснення цього випадку, без персональних даних. }
+        code:
+          type: string
+          description: |
+            Машинний код. Відомі значення: `not_found`, `range_not_satisfiable`,
+            `rate_limited`, `internal_error`, `service_unavailable`, `method_not_allowed`,
+            `not_acceptable`. Невідоме значення клієнт обробляє за `status`.
+        instance: { type: string, format: uri-reference, maxLength: 512 }
+    Binary:
+      type: string
+      format: binary
+    HttpsUrl:
+      type: string
+      description: |
+        URL файлу. Правила імпорту: абсолютний `https://` URL на `getAsset`
+        налаштованого публічного HTTPS-хоста API (у кожному середовищі, зокрема в
+        dev), ASCII, до 512 символів; інший хост чи схема імпорт відхиляє. Клієнт
+        вважає URL, що порушує правила, відсутнім: елемент без обовʼязкового для
+        показу URL (файл моделі, відео теми) приховує, а замість необовʼязкового
+        (постер, іконка, превʼю) показує заглушку.
+    Version:
+      type: string
+      description: |
+        Версія застосунку `MAJOR.MINOR.PATCH` (компоненти можуть бути відсутні,
+        суфікс після `-` чи `+` ігнорується). Правила імпорту: валідна версія до 32
+        символів. Невалідне значення клієнт ігнорує поштучно («Version comparison»).
+    ClientConfig:
+      type: object
+      required: [clients]
+      properties:
+        clients: { $ref: '#/components/schemas/ClientConfigClients' }
+    ClientConfigClients:
+      type: object
+      description: |
+        Записи для кожного клієнта: `androidNative` — `com.roomplannerar.native`,
+        `flutterIos` і `flutterAndroid` — `com.roomplannerar.flutter` на iOS і Android.
+        Відсутній запис — перевірка версії цього клієнта пропускається.
+      properties:
+        androidNative: { $ref: '#/components/schemas/ClientUpdatePolicy' }
+        flutterIos: { $ref: '#/components/schemas/ClientUpdatePolicy' }
+        flutterAndroid: { $ref: '#/components/schemas/ClientUpdatePolicy' }
+    ClientUpdatePolicy:
+      type: object
+      properties:
+        minVersion:
+          $ref: '#/components/schemas/Version'
+          description: Нижче цієї версії — блокуючий екран оновлення.
+        recommendedVersion:
+          $ref: '#/components/schemas/Version'
+          description: Нижче цієї версії (але не нижче мінімальної) — діалог мʼякого оновлення.
+        storeUrl:
+          type: string
+          description: |
+            Сторінка застосунку в магазині: Google Play для `androidNative`, App Store
+            для `flutterIos`; для `flutterAndroid` не задається. Правила імпорту: до
+            2048 символів, починається з `https://play.google.com/store/apps/details?`,
+            `market://details?`, `https://apps.apple.com/` або
+            `itms-apps://apps.apple.com/`. Точну форму й ідентифікатор застосунку клієнт
+            перевіряє своїм списком дозволених форм («Allowed store link forms on
+            iOS/Android»), інакше відкриває стандартну сторінку застосунку.
+    CatalogMenu:
+      type: object
+      required: [rooms, categories]
+      properties:
+        rooms:
+          type: array
+          maxItems: 100
+          description: Межа публікації, розрахована під `x-max-body-bytes` (див. `info`).
+          items: { $ref: '#/components/schemas/Room' }
+        categories:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/Category' }
+    Room:
+      type: object
+      description: |
+        Для показу потрібна `name`. Правила імпорту: `name` 1–100 символів,
+        `categoryIds` — до 50 наявних категорій без повторів.
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        posterUrl: { $ref: '#/components/schemas/HttpsUrl' }
+        iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
+        active: { type: boolean, default: false }
+        tagId:
+          type: string
+          format: uuid
+          description: Тег кімнати (тип з `isRoom`); категорія, відкрита з кімнати, фільтрується за ним.
+        categoryIds:
+          type: array
+          description: Категорії кімнати в порядку показу.
+          items: { type: string, format: uuid }
+    Category:
+      type: object
+      description: |
+        Категорія спільна для кімнат. Неактивна — «Coming soon» у кожній кімнаті.
+        Модель належить категорії через `CatalogModel.categoryId`. Для показу потрібна
+        `name`. Правила імпорту: `name` 1–100 символів.
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        posterUrl: { $ref: '#/components/schemas/HttpsUrl' }
+        active: { type: boolean, default: false }
+    CatalogTags:
+      type: object
+      required: [tagTypes, tags]
+      properties:
+        tagTypes:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/TagType' }
+        tags:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/Tag' }
+    TagType:
+      type: object
+      description: Для показу потрібна `name`. Правила імпорту — `name` 1–50 символів.
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isRoom: { type: boolean, default: false, description: Тип містить теги кімнат. }
+    Tag:
+      type: object
+      description: Для показу потрібні `name` і `typeId`. Правила імпорту — `name` 1–50 символів.
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        typeId: { type: string, format: uuid }
+        iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
+    CatalogModels:
+      type: object
+      required: [models]
+      properties:
+        models:
+          type: array
+          maxItems: 1000
+          description: Межа публікації, розрахована під `x-max-body-bytes` (див. `info`).
+          items: { $ref: '#/components/schemas/CatalogModel' }
+    CatalogModel:
+      type: object
+      description: |
+        Для показу потрібні `name`, `version`, `categoryId`, `placement.surface` з
+        відомим значенням і файл для платформи клієнта (`files.ios` на iOS,
+        `files.android` на Android), що відповідають правилам; інакше модель не
+        показується. Правила імпорту: `name` 1–100 символів, `version` 1–2147483647,
+        `tagIds` — до 20 наявних тегів без повторів.
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        previewUrl: { $ref: '#/components/schemas/HttpsUrl' }
+        version:
+          type: integer
+          format: int64
+          description: Зростає з кожною зміною файлів. Кеш файлу на пристрої — за `id` і `version`.
+        categoryId: { type: string, format: uuid }
+        tagIds:
+          type: array
+          items: { type: string, format: uuid }
+        placement: { $ref: '#/components/schemas/Placement' }
+        dimensions: { $ref: '#/components/schemas/Dimensions' }
+        files: { $ref: '#/components/schemas/ModelFiles' }
+    Placement:
+      type: object
+      properties:
+        surface:
+          type: string
+          description: |
+            Поверхня розміщення. Відомі значення: `floor` (горизонтальна, звернена
+            вгору: підлога чи меблі), `wall`, `ceiling`; імпорт приймає лише їх. Модель
+            з невідомим значенням не показується.
+          examples: [floor]
+        canHoldItems:
+          type: boolean
+          default: false
+          description: На верхню поверхню моделі можна ставити інші (лише `floor`).
+        canBePlacedOnItem:
+          type: boolean
+          default: false
+          description: Модель можна ставити на модель з `canHoldItems` (лише `floor`).
+    Dimensions:
+      type: object
+      description: |
+        Габарити обмежувального обʼєму файлу моделі в метрах; файли iOS і Android
+        збігаються в межах ±1 см. Правила імпорту: усі три значення задані, більші за
+        0 і не більші за 20 м. Клієнт бере габарити з файлу, а не з цих полів.
+      properties:
+        width: { type: number, description: Вісь X, метри. }
+        height: { type: number, description: Вісь Y, метри. }
+        depth: { type: number, description: Вісь Z, метри. }
+    ModelFiles:
+      type: object
+      description: |
+        Файли моделі для платформ. Угоди для обох файлів (`ar-placement`, «Models are
+        shown at real-world scale»): одиниці — метри (масштаб 1:1); Y — вгору; фронт
+        моделі дивиться в +Z; точка опори — центр нижньої грані обмежувального обʼєму
+        для `floor`, центр задньої грані (−Z) для `wall`, центр верхньої грані для
+        `ceiling`; матеріали PBR вбудовані у файл.
+      properties:
+        ios: { $ref: '#/components/schemas/ModelFile' }
+        android: { $ref: '#/components/schemas/ModelFile' }
+    ModelFile:
+      type: object
+      description: |
+        Файл придатний, лише якщо задані `url`, `sizeBytes` і `sha256` за правилами;
+        інакше модель вважається такою, що не має файлу для платформи, і не
+        показується. Правила імпорту: `url` — за `HttpsUrl`; `format` — `usdz` для
+        iOS, `glb` для Android; `sizeBytes` 1–209715200 (200 MiB); `sha256` — 64
+        hex-символи в нижньому регістрі.
+      properties:
+        url:
+          $ref: '#/components/schemas/HttpsUrl'
+          description: URL файлу (`getAsset`); змінюється з кожною версією моделі.
+        format:
+          type: string
+          description: Відомі значення — `usdz` (iOS) і `glb` (Android).
+          examples: [glb]
+        sizeBytes:
+          type: integer
+          format: int64
+          description: Розмір файлу. Клієнт перериває завантаження, якщо отримано більше.
+        sha256:
+          type: string
+          description: SHA-256 вмісту файлу, hex у нижньому регістрі.
+    GuideContent:
+      type: object
+      required: [topics]
+      properties:
+        topics:
+          type: array
+          maxItems: 200
+          description: Межа публікації, розрахована під `x-max-body-bytes` (див. `info`).
+          items: { $ref: '#/components/schemas/GuideTopic' }
+    GuideTopic:
+      type: object
+      description: |
+        Для показу потрібні `title`, відомий `section` і `videoUrl` за правилами
+        `HttpsUrl`; інакше тема пропускається. Правила імпорту: `title` 1–120
+        символів, `section` — `designs` або `scans`, `position` 0–10000, `platforms` —
+        1–2 різні значення з `ios`, `android`.
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        section:
+          type: string
+          description: Розділ меню. Відомі значення — `designs` і `scans`.
+          examples: [designs]
+        position:
+          type: integer
+          description: Порядок у розділі за зростанням; за рівних — порядок у масиві.
+        title: { type: string }
+        iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
+        videoUrl:
+          $ref: '#/components/schemas/HttpsUrl'
+          description: Відео теми (MP4, стрімінг через `getAsset` з `Range`).
+        platforms:
+          type: array
+          description: |
+            Платформи теми (відомі значення `ios`, `android`). Відсутнє поле — для всіх;
+            невідомі значення клієнт ігнорує.
+          items: { type: string, examples: [ios] }

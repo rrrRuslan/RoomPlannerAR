@@ -11,8 +11,8 @@
 
 ## 1. architect — контракт (окремий PR)
 
-- [ ] 1.1 Тема гайду в `contracts/openapi.yaml`: ідентифікатор, розділ (`designs`/`scans`), порядок, назва, іконка й відео (`format: uri`, HTTPS) і необовʼязкове поле платформ (`ios`, `android`; відсутнє — для всіх); перевірка: lint зелений, приклади покривають «Both sections present», «Topics for iOS only», тема лише для Android, «Invalid topic is skipped».
-- [ ] 1.2 Видача відео й іконок: HTTPS, лише за ідентифікатором із контракту з фіксованого сховища (без шляху від клієнта), один діапазон у range-запиті, rate limiting, `X-Content-Type-Options: nosniff`, `Cache-Control` для іконок; перевірка: ревʼю техліда.
+- [x] 1.1 Тема гайду в `contracts/openapi.yaml`: ідентифікатор, розділ (`designs`/`scans`), порядок, назва, іконка й відео (`format: uri`, HTTPS) і необовʼязкове поле платформ (`ios`, `android`; відсутнє — для всіх); перевірка: lint зелений, приклади покривають «Both sections present», «Topics for iOS only», тема лише для Android, «Invalid topic is skipped». Виконано: PR #48 (KAN-50), `getGuide`, приклад `contracts/examples/guide.json`; lint зелений локально, у CI — після KAN-53; чекає апруву техліда.
+- [x] 1.2 Видача відео й іконок: HTTPS, лише за ідентифікатором із контракту з фіксованого сховища (без шляху від клієнта), один діапазон у range-запиті, rate limiting, `X-Content-Type-Options: nosniff`, `Cache-Control` для іконок; перевірка: ревʼю техліда. Виконано: PR #48 (KAN-50), `getAsset`: 404 для відсутнього файлу, невідомого чи невалідного id (зокрема `../`), як у 2.2; `nosniff` на всіх відповідях; чекає апруву техліда.
 
 ## 2. backend-dev — зміст гайду й медіа
 

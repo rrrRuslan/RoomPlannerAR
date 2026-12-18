@@ -1,0 +1,87 @@
+{
+  "summary": "Models of each placement type",
+  "description": "model-catalog і ar-placement: підлогова модель (Oslo chair), основа з canHoldItems (Oak table), модель з canBePlacedOnItem (Desk lamp), настінна (Round mirror), стельова (Pendant light), модель лише з файлом iOS (Bergen chair — на Android не показується). Категорія Stools не має моделей.",
+  "value": {
+    "models": [
+      {
+        "id": "55555555-5555-4555-8555-000000000001",
+        "name": "Oslo chair",
+        "previewUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000301",
+        "version": 2,
+        "categoryId": "22222222-2222-4222-8222-000000000001",
+        "tagIds": ["44444444-4444-4444-8444-000000000001", "44444444-4444-4444-8444-000000000011", "44444444-4444-4444-8444-000000000021"],
+        "placement": { "surface": "floor", "canHoldItems": false, "canBePlacedOnItem": false },
+        "dimensions": { "width": 0.52, "height": 0.84, "depth": 0.55 },
+        "files": {
+          "ios": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000001", "format": "usdz", "sizeBytes": 4718592, "sha256": "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9" },
+          "android": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000002", "format": "glb", "sizeBytes": 3145728, "sha256": "1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a" }
+        }
+      },
+      {
+        "id": "55555555-5555-4555-8555-000000000002",
+        "name": "Oak table",
+        "previewUrl": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000302",
+        "version": 1,
+        "categoryId": "22222222-2222-4222-8222-000000000006",
+        "tagIds": ["44444444-4444-4444-8444-000000000001", "44444444-4444-4444-8444-000000000002", "44444444-4444-4444-8444-000000000012"],
+        "placement": { "surface": "floor", "canHoldItems": true, "canBePlacedOnItem": false },
+        "dimensions": { "width": 1.6, "height": 0.75, "depth": 0.9 },
+        "files": {
+          "ios": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000003", "format": "usdz", "sizeBytes": 6291456, "sha256": "2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b" },
+          "android": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000004", "format": "glb", "sizeBytes": 5242880, "sha256": "3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c" }
+        }
+      },
+      {
+        "id": "55555555-5555-4555-8555-000000000003",
+        "name": "Desk lamp",
+        "version": 1,
+        "categoryId": "22222222-2222-4222-8222-000000000005",
+        "tagIds": ["44444444-4444-4444-8444-000000000002", "44444444-4444-4444-8444-000000000022"],
+        "placement": { "surface": "floor", "canHoldItems": false, "canBePlacedOnItem": true },
+        "dimensions": { "width": 0.25, "height": 0.45, "depth": 0.25 },
+        "files": {
+          "ios": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000005", "format": "usdz", "sizeBytes": 1048576, "sha256": "4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d" },
+          "android": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000006", "format": "glb", "sizeBytes": 786432, "sha256": "5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e" }
+        }
+      },
+      {
+        "id": "55555555-5555-4555-8555-000000000004",
+        "name": "Round mirror",
+        "version": 1,
+        "categoryId": "22222222-2222-4222-8222-000000000004",
+        "tagIds": ["44444444-4444-4444-8444-000000000002"],
+        "placement": { "surface": "wall", "canHoldItems": false, "canBePlacedOnItem": false },
+        "dimensions": { "width": 0.8, "height": 0.8, "depth": 0.04 },
+        "files": {
+          "ios": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000007", "format": "usdz", "sizeBytes": 2097152, "sha256": "60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f" },
+          "android": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000008", "format": "glb", "sizeBytes": 1572864, "sha256": "718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60" }
+        }
+      },
+      {
+        "id": "55555555-5555-4555-8555-000000000005",
+        "name": "Pendant light",
+        "version": 1,
+        "categoryId": "22222222-2222-4222-8222-000000000005",
+        "tagIds": ["44444444-4444-4444-8444-000000000001", "44444444-4444-4444-8444-000000000021"],
+        "placement": { "surface": "ceiling", "canHoldItems": false, "canBePlacedOnItem": false },
+        "dimensions": { "width": 0.4, "height": 0.9, "depth": 0.4 },
+        "files": {
+          "ios": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000009", "format": "usdz", "sizeBytes": 1835008, "sha256": "8293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6071" },
+          "android": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000010", "format": "glb", "sizeBytes": 1310720, "sha256": "93a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f607182" }
+        }
+      },
+      {
+        "id": "55555555-5555-4555-8555-000000000006",
+        "name": "Bergen chair",
+        "version": 1,
+        "categoryId": "22222222-2222-4222-8222-000000000001",
+        "tagIds": ["44444444-4444-4444-8444-000000000001", "44444444-4444-4444-8444-000000000012"],
+        "placement": { "surface": "floor", "canHoldItems": false, "canBePlacedOnItem": false },
+        "dimensions": { "width": 0.5, "height": 0.82, "depth": 0.52 },
+        "files": {
+          "ios": { "url": "https://api.roomplannerar.invalid/api/v1/assets/66666666-6666-4666-8666-000000000011", "format": "usdz", "sizeBytes": 4194304, "sha256": "a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293" }
+        }
+      }
+    ]
+  }
+}

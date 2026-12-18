@@ -1,0 +1,11 @@
+{
+  "summary": "Internal server error",
+  "description": "app-launch «Server error with cache» і «Server error on first launch».",
+  "value": {
+    "type": "urn:roomplannerar:problem:internal_error",
+    "title": "Internal Server Error",
+    "status": 500,
+    "detail": "The server failed to process the request.",
+    "code": "internal_error"
+  }
+}
