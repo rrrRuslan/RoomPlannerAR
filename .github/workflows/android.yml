@@ -1,0 +1,140 @@
+name: android
+
+on:
+  pull_request:
+    paths: ["android/**", "contracts/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main]
+    paths: ["android/**", "contracts/**", ".github/workflows/android.yml"]
+  # Ручний запуск: record=true записує Roborazzi-знімки на Linux і віддає їх артефактом (нічого не комітить).
+  workflow_dispatch:
+    inputs:
+      record:
+        description: "Записати Roborazzi-знімки на Linux (артефакт roborazzi-linux-snapshots)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Версії SDK закріплені: platform = compileSdk у build-logic (AndroidConfig.kt), build-tools = версія, яку обирає AGP.
+  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_BUILD_TOOLS: "build-tools;37.0.0"
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Lint (ktlint, detekt, Android Lint)
+        if: ${{ !inputs.record }}
+        run: ./gradlew ktlintCheck detekt lintDebug --continue
+      - name: Unit and screenshot tests
+        if: ${{ !inputs.record }}
+        run: ./gradlew testDebugUnitTest verifyRoborazziDebug --continue
+      - name: Assemble debug
+        if: ${{ !inputs.record }}
+        run: ./gradlew :app:assembleDebug
+      - name: Coverage report
+        if: ${{ !inputs.record }}
+        run: ./gradlew jacocoTestReport
+
+      - name: Record Roborazzi snapshots on Linux
+        if: ${{ inputs.record }}
+        run: ./gradlew recordRoborazziDebug
+
+      - name: Upload lint and static-analysis reports
+        if: ${{ !cancelled() && !inputs.record }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-reports
+          path: |
+            android/**/build/reports/ktlint/
+            android/**/build/reports/detekt/
+            android/**/build/reports/lint-results-*.html
+            android/**/build/reports/lint-results-*.xml
+          if-no-files-found: ignore
+      - name: Upload test reports
+        if: ${{ !cancelled() && !inputs.record }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            android/**/build/reports/tests/
+            android/**/build/test-results/
+          if-no-files-found: ignore
+      - name: Upload Roborazzi diff
+        if: ${{ failure() && !inputs.record }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: roborazzi-diff
+          path: |
+            android/**/build/outputs/roborazzi/
+            android/**/build/reports/roborazzi/
+          if-no-files-found: ignore
+      - name: Upload JaCoCo coverage
+        if: ${{ !cancelled() && !inputs.record }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-coverage
+          path: android/**/build/reports/coverage/
+          if-no-files-found: ignore
+      - name: Upload Linux-recorded snapshots
+        if: ${{ inputs.record }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: roborazzi-linux-snapshots
+          path: android/**/src/test/snapshots/
+          if-no-files-found: error
+
+  # R8 без підписування: ключі підписування лише в release.yml / GitHub Environments.
+  release-build:
+    if: ${{ !inputs.record }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Assemble release (unsigned, R8)
+        run: ./gradlew :app:assembleRelease
+      - name: Upload R8 mapping
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-r8-mapping
+          path: android/app/build/outputs/mapping/release/
+          if-no-files-found: ignore
