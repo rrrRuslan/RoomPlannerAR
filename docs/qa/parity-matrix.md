@@ -251,6 +251,7 @@
 | Linked design furniture on the plan | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
 | Return to the plan from the editor | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
 | Deleting a scan with linked designs | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Unlinking designs on scan deletion | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
 | Design whose scan is unavailable | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
 | Plan alignment across interruptions | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
 | Scan-design link accessibility | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
