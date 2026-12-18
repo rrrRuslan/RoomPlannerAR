@@ -11,7 +11,7 @@
 
 ## Модулі
 `app` · `core:{network,data,database,designsystem,ui,ar,testing}` · `feature:<name>`. Конвенції в `build-logic`, версії в `gradle/libs.versions.toml`.
-`core:ar` і `feature:room-scan` ще не створені: рядки в `settings.gradle.kts` закоментовано, їх додає ar-dev.
+`core:ar` — заглушка публічного AR API і тимчасова `RoomModel` (KAN-55; реалізації на ARCore — у зрізах фази 3, схема — KAN-51). `feature:room-scan` ще не створено: рядок у `settings.gradle.kts` закоментовано, його додає ar-dev.
 Зразок екрана — `feature:gallery`. Плагіни: `roomplanner.android.{application,library,library.compose,feature,hilt,room}` і `roomplanner.quality` (ktlint, detekt, JaCoCo).
 
 ## Правила

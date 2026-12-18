@@ -16,6 +16,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | `core/designsystem` | тема Material 3 (заглушка до KAN-57) |
 | `core/ui` | спільні стани завантаження й помилки |
 | `core/testing` | `MainDispatcherRule`, фейкові репозиторії |
+| `core/ar` | публічний AR API (заглушка: сесія, трекінг, доступність ARCore), тимчасова `RoomModel` (схема — KAN-51) |
 | `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
 | `build-logic` | convention plugins |
 

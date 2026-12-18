@@ -39,11 +39,8 @@ include(":core:ui")
 include(":core:testing")
 include(":feature:gallery")
 
-// ar-dev: add the modules below in their own PR (KAN-55 intentionally does not create them).
-// Use the same convention plugins as the other modules:
-//   :core:ar          -> alias(libs.plugins.roomplanner.android.library) + hilt (ARCore, SceneView, RoomModel)
-//   :feature:room-scan -> alias(libs.plugins.roomplanner.android.feature)
-// Then add `implementation(projects.feature.roomScan)` / `projects.core.ar` in :app,
-// and the ARCore/SceneView entries in gradle/libs.versions.toml.
-// include(":core:ar")
+include(":core:ar")
+// ar-dev: add :feature:room-scan in its own PR (alias(libs.plugins.roomplanner.android.feature)),
+// then `implementation(projects.feature.roomScan)` in :app and the ARCore/SceneView entries
+// in gradle/libs.versions.toml (with the first ARCore implementation).
 // include(":feature:room-scan")
