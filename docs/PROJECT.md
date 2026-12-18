@@ -407,10 +407,12 @@ backend/src/main/kotlin/<pkg>/
 
 | Дія | Команда |
 | --- | --- |
-| Збірка | `./gradlew :backend:build` |
-| Тести | `./gradlew :backend:test` |
-| Лінт | `./gradlew :backend:ktlintCheck :backend:detekt` |
+| Збірка | `cd backend && ./gradlew build` |
+| Тести | `cd backend && ./gradlew test` |
+| Лінт | `cd backend && ./gradlew ktlintCheck detekt` |
 | Локальний запуск | `docker compose -f infra/docker/compose.dev.yml up` |
+
+Бекенд — окремий Gradle-проєкт у `backend/` зі своїм wrapper (рішення 2026-12-18, KAN-54); кореневого Gradle-проєкту немає, Android має свій у `android/`.
 
 **Покриття:** не менше 80% рядків у `domain/`, кожен ендпоінт має хоча б один інтеграційний тест на успіх і на кожну задокументовану помилку.
 
@@ -886,7 +888,7 @@ model: sonnet
 Реалізуй згенеровані інтерфейси з contracts/openapi.yaml у backend/.
 Логіка в domain/, контролер лише мапить DTO. Міграції Flyway тільки нові.
 Кожна вимога OpenSpec — тест з можливістю і вимогою в назві. Інтеграційні тести через Testcontainers.
-Перед завершенням: ./gradlew :backend:ktlintCheck :backend:detekt :backend:test.
+Перед завершенням: cd backend && ./gradlew ktlintCheck detekt test.
 ```
 
 ### Агент `.claude/agents/ar-dev.md`
