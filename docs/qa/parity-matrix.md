@@ -71,6 +71,7 @@
 | Room scan events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Floor plan export events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR session and design events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
+| Plan alignment events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Design save events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR tracking hint events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Model catalog events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |

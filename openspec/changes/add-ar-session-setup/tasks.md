@@ -6,6 +6,7 @@
 
 - [ ] 1.1 Значення аналітики — KAN-40, PR #33 в `add-analytics`: `hint` = `low_light`, `low_features`, `off_grid`; `ar_session_cancelled` (`mode`, `stage`); `error_code` = `ar_session_runtime_failed`. Перевірка: PR #33 змерджено, клієнти беруть значення з каталогу
 - [ ] 1.2 (KAN-41) Значення `ar_session_cancelled.stage` = `restore_position` — у `add-analytics` хвилі 4. Перевірка: значення є в змердженому каталозі
+- [ ] 1.3 (KAN-42) Значення `ar_session_cancelled.stage` = `plan_alignment` — додає `add-analytics` (хвиля 5, `add-scan-design-link` задача 1.2). Перевірка: значення є в змердженому каталозі
 
 ## 2. ui-designer
 
@@ -18,12 +19,14 @@
 - [ ] 3.3 Знімок стартового виду: лише памʼять або приватний кеш, видалення при виході з AR-сесії, без передачі в аналітику, звіти й логи; якщо ADR-006 вимагатиме знімок для відновлення — передача в приватні дані дизайну (`design-persistence`). Перевірка: тести `arSessionSetup_startViewSnapshotStaysPrivate_*` (зокрема `snapshotDeletedOnExit`, `snapshotAfterProcessDeath`; `snapshotKeptWithTheDesignWhenAdr006RequiresIt` і `snapshotDeletedWithTheDesign` — після ADR-006; бекап — за `design-persistence`)
 - [ ] 3.4 (KAN-41) Режим `restore`: «Starting» → «Restore position» → «Ready for placement» з відновленими моделями без стартової позиції й сканування оточення; Cancel і «назад» без підтвердження; Retry після збою — знову «Starting». Під час запису відео в обмеженому трекінгу — зупинка запису замість виходу. Перевірка: Compose UI-тести `arSessionSetup_restoreSessionStart_*`, `arSessionSetup_limitedTrackingInTheEditor_trackingLimitedWhileRecordingAVideo`
 - [ ] 3.5 (KAN-41) Збій сесії під час запису: зупинка й збереження відео (`media-capture`), у стані помилки — «Video saved»; якщо не збережено — спершу діалог «Video not saved» («Try Again»/«Discard»), потім стан помилки з попередженням Retry. Перевірка: Compose UI-тести `arSessionSetup_arSessionFailure_sessionFailsWhileRecording`, `arSessionSetup_arSessionFailure_sessionFailsWhileRecordingAndTheVideoCannotBeSaved`
+- [ ] 3.6 (KAN-42) Дизайн на скані: запуск з плану з `source` = `scan`; після «Starting» — «Align with plan» замість стартової позиції й сканування оточення; Cancel і «назад» до готовності — на план зі `stage` = `plan_alignment`; у `restore` «Restore position» — вирівнювання за кутами. Кути, мініплан і допуск — за `scan-design-link`. Перевірка: Compose UI-тести `arSessionSetup_newDesignOpensTheArSession_newDesignOnAScan`, `arSessionSetup_startPositionStep_designOnAScanSkipsTheStartPosition`, `arSessionSetup_exitBeforeTheSessionIsReady_cancelDuringPlanAlignment`, `arSessionSetup_restoreSessionStart_linkedDesignRestoredByCorners`
 
 ## 4. flutter-dev
 
 - [ ] 4.1 Увесь UI сесії дизайну для iOS і Android поверх AR-перегляду з плагіна AR-мосту: «Starting», помилки, стартова позиція, інструкція, прогрес у відсотках (формат `localization`), підказки трекінгу й «поза сіткою», Restart, «Success», OK, обмежений трекінг з виходом і знімком, збій, доступність. Перевірка: widget-тести `arSessionSetup_*` для кожної вимоги, golden-тести станів
 - [ ] 4.2 Стан сесії лише в памʼяті процесу (Riverpod без autoDispose на час екрана), без запису в persistent-сховище: крок, прогрес і діалог переживають фон; після завершення процесу — звичайний запуск; введений текст не логується. Знімок стартового виду — як 3.3, видаляється при виході. Перевірка: тести `arSessionSetup_backgroundingAndReturningToTheArSession_*`, `arSessionSetup_startViewSnapshotStaysPrivate_*`
 - [ ] 4.3 (KAN-41) UI режиму `restore`, зупинки запису в обмеженому трекінгу і збою сесії під час запису для iOS і Android, як 3.4–3.5. Перевірка: widget-тести `arSessionSetup_restoreSessionStart_*`, `arSessionSetup_limitedTrackingInTheEditor_trackingLimitedWhileRecordingAVideo`, `arSessionSetup_arSessionFailure_sessionFailsWhileRecording`, `arSessionSetup_arSessionFailure_sessionFailsWhileRecordingAndTheVideoCannotBeSaved`
+- [ ] 4.4 (KAN-42) Переходи станів для дизайну на скані на iOS і Android, як 3.6 (на iOS при створенні теж кути). Перевірка: widget-тести тих самих назв, що в 3.6
 
 ## 5. ar-dev
 
@@ -47,4 +50,5 @@
 - Екран, що не гасне під час сканування кімнати, — у `add-room-scan` тим самим PR #33 (KAN-40); ця зміна від нього не залежить.
 - Застосування спільних станів до відновленого дизайну — після `design-persistence` (хвиля 4) і ADR-006; на плані скану — після `scan-design-link` (хвиля 5).
 - KAN-41: 3.4, 4.3, 5.3 залежать від `add-design-persistence` («Restore a saved design in AR») і `add-media-capture` («Editor during recording»); впізнання місця і сценарій `snapshotKeptWithTheDesignWhenAdr006RequiresIt` — від ADR-006; надсилання `restore_position` — від 1.2.
+- KAN-42: 3.6 і 4.4 залежать від `add-scan-design-link` («Plan alignment when creating a design», «Restore a linked design», «Return to the plan from the editor»); автоматичне відновлення на iOS — від ADR-006; надсилання `plan_alignment` — від 1.3.
 - Залежить від `device-support`, `permissions`, `onboarding`, `localization`, `analytics`, `connectivity`.

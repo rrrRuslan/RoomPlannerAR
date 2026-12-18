@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: New design opens the AR session
-Дія нового дизайну SHALL відкривати екран AR-сесії після передумов: AR-підтримка й сервіси ARCore (`device-support`), одноразове попередження про нижчу точність (`onboarding`), доступ до камери (`permissions`). Якщо передумову не виконано, екран MUST NOT відкриватися. Мережа для відкриття не потрібна.
+Дія нового дизайну SHALL відкривати екран AR-сесії після передумов: AR-підтримка й сервіси ARCore (`device-support`), одноразове попередження про нижчу точність (`onboarding`), доступ до камери (`permissions`). Якщо передумову не виконано, екран MUST NOT відкриватися. Мережа для відкриття не потрібна. Дизайн на скані запускається з плану (`scan-design-link`, «Create Design action on the plan») з `design_create_started` `source` = `scan`.
 
 #### Scenario: New design on a supported phone
 - GIVEN iPhone або Android-телефон з ARCore, доступ до камери надано, попередження не потрібне
@@ -12,6 +12,11 @@
 - GIVEN доступ до камери заборонено
 - WHEN користувач запускає новий дизайн
 - THEN екран AR-сесії не відкривається, `design_create_started` не надсилається, діють правила відмови `permissions`
+
+#### Scenario: New design on a scan
+- GIVEN відкрито план скану «Kitchen», передумови виконано
+- WHEN користувач натискає «Create Design»
+- THEN відкривається екран AR-сесії в стані «Starting», і за згодою один раз надсилається `design_create_started` з `source` = `scan`
 
 #### Scenario: New design offline
 - GIVEN пристрій без мережі, передумови виконано
@@ -42,7 +47,7 @@
 - THEN відкривається головний екран, дизайн не створюється
 
 ### Requirement: Start position step
-Після запуску екран SHALL показувати підказку стати в центрі кімнати і дії Cancel, Scan і Skip. Scan і Skip MUST ставати активними лише тоді, коли трекінг встановлено. Scan показує інструкцію водити телефоном по сітці 5 с, потім сітку; Skip показує сітку одразу. В обох випадках сітка ставиться від поточного положення телефона.
+Після запуску екран SHALL показувати підказку стати в центрі кімнати і дії Cancel, Scan і Skip. Scan і Skip MUST ставати активними лише тоді, коли трекінг встановлено. Scan показує інструкцію водити телефоном по сітці 5 с, потім сітку; Skip показує сітку одразу. В обох випадках сітка ставиться від поточного положення телефона. Для дизайну на скані крок замінює «Align with plan» (`scan-design-link`).
 
 #### Scenario: Actions wait for tracking
 - GIVEN крок стартової позиції, трекінг ще не встановлено
@@ -59,8 +64,13 @@
 - WHEN він натискає Skip
 - THEN сітка зʼявляється одразу перед поточним положенням телефона, без інструкції
 
+#### Scenario: Design on a scan skips the start position
+- GIVEN новий дизайн на скані, Android або iPhone з LiDAR
+- WHEN стан «Starting» завершується
+- THEN показується «Align with plan» (`scan-design-link`, «Plan alignment when creating a design»), без кроку стартової позиції, сітки й прогресу
+
 ### Requirement: Surroundings scan progress
-Під час сканування оточення екран SHALL показувати прогрес у відсотках, що росте, коли центр екрана проходить ще не покритими ділянками сітки, і MUST NOT зменшуватися. Без встановленого трекінгу прогрес MUST NOT рахуватися. Коли сітку покрито, показується «Success» і дія OK; OK переводить сесію в «Ready for placement».
+Під час сканування оточення екран SHALL показувати прогрес у відсотках, що росте, коли центр екрана проходить ще не покритими ділянками сітки, і MUST NOT зменшуватися. Без встановленого трекінгу прогрес MUST NOT рахуватися. Коли сітку покрито, показується «Success» і дія OK; OK переводить сесію в «Ready for placement». Для дизайну на скані сканування оточення замінює вирівнювання з планом (`scan-design-link`).
 
 #### Scenario: Progress grows
 - GIVEN сітку показано, прогрес 0 %
@@ -101,7 +111,7 @@
 - THEN показується крок стартової позиції, прогрес скинуто до 0 %
 
 ### Requirement: Exit before the session is ready
-До стану «Ready for placement» Cancel SHALL закривати екран AR-сесії без підтвердження й відкривати головний екран; дизайн MUST NOT створюватися. На Android системне «назад» діє так само, як Cancel. За згодою надсилається `ar_session_cancelled` з `mode` і `stage` (`starting`, `start_position`, `surroundings_scan`).
+До стану «Ready for placement» Cancel SHALL закривати екран AR-сесії без підтвердження й відкривати головний екран (сесію з плану — план, `scan-design-link`); дизайн MUST NOT створюватися. На Android системне «назад» діє так само, як Cancel. За згодою надсилається `ar_session_cancelled` з `mode` і `stage` (`starting`, `start_position`, `surroundings_scan`, `plan_alignment`).
 
 #### Scenario: Cancel during the surroundings scan
 - GIVEN триває сканування оточення
@@ -118,8 +128,13 @@
 - WHEN користувач натискає Cancel
 - THEN відкривається головний екран, і надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `starting`
 
+#### Scenario: Cancel during plan alignment
+- GIVEN новий дизайн на скані «Kitchen», показано «Align with plan»
+- WHEN користувач натискає Cancel
+- THEN без підтвердження відкривається план «Kitchen», і надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `plan_alignment`
+
 ### Requirement: Ready for placement state
-Стан «Ready for placement» SHALL наставати після OK у скануванні оточення: показується повідомлення, що сцена готова до редагування, вмикаються елементи редактора `ar-placement`, сесія розпізнає горизонтальні й вертикальні поверхні. Розміщення моделей MUST NOT бути доступним до цього стану. Подія `ar_session_ready` (`mode` = `new`) надсилається один раз.
+Стан «Ready for placement» SHALL наставати після OK у скануванні оточення (для дизайну на скані — після вирівнювання з планом): показується повідомлення, що сцена готова до редагування, вмикаються елементи редактора `ar-placement`, сесія розпізнає горизонтальні й вертикальні поверхні. Розміщення моделей MUST NOT бути доступним до цього стану. Подія `ar_session_ready` (`mode` = `new`) надсилається один раз.
 
 #### Scenario: Editor becomes ready
 - GIVEN показано «Success»
@@ -137,7 +152,7 @@
 - THEN сесія не починається спочатку, обидві моделі на своїх місцях; якщо трекінг треба відновити — діє «Limited tracking in the editor»
 
 ### Requirement: Restore session start
-Відкриття збереженого дизайну SHALL запускати сесію з `mode` = `restore`: «Starting» → «Restore position» з підказкою повернутися на місце збереження (спосіб — ADR-006) і дією Cancel → «Ready for placement» з відновленими моделями, без стартової позиції й сканування оточення. Cancel чи «назад» на Android до готовності — без підтвердження. Retry після збою повертає в «Starting». Дані дизайну й моделі — `design-persistence`.
+Відкриття збереженого дизайну SHALL запускати сесію з `mode` = `restore`: «Starting» → «Restore position» (повернення на місце, спосіб — ADR-006; для дизайну на скані — вирівнювання за кутами, `scan-design-link`, автоматичний режим iOS — ADR-006) і Cancel → «Ready for placement» з відновленими моделями, без стартової позиції й сканування оточення. Cancel чи «назад» на Android — без підтвердження. Retry після збою повертає в «Starting». Дані — `design-persistence`.
 
 #### Scenario: Restored design becomes ready
 - GIVEN збережений дизайн з трьома моделями, файли моделей на пристрої
@@ -163,6 +178,11 @@
 - GIVEN відновлений дизайн, користувач перемістив модель і не зберіг зміни
 - WHEN AR-сесія зупиняється з помилкою, і користувач обирає Retry
 - THEN після «Starting» і «Restore position» настає «Ready for placement» з моделями на місцях з останнього збереження
+
+#### Scenario: Linked design restored by corners
+- GIVEN Android, збережений дизайн на скані з трьома моделями
+- WHEN користувач відкриває його
+- THEN «Restore position» показує вирівнювання за кутами плану (`scan-design-link`, «Restore a linked design»), а після вирівнювання настає «Ready for placement» з трьома моделями
 
 #### Scenario: Restore session offline
 - GIVEN пристрій без мережі, файли всіх моделей на пристрої

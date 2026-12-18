@@ -43,4 +43,4 @@
 - ADR-006 блокує 5.1, 5.3 і сценарії відновлення на місці в 3.3, 4.3, 6.1; до нього UI перевіряється з підробленими подіями AR.
 - 1.1 блокує 3.1 і 4.1; KAN-41 (1.2) блокує 3.2–4.3. Реалізацію (3.x–5.x) не мерджити до merge KAN-41.
 - `ar-placement` («Editor action panel», «Leave the editor»), `ar-session-setup` («Restore session start»), `gallery` («Open a saved design»), `model-catalog` («Downloaded models are cached on the device», «Model version updates»), `connectivity` — передумови 3.2–4.3.
-- `scan-design-link` (хвиля 5) додасть звʼязок зі сканом; ця зміна його не блокує.
+- `scan-design-link` (KAN-42): «Linked design content» і «Return to the plan from the editor» блокують тести `designPersistence_savedDesignContent_designOnAScan` (3.1, 4.1) і `designPersistence_saveDesignOnDevice_savedFromThePlanOfAScan` (3.2, 4.2).

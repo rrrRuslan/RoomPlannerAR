@@ -46,6 +46,15 @@
 3. «Limited tracking in the editor»: під час запису відео (`media-capture`) замість дії виходу доступна зупинка запису.
 4. «AR session failure»: у режимі `restore` Retry повертає до «Restore session start».
 
+### Оновлення 2026-12-18 (KAN-42)
+
+Рішення техліда 2026-12-18 (хвиля 5), узгодження з `add-scan-design-link`. Межа: стани AR-сесії — тут; кути, мініплан, допуск і «Alignment mismatch» — `scan-design-link`.
+
+1. «New design opens the AR session»: дизайн на скані запускається з плану («Create Design action on the plan») з `design_create_started` `source` = `scan`.
+2. «Start position step», «Surroundings scan progress», «Ready for placement state»: для дизайну на скані замість стартової позиції й сканування оточення — «Align with plan» за кутами на Android і iOS («Plan alignment when creating a design»).
+3. «Restore session start»: для дизайну на скані «Restore position» — вирівнювання за кутами («Restore a linked design»); автоматичний режим iOS — ADR-006.
+4. «Exit before the session is ready»: `stage` = `plan_alignment`; сесія, відкрита з плану, повертає на план («Return to the plan from the editor»). Close після збою і Retry у дизайні на скані — за `scan-design-link` («Return to the plan from the editor», «Plan alignment across interruptions»).
+
 ## Свідомі відмінності від референсу
 
 Шляхи відносно `reference/ios-app/Room planner/` (теґ `AppStore-2.0(9)`).

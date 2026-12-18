@@ -70,6 +70,17 @@
 ## Поза обсягом
 
 - Ручне редагування плану, перейменування скану — після першого релізу.
-- PDF і «Поділитися» — `export` (хвиля 4); дизайни на плані скану — `scan-design-link` (хвиля 5).
+- PDF і «Поділитися» — `export` (хвиля 4); створення, список, показ і відкриття привʼязаних дизайнів — `scan-design-link` (хвиля 5); тут лише місце на плані й у панелі (розділ «Оновлення 2026-12-18 (KAN-42)»).
 - Кілька кімнат і поверхів, криві стіни — за рішенням `architect` у схемі моделі кімнати.
 - Розпізнавання меблів на Android і автоматичне сканування з глибини (варіант B) — за ADR-006.
+
+## Оновлення 2026-12-18 (KAN-42)
+
+За рішенням техліда від 2026-12-18 (`add-scan-design-link`) план показує привʼязані до скану дизайни. Натискання на картку в розділі «Designs» показує меблі дизайну на плані, «Open» відкриває дизайн в AR; меблів у PDF немає (`export`). Змінено вимоги:
+- «Floor plan drawing»: меблі вибраного дизайну — слідами, відмінними від обʼєктів скану (сценарій «Furniture of the selected design»).
+- «Details panel»: дія «Create Design» і розділ «Designs» (сценарій «Designs section and Create Design»).
+- «Floor plan is view-only»: вибір дизайну й «Open» не редагують план, скан чи дизайн (сценарій «Selecting a design does not modify data»).
+- «Floor plan state across backgrounding»: вибраний дизайн зберігається (сценарій «Selected design kept after background»).
+- «Floor plan accessibility»: опис плану з вибраним дизайном (сценарій «Plan description with a selected design»).
+
+Деталі поведінки, події й навігація — у `scan-design-link` («Create Design action on the plan», «Designs list on the plan», «Linked design furniture on the plan»). Задачі — 3.3 і 4.3.
