@@ -4,6 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'dio_provider.g.dart';
 
 /// Backend base URL; override with `--dart-define=API_BASE_URL=...`.
+/// The default works for the iOS simulator; on the Android emulator use
+/// `http://10.0.2.2:8080` (cleartext is for local development only, ADR-010).
 const apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: 'http://localhost:8080',

@@ -17,9 +17,16 @@ class GalleryView extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.galleryTitle)),
       body: switch (state) {
         GalleryLoading() => const Center(child: CircularProgressIndicator()),
-        GalleryEmpty() => _Message(
-          title: l10n.galleryEmptyTitle,
-          message: l10n.galleryEmptyMessage,
+        GalleryEmpty() => Column(
+          children: [
+            _Counter(count: 0),
+            Expanded(
+              child: _Message(
+                title: l10n.galleryEmptyTitle,
+                message: l10n.galleryEmptyMessage,
+              ),
+            ),
+          ],
         ),
         GalleryError() => _Message(
           title: l10n.galleryErrorTitle,
@@ -27,16 +34,8 @@ class GalleryView extends StatelessWidget {
           actionLabel: l10n.galleryRetry,
           onAction: onRetry,
         ),
-        GalleryContent(:final items) => _Items(items: items),
-        GalleryOffline(:final items) => Column(
-          children: [
-            MaterialBanner(
-              content: Text(l10n.galleryOfflineBanner),
-              actions: const [SizedBox.shrink()],
-            ),
-            Expanded(child: _Items(items: items)),
-          ],
-        ),
+        GalleryContent(:final items) ||
+        GalleryOffline(:final items) => _Items(items: items),
       },
     );
   }
@@ -49,16 +48,9 @@ class _Items extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(l10n.galleryItemCount(items.length)),
-          ),
-        ),
+        _Counter(count: items.length),
         Expanded(
           child: ListView.builder(
             itemCount: items.length,
@@ -66,6 +58,23 @@ class _Items extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Counter extends StatelessWidget {
+  const _Counter({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(AppLocalizations.of(context).galleryItemCount(count)),
+      ),
     );
   }
 }

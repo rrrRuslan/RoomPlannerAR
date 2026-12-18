@@ -9,6 +9,6 @@
   "galleryEmptyMessage": "Your designs will appear here.",
   "galleryErrorTitle": "Something went wrong",
   "galleryErrorMessage": "Could not load your designs.",
-  "galleryRetry": "Try again",
-  "galleryOfflineBanner": "No connection. Showing saved items."
+  "galleryRetry": "Retry",
+  "galleryRefreshFailed": "Could not refresh your designs."
 }

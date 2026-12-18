@@ -15,7 +15,7 @@ final _item = DesignSummary(
   updatedAt: DateTime.utc(2026),
 );
 
-Future<GalleryState> _load(_MockRepo repo, {bool online = true}) {
+ProviderContainer _container(_MockRepo repo, {bool online = true}) {
   final container = ProviderContainer(
     overrides: [
       galleryRepositoryProvider.overrideWithValue(repo),
@@ -23,34 +23,63 @@ Future<GalleryState> _load(_MockRepo repo, {bool online = true}) {
     ],
   );
   addTearDown(container.dispose);
-  return container.read(galleryControllerProvider.future);
+  return container;
 }
 
+Future<GalleryState> _load(_MockRepo repo, {bool online = true}) =>
+    _container(repo, online: online).read(galleryControllerProvider.future);
+
 void main() {
-  test('gallery: no items gives empty state', () async {
+  test('gallery_emptyTabState_noDesignsGivesEmptyState', () async {
     final repo = _MockRepo();
     when(repo.listDesigns).thenAnswer((_) async => []);
     expect(await _load(repo), const GalleryState.empty());
   });
 
-  test('gallery: items online give content state', () async {
+  test('gallery_galleryContentLoading_itemsGiveContentState', () async {
     final repo = _MockRepo();
     when(repo.listDesigns).thenAnswer((_) async => [_item]);
     expect(await _load(repo), GalleryState.content([_item]));
   });
 
-  test(
-    'gallery: items offline give offline state (local items kept)',
-    () async {
-      final repo = _MockRepo();
-      when(repo.listDesigns).thenAnswer((_) async => [_item]);
-      expect(await _load(repo, online: false), GalleryState.offline([_item]));
-    },
-  );
+  test('gallery_galleryContentLoading_loadingOfflineKeepsItems', () async {
+    final repo = _MockRepo();
+    when(repo.listDesigns).thenAnswer((_) async => [_item]);
+    expect(await _load(repo, online: false), GalleryState.offline([_item]));
+  });
 
-  test('gallery: repository failure gives error state', () async {
+  test('gallery_galleryContentLoading_storageCannotBeReadGivesError', () async {
     final repo = _MockRepo();
     when(repo.listDesigns).thenThrow(Exception('boom'));
     expect(await _load(repo), const GalleryState.error());
+  });
+
+  test('gallery_galleryContentLoading_retryAfterErrorGivesContent', () async {
+    final repo = _MockRepo();
+    when(repo.listDesigns).thenThrow(Exception('boom'));
+    final container = _container(repo);
+    expect(
+      await container.read(galleryControllerProvider.future),
+      const GalleryState.error(),
+    );
+    when(repo.listDesigns).thenAnswer((_) async => [_item]);
+    await container.read(galleryControllerProvider.notifier).reload();
+    expect(
+      container.read(galleryControllerProvider).value,
+      GalleryState.content([_item]),
+    );
+  });
+
+  test('gallery_galleryContentLoading_refreshFailsKeepsShownContent', () async {
+    final repo = _MockRepo();
+    when(repo.listDesigns).thenAnswer((_) async => [_item]);
+    final container = _container(repo);
+    await container.read(galleryControllerProvider.future);
+    when(repo.listDesigns).thenThrow(Exception('boom'));
+    await container.read(galleryControllerProvider.notifier).reload();
+    expect(
+      container.read(galleryControllerProvider).value,
+      GalleryState.content([_item], refreshFailed: true),
+    );
   });
 }

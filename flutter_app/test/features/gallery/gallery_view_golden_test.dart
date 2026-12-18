@@ -30,7 +30,7 @@ void main() {
   };
 
   for (final MapEntry(:key, :value) in cases.entries) {
-    testWidgets('gallery: $key state matches golden (gallery spec)', (
+    testWidgets('gallery_galleryContentLoading_${key}StateGolden', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390 * 2, 844 * 2);

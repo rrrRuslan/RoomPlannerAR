@@ -14,12 +14,12 @@ Flutter stable, Dart 3: Riverpod (codegen), go_router, dio + клієнт `dart-
 ## Правила
 - Стан екрана — `AsyncValue` або freezed-union зі станами зі специфікації (loading, content, empty, error, offline).
 - Віджети без бізнес-логіки; провайдери не викликають dio напряму — лише репозиторії. `Dio` створюється тільки в `core/network/dio_provider.dart`.
-- `*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`, `api_client` не редагуються і не комітяться (у `.gitignore`); генерація `dart run build_runner build -d` і `flutter gen-l10n` (останній також працює в `flutter pub get`). CI виконує їх перед analyze/test.
+- `*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`, `api_client` не редагуються і не комітяться (у `.gitignore`); генерація `dart run build_runner build -d` і `flutter gen-l10n` (останній також працює в `flutter pub get`). CI-джоб `flutter.yml` ще не існує: його додасть devops (KAN-56, частина devops); він має виконувати ці кроки перед analyze/test.
 - Локалізація `flutter gen-l10n` (ARB лише `en`, ADR-009); жодних хардкодних рядків у віджетах. Платформні відмінності — у `core/platform/` (`appPlatformProvider`) і в специфікації.
 - Flutter 3.50: Material і Cupertino винесено в пакети `material_ui` / `cupertino_ui`; імпортуй `package:material_ui/material_ui.dart`, делегати локалізації бери з `AppLocalizations.localizationsDelegates`.
 - Кожен стан екрана — golden-тест (`test/features/<name>/goldens/`); оновлення: `flutter test --update-goldens`. Шрифт у тестах — Ahem, тож golden не залежать від ОС.
 - Назва тесту містить можливість і вимогу OpenSpec.
-- Підписування й публікація iOS/Android — лише техлід. Firebase не підключено (TODO у `main.dart`, ADR-009).
+- Підписування й публікація iOS/Android — лише техлід. Firebase не підключено (TODO у `main.dart`, окремий тікет, ADR-009).
 
 ## `packages/api_client`
 Каталог генерується з `contracts/openapi.yaml` (з'явиться з KAN-50), руками не пишемо. Генерація (з кореня репозиторію):

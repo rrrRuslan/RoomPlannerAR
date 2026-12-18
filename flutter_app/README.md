@@ -21,9 +21,9 @@ flutter build apk --debug
 flutter build ios --debug --no-codesign
 ```
 
-Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not committed: run the two generation steps after a fresh checkout and in CI before analyze and test.
+Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not committed: run the two generation steps after a fresh checkout and in CI before analyze and test. The CI job (`flutter.yml`) does not exist yet: devops adds it (KAN-56, devops part).
 
-The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080`.
+The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (iOS simulator); on the Android emulator use `http://10.0.2.2:8080`.
 
 ## Layout
 
@@ -43,7 +43,7 @@ The directory is generated from `contracts/openapi.yaml` (openapi-generator `dar
 
 ## Not done yet
 
-- Firebase Analytics and Crashlytics (ADR-009): TODO in `lib/main.dart`; needs the Firebase projects.
+- Firebase Analytics and Crashlytics (ADR-009): TODO in `lib/main.dart`, separate ticket; needs the Firebase projects.
 - Design system: `core/ui/app_theme.dart` is a placeholder until KAN-57.
 - `packages/ar_bridge`: owned by ar-dev.
 - Real connectivity and drift tables: with `add-connectivity` and `add-design-persistence`.
