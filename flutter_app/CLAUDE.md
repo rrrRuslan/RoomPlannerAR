@@ -2,22 +2,32 @@
 
 Flutter stable, Dart 3: Riverpod (codegen), go_router, dio + клієнт `dart-dio` з OpenAPI, freezed, drift. Основний клієнт на iOS і другий на Android. Повні стандарти: [docs/PROJECT.md](../docs/PROJECT.md), розділи 11 і 11.1.
 
-> Модуль ще не створено (фаза 2). Команди нижче запрацюють після скелета.
+Скелет створено (KAN-56). Пакет Dart — `room_planner_ar`; bundle ID / applicationId — `com.roomplannerar.flutter`. iOS 17+, лише iPhone, портрет; Android `minSdk 29`, портрет (ADR-009).
 
 ## Хто куди пише
 - `flutter-dev` — усе в `flutter_app/`, крім `packages/api_client` (генерується) і `packages/ar_bridge`.
 - `ar-dev` — `packages/ar_bridge` (Android-частина використовує `android/core/ar`, iOS — ARKit/RoomPlan).
 
 ## Структура
-`lib/app/` · `lib/core/{network,storage,platform,ui}/` · `lib/features/<name>/{data,domain,presentation}/`.
+`lib/app/` · `lib/core/{network,storage,platform,ui}/` · `lib/features/<name>/{data,domain,presentation}/` · `lib/l10n/` (ARB). Зразок фічі — `features/gallery` (freezed-union `GalleryState`, репозиторій за інтерфейсом, контролер, чистий `GalleryView`).
 
 ## Правила
 - Стан екрана — `AsyncValue` або freezed-union зі станами зі специфікації (loading, content, empty, error, offline).
-- Віджети без бізнес-логіки; провайдери не викликають dio напряму — лише репозиторії.
-- `*.g.dart`, `*.freezed.dart`, `api_client` не редагуються; генерація `dart run build_runner build -d`.
-- Локалізація `flutter gen-l10n` (ARB лише `en`, ADR-009). Платформні відмінності — у `core/platform/` і в специфікації.
-- Кожен стан екрана — golden-тест.
-- Підписування й публікація iOS/Android — лише техлід.
+- Віджети без бізнес-логіки; провайдери не викликають dio напряму — лише репозиторії. `Dio` створюється тільки в `core/network/dio_provider.dart`.
+- `*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`, `api_client` не редагуються і не комітяться (у `.gitignore`); генерація `dart run build_runner build -d` і `flutter gen-l10n` (останній також працює в `flutter pub get`). CI-джоб `flutter.yml` ще не існує: його додасть devops (KAN-56, частина devops); він має виконувати ці кроки перед analyze/test.
+- Локалізація `flutter gen-l10n` (ARB лише `en`, ADR-009); жодних хардкодних рядків у віджетах. Платформні відмінності — у `core/platform/` (`appPlatformProvider`) і в специфікації.
+- Flutter 3.50: Material і Cupertino винесено в пакети `material_ui` / `cupertino_ui`; імпортуй `package:material_ui/material_ui.dart`, делегати локалізації бери з `AppLocalizations.localizationsDelegates`.
+- Кожен стан екрана — golden-тест (`test/features/<name>/goldens/`); оновлення: `flutter test --update-goldens`. Рендер golden може відрізнятися між macOS і Linux: еталон генерується на ОС, на якій їх перевіряє CI (Linux), тож оновлюй golden там або тим самим середовищем; devops визначає це в `flutter.yml`.
+- Назва тесту: `<capability>_<requirementLowerCamel>_<scenario>`; тести скелета, що не перевіряють вимогу OpenSpec, — `skeleton_<what>_<scenario>` (інфраструктурні тікети без власної зміни OpenSpec, рішення техліда 2026-12-18).
+- Підписування й публікація iOS/Android — лише техлід. Firebase не підключено (TODO у `main.dart`, окремий тікет, ADR-009).
+
+## `packages/api_client`
+Каталог генерується з `contracts/openapi.yaml` (з'явиться з KAN-50), руками не пишемо. Генерація (з кореня репозиторію):
+```
+openapi-generator-cli generate -g dart-dio -i contracts/openapi.yaml -o flutter_app/packages/api_client \
+  --additional-properties=pubName=api_client,serializationLibrary=json_serializable
+```
+Далі в `pubspec.yaml`: `api_client: {path: packages/api_client}`, потім `flutter pub get` і `dart run build_runner build -d` (у пакеті теж). Репозиторії в `features/*/data` обгортають згенеровані API й мапплять DTO в доменні моделі.
 
 ## Команди
 | Дія | Команда |

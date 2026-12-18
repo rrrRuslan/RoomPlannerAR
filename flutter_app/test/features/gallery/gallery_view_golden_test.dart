@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/app_theme.dart';
+import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
+import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
+
+final _items = [
+  DesignSummary(id: '1', name: 'Living room', updatedAt: DateTime.utc(2026)),
+  DesignSummary(id: '2', name: 'Bedroom', updatedAt: DateTime.utc(2026)),
+];
+
+Widget _app(GalleryState state) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  theme: AppTheme.light(),
+  locale: const Locale('en'),
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  home: GalleryView(state: state, onRetry: () {}),
+);
+
+const _requirement = {
+  'loading': 'galleryContentLoading',
+  'content': 'galleryMainScreen',
+  'empty': 'emptyTabState',
+  'error': 'galleryContentLoading',
+  'offline': 'galleryMainScreen',
+};
+
+void main() {
+  final cases = <String, GalleryState>{
+    'loading': const GalleryState.loading(),
+    'content': GalleryState.content(_items),
+    'empty': const GalleryState.empty(),
+    'error': const GalleryState.error(),
+    'offline': GalleryState.offline(_items),
+  };
+
+  for (final MapEntry(:key, :value) in cases.entries) {
+    testWidgets('gallery_${_requirement[key]}_${key}StateGolden', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_app(value));
+      await tester.pump();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/gallery_$key.png'),
+      );
+    });
+  }
+}

@@ -1,0 +1,54 @@
+# RoomPlannerAR: Flutter client
+
+Flutter client for iOS and Android (ADR-004, ADR-009). Bundle ID and applicationId: `com.roomplannerar.flutter`.
+
+- iOS 17+, iPhone only (`TARGETED_DEVICE_FAMILY = 1`), portrait.
+- Android `minSdk 29`, portrait.
+- UI language: English only (`lib/l10n/app_en.arb`).
+- Dart package name is `room_planner_ar` (`flutter` is a reserved package name).
+
+## Setup
+
+Flutter stable (3.50.1 / Dart 3.14 at the time of writing), Xcode for iOS, Android SDK for Android.
+
+```sh
+cd flutter_app
+flutter pub get                                      # also runs gen-l10n
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze && dart format --set-exit-if-changed .
+flutter test
+flutter build apk --debug
+flutter build ios --debug --no-codesign
+```
+
+Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not committed: run the two generation steps after a fresh checkout and in CI before analyze and test. The CI job (`flutter.yml`) does not exist yet: devops adds it (KAN-56, devops part).
+
+The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (iOS simulator); on the Android emulator use `http://10.0.2.2:8080`.
+
+## Backup and cleartext (Android)
+
+- Auto Backup to the cloud is off; device-to-device transfer (Android 12+) is allowed (`res/xml/data_extraction_rules.xml`). Android 11 and older use `res/xml/backup_rules.xml`, which excludes everything, so transfer there is not available.
+- Cleartext HTTP is allowed only in debug builds (`src/debug/AndroidManifest.xml`); release has `usesCleartextTraffic="false"`. iOS has no global ATS exception.
+
+## Layout
+
+```
+lib/
+  app/        MaterialApp.router, go_router, theme wiring
+  core/       network (dio), storage (drift), platform (iOS/Android, connectivity), ui (theme)
+  features/<name>/{data,domain,presentation}
+  l10n/       ARB (en only)
+```
+
+`features/gallery` is the reference feature (partial: the "refresh when the screen becomes visible" part of "Gallery content loading" is left to `add-gallery`): a freezed `GalleryState` union (loading, content, empty, error, offline), a repository behind an interface, a Riverpod controller, a pure `GalleryView`, and one golden test per state.
+
+## API client (`packages/api_client`)
+
+The directory is generated from `contracts/openapi.yaml` (openapi-generator `dart-dio`, [ADR-002](../docs/adr/ADR-002-contract-first-openapi.md)) and is never edited by hand. It does not exist yet: it appears with KAN-50. The generation command and its wiring (a path dependency in `pubspec.yaml`) are documented in `CLAUDE.md`.
+
+## Not done yet
+
+- Firebase Analytics and Crashlytics (ADR-009): TODO in `lib/main.dart`, separate ticket; needs the Firebase projects.
+- Design system: `core/ui/app_theme.dart` is a placeholder until KAN-57.
+- `packages/ar_bridge`: owned by ar-dev.
+- Real connectivity and drift tables: with `add-connectivity` and `add-design-persistence`.
