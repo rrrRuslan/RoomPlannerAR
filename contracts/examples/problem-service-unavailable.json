@@ -1,7 +1,7 @@
 {
   "summary": "Service temporarily unavailable",
   "value": {
-    "type": "/problems/service_unavailable",
+    "type": "urn:roomplannerar:problem:service_unavailable",
     "title": "Service Unavailable",
     "status": 503,
     "detail": "The service is temporarily unavailable. Retry after 60 seconds.",

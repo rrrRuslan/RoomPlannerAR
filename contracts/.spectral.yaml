@@ -89,6 +89,39 @@ rules:
           properties:
             format: { const: date-time }
 
+  rp-launch-items-types-only:
+    description: >-
+      Елементи стартових документів задають лише типи: без required (крім id),
+      pattern, довжин, меж і format, крім uuid/int64. Правила елементів — в описі
+      («Правила імпорту»), щоб парсер не відкидав документ через один елемент.
+    severity: error
+    given:
+      - "$.components.schemas[ClientUpdatePolicy,Room,Category,TagType,Tag,CatalogModel,Placement,Dimensions,ModelFiles,ModelFile,GuideTopic]"
+      - "$.components.schemas[ClientUpdatePolicy,Room,Category,TagType,Tag,CatalogModel,Placement,Dimensions,ModelFiles,ModelFile,GuideTopic].properties[*]"
+      - "$.components.schemas[ClientUpdatePolicy,Room,Category,TagType,Tag,CatalogModel,Placement,Dimensions,ModelFiles,ModelFile,GuideTopic].properties[*].items"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          properties:
+            required: { type: array, maxItems: 1, items: { const: id } }
+            format: { enum: [uuid, int64] }
+          not:
+            anyOf:
+              - required: [pattern]
+              - required: [minLength]
+              - required: [maxLength]
+              - required: [minimum]
+              - required: [maximum]
+              - required: [exclusiveMinimum]
+              - required: [exclusiveMaximum]
+              - required: [minItems]
+              - required: [maxItems]
+              - required: [uniqueItems]
+              - required: [enum]
+              - required: [const]
+
   rp-cursor-pagination:
     description: Пагінація лише курсорна (cursor, limit, nextCursor), без page/offset.
     severity: error

@@ -13,19 +13,29 @@ info:
     - тексти контенту лише англійською, простим текстом; `Accept-Language`
       ігнорується (`localization`, «Backend content language»);
     - стартові дані (`app-launch`) — пʼять незалежних документів зі своїм `ETag`,
-      без пагінації: кожну операцію клієнт викликає не більше одного разу за спробу.
-      Головне обмеження розміру — `x-max-body-bytes` (4 MiB без стиснення): бекенд
-      перевіряє його на імпорті й не публікує більший документ; клієнтський ліміт
-      узгоджує `design.md` зміни `add-app-launch` (задача 1.4). `maxItems` і
-      `maxLength` підібрано так, що найбільший валідний за схемою документ
-      гарантовано вміщається в ліміт. Розрахунок: текст — до 4 байтів UTF-8 на
-      символ (керівні символи імпорт відхиляє), URL — ASCII, число — до 24 байтів,
-      ключі й розділювачі враховано, лише поля зі схеми (інших v1 не віддає):
-      модель ≤ 3,5 KB × 1000 ≈ 3,4 MiB, меню ≤ 0,9 MiB, теги ≤ 0,9 MiB,
+      без пагінації: кожну операцію клієнт викликає не більше одного разу за спробу;
+    - валідація стартових документів має два рівні:
+      1. структура документа — схема: корінь-обʼєкт, обовʼязкові масиви верхнього
+         рівня, типи полів, `id` і посилання як UUID (їх генерує бекенд). Порушення
+         структури робить невалідним увесь документ (`app-launch`, «Launch data
+         parts are validated independently»). На рівні елементів схема задає лише
+         типи: без `required` (крім `id`), `pattern`, `maxLength`, `maximum`, `format`
+         для URL, щоб згенерований парсер не відкидав документ через один елемент;
+      2. правила елементів — у описах схем («Правила імпорту»). Бекенд не публікує
+         документ, що їх порушує; клієнт приховує елемент, що їх порушує чи не має
+         потрібних для показу даних (`model-catalog`, «Catalog items without required
+         data are hidden»; `user-guide`, «Guide menu sections»). Винятки — версії й
+         `storeUrl` у конфігурації, які клієнт ігнорує поштучно;
+    - розмір: головне обмеження — `x-max-body-bytes` (4 MiB без стиснення), бекенд
+      перевіряє його на імпорті; клієнтський ліміт — у `design.md` зміни
+      `add-app-launch` (задача 1.4). `maxItems` масивів верхнього рівня — межа
+      публікації (більший документ не публікується) і на парсинг не впливає.
+      Правила імпорту підібрано так, що найбільший документ у їхніх межах вміщається
+      в ліміт (текст — до 4 байтів UTF-8 на символ, URL — ASCII, число — до 24
+      байтів): модель ≤ 3,5 KB × 1000 ≈ 3,4 MiB, меню ≤ 0,9 MiB, теги ≤ 0,9 MiB,
       гайд ≤ 0,4 MiB, конфігурація ≤ 8 KB;
-    - у схемах елементів обовʼязковий лише `id`: клієнт пропускає елемент без
-      потрібних для показу даних, а не відкидає документ. Бекенд при імпорті
-      заповнює всі поля, описані як потрібні для показу.
+    - інші помилки фреймворку (405, 406) теж віддаються як Problem Details; `HEAD`
+      поводиться як `GET` без тіла (RFC 9110).
   contact:
     name: RoomPlannerAR architect
   license:
@@ -37,7 +47,9 @@ servers:
   - url: http://localhost:8080
     description: |
       Локальний бекенд з docker compose, лише для розробки. Клієнти беруть базовий URL
-      з конфігурації збірки; cleartext дозволено лише в debug (ADR-010).
+      з конфігурації збірки; cleartext дозволено лише в debug (ADR-010). URL файлів
+      у документах завжди HTTPS, тож для завантаження файлів локально потрібен
+      TLS-проксі (задача devops).
 security: []
 tags:
   - name: Launch
@@ -257,9 +269,11 @@ paths:
 
         Вміст за `assetId` незмінний: новий вміст отримує новий ідентифікатор, тож
         відповідь кешується як `immutable`. Підтримується один діапазон байтів у
-        `Range` (стрімінг відео, дозавантаження); кілька діапазонів — 416, а
-        синтаксично невалідний `Range` ігнорується (200, RFC 9110). Клієнт перевіряє
-        розмір і SHA-256 файлу моделі за даними каталогу.
+        `Range` (стрімінг відео, дозавантаження), за RFC 9110 §14.1.2: `last-pos` за
+        межами файлу обрізається до його кінця (206); 416 — якщо `first-pos` не менший
+        за розмір файлу або діапазонів кілька; синтаксично невалідний `Range`
+        ігнорується (200). `If-Range` у v1 не підтримується (ігнорується). Клієнт
+        перевіряє розмір і SHA-256 файлу моделі за даними каталогу.
 
         Будь-який невідомий чи невалідний `assetId` (не UUID, `../`, видалений файл)
         дає 404 `not_found`, а не 400: відповідь не розкриває форму ідентифікатора, а
@@ -287,8 +301,8 @@ paths:
           in: header
           required: false
           description: |
-            Один діапазон байтів (RFC 9110). Кілька діапазонів або діапазон поза
-            файлом — 416. Синтаксично невалідне значення або довше за 128 символів
+            Один діапазон байтів (RFC 9110); 416 — кілька діапазонів або `first-pos`
+            не менший за розмір файлу. Синтаксично невалідне значення або довше за 128 символів
             бекенд ігнорує (200); `maxLength` у схемі навмисно немає, щоб валідація не
             давала незадокументовану 400.
           schema: { type: string }
@@ -452,38 +466,38 @@ components:
       properties:
         type:
           type: string
-          format: uri-reference
+          format: uri
           description: |
-            Тип проблеми, `/problems/<code>`. Це ідентифікатор, а не ендпоінт; типи
-            описано значеннями `code` нижче.
-        title: { type: string, description: Короткий опис типу проблеми. }
+            Тип проблеми — URN `urn:roomplannerar:problem:<code>`. Це ідентифікатор,
+            а не адреса; типи описано значеннями `code` нижче.
+        title: { type: string, maxLength: 256, description: Короткий опис типу проблеми. }
         status: { type: integer, minimum: 400, maximum: 599 }
-        detail: { type: string, description: Пояснення цього випадку, без персональних даних. }
+        detail: { type: string, maxLength: 1024, description: Пояснення цього випадку, без персональних даних. }
         code:
           type: string
           description: |
             Машинний код. Відомі значення: `not_found`, `range_not_satisfiable`,
-            `rate_limited`, `internal_error`, `service_unavailable`. Невідоме значення клієнт обробляє за `status`.
-        instance: { type: string, format: uri-reference }
+            `rate_limited`, `internal_error`, `service_unavailable`, `method_not_allowed`,
+            `not_acceptable`. Невідоме значення клієнт обробляє за `status`.
+        instance: { type: string, format: uri-reference, maxLength: 512 }
     Binary:
       type: string
       format: binary
     HttpsUrl:
       type: string
-      format: uri
-      pattern: '^https://'
-      maxLength: 512
       description: |
-        Абсолютний HTTPS-URL файлу. Бекенд будує його з налаштованого публічного
-        HTTPS-хоста API у кожному середовищі, зокрема в dev (локальний TLS-проксі),
-        і віддає лише URL на `getAsset` цього хоста; інший хост імпорт відхиляє.
+        URL файлу. Правила імпорту: абсолютний `https://` URL на `getAsset`
+        налаштованого публічного HTTPS-хоста API (у кожному середовищі, зокрема в
+        dev), ASCII, до 512 символів; інший хост чи схема імпорт відхиляє. Клієнт
+        вважає URL, що порушує правила, відсутнім: елемент без обовʼязкового для
+        показу URL (файл моделі, відео теми) приховує, а замість необовʼязкового
+        (постер, іконка, превʼю) показує заглушку.
     Version:
       type: string
-      maxLength: 32
       description: |
         Версія застосунку `MAJOR.MINOR.PATCH` (компоненти можуть бути відсутні,
-        суфікс після `-` чи `+` ігнорується). Формат навмисно не обмежено
-        `pattern`: невалідне значення клієнт ігнорує поштучно («Version comparison»).
+        суфікс після `-` чи `+` ігнорується). Правила імпорту: валідна версія до 32
+        символів. Невалідне значення клієнт ігнорує поштучно («Version comparison»).
     ClientConfig:
       type: object
       required: [clients]
@@ -510,15 +524,14 @@ components:
           description: Нижче цієї версії (але не нижче мінімальної) — діалог мʼякого оновлення.
         storeUrl:
           type: string
-          format: uri
-          maxLength: 2048
-          pattern: '^(https://play\.google\.com/store/apps/details\?|market://details\?|https://apps\.apple\.com/|itms-apps://apps\.apple\.com/)'
           description: |
             Сторінка застосунку в магазині: Google Play для `androidNative`, App Store
-            для `flutterIos`; для `flutterAndroid` не задається. `pattern` обмежує лише
-            схему й хост (захист на імпорті); точну форму й ідентифікатор застосунку
-            клієнт однаково перевіряє своїм списком дозволених форм («Allowed store link
-            forms on iOS/Android»), інакше відкриває стандартну сторінку застосунку.
+            для `flutterIos`; для `flutterAndroid` не задається. Правила імпорту: до
+            2048 символів, починається з `https://play.google.com/store/apps/details?`,
+            `market://details?`, `https://apps.apple.com/` або
+            `itms-apps://apps.apple.com/`. Точну форму й ідентифікатор застосунку клієнт
+            перевіряє своїм списком дозволених форм («Allowed store link forms on
+            iOS/Android»), інакше відкриває стандартну сторінку застосунку.
     CatalogMenu:
       type: object
       required: [rooms, categories]
@@ -526,7 +539,7 @@ components:
         rooms:
           type: array
           maxItems: 100
-          description: Обмеження розраховано під `x-max-body-bytes` (див. `info`).
+          description: Межа публікації, розрахована під `x-max-body-bytes` (див. `info`).
           items: { $ref: '#/components/schemas/Room' }
         categories:
           type: array
@@ -534,11 +547,13 @@ components:
           items: { $ref: '#/components/schemas/Category' }
     Room:
       type: object
-      description: Для показу потрібні `name` і `active`; без назви кімната не показується.
+      description: |
+        Для показу потрібна `name`. Правила імпорту: `name` 1–100 символів,
+        `categoryIds` — до 50 наявних категорій без повторів.
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 100 }
+        name: { type: string }
         posterUrl: { $ref: '#/components/schemas/HttpsUrl' }
         iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
         active: { type: boolean, default: false }
@@ -548,18 +563,18 @@ components:
           description: Тег кімнати (тип з `isRoom`); категорія, відкрита з кімнати, фільтрується за ним.
         categoryIds:
           type: array
-          maxItems: 50
           description: Категорії кімнати в порядку показу.
           items: { type: string, format: uuid }
     Category:
       type: object
       description: |
         Категорія спільна для кімнат. Неактивна — «Coming soon» у кожній кімнаті.
-        Модель належить категорії через `CatalogModel.categoryId`.
+        Модель належить категорії через `CatalogModel.categoryId`. Для показу потрібна
+        `name`. Правила імпорту: `name` 1–100 символів.
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 100 }
+        name: { type: string }
         posterUrl: { $ref: '#/components/schemas/HttpsUrl' }
         active: { type: boolean, default: false }
     CatalogTags:
@@ -576,17 +591,19 @@ components:
           items: { $ref: '#/components/schemas/Tag' }
     TagType:
       type: object
+      description: Для показу потрібна `name`. Правила імпорту — `name` 1–50 символів.
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 50 }
+        name: { type: string }
         isRoom: { type: boolean, default: false, description: Тип містить теги кімнат. }
     Tag:
       type: object
+      description: Для показу потрібні `name` і `typeId`. Правила імпорту — `name` 1–50 символів.
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 50 }
+        name: { type: string }
         typeId: { type: string, format: uuid }
         iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
     CatalogModels:
@@ -596,28 +613,28 @@ components:
         models:
           type: array
           maxItems: 1000
-          description: Обмеження розраховано під `x-max-body-bytes` (див. `info`).
+          description: Межа публікації, розрахована під `x-max-body-bytes` (див. `info`).
           items: { $ref: '#/components/schemas/CatalogModel' }
     CatalogModel:
       type: object
       description: |
         Для показу потрібні `name`, `version`, `categoryId`, `placement.surface` з
         відомим значенням і файл для платформи клієнта (`files.ios` на iOS,
-        `files.android` на Android); інакше модель не показується.
+        `files.android` на Android), що відповідають правилам; інакше модель не
+        показується. Правила імпорту: `name` 1–100 символів, `version` 1–2147483647,
+        `tagIds` — до 20 наявних тегів без повторів.
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 100 }
+        name: { type: string }
         previewUrl: { $ref: '#/components/schemas/HttpsUrl' }
         version:
           type: integer
-          minimum: 1
-          maximum: 2147483647
+          format: int64
           description: Зростає з кожною зміною файлів. Кеш файлу на пристрої — за `id` і `version`.
         categoryId: { type: string, format: uuid }
         tagIds:
           type: array
-          maxItems: 20
           items: { type: string, format: uuid }
         placement: { $ref: '#/components/schemas/Placement' }
         dimensions: { $ref: '#/components/schemas/Dimensions' }
@@ -627,11 +644,10 @@ components:
       properties:
         surface:
           type: string
-          maxLength: 16
           description: |
             Поверхня розміщення. Відомі значення: `floor` (горизонтальна, звернена
-            вгору: підлога чи меблі), `wall`, `ceiling`. Модель з невідомим значенням
-            не показується.
+            вгору: підлога чи меблі), `wall`, `ceiling`; імпорт приймає лише їх. Модель
+            з невідомим значенням не показується.
           examples: [floor]
         canHoldItems:
           type: boolean
@@ -643,12 +659,14 @@ components:
           description: Модель можна ставити на модель з `canHoldItems` (лише `floor`).
     Dimensions:
       type: object
-      description: Габарити обмежувального обʼєму файлу моделі в метрах; файли iOS і Android збігаються в межах ±1 см.
-      required: [width, height, depth]
+      description: |
+        Габарити обмежувального обʼєму файлу моделі в метрах; файли iOS і Android
+        збігаються в межах ±1 см. Правила імпорту: усі три значення задані, більші за
+        0 і не більші за 20 м. Клієнт бере габарити з файлу, а не з цих полів.
       properties:
-        width: { type: number, exclusiveMinimum: 0, description: Вісь X, метри. }
-        height: { type: number, exclusiveMinimum: 0, description: Вісь Y, метри. }
-        depth: { type: number, exclusiveMinimum: 0, description: Вісь Z, метри. }
+        width: { type: number, description: Вісь X, метри. }
+        height: { type: number, description: Вісь Y, метри. }
+        depth: { type: number, description: Вісь Z, метри. }
     ModelFiles:
       type: object
       description: |
@@ -662,25 +680,26 @@ components:
         android: { $ref: '#/components/schemas/ModelFile' }
     ModelFile:
       type: object
-      required: [url, sizeBytes, sha256]
+      description: |
+        Файл придатний, лише якщо задані `url`, `sizeBytes` і `sha256` за правилами;
+        інакше модель вважається такою, що не має файлу для платформи, і не
+        показується. Правила імпорту: `url` — за `HttpsUrl`; `format` — `usdz` для
+        iOS, `glb` для Android; `sizeBytes` 1–209715200 (200 MiB); `sha256` — 64
+        hex-символи в нижньому регістрі.
       properties:
         url:
           $ref: '#/components/schemas/HttpsUrl'
           description: URL файлу (`getAsset`); змінюється з кожною версією моделі.
         format:
           type: string
-          maxLength: 16
           description: Відомі значення — `usdz` (iOS) і `glb` (Android).
           examples: [glb]
         sizeBytes:
           type: integer
           format: int64
-          minimum: 1
-          maximum: 209715200
-          description: Розмір файлу, не більше 200 MiB. Клієнт перериває завантаження, якщо отримано більше.
+          description: Розмір файлу. Клієнт перериває завантаження, якщо отримано більше.
         sha256:
           type: string
-          pattern: '^[a-f0-9]{64}$'
           description: SHA-256 вмісту файлу, hex у нижньому регістрі.
     GuideContent:
       type: object
@@ -689,33 +708,33 @@ components:
         topics:
           type: array
           maxItems: 200
-          description: Обмеження розраховано під `x-max-body-bytes` (див. `info`).
+          description: Межа публікації, розрахована під `x-max-body-bytes` (див. `info`).
           items: { $ref: '#/components/schemas/GuideTopic' }
     GuideTopic:
       type: object
-      description: Для показу потрібні `title`, відомий `section` і `videoUrl`; інакше тема пропускається.
+      description: |
+        Для показу потрібні `title`, відомий `section` і `videoUrl` за правилами
+        `HttpsUrl`; інакше тема пропускається. Правила імпорту: `title` 1–120
+        символів, `section` — `designs` або `scans`, `position` 0–10000, `platforms` —
+        1–2 різні значення з `ios`, `android`.
       required: [id]
       properties:
         id: { type: string, format: uuid }
         section:
           type: string
-          maxLength: 16
           description: Розділ меню. Відомі значення — `designs` і `scans`.
           examples: [designs]
         position:
           type: integer
-          minimum: 0
-          maximum: 10000
           description: Порядок у розділі за зростанням; за рівних — порядок у масиві.
-        title: { type: string, maxLength: 120 }
+        title: { type: string }
         iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
         videoUrl:
           $ref: '#/components/schemas/HttpsUrl'
           description: Відео теми (MP4, стрімінг через `getAsset` з `Range`).
         platforms:
           type: array
-          minItems: 1
-          maxItems: 2
-          uniqueItems: true
-          description: Платформи теми (відомі значення `ios`, `android`). Відсутнє поле — для всіх.
-          items: { type: string, maxLength: 16, examples: [ios] }
+          description: |
+            Платформи теми (відомі значення `ios`, `android`). Відсутнє поле — для всіх;
+            невідомі значення клієнт ігнорує.
+          items: { type: string, examples: [ios] }
