@@ -85,4 +85,6 @@
 
 ## Оновлення 2026-12-18 (KAN-42)
 
-За рішенням техліда від 2026-12-18 видалення скану не видаляє привʼязаних до нього дизайнів: вони лишаються без привʼязки, а діалог видалення попереджає, що вони втратять план і відновлення за кутами (`scan-design-link`, «Deleting a scan with linked designs»). Змінено вимоги «Delete confirmation» (сценарій «Scan with linked designs») і «Deleted items are removed completely» (сценарій «Linked designs kept after scan deletion»), задачі 2.9 і 3.9.
+За рішенням техліда від 2026-12-18 видалення скану не видаляє привʼязаних до нього дизайнів: вони лишаються без привʼязки, а діалог видалення попереджає, що вони втратять план і відновлення за кутами (`scan-design-link`, «Deleting a scan with linked designs»). Змінено вимоги «Delete confirmation» (сценарій «Scan with linked designs») і «Deleted items are removed completely» (сценарій «Linked designs kept after scan deletion»: з дизайнів прибираються посилання на скан і положення в координатах плану, власні дані відновлення лишаються, деталі — `design-persistence`), задачі 2.9 і 3.9.
+
+За ревʼю PR #44 нормативне правило про оновлення режиму вибору, списку й лічильника після видалення винесено з «Delete confirmation» в окрему вимогу «Gallery updates after deletion», щоб не скорочувати зміст через ліміт довжини.

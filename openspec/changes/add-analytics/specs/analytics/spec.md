@@ -400,9 +400,14 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN надсилаються `dialog_shown` і `dialog_action` з `dialog_type` = `alignment_mismatch`, `action` = `confirm`, і `plan_alignment_completed` з `within_tolerance` = false
 
 #### Scenario: Exit during plan alignment
-- GIVEN триває вирівнювання з планом
+- GIVEN триває вирівнювання з планом до готовності сесії (створення чи відновлення дизайну)
 - WHEN користувач натискає Cancel
 - THEN надсилається `ar_session_cancelled` зі `stage` = `plan_alignment`, а `plan_alignment_completed` не надсилається
+
+#### Scenario: Re-alignment cancelled
+- GIVEN у редакторі триває повторне вирівнювання («Re-align»)
+- WHEN користувач натискає Cancel
+- THEN сесія триває з попереднім вирівнюванням, а `ar_session_cancelled` і `plan_alignment_completed` не надсилаються
 
 #### Scenario: Re-aligned offline
 - GIVEN пристрій без мережі, відкрито привʼязаний дизайн

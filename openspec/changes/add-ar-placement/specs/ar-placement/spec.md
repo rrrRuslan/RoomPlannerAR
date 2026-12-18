@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Editor action panel
-Від «Ready for placement» редактор SHALL показувати панель за станом. Без моделі на прицілі й без вибраної: «Cancel», додати модель, фото, відео, «Save»; «Save as Copy» — у відкритому збереженому дизайні, «Re-align» — у дизайні на скані. Модель на прицілі: прибрати, підтвердити, замінити (недоступна). Модель вибрано: видалити, «Done», замінити. У цих двох станах «Cancel», дії збереження й «Re-align» MUST бути недоступні, фото й відео — приховані; під час запису — за `media-capture`.
+Від «Ready for placement» (`ar-session-setup`) редактор SHALL показувати панель за станом. Без моделі на прицілі й без вибраної: «Cancel», додати модель, фото, відео, «Save», у відкритому збереженому дизайні — і «Save as Copy». Модель на прицілі: прибрати модель, підтвердити розміщення, замінити (недоступна). Модель вибрано: видалити, «Done», замінити. У цих двох станах «Cancel», «Save» і «Save as Copy» MUST бути недоступні, фото й відео — приховані; під час запису — за `media-capture`.
 
 #### Scenario: Panel without a pending or selected model
 - GIVEN редактор у стані «Ready for placement», жодна модель не очікує вставки й не вибрана, зʼєднання немає
@@ -27,11 +27,6 @@
 - GIVEN відкрито збережений дизайн, триває запис відео
 - WHEN користувач дивиться на панель
 - THEN «Save» і «Save as Copy» приховано за «Editor during recording» (`media-capture`)
-
-#### Scenario: Re-align on a design linked to a scan
-- GIVEN відкрито дизайн на скані «Kitchen», жодна модель не очікує вставки й не вибрана
-- WHEN користувач натискає «Re-align»
-- THEN відкривається повторне вирівнювання за «Re-align with the plan» (`scan-design-link`); з моделлю на прицілі чи вибраною «Re-align» недоступна, а в дизайні без скану її немає
 
 #### Scenario: Save, photo and video entry points
 - GIVEN жодна модель не очікує вставки й не вибрана
@@ -323,7 +318,7 @@
 - THEN моделі видно повністю, без помилки, підказки чи налаштування оклюзії
 
 ### Requirement: Leave the editor
-За незбережених змін (дій з моделями після відкриття чи «Save») «Cancel» SHALL показувати «Discard Changes» («Cancel», «Discard»), інакше — одразу виходити: на головний екран або, якщо відкрито з плану скану, на цей план. «Discard» MUST виходити без збереження й надсилати `design_discarded` з кількістю всіх моделей, зокрема на основах. На Android «назад» без моделі на прицілі й без вибору діє як «Cancel»; на iOS жест «назад» редактор не закриває. Під час запису виходу немає (`media-capture`).
+За незбережених змін (дій з моделями після відкриття чи останнього «Save») «Cancel» SHALL показувати «Discard Changes» («Cancel», «Discard»), інакше — одразу виходити за «Editor exit destination». «Discard» MUST виходити без збереження й надсилати `design_discarded` з кількістю всіх моделей, зокрема предметів на основах. На Android «назад» без моделі на прицілі й без вибору діє як «Cancel»; на iOS жест «назад» редактор не закриває. Під час запису виходу немає (`media-capture`).
 
 #### Scenario: Changes discarded
 - GIVEN у новому дизайні розміщено три моделі: крісло, стіл і лампа на столі
@@ -355,11 +350,6 @@
 - WHEN він натискає «Cancel»
 - THEN показується діалог «Discard Changes»
 
-#### Scenario: Exit from an editor opened on a scan plan
-- GIVEN дизайн відкрито з плану скану «Kitchen», після відкриття виконано лише «Re-align»
-- WHEN користувач натискає «Cancel»
-- THEN без діалогу відкривається план «Kitchen» за «Return to the plan from the editor» (`scan-design-link`): повторне вирівнювання не є незбереженою зміною
-
 #### Scenario: Android back during recording
 - GIVEN Android, триває запис відео, розміщено дві моделі
 - WHEN користувач робить системне «назад»
@@ -369,6 +359,42 @@
 - GIVEN iPhone, розміщено модель
 - WHEN користувач проводить від лівого краю екрана
 - THEN редактор лишається відкритим, сцена без змін
+
+### Requirement: Editor exit destination
+Вихід з редактора (одразу чи після «Discard») SHALL відкривати головний екран. Якщо редактор відкрито з плану скану, вихід MUST відкривати план цього скану за «Return to the plan from the editor» (`scan-design-link`).
+
+#### Scenario: Exit from an editor opened from the gallery
+- GIVEN дизайн «Kitchen» відкрито з галереї, змін немає
+- WHEN користувач натискає «Cancel»
+- THEN відкривається головний екран
+
+#### Scenario: Discard in an editor opened from a scan plan
+- GIVEN дизайн відкрито з плану скану «Kitchen», користувач переставив модель
+- WHEN він натискає «Cancel», а потім «Discard»
+- THEN відкривається план «Kitchen», а не головний екран
+
+### Requirement: Editor actions for a design on a scan
+Редактор дизайну на скані SHALL показувати на панелі дію «Re-align» («Re-align with the plan», `scan-design-link`) у тих самих станах, що й «Save»: з моделлю на прицілі чи вибраною вона MUST бути недоступна, під час запису — прихована. У дизайні без скану її немає. Повторне вирівнювання MUST NOT вважатися незбереженою зміною («Leave the editor»).
+
+#### Scenario: Re-align on a design linked to a scan
+- GIVEN відкрито дизайн на скані «Kitchen», жодна модель не очікує вставки й не вибрана
+- WHEN користувач натискає «Re-align»
+- THEN відкривається повторне вирівнювання за «Re-align with the plan»
+
+#### Scenario: Re-align unavailable with a pending or selected model
+- GIVEN у дизайні на скані модель очікує вставки або вибрана
+- WHEN користувач дивиться на панель
+- THEN «Re-align» недоступна, як і «Save»
+
+#### Scenario: No Re-align without a scan
+- GIVEN відкрито дизайн без скану
+- WHEN користувач дивиться на панель
+- THEN дії «Re-align» немає
+
+#### Scenario: Exit after re-alignment only
+- GIVEN дизайн відкрито з плану скану «Kitchen», після відкриття виконано лише «Re-align»
+- WHEN користувач натискає «Cancel»
+- THEN без діалогу відкривається план «Kitchen»
 
 ### Requirement: Editor controls are accessible
 Кнопки панелі SHALL мати підписи для програми читання з екрана, недоступні — озвучуватися як недоступні. Зміна стану прицілу («підходить» / «не підходить») і вибір моделі MUST озвучуватися. Повідомлення редактора MUST читатися повністю з найбільшим системним шрифтом. Тексти — з ресурсів (`localization`).

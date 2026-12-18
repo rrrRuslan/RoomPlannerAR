@@ -53,7 +53,10 @@
 1. «New design opens the AR session»: дизайн на скані запускається з плану («Create Design action on the plan») з `design_create_started` `source` = `scan`.
 2. «Start position step», «Surroundings scan progress», «Ready for placement state»: для дизайну на скані замість стартової позиції й сканування оточення — «Align with plan» за кутами на Android і iOS («Plan alignment when creating a design»).
 3. «Restore session start»: для дизайну на скані «Restore position» — вирівнювання за кутами («Restore a linked design»); автоматичний режим iOS — ADR-006.
-4. «Exit before the session is ready»: `stage` = `plan_alignment`; сесія, відкрита з плану, повертає на план («Return to the plan from the editor»). Close після збою і Retry у дизайні на скані — за `scan-design-link` («Return to the plan from the editor», «Plan alignment across interruptions»).
+4. «Exit before the session is ready»: `stage` = `plan_alignment`; сесія, відкрита з плану, повертає на план («Return to the plan from the editor»).
+5. Нова вимога «Plan alignment session states» (ревʼю PR #44): стани сесії дизайну на скані зведено в одну вимогу; для сесії з плану Close після збою веде на план, Retry — знову до вирівнювання («Return to the plan from the editor», «Plan alignment across interruptions»). «AR session failure» посилається на неї.
+6. Нова вимога «AR session failure while recording»: правило збою під час запису відео (рішення координатора 2026-12-17) винесено з «AR session failure» без змін змісту, щоб вимоги вкладалися в 500 символів; тести перейменовано на `arSessionSetup_arSessionFailureWhileRecording_*`.
+7. Повернуто зміст, втрачений під час скорочень: у «Restore session start» — «до готовності» й підказку повернутися на місце збереження; в «AR session failure» — попередження «до Retry»; у «Start view snapshot stays private» — межу з мініатюрою (`design-persistence`). Виправлено формулювання про заміну сканування оточення в «Surroundings scan progress».
 
 ## Свідомі відмінності від референсу
 
