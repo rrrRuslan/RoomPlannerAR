@@ -72,9 +72,11 @@ jobs:
             echo "::notice::contracts/openapi.yaml відсутній у базовій гілці, порівнювати нема з чим"
             exit 0
           fi
-          git show "${BASE_SHA}:contracts/openapi.yaml" > "$RUNNER_TEMP/openapi.base.yaml"
+          # Разом з examples/: контракт посилається на них відносними $ref.
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "$BASE_SHA" contracts | tar -x -C "$RUNNER_TEMP/base"
           # Ламаючі зміни (рівень ERR) валять перевірку; WARN лише виводяться.
-          oasdiff breaking "$RUNNER_TEMP/openapi.base.yaml" contracts/openapi.yaml --fail-on ERR --format githubactions
+          oasdiff breaking "$RUNNER_TEMP/base/contracts/openapi.yaml" contracts/openapi.yaml --fail-on ERR --format githubactions
 
   generate:
     name: Generate clients
@@ -84,6 +86,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Згенероване потрапляє лише в тимчасовий каталог раннера й не комітиться.
+      - name: Prepare output directory
+        # Інакше docker створить змонтований каталог від root, і --user не зможе в нього писати.
+        run: mkdir -p "$RUNNER_TEMP/gen"
       - name: kotlin-spring (backend)
         run: |
           docker run --rm --user "$(id -u):$(id -g)" \

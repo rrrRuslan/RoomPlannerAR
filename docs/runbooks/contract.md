@@ -27,10 +27,10 @@ spectral lint --ruleset contracts/.spectral.yaml --fail-severity warn contracts/
 oasdiff (macOS: `brew install oasdiff`; або реліз з https://github.com/oasdiff/oasdiff/releases, звірити sha256 із `checksums.txt`):
 
 ```bash
-git show origin/main:contracts/openapi.yaml > /tmp/openapi.base.yaml
-oasdiff breaking /tmp/openapi.base.yaml contracts/openapi.yaml --fail-on ERR
+mkdir -p /tmp/base && git archive origin/main contracts | tar -x -C /tmp/base
+oasdiff breaking /tmp/base/contracts/openapi.yaml contracts/openapi.yaml --fail-on ERR
 # усі зміни, а не лише ламаючі:
-oasdiff changelog /tmp/openapi.base.yaml contracts/openapi.yaml
+oasdiff changelog /tmp/base/contracts/openapi.yaml contracts/openapi.yaml
 ```
 
 Prism mock-сервер (клієнти без бекенду; порт 4010):
