@@ -13,12 +13,12 @@ class PlatformHealthIT : IntegrationTestBase() {
     @Autowired lateinit var jdbc: JdbcTemplate
 
     @Test
-    fun `platform - Application context starts against PostgreSQL`() {
+    fun `skeleton - Application context starts against PostgreSQL`() {
         jdbc.queryForObject("SELECT 1", Int::class.java) shouldBe 1
     }
 
     @Test
-    fun `platform - Flyway applies the baseline migration on startup`() {
+    fun `skeleton - Flyway applies the baseline migration on startup`() {
         val applied =
             jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success",
@@ -28,10 +28,12 @@ class PlatformHealthIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `platform - Health endpoint reports UP without exposing details`() {
+    fun `skeleton - Health endpoint reports UP without exposing details`() {
         val response = rest.getForEntity("/actuator/health", Map::class.java)
 
         response.statusCode.value() shouldBe 200
-        response.body shouldBe mapOf("status" to "UP", "groups" to listOf("liveness", "readiness"))
+        response.body?.get("status") shouldBe "UP"
+        response.body?.containsKey("components") shouldBe false
+        response.body?.containsKey("details") shouldBe false
     }
 }

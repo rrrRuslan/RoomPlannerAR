@@ -15,11 +15,14 @@ import java.net.URI
 
 /**
  * Єдиний формат помилок: Problem Details (RFC 9457) з полями `type`, `title`, `status`, `detail`, `code`
- * (схема `Problem` у `contracts/openapi.yaml`). Відповідь має Content-Type `application/problem+json`.
+ * (схема `Problem` у `contracts/openapi.yaml`, PR #48). Відповідь має Content-Type `application/problem+json`.
  *
- * Коди відповідають контракту v1: `bad_request`, `not_found`, `internal_error` (решта кодів контракту
- * з'являться разом з відповідними фічами). `type` = `/problems/<code>`. Додаткових полів, яких немає в
- * контракті (напр. перелік полів валідації), не повертаємо.
+ * Серед кодів схеми `Problem` у контракті є `not_found` та `internal_error`. Решта тимчасова:
+ * TODO(KAN-50): `bad_request` для невалідного запиту (у контракті немає відповіді 400), для 405/406/415
+ * та інших 4xx, а також формат `type` (`/problems/<code>` взято зі схеми) — узгодити з architect і
+ * замінити, коли з'являться відповідні ендпоінти.
+ * TODO(security): після додавання Spring Security `AccessDeniedException` і `AuthenticationException`
+ * мають оброблятися окремо (401/403), інакше широкий `Exception`-обробник віддасть 500.
  *
  * `detail` завжди нейтральний: тексти винятків Spring містять імена параметрів і введені значення.
  */
@@ -32,13 +35,13 @@ class ProblemDetailsHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(ConstraintViolationException::class)
     fun handleConstraintViolation(ex: ConstraintViolationException): ResponseEntity<Any> {
         log.info("Request validation failed: {}", ex.javaClass.name)
-        return problem(HttpStatus.BAD_REQUEST, CODE_BAD_REQUEST, "Request validation failed.")
+        return problem(HttpStatus.BAD_REQUEST, CODE_BAD_REQUEST, DETAIL_VALIDATION)
     }
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(ex: Exception): ResponseEntity<Any> {
         log.error("Unhandled exception: {}", describeWithoutMessages(ex))
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, CODE_INTERNAL_ERROR, "Internal server error.")
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, CODE_INTERNAL_ERROR, DETAIL_INTERNAL)
     }
 
     override fun handleExceptionInternal(
@@ -84,9 +87,9 @@ class ProblemDetailsHandler : ResponseEntityExceptionHandler() {
 
     private fun neutralDetail(status: HttpStatusCode): String =
         when {
-            status.value() == HttpStatus.NOT_FOUND.value() -> "Resource not found."
-            status.is5xxServerError -> "Internal server error."
-            else -> "Bad request."
+            status.value() == HttpStatus.NOT_FOUND.value() -> DETAIL_NOT_FOUND
+            status.is5xxServerError -> DETAIL_INTERNAL
+            else -> DETAIL_BAD_REQUEST
         }
 
     /**
@@ -104,6 +107,10 @@ class ProblemDetailsHandler : ResponseEntityExceptionHandler() {
         const val CODE_BAD_REQUEST = "bad_request"
         const val CODE_NOT_FOUND = "not_found"
         const val CODE_INTERNAL_ERROR = "internal_error"
+        const val DETAIL_VALIDATION = "Request validation failed."
+        const val DETAIL_INTERNAL = "Internal server error."
+        const val DETAIL_NOT_FOUND = "Resource not found."
+        const val DETAIL_BAD_REQUEST = "Bad request."
         private const val MAX_CAUSES = 5
         private const val MAX_FRAMES = 15
         private val log = LoggerFactory.getLogger(ProblemDetailsHandler::class.java)

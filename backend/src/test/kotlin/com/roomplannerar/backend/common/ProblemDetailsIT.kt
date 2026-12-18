@@ -47,7 +47,7 @@ class ProblemDetailsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `errors - Domain error is returned as Problem Details with code`() {
+    fun `skeleton - Domain error is returned as Problem Details with code`() {
         val response = rest.getForEntity("/test-probe/domain-error", Map::class.java)
 
         assertProblem(response, 409, "probe_conflict")
@@ -56,7 +56,7 @@ class ProblemDetailsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `errors - Invalid request body yields bad_request without echoing values`() {
+    fun `skeleton - Invalid request body yields bad_request without echoing values`() {
         val response =
             rest.postForEntity("/test-probe/validate", HttpEntity(mapOf("name" to ""), json()), Map::class.java)
 
@@ -65,21 +65,21 @@ class ProblemDetailsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `errors - Constraint violation on a validated parameter yields 400 not 500`() {
+    fun `skeleton - Constraint violation on a validated parameter yields 400 not 500`() {
         val response = rest.getForEntity("/test-probe/validated-limit?limit=0", Map::class.java)
 
         assertProblem(response, 400, "bad_request")
     }
 
     @Test
-    fun `errors - Method validation failure on a parameter yields bad_request`() {
+    fun `skeleton - Method validation failure on a parameter yields bad_request`() {
         val response = rest.getForEntity("/test-probe/method-limit?limit=0", Map::class.java)
 
         assertProblem(response, 400, "bad_request")
     }
 
     @Test
-    fun `errors - Parameter type mismatch yields bad_request without echoing the value`() {
+    fun `skeleton - Parameter type mismatch yields bad_request without echoing the value`() {
         val response = rest.getForEntity("/test-probe/typed?n=leaky-value-123", Map::class.java)
 
         assertProblem(response, 400, "bad_request")
@@ -87,19 +87,19 @@ class ProblemDetailsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `errors - Unknown route yields not_found Problem Details`() {
+    fun `skeleton - Unknown route yields not_found Problem Details`() {
         assertProblem(rest.getForEntity("/api/v1/does-not-exist", Map::class.java), 404, "not_found")
     }
 
     @Test
-    fun `errors - Unsupported method yields Problem Details`() {
+    fun `skeleton - Unsupported method yields Problem Details`() {
         val response = rest.postForEntity("/test-probe/domain-error", HttpEntity("{}", json()), Map::class.java)
 
         assertProblem(response, 405, "bad_request")
     }
 
     @Test
-    fun `errors - Unsupported media type yields Problem Details`() {
+    fun `skeleton - Unsupported media type yields Problem Details`() {
         val headers = HttpHeaders().apply { contentType = MediaType.TEXT_PLAIN }
         val response = rest.postForEntity("/test-probe/validate", HttpEntity("x", headers), Map::class.java)
 
@@ -107,7 +107,7 @@ class ProblemDetailsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `errors - Unexpected failure yields internal_error without leaking the message`() {
+    fun `skeleton - Unexpected failure yields internal_error without leaking the message`() {
         val response = rest.getForEntity("/test-probe/boom", Map::class.java)
 
         assertProblem(response, 500, "internal_error")
@@ -115,7 +115,7 @@ class ProblemDetailsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `errors - Unexpected failure is logged without the exception message`(output: CapturedOutput) {
+    fun `skeleton - Unexpected failure is logged without the exception message`(output: CapturedOutput) {
         rest.getForEntity("/test-probe/boom-logged", Map::class.java)
 
         output.all shouldContain "Unhandled exception"

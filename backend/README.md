@@ -14,7 +14,7 @@ JDK 21, Docker (для тестів і Testcontainers). Gradle ставити н
 ./gradlew test jacocoTestReport  # покриття: build/reports/jacoco/test/html
 ./gradlew bootRun                # потрібна БД і змінні DB_URL, DB_USER, DB_PASSWORD (без значень за замовчуванням, див. .env.example)
 ```
-Збірка Docker-образу (з кореня репозиторію): `docker build -f backend/Dockerfile -t roomplanner-backend .`
+Збірка Docker-образу (з кореня репозиторію, потрібен BuildKit: файл `Dockerfile.dockerignore` читає лише він): `docker build -f backend/Dockerfile -t roomplanner-backend .`
 
 ## Структура
 ```
@@ -44,4 +44,4 @@ Health: `GET /actuator/health` (також `/actuator/health/liveness`, `/readin
 - Контролери в `feature/<name>/api` реалізують згенеровані інтерфейси й лише мапляться на `domain/`.
 
 ## Тести й покриття
-Назва тесту: `` `<можливість> - <вимога>` ``. Інтеграційні тести (`*IT`) наслідують `IntegrationTestBase`. Контрактні тести (`contract/`) — заготовка з TODO на KAN-50. Покриття `feature/*/domain` ≥ 80% рядків перевіряє `jacocoTestCoverageVerification` у `check`.
+Назва тесту: `` `<можливість> - <вимога>` ``; для тестів скелета без вимоги OpenSpec — `` `skeleton - <що> <сценарій>` ``. Інтеграційні тести (`*IT`) наслідують `IntegrationTestBase`. Контрактні тести (`contract/`) — заготовка з TODO на KAN-50. Покриття `feature/*/domain` ≥ 80% рядків перевіряє `jacocoTestCoverageVerification` у `check`.

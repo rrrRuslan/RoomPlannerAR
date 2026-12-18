@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 @Disabled("TODO KAN-50: немає contracts/openapi.yaml")
 class ApiContractTest {
     @Test
-    fun `contract - Every response conforms to openapi yaml`() {
+    fun `skeleton - Every response conforms to openapi yaml`() {
         // Реалізується разом з першими ендпоінтами.
     }
 }
