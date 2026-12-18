@@ -25,6 +25,11 @@ Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not co
 
 The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (iOS simulator); on the Android emulator use `http://10.0.2.2:8080`.
 
+## Backup and cleartext (Android)
+
+- Auto Backup to the cloud is off; device-to-device transfer (Android 12+) is allowed (`res/xml/data_extraction_rules.xml`). Android 11 and older use `res/xml/backup_rules.xml`, which excludes everything, so transfer there is not available.
+- Cleartext HTTP is allowed only in debug builds (`src/debug/AndroidManifest.xml`); release has `usesCleartextTraffic="false"`. iOS has no global ATS exception.
+
 ## Layout
 
 ```
