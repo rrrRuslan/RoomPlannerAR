@@ -15,7 +15,7 @@
 
 - [ ] 3.1 Compose: «Create Design» і розділ «Designs» на плані, вибір дизайну й сліди моделей, порожній стан, «Open», повернення на план після збереження чи виходу; вибраний дизайн переживає фон і зміну конфігурації (`rememberSaveable`). Перевірка: Compose UI- і Roborazzi-тести `scanDesignLink_createDesignActionOnThePlan_*`, `scanDesignLink_designsListOnThePlan_*`, `scanDesignLink_linkedDesignFurnitureOnThePlan_*`, `scanDesignLink_returnToThePlanFromTheEditor_*`
 - [ ] 3.2 Compose: стан «Align with plan», розбіжність в одиницях регіону, «Mark Again» / «Continue Anyway», «Re-align» без ознаки незбережених змін, доступність. Перевірка: тести `scanDesignLink_planAlignmentWhenCreatingADesign_*`, `scanDesignLink_alignmentMismatch_*`, `scanDesignLink_reAlignWithThePlan_*`, `scanDesignLink_scanDesignLinkAccessibility_*`
-- [ ] 3.3 Сховище: привʼязка в дизайні, копія з привʼязкою, відвʼязування дизайнів разом з видаленням скану (атомарно щодо скану), попередження з кількістю дизайнів, дизайн з відсутнім чи пошкодженим сканом. Перевірка: unit- і інструментальні тести `scanDesignLink_linkedDesignContent_*`, `scanDesignLink_deletingAScanWithLinkedDesigns_*`, `scanDesignLink_designWhoseScanIsUnavailable_*`
+- [ ] 3.3 Сховище: привʼязка в дизайні, копія з привʼязкою, відвʼязування дизайнів разом з видаленням скану (атомарно щодо скану), попередження з кількістю дизайнів, дизайн з відсутнім чи пошкодженим сканом. Перевірка: unit- і інструментальні тести `scanDesignLink_linkedDesignContent_*`, `scanDesignLink_deletingAScanWithLinkedDesigns_*`, `scanDesignLink_unlinkingDesignsOnScanDeletion_*`, `scanDesignLink_designWhoseScanIsUnavailable_*`
 
 ## 4. flutter-dev
 
