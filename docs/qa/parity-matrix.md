@@ -240,3 +240,24 @@
 | Models removed from the catalog | design-persistence | KAN-35 | must | ❌ | ❌ | ❌ | ❌ |
 | Saved designs stay private on the device | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
 | Save and restore are accessible | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Create Design action on the plan | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Plan alignment when creating a design | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Marking plan corners | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Alignment mismatch | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Re-align with the plan | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Linked design content | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Restore a linked design | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Designs list on the plan | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Linked design furniture on the plan | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Return to the plan from the editor | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Deleting a scan with linked designs | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Design whose scan is unavailable | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Plan alignment across interruptions | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Scan-design link accessibility | scan-design-link | KAN-36 | must | — | ❌ | ❌ | ❌ |
+| Review request eligibility | engagement | KAN-37 | must | — | ❌ | ❌ | — |
+| Review request moment | engagement | KAN-37 | must | — | ❌ | ❌ | — |
+| One review request per app version | engagement | KAN-37 | must | — | ❌ | ❌ | — |
+| System rating dialog only | engagement | KAN-37 | must | — | ❌ | ❌ | — |
+| Review request without connection | engagement | KAN-37 | must | — | ❌ | ❌ | — |
+| Review request by client | engagement | KAN-37 | must | — | ❌ | ❌ | ❌ |
+| Review request state stays private | engagement | KAN-37 | must | — | ❌ | ❌ | — |
