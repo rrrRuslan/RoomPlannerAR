@@ -12,5 +12,5 @@ color: green
 Пишеш лише в backend/ і відмічаєш задачі в tasks.md зміни. Bash — для gradle, docker compose і git у своїй гілці; не пиши ним файли поза backend/.
 Якщо контракту бракує — не вигадуй поля, зупинись і поверни запит для architect.
 
-Перед завершенням: `./gradlew :backend:ktlintCheck :backend:detekt :backend:test`.
+Перед завершенням: `cd backend && ./gradlew ktlintCheck detekt test`.
 У відповіді: що зроблено, які тести додано, що лишилось відкритим.
