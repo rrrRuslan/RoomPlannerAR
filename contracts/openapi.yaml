@@ -14,9 +14,15 @@ info:
       ігнорується (`localization`, «Backend content language»);
     - стартові дані (`app-launch`) — пʼять незалежних документів зі своїм `ETag`,
       без пагінації: кожну операцію клієнт викликає не більше одного разу за спробу.
-      Розмір обмежено `maxItems`; тіло документа не перевищує 4 MiB без стиснення
-      (`x-max-body-bytes` на операціях; клієнтський ліміт узгоджує `design.md`
-      зміни `add-app-launch`, задача 1.4);
+      Головне обмеження розміру — `x-max-body-bytes` (4 MiB без стиснення): бекенд
+      перевіряє його на імпорті й не публікує більший документ; клієнтський ліміт
+      узгоджує `design.md` зміни `add-app-launch` (задача 1.4). `maxItems` і
+      `maxLength` підібрано так, що найбільший валідний за схемою документ
+      гарантовано вміщається в ліміт. Розрахунок: текст — до 4 байтів UTF-8 на
+      символ (керівні символи імпорт відхиляє), URL — ASCII, число — до 24 байтів,
+      ключі й розділювачі враховано, лише поля зі схеми (інших v1 не віддає):
+      модель ≤ 3,5 KB × 1000 ≈ 3,4 MiB, меню ≤ 0,9 MiB, теги ≤ 0,9 MiB,
+      гайд ≤ 0,4 MiB, конфігурація ≤ 8 KB;
     - у схемах елементів обовʼязковий лише `id`: клієнт пропускає елемент без
       потрібних для показу даних, а не відкидає документ. Бекенд при імпорті
       заповнює всі поля, описані як потрібні для показу.
@@ -164,7 +170,7 @@ paths:
 
         Ідентифікатор моделі стабільний і повторно не використовується: збережені на
         пристрої дизайни посилаються на нього. Модель, прибрана з каталогу, просто
-        відсутня в масиві; її файли можуть більше не віддаватися (404 у `getAsset`).
+        відсутня в масиві, а її файли більше не віддаються (404 у `getAsset`).
         Нова версія моделі має більший `version` і нові URL файлів.
       x-requirements:
         - "app-launch: Launch data cache"
@@ -245,7 +251,9 @@ paths:
       description: |
         Файл з фіксованого сховища за ідентифікатором: модель (GLB, USDZ), превʼю,
         постер, іконка або відео гайду. Клієнт не будує цей шлях сам, а бере URL з
-        каталогу чи гайду як є (у v1 вони вказують на цю операцію).
+        каталогу чи гайду як є (у v1 вони вказують на цю операцію). Віддаються лише
+        файли, на які посилаються опубліковані документи каталогу чи гайду; на решту
+        (чернетки, прибрані моделі) — 404.
 
         Вміст за `assetId` незмінний: новий вміст отримує новий ідентифікатор, тож
         відповідь кешується як `immutable`. Підтримується один діапазон байтів у
@@ -270,15 +278,20 @@ paths:
           in: path
           required: true
           description: |
-            UUID файлу з URL у каталозі чи гайді. Схема навмисно без `format: uuid`:
-            невалідне значення не відхиляється як 400, а дає 404.
-          schema: { type: string, maxLength: 128 }
+            UUID файлу з URL у каталозі чи гайді. Схема навмисно без `format: uuid` і
+            `maxLength`: бекенд перевіряє значення вручну, і будь-яке невалідне чи
+            задовге (понад 36 символів) дає 404, а не 400 від валідації.
+          schema: { type: string }
           example: 66666666-6666-4666-8666-000000000001
         - name: Range
           in: header
           required: false
-          description: Один діапазон байтів (RFC 9110). Кілька діапазонів або діапазон поза файлом — 416.
-          schema: { type: string, maxLength: 128 }
+          description: |
+            Один діапазон байтів (RFC 9110). Кілька діапазонів або діапазон поза
+            файлом — 416. Синтаксично невалідне значення або довше за 128 символів
+            бекенд ігнорує (200); `maxLength` у схемі навмисно немає, щоб валідація не
+            давала незадокументовану 400.
+          schema: { type: string }
           example: bytes=0-1048575
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
@@ -305,6 +318,7 @@ paths:
               description: Діапазон і повний розмір, напр. `bytes 0-1048575/52428800`.
               required: true
               schema: { type: string }
+            Accept-Ranges: { $ref: '#/components/headers/AcceptRanges' }
             X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
           content:
             model/gltf-binary: { schema: { $ref: '#/components/schemas/Binary' } }
@@ -327,9 +341,10 @@ components:
       required: false
       description: |
         `ETag` з попередньої відповіді. Якщо ресурс не змінився, сервер відповідає 304
-        без тіла, і клієнт використовує свою збережену копію. Невалідне чи задовге
-        значення сервер ігнорує (відповідь 200), а не відхиляє.
-      schema: { type: string, maxLength: 256 }
+        без тіла, і клієнт використовує свою збережену копію. Невалідне значення або
+        довше за 256 символів сервер ігнорує (відповідь 200), а не відхиляє;
+        `maxLength` у схемі навмисно немає, щоб валідація не давала 400.
+      schema: { type: string }
       example: '"5d41402abc4b2a76b9719d911017c592"'
   headers:
     ETag:
@@ -371,6 +386,13 @@ components:
       description: Вміст не змінився з `If-None-Match`; тіла немає.
       headers:
         ETag: { $ref: '#/components/headers/ETag' }
+        Cache-Control:
+          description: |
+            Те саме значення, що в 200 цієї операції (RFC 9110, §15.4.5):
+            `public, no-cache` для стартових даних, `public, max-age=31536000, immutable`
+            для файлів.
+          required: true
+          schema: { type: string }
     NotFound:
       description: Файлу немає або `assetId` невідомий чи невалідний.
       headers:
@@ -432,8 +454,8 @@ components:
           type: string
           format: uri-reference
           description: |
-            Тип проблеми, `/problems/<code>`. Це ідентифікатор, а не ендпоінт; опис
-            типів — у документації API (`docs/api/`).
+            Тип проблеми, `/problems/<code>`. Це ідентифікатор, а не ендпоінт; типи
+            описано значеннями `code` нижче.
         title: { type: string, description: Короткий опис типу проблеми. }
         status: { type: integer, minimum: 400, maximum: 599 }
         detail: { type: string, description: Пояснення цього випадку, без персональних даних. }
@@ -450,7 +472,11 @@ components:
       type: string
       format: uri
       pattern: '^https://'
-      maxLength: 2048
+      maxLength: 512
+      description: |
+        Абсолютний HTTPS-URL файлу. Бекенд будує його з налаштованого публічного
+        HTTPS-хоста API у кожному середовищі, зокрема в dev (локальний TLS-проксі),
+        і віддає лише URL на `getAsset` цього хоста; інший хост імпорт відхиляє.
     Version:
       type: string
       maxLength: 32
@@ -500,6 +526,7 @@ components:
         rooms:
           type: array
           maxItems: 100
+          description: Обмеження розраховано під `x-max-body-bytes` (див. `info`).
           items: { $ref: '#/components/schemas/Room' }
         categories:
           type: array
@@ -511,7 +538,7 @@ components:
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 200 }
+        name: { type: string, maxLength: 100 }
         posterUrl: { $ref: '#/components/schemas/HttpsUrl' }
         iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
         active: { type: boolean, default: false }
@@ -521,7 +548,7 @@ components:
           description: Тег кімнати (тип з `isRoom`); категорія, відкрита з кімнати, фільтрується за ним.
         categoryIds:
           type: array
-          maxItems: 100
+          maxItems: 50
           description: Категорії кімнати в порядку показу.
           items: { type: string, format: uuid }
     Category:
@@ -532,7 +559,7 @@ components:
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 200 }
+        name: { type: string, maxLength: 100 }
         posterUrl: { $ref: '#/components/schemas/HttpsUrl' }
         active: { type: boolean, default: false }
     CatalogTags:
@@ -552,14 +579,14 @@ components:
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 100 }
+        name: { type: string, maxLength: 50 }
         isRoom: { type: boolean, default: false, description: Тип містить теги кімнат. }
     Tag:
       type: object
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 100 }
+        name: { type: string, maxLength: 50 }
         typeId: { type: string, format: uuid }
         iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
     CatalogModels:
@@ -568,7 +595,8 @@ components:
       properties:
         models:
           type: array
-          maxItems: 5000
+          maxItems: 1000
+          description: Обмеження розраховано під `x-max-body-bytes` (див. `info`).
           items: { $ref: '#/components/schemas/CatalogModel' }
     CatalogModel:
       type: object
@@ -579,16 +607,17 @@ components:
       required: [id]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, maxLength: 200 }
+        name: { type: string, maxLength: 100 }
         previewUrl: { $ref: '#/components/schemas/HttpsUrl' }
         version:
           type: integer
           minimum: 1
+          maximum: 2147483647
           description: Зростає з кожною зміною файлів. Кеш файлу на пристрої — за `id` і `version`.
         categoryId: { type: string, format: uuid }
         tagIds:
           type: array
-          maxItems: 50
+          maxItems: 20
           items: { type: string, format: uuid }
         placement: { $ref: '#/components/schemas/Placement' }
         dimensions: { $ref: '#/components/schemas/Dimensions' }
@@ -598,6 +627,7 @@ components:
       properties:
         surface:
           type: string
+          maxLength: 16
           description: |
             Поверхня розміщення. Відомі значення: `floor` (горизонтальна, звернена
             вгору: підлога чи меблі), `wall`, `ceiling`. Модель з невідомим значенням
@@ -639,6 +669,7 @@ components:
           description: URL файлу (`getAsset`); змінюється з кожною версією моделі.
         format:
           type: string
+          maxLength: 16
           description: Відомі значення — `usdz` (iOS) і `glb` (Android).
           examples: [glb]
         sizeBytes:
@@ -658,6 +689,7 @@ components:
         topics:
           type: array
           maxItems: 200
+          description: Обмеження розраховано під `x-max-body-bytes` (див. `info`).
           items: { $ref: '#/components/schemas/GuideTopic' }
     GuideTopic:
       type: object
@@ -667,13 +699,15 @@ components:
         id: { type: string, format: uuid }
         section:
           type: string
+          maxLength: 16
           description: Розділ меню. Відомі значення — `designs` і `scans`.
           examples: [designs]
         position:
           type: integer
           minimum: 0
+          maximum: 10000
           description: Порядок у розділі за зростанням; за рівних — порядок у масиві.
-        title: { type: string, maxLength: 200 }
+        title: { type: string, maxLength: 120 }
         iconUrl: { $ref: '#/components/schemas/HttpsUrl' }
         videoUrl:
           $ref: '#/components/schemas/HttpsUrl'
@@ -681,6 +715,7 @@ components:
         platforms:
           type: array
           minItems: 1
+          maxItems: 2
           uniqueItems: true
           description: Платформи теми (відомі значення `ios`, `android`). Відсутнє поле — для всіх.
-          items: { type: string, examples: [ios] }
+          items: { type: string, maxLength: 16, examples: [ios] }
