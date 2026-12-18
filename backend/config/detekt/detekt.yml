@@ -1,0 +1,17 @@
+# Доповнює типову конфігурацію detekt (buildUponDefaultConfig = true).
+performance:
+  SpreadOperator:
+    excludes: ['**/BackendApplication.kt'] # стандартний запуск runApplication(*args)
+style:
+  UtilityClassWithPublicConstructor:
+    excludes: ['**/test/**'] # абстрактні бази тестів
+  MagicNumber:
+    ignoreAnnotation: true
+    excludes: ['**/test/**']
+  MaxLineLength:
+    maxLineLength: 140
+complexity:
+  TooManyFunctions:
+    excludes: ['**/test/**']
+formatting:
+  active: false # форматування перевіряє ktlint
