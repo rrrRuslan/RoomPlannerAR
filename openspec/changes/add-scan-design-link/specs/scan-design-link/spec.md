@@ -90,7 +90,7 @@
 #### Scenario: Imperial units
 - GIVEN імперська система, розбіжність 0.04 м
 - WHEN вирівнювання обчислено
-- THEN показується `2 in`
+- THEN показується `2 in` без нульових футів (`localization`, «Measurement display formats», сценарій «Short imperial length»)
 
 #### Scenario: Above tolerance
 - GIVEN розбіжність більша за допуск
@@ -118,7 +118,7 @@
 #### Scenario: Cancel re-alignment
 - GIVEN показано «Align with plan» після «Re-align»
 - WHEN користувач натискає Cancel
-- THEN редактор повертається з попереднім вирівнюванням, моделі на тих самих місцях
+- THEN редактор повертається з попереднім вирівнюванням, моделі на тих самих місцях; сесія не скасовується, тож ні `plan_alignment_completed`, ні `ar_session_cancelled` не надсилаються
 
 #### Scenario: Re-align is not an unsaved change
 - GIVEN відкрито збережений дизайн на скані без змін
@@ -131,7 +131,7 @@
 - THEN дії «Re-align» немає
 
 ### Requirement: Linked design content
-Дизайн на скані SHALL містити, крім «Saved design content» (`design-persistence`), посилання на скан і для кожної моделі положення й поворот у координатах плану (метри на площині підлоги моделі кімнати) та розміри сліду моделі на підлозі. Дані відновлення без плану (ADR-006) MUST теж зберігатися, щоб дизайн лишався придатним після видалення скану. «Save» і «Save as Copy» зберігають привʼязку. Усе — лише на пристрої.
+Дизайн на скані SHALL містити, крім «Saved design content» (`design-persistence`), посилання на скан (непрозорий ідентифікатор, не шлях) і для кожної моделі положення й поворот у координатах плану (метри на площині підлоги моделі кімнати) та розміри сліду моделі на підлозі. Дані відновлення без плану (ADR-006) MUST теж зберігатися, щоб дизайн лишався придатним після видалення скану. «Save» і «Save as Copy» зберігають привʼязку.
 
 #### Scenario: Design saved on a scan
 - GIVEN дизайн, створений на скані «Kitchen», з трьома моделями
@@ -159,7 +159,7 @@
 #### Scenario: Restore by corners
 - GIVEN Android або iPhone з LiDAR, збережений дизайн на скані з трьома моделями, файли моделей на пристрої
 - WHEN користувач відкриває його, позначає два кути з розбіжністю в межах допуску і підтверджує
-- THEN три моделі стоять на своїх місцях відносно стін, настає «Ready for placement», надіслано `plan_alignment_completed` і `ar_session_ready` з `mode` = `restore`
+- THEN три моделі стоять на своїх місцях відносно стін, настає «Ready for placement», надіслано `plan_alignment_completed` з `mode` = `restore`, `corner_count` = 2, `within_tolerance` = true і `ar_session_ready` з `mode` = `restore`
 
 #### Scenario: iOS automatic restore
 - GIVEN iPhone з LiDAR, ADR-006 передбачає автоматичне відновлення, дизайн на скані
@@ -274,7 +274,7 @@
 - THEN видалення й відвʼязування проходять так само, як з мережею
 
 ### Requirement: Design whose scan is unavailable
-Дизайн, чий скан видалено чи не читається, SHALL відкриватися як дизайн без скану: відновлення без плану (`design-persistence`, ADR-006), без «Re-align», `design_opened` з `linked_to_scan` = false. Якщо скан є, але не читається, MUST показуватися повідомлення, що план недоступний. Наступне збереження зберігає дизайн без привʼязки.
+Дизайн, чий скан видалено, SHALL відкриватися як дизайн без скану: відновлення без плану (`design-persistence`, ADR-006), без «Re-align», `design_opened` з `linked_to_scan` = false, збереження — без привʼязки. Якщо скан є, але не читається, MUST показуватися повідомлення, що план недоступний, дизайн відкривається так само без плану, але привʼязка лишається: її знімає лише видалення скану («Deleting a scan with linked designs»).
 
 #### Scenario: Scan deleted earlier
 - GIVEN скан дизайну «Table» видалено
@@ -284,7 +284,12 @@
 #### Scenario: Scan file corrupted
 - GIVEN файл скану дизайну «Table» пошкоджено
 - WHEN користувач відкриває «Table»
-- THEN показується повідомлення, що план недоступний, і дизайн відновлюється як дизайн без скану
+- THEN показується повідомлення, що план недоступний, дизайн відновлюється без плану й без «Re-align», надіслано `design_opened` з `linked_to_scan` = true
+
+#### Scenario: Save while the scan is unreadable
+- GIVEN файл скану дизайну «Table» пошкоджено, «Table» відкрито, користувач перемістив модель
+- WHEN він обирає «Save»
+- THEN надіслано `design_saved` з `save_mode` = `overwrite` і `linked_to_scan` = true, «Table» лишається привʼязаним до скану
 
 #### Scenario: Save after losing the scan
 - GIVEN відкрито дизайн, чий скан видалено, користувач перемістив модель
