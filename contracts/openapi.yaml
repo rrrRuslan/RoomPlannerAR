@@ -14,7 +14,9 @@ info:
       ігнорується (`localization`, «Backend content language»);
     - стартові дані (`app-launch`) — пʼять незалежних документів зі своїм `ETag`,
       без пагінації: кожну операцію клієнт викликає не більше одного разу за спробу.
-      Розмір обмежено `maxItems`; тіло документа не перевищує 4 MiB без стиснення;
+      Розмір обмежено `maxItems`; тіло документа не перевищує 4 MiB без стиснення
+      (`x-max-body-bytes` на операціях; клієнтський ліміт узгоджує `design.md`
+      зміни `add-app-launch`, задача 1.4);
     - у схемах елементів обовʼязковий лише `id`: клієнт пропускає елемент без
       потрібних для показу даних, а не відкидає документ. Бекенд при імпорті
       заповнює всі поля, описані як потрібні для показу.
@@ -27,7 +29,9 @@ servers:
   - url: https://api.roomplannerar.invalid
     description: Production. Домен ще не визначено (devops); значення-заглушка.
   - url: http://localhost:8080
-    description: Локальний бекенд з docker compose, лише для розробки.
+    description: |
+      Локальний бекенд з docker compose, лише для розробки. Клієнти беруть базовий URL
+      з конфігурації збірки; cleartext дозволено лише в debug (ADR-010).
 security: []
 tags:
   - name: Launch
@@ -42,6 +46,7 @@ paths:
   /api/v1/client-config:
     get:
       operationId: getClientConfig
+      x-max-body-bytes: 4194304
       tags: [Launch]
       summary: Get update policy for all clients
       description: |
@@ -80,6 +85,7 @@ paths:
   /api/v1/catalog/menu:
     get:
       operationId: getCatalogMenu
+      x-max-body-bytes: 4194304
       tags: [Catalog]
       summary: Get rooms and categories
       description: |
@@ -115,6 +121,7 @@ paths:
   /api/v1/catalog/tags:
     get:
       operationId: getCatalogTags
+      x-max-body-bytes: 4194304
       tags: [Catalog]
       summary: Get tag types and tags
       description: |
@@ -147,6 +154,7 @@ paths:
   /api/v1/catalog/models:
     get:
       operationId: getCatalogModels
+      x-max-body-bytes: 4194304
       tags: [Catalog]
       summary: Get all catalog models
       description: |
@@ -195,6 +203,7 @@ paths:
   /api/v1/guide:
     get:
       operationId: getGuide
+      x-max-body-bytes: 4194304
       tags: [Guide]
       summary: Get user guide topics
       description: |
@@ -240,8 +249,13 @@ paths:
 
         Вміст за `assetId` незмінний: новий вміст отримує новий ідентифікатор, тож
         відповідь кешується як `immutable`. Підтримується один діапазон байтів у
-        `Range` (стрімінг відео, дозавантаження); кілька діапазонів — 416. Клієнт
-        перевіряє розмір і SHA-256 файлу моделі за даними каталогу.
+        `Range` (стрімінг відео, дозавантаження); кілька діапазонів — 416, а
+        синтаксично невалідний `Range` ігнорується (200, RFC 9110). Клієнт перевіряє
+        розмір і SHA-256 файлу моделі за даними каталогу.
+
+        Будь-який невідомий чи невалідний `assetId` (не UUID, `../`, видалений файл)
+        дає 404 `not_found`, а не 400: відповідь не розкриває форму ідентифікатора, а
+        клієнт обробляє всі випадки однаково («Guide video load failures»).
       x-requirements:
         - "model-catalog: Model is downloaded on first selection"
         - "model-catalog: Model version updates"
@@ -255,8 +269,10 @@ paths:
         - name: assetId
           in: path
           required: true
-          description: Ідентифікатор файлу з URL у каталозі чи гайді.
-          schema: { type: string, format: uuid }
+          description: |
+            UUID файлу з URL у каталозі чи гайді. Схема навмисно без `format: uuid`:
+            невалідне значення не відхиляється як 400, а дає 404.
+          schema: { type: string, maxLength: 128 }
           example: 66666666-6666-4666-8666-000000000001
         - name: Range
           in: header
@@ -293,9 +309,11 @@ paths:
           content:
             model/gltf-binary: { schema: { $ref: '#/components/schemas/Binary' } }
             model/vnd.usdz+zip: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/png: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/jpeg: { schema: { $ref: '#/components/schemas/Binary' } }
+            image/webp: { schema: { $ref: '#/components/schemas/Binary' } }
             video/mp4: { schema: { $ref: '#/components/schemas/Binary' } }
         '304': { $ref: '#/components/responses/NotModified' }
-        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '416': { $ref: '#/components/responses/RangeNotSatisfiable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -309,7 +327,8 @@ components:
       required: false
       description: |
         `ETag` з попередньої відповіді. Якщо ресурс не змінився, сервер відповідає 304
-        без тіла, і клієнт використовує свою збережену копію.
+        без тіла, і клієнт використовує свою збережену копію. Невалідне чи задовге
+        значення сервер ігнорує (відповідь 200), а не відхиляє.
       schema: { type: string, maxLength: 256 }
       example: '"5d41402abc4b2a76b9719d911017c592"'
   headers:
@@ -352,15 +371,10 @@ components:
       description: Вміст не змінився з `If-None-Match`; тіла немає.
       headers:
         ETag: { $ref: '#/components/headers/ETag' }
-    BadRequest:
-      description: Невалідний запит, напр. `assetId` не є UUID.
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
-          examples:
-            invalidAssetId: { $ref: './examples/problem-bad-request.json' }
     NotFound:
-      description: Файлу немає, напр. модель прибрано з каталогу.
+      description: Файлу немає або `assetId` невідомий чи невалідний.
+      headers:
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -373,6 +387,7 @@ components:
           description: Повний розмір файлу, напр. `bytes */52428800`.
           required: true
           schema: { type: string }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -382,6 +397,7 @@ components:
       description: Перевищено ліміт частоти запитів з однієї адреси.
       headers:
         Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -389,6 +405,8 @@ components:
             rateLimited: { $ref: './examples/problem-rate-limited.json' }
     InternalError:
       description: Внутрішня помилка сервера.
+      headers:
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -398,6 +416,7 @@ components:
       description: Сервіс тимчасово недоступний (розгортання, перевантаження).
       headers:
         Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -412,16 +431,17 @@ components:
         type:
           type: string
           format: uri-reference
-          description: Тип проблеми, `/problems/<code>`.
+          description: |
+            Тип проблеми, `/problems/<code>`. Це ідентифікатор, а не ендпоінт; опис
+            типів — у документації API (`docs/api/`).
         title: { type: string, description: Короткий опис типу проблеми. }
         status: { type: integer, minimum: 400, maximum: 599 }
         detail: { type: string, description: Пояснення цього випадку, без персональних даних. }
         code:
           type: string
           description: |
-            Машинний код. Відомі значення: `bad_request`, `not_found`,
-            `range_not_satisfiable`, `rate_limited`, `internal_error`,
-            `service_unavailable`. Невідоме значення клієнт обробляє за `status`.
+            Машинний код. Відомі значення: `not_found`, `range_not_satisfiable`,
+            `rate_limited`, `internal_error`, `service_unavailable`. Невідоме значення клієнт обробляє за `status`.
         instance: { type: string, format: uri-reference }
     Binary:
       type: string
@@ -466,10 +486,13 @@ components:
           type: string
           format: uri
           maxLength: 2048
+          pattern: '^(https://play\.google\.com/store/apps/details\?|market://details\?|https://apps\.apple\.com/|itms-apps://apps\.apple\.com/)'
           description: |
             Сторінка застосунку в магазині: Google Play для `androidNative`, App Store
-            для `flutterIos`; для `flutterAndroid` не задається. Клієнт відкриває лише
-            дозволені форми посилання, інакше — стандартну сторінку застосунку.
+            для `flutterIos`; для `flutterAndroid` не задається. `pattern` обмежує лише
+            схему й хост (захист на імпорті); точну форму й ідентифікатор застосунку
+            клієнт однаково перевіряє своїм списком дозволених форм («Allowed store link
+            forms on iOS/Android»), інакше відкриває стандартну сторінку застосунку.
     CatalogMenu:
       type: object
       required: [rooms, categories]
@@ -618,7 +641,12 @@ components:
           type: string
           description: Відомі значення — `usdz` (iOS) і `glb` (Android).
           examples: [glb]
-        sizeBytes: { type: integer, format: int64, minimum: 1 }
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 209715200
+          description: Розмір файлу, не більше 200 MiB. Клієнт перериває завантаження, якщо отримано більше.
         sha256:
           type: string
           pattern: '^[a-f0-9]{64}$'
