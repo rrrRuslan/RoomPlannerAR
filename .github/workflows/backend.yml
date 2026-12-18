@@ -33,14 +33,14 @@ jobs:
           # кеш записується лише з main; PR його читають
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Build (ktlint, detekt, tests with Testcontainers, JaCoCo verification)
-        run: ./gradlew build --no-daemon
+        run: ./gradlew build jacocoTestReport --no-daemon
       - name: Upload JaCoCo report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: jacoco-report
           path: backend/build/reports/jacoco/test/html
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
 
   docker-image:
