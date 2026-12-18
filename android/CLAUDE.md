@@ -2,7 +2,7 @@
 
 Нативний Android за підходом Now in Android: Compose + Material 3, Hilt, Retrofit (клієнт з OpenAPI), Room, Coroutines/Flow. Повні стандарти: [docs/PROJECT.md](../docs/PROJECT.md), розділи 10 і 11.1.
 
-> Модуль ще не створено (фаза 2). Команди нижче запрацюють після скелета.
+> Скелет створено в KAN-55. Деталі збірки — у [README.md](README.md).
 
 ## Хто куди пише
 - `android-dev` — усе в `android/`, крім `core/ar` і `feature/room-scan`.
@@ -11,6 +11,8 @@
 
 ## Модулі
 `app` · `core:{network,data,database,designsystem,ui,ar,testing}` · `feature:<name>`. Конвенції в `build-logic`, версії в `gradle/libs.versions.toml`.
+`core:ar` і `feature:room-scan` ще не створені: рядки в `settings.gradle.kts` закоментовано, їх додає ar-dev.
+Зразок екрана — `feature:gallery`. Плагіни: `roomplanner.android.{application,library,library.compose,feature,hilt,room}` і `roomplanner.quality` (ktlint, detekt, JaCoCo).
 
 ## Правила
 - Екран: `XxxRoute` (ViewModel) + stateless `XxxScreen(uiState, onAction)` + `@Preview` для кожного стану.
@@ -18,6 +20,8 @@
 - Жодної логіки в Composable, жодних мережевих викликів з ViewModel — лише через репозиторій / use case.
 - Рядки лише в `strings.xml` (лише `en`, ADR-009). Доступність: `contentDescription`, 48dp, великий шрифт.
 - Кожен стан екрана — Roborazzi-тест; ViewModel — JUnit + MockK + Turbine.
+- Roborazzi-тести: `@Config(sdk = [35])` (Espresso-ін'єкція вводу ламається на SDK 36+); знімки в `src/test/snapshots/`, оновлення — `./gradlew recordRoborazziDebug`.
+- Kotlin збирається з `-Werror`: застарілі API заміняй, не глуши. Версії бібліотек — лише через `libs.versions.toml`.
 - AR не працює в емуляторі: позначай сценарії для фізичного пристрою.
 
 ## Команди

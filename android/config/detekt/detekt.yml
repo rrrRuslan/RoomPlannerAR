@@ -1,0 +1,32 @@
+# Extends detekt defaults (buildUponDefaultConfig = true).
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreNamedArgument: true
+  MaxLineLength:
+    maxLineLength: 120
+  UnusedPrivateFunction:
+    ignoreAnnotated:
+      - Preview
+  ForbiddenComment:
+    active: false
+  WildcardImport:
+    active: true
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+complexity:
+  LongMethod:
+    ignoreAnnotated:
+      - Composable
+  LongParameterList:
+    ignoreAnnotated:
+      - Composable
+  TooManyFunctions:
+    ignoreAnnotated:
+      - Composable

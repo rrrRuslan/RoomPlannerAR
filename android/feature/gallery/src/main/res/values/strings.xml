@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="gallery_title">Designs</string>
+  <plurals name="gallery_item_count">
+    <item quantity="one">%d item</item>
+    <item quantity="other">%d items</item>
+  </plurals>
+  <string name="gallery_empty_title">No designs yet</string>
+  <string name="gallery_empty_hint">Create your first design to see it here.</string>
+  <string name="gallery_refresh_failed">Could not refresh. Showing saved designs.</string>
+  <string name="gallery_retry">Retry</string>
+  <string name="gallery_item_description">Design %s</string>
+</resources>

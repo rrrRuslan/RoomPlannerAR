@@ -1,0 +1,41 @@
+# RoomPlannerAR: нативний Android
+
+Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines/Flow. Стандарти: [docs/PROJECT.md](../docs/PROJECT.md), розділ 10.
+
+- `applicationId` `com.roomplannerar.native` (ADR-009); Kotlin-namespace `com.roomplannerar.nativeapp`, бо `native` — зарезервоване слово Java.
+- `minSdk 29`, `compileSdk 37`, лише портрет, інтерфейс лише англійською.
+- Потрібні JDK 21 і Android SDK (platform 37.0).
+
+## Структура
+| Каталог | Призначення |
+| --- | --- |
+| `app` | Application, `MainActivity`, навігація |
+| `core/network` | Retrofit/OkHttp, генерація клієнта з `contracts/openapi.yaml` |
+| `core/data` | репозиторії й доменні моделі |
+| `core/database` | Room |
+| `core/designsystem` | тема Material 3 (заглушка до KAN-57) |
+| `core/ui` | спільні стани завантаження й помилки |
+| `core/testing` | `MainDispatcherRule`, фейкові репозиторії |
+| `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
+| `build-logic` | convention plugins |
+
+## Команди (з каталогу `android/`)
+```
+./gradlew :app:assembleDebug
+./gradlew testDebugUnitTest
+./gradlew verifyRoborazziDebug      # recordRoborazziDebug оновлює знімки
+./gradlew ktlintCheck detekt lintDebug
+./gradlew jacocoTestReport          # звіти в <module>/build/reports/coverage
+./gradlew :app:assembleRelease      # з R8; без підпису (ключі лише в CI)
+```
+
+## Клієнт API
+`core:network` генерує клієнт (openapi-generator `kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) у `core/network/build/generated/`, коли існує `contracts/openapi.yaml`; інакше генерацію пропущено. Інший файл: `-PcontractSpec=<шлях>`. Згенерований код не редагується.
+
+## Firebase
+Analytics і Crashlytics (ADR-009) додаються зміною `analytics`; потрібен `google-services.json` (секрет, не в репозиторії).
+
+## Мережа і резервні копії
+- Cleartext HTTP (`10.0.2.2`, `localhost`) дозволено лише в debug (`app/src/debug`, network security config); release лише HTTPS (ADR-010), `API_BASE_URL` для release у `core/network/build.gradle.kts` перевіряється на `https://`.
+- Рішення техліда (design-persistence): хмарний Auto Backup вимкнено (`allowBackup="false"`, `dataExtractionRules`: cloud-backup нічого); перенесення між пристроями (Android 12+) дозволено (`device-transfer`).
+- Схема Room v1 (`designs`) тимчасова, її замінює `design-persistence`.
