@@ -1,0 +1,22 @@
+{
+  "summary": "Invalid version value in configuration",
+  "description": "app-launch: «Invalid version value in configuration» і «Only one version value is valid» — мінімальна версія `abc` ігнорується, рекомендована 2.2.0 застосовується за своїм правилом. Бекенд такі значення не публікує; приклад — для клієнтських тестів стійкості.",
+  "value": {
+    "clients": {
+      "androidNative": {
+        "minVersion": "abc",
+        "recommendedVersion": "2.2.0",
+        "storeUrl": "https://play.google.com/store/apps/details?id=com.roomplannerar.native"
+      },
+      "flutterIos": {
+        "minVersion": "abc",
+        "recommendedVersion": "2.2.0",
+        "storeUrl": "https://apps.apple.com/app/id6740000000"
+      },
+      "flutterAndroid": {
+        "minVersion": "abc",
+        "recommendedVersion": "2.2.0"
+      }
+    }
+  }
+}

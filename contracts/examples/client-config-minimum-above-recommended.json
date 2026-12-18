@@ -1,0 +1,18 @@
+{
+  "summary": "Minimum is higher than recommended",
+  "description": "app-launch: «Minimum is higher than recommended» — мінімальна 2.3.0, рекомендована 2.2.0; при встановленій 2.1.0 показується лише блокуючий екран.",
+  "value": {
+    "clients": {
+      "androidNative": {
+        "minVersion": "2.3.0",
+        "recommendedVersion": "2.2.0",
+        "storeUrl": "https://play.google.com/store/apps/details?id=com.roomplannerar.native"
+      },
+      "flutterIos": {
+        "minVersion": "2.3.0",
+        "recommendedVersion": "2.2.0",
+        "storeUrl": "https://apps.apple.com/app/id6740000000"
+      }
+    }
+  }
+}

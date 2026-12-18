@@ -1,0 +1,10 @@
+{
+  "summary": "Range not satisfiable",
+  "value": {
+    "type": "/problems/range_not_satisfiable",
+    "title": "Range Not Satisfiable",
+    "status": 416,
+    "detail": "Only a single byte range within the file size is supported.",
+    "code": "range_not_satisfiable"
+  }
+}

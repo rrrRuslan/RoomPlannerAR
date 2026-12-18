@@ -1,0 +1,12 @@
+{
+  "summary": "Asset not found",
+  "description": "model-catalog «New model version fails to download», design-persistence «Download fails», user-guide «Server error or missing video».",
+  "value": {
+    "type": "/problems/not_found",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "Asset 66666666-6666-4666-8666-000000000001 does not exist.",
+    "code": "not_found",
+    "instance": "/api/v1/assets/66666666-6666-4666-8666-000000000001"
+  }
+}

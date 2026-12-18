@@ -1,0 +1,7 @@
+{
+  "summary": "Valid empty catalog",
+  "description": "app-launch «Valid empty catalog» і model-catalog «Valid empty catalog»: порожній масив — успіх, клієнт зберігає його в кеш і показує стан empty.",
+  "value": {
+    "models": []
+  }
+}
