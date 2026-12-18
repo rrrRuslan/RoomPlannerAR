@@ -1,0 +1,10 @@
+/// RoomPlannerAR native AR bridge.
+///
+/// Dart receives only capability flags, session events and (later)
+/// `RoomModel` values; AR itself runs natively (docs/PROJECT.md, 11.1).
+library;
+
+export 'src/ar_bridge.dart';
+export 'src/ar_bridge_channels.dart';
+export 'src/ar_session_state.dart';
+export 'src/ar_view.dart';
