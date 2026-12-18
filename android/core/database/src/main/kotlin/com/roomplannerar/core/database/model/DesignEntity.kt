@@ -5,7 +5,8 @@ import androidx.room.PrimaryKey
 
 /**
  * Minimal saved-design row used by the gallery skeleton.
- * The full schema (restore data, preview path, scan link) is owned by the `design-persistence` change (wave 4).
+ * TEMPORARY schema version 1: replaced by `design-persistence` (a destructive migration is acceptable before
+ * the first release). The full schema (restore data, preview path, scan link) belongs to that change (wave 4).
  */
 @Entity(tableName = "designs")
 data class DesignEntity(

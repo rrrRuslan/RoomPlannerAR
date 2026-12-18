@@ -15,11 +15,13 @@ sealed interface GalleryUiState {
     /** No saved designs. */
     data object Empty : GalleryUiState
 
+    /** [refreshFailed]: the last refresh failed; the content stays and a retry message is shown above it. */
     data class Content(
         val items: ImmutableList<GalleryItemUi>,
+        val refreshFailed: Boolean = false,
     ) : GalleryUiState
 
-    /** The local storage could not be read; the screen offers "Retry". */
+    /** Storage could not be read and there is nothing to show yet; the screen offers "Retry". */
     data object Error : GalleryUiState
 }
 

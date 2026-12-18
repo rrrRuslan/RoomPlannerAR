@@ -23,12 +23,12 @@ object NetworkModule {
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             // No certificate pinning (ADR-010). No auth/refresh interceptors: the first release has no accounts.
-            .addInterceptor(
-                HttpLoggingInterceptor().apply {
-                    level =
-                        if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
-                },
-            ).build()
+            .apply {
+                if (BuildConfig.DEBUG) {
+                    // BASIC: method and URL only. Do not raise to HEADERS/BODY without redactHeader(...).
+                    addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+                }
+            }.build()
 
     @Provides
     @Singleton

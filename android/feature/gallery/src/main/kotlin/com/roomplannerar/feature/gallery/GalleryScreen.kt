@@ -1,16 +1,21 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +62,9 @@ fun GalleryScreen(
             }
 
             is GalleryUiState.Content -> {
+                if (uiState.refreshFailed) {
+                    RefreshFailedBanner(onRetry = { onAction(GalleryAction.Retry) })
+                }
                 GalleryList(uiState.items)
             }
 
@@ -88,6 +96,25 @@ private fun GalleryHeader(itemCount: Int?) {
                 text = pluralStringResource(R.plurals.gallery_item_count, itemCount, itemCount),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+    }
+}
+
+@Composable
+private fun RefreshFailedBanner(onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.gallery_refresh_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.gallery_retry))
         }
     }
 }
@@ -132,6 +159,14 @@ private fun GalleryEmptyPreview() {
 @Composable
 private fun GalleryContentPreview() {
     RoomPlannerTheme { GalleryScreen(GalleryUiState.Content(previewItems), onAction = {}) }
+}
+
+@Preview(showBackground = true, name = "Content, refresh failed")
+@Composable
+private fun GalleryRefreshFailedPreview() {
+    RoomPlannerTheme {
+        GalleryScreen(GalleryUiState.Content(previewItems, refreshFailed = true), onAction = {})
+    }
 }
 
 @Preview(showBackground = true, name = "Error")

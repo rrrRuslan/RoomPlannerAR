@@ -12,9 +12,17 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    defaultConfig {
-        // Backend base URL; the real value per environment is provided with the backend deploy (KAN-54).
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+    buildTypes {
+        // ADR-010: HTTPS only. Cleartext is allowed for the local backend in debug builds only (src/debug network config).
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        }
+        release {
+            // Placeholder until the production host exists (KAN-54); must stay https.
+            val releaseUrl = "https://api.invalid/"
+            check(releaseUrl.startsWith("https://")) { "Release API_BASE_URL must use https (ADR-010)" }
+            buildConfigField("String", "API_BASE_URL", "\"$releaseUrl\"")
+        }
     }
 }
 

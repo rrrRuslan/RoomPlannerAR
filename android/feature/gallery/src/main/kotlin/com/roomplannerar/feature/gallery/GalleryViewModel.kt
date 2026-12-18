@@ -24,14 +24,17 @@ class GalleryViewModel
     ) : ViewModel() {
         private val loadAttempt = MutableStateFlow(0)
 
+        /** Last successfully loaded content; it stays on screen when a later refresh fails. */
+        private var lastContent: GalleryUiState.Content? = null
+
         val uiState: StateFlow<GalleryUiState> =
             loadAttempt
                 .flatMapLatest {
                     repository
                         .observeItems()
-                        .map { items -> items.toUiState() }
-                        .catch { emit(GalleryUiState.Error) }
-                        .onStart { emit(GalleryUiState.Loading) }
+                        .map { items -> items.toUiState().also { lastContent = it as? GalleryUiState.Content } }
+                        .catch { emit(lastContent?.copy(refreshFailed = true) ?: GalleryUiState.Error) }
+                        .onStart { if (lastContent == null) emit(GalleryUiState.Loading) }
                 }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GalleryUiState.Loading)
 
         fun onAction(action: GalleryAction) {

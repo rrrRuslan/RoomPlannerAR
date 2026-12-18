@@ -21,7 +21,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
 
                 implementation(libs.library("androidx-compose-material3"))
                 implementation(libs.library("androidx-compose-foundation"))
-                implementation(libs.library("androidx-hilt-navigation-compose"))
+                implementation(libs.library("androidx-hilt-lifecycle-viewmodel-compose"))
                 implementation(libs.library("androidx-lifecycle-runtime-compose"))
                 implementation(libs.library("androidx-lifecycle-viewmodel-compose"))
                 implementation(libs.library("kotlinx-collections-immutable"))

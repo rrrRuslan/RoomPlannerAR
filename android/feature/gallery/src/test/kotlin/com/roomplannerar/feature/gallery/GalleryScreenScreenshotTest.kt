@@ -30,13 +30,13 @@ class GalleryScreenScreenshotTest {
     }
 
     @Test
-    fun gallery_contentLoading_loading() = snapshot("gallery_loading", GalleryUiState.Loading)
+    fun skeleton_gallerySample_loading() = snapshot("gallery_loading", GalleryUiState.Loading)
 
     @Test
-    fun gallery_emptyTabState_noDesigns() = snapshot("gallery_empty", GalleryUiState.Empty)
+    fun skeleton_gallerySample_empty() = snapshot("gallery_empty", GalleryUiState.Empty)
 
     @Test
-    fun gallery_galleryItemCard_content() =
+    fun skeleton_gallerySample_content() =
         snapshot(
             "gallery_content",
             GalleryUiState.Content(
@@ -45,5 +45,15 @@ class GalleryScreenScreenshotTest {
         )
 
     @Test
-    fun gallery_contentLoading_storageError() = snapshot("gallery_error", GalleryUiState.Error)
+    fun skeleton_gallerySample_storageError() = snapshot("gallery_error", GalleryUiState.Error)
+
+    @Test
+    fun gallery_contentLoading_refreshFailedKeepsContent() =
+        snapshot(
+            "gallery_refresh_failed",
+            GalleryUiState.Content(
+                persistentListOf(GalleryItemUi("1", "Living room"), GalleryItemUi("2", "Bedroom")),
+                refreshFailed = true,
+            ),
+        )
 }

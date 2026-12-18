@@ -20,7 +20,6 @@ internal fun Project.configureKotlinAndroid(commonExtension: CommonExtension) {
     commonExtension.lint.abortOnError = true
     commonExtension.lint.checkDependencies = false
     commonExtension.testOptions.unitTests.isIncludeAndroidResources = true
-    commonExtension.testOptions.unitTests.isReturnDefaultValues = true
 
     configure<KotlinAndroidProjectExtension> {
         compilerOptions {

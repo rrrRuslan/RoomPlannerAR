@@ -18,7 +18,7 @@ class GalleryViewModelTest {
     private val viewModel = GalleryViewModel(repository)
 
     @Test
-    fun gallery_contentLoading_startsWithLoading() =
+    fun skeleton_gallerySample_startsWithLoading() =
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
@@ -26,7 +26,7 @@ class GalleryViewModelTest {
         }
 
     @Test
-    fun gallery_emptyTabState_noDesigns() =
+    fun skeleton_gallerySample_emptyStorageShowsEmptyState() =
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
@@ -36,7 +36,7 @@ class GalleryViewModelTest {
         }
 
     @Test
-    fun gallery_contentLoading_showsSavedDesigns() =
+    fun skeleton_gallerySample_savedDesignsShowAsContent() =
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
@@ -47,7 +47,7 @@ class GalleryViewModelTest {
         }
 
     @Test
-    fun gallery_contentLoading_storageFailureShowsErrorAndRetryRecovers() =
+    fun gallery_contentLoading_storageFailureBeforeContentShowsErrorAndRetryRecovers() =
         runTest {
             repository.failNext()
             viewModel.uiState.test {
@@ -58,6 +58,24 @@ class GalleryViewModelTest {
                 viewModel.onAction(GalleryAction.Retry)
                 assertEquals(GalleryUiState.Loading, awaitItem())
                 assertEquals(GalleryUiState.Empty, awaitItem())
+            }
+        }
+
+    @Test
+    fun gallery_contentLoading_refreshFailsAfterContentWasShown() =
+        runTest {
+            val items = listOf(GalleryItem("1", "Living room", Instant.EPOCH))
+            viewModel.uiState.test {
+                assertEquals(GalleryUiState.Loading, awaitItem())
+                repository.emit(items)
+                val content = awaitItem() as GalleryUiState.Content
+
+                repository.emitError()
+                assertEquals(content.copy(refreshFailed = true), awaitItem())
+
+                repository.emit(items)
+                viewModel.onAction(GalleryAction.Retry)
+                assertEquals(content, awaitItem())
             }
         }
 }
