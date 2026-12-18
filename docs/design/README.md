@@ -1,102 +1,117 @@
 # Дизайн-система RoomPlannerAR (KAN-57)
 
-Статус: **чернетка токенів, виведених з макетів**. У Figma вони ще НЕ створені: сервер `figma` дав доступ лише на читання (`use_figma` повертає `Can't call "createPage" in read-only mode`). Щойно в файлі буде право редагування, колекції й компоненти створюються за цим документом.
+Дизайн-система ведеться в цьому репозиторії. У Figma нічого не пишемо: файл читається лише через Figma MCP. Dev-агенти переносять токени з таблиць нижче в код без звернення до Figma.
 
-Figma-файл: https://www.figma.com/design/jPfoqe0FIzbTQxkrOl3e4c/PlannerAR (fileKey `jPfoqe0FIzbTQxkrOl3e4c`).
+Джерело макетів: https://www.figma.com/design/jPfoqe0FIzbTQxkrOl3e4c/PlannerAR (fileKey `jPfoqe0FIzbTQxkrOl3e4c`), сторінка `Design` (`13:8676`). Макети всіх екранів є у Light і Dark. Усі значення нижче виміряні на макетах; нічого не змінено задля контрасту (рішення техліда 2026-12-18).
 
-## Джерела в макетах (сторінка `Design`, вузол `13:8676`)
-Секції: Main List (`489:13433`), Menu (`489:13434`), Filter (`489:13755`), New session (`489:13756`), Saved session (`489:13757`), Scans (`3688:19883`); панелі навігації — `bottom app bar` (`3670:18290`). Усі екрани є у Light і Dark.
-Стара колекція змінних «Variable collection» (26 кольорів) **застаріла**: без scopes і code syntax, з опечатками («Terhiary», «Eror»). Її не змінюємо й не видаляємо; нова система її замінює.
+**Застаріло:** колекція змінних Figma «Variable collection» (26 кольорів, без scopes і code syntax, з опечатками «Terhiary», «Eror»). Не використовувати; цей README її замінює. У Figma її не змінюємо.
 
 ## Принципи
-- Лише англійська (ADR-009), телефони, портрет. Тема Light/Dark.
-- Зона дотику не менша за 48dp; контраст тексту не менший за AA (4.5:1 звичайний, 3:1 великий).
-- Великий шрифт: розміри в sp (Android) і `textScaler` (Flutter); макети не повинні ламатися при масштабі 200%.
-- Шрифт у коді системний (Roboto на Android, SF на iOS); у Figma Inter як замінник. Одна шкала розмірів.
+- Лише англійська (ADR-009), телефони, портрет, Light і Dark.
+- Зона дотику не менша за 48dp (візуально елемент може бути меншим, наприклад поле пошуку 36dp). Великий шрифт: sp (Android) і `textScaler` (Flutter); тексти переносяться, не обрізаються.
+- Шрифти: у коді системні (Roboto на Android, SF на iOS) з однією шкалою розмірів; у Figma для нових вузлів Inter. Наявні макети використовують SF Pro.
+- Іконки: `fi-sr-*` з UI-Kit (Flaticon, ліцензія є), нові малювати в тому ж стилі (суцільні, 24dp).
 
-## Токени
+## Кольори
+Значення Light / Dark. Для кольорів із прозорістю вказано `#RRGGBB @альфа` і ARGB для коду.
 
-### Колір (Color: Light / Dark; значення зі старої колекції, де не сказано інше)
-| Токен | Light | Dark | Compose `colorScheme` / Flutter `ColorScheme` |
+| Токен | Light | Dark | Old Figma |
 |---|---|---|---|
-| color/primary | #FFC424 | #F8CC37 | `primary` |
-| color/on-primary | #020203 | #020203 | `onPrimary` |
-| color/primary-container | #F5BA1A @20% | #FBE68D @20% | `primaryContainer` |
-| color/on-primary-container | #7A5800 | #FBE68D | `onPrimaryContainer` |
-| color/background | #F2F2F7 | #020203 | `background` / `surface` |
-| color/surface-variant | #E5E5EA | #1C1C1E | `surfaceVariant` (поля, рядки) |
-| color/surface-elevated | #FFFFFF | #1C1C1E | `surfaceContainerHigh` (діалоги, шторки) |
-| color/surface-strong | #D7D7DD | #323235 | `surfaceContainerHighest` (вторинні кнопки) |
-| color/outline | #C6C6C8 | #38383A | `outlineVariant` |
-| color/text-primary | #020203 | #FFFFFF | `onSurface` |
-| color/text-secondary | #3C3C43 @60% | #EBEBF5 @60% | `onSurfaceVariant` |
-| color/text-tertiary | #3C3C43 @30% | #EBEBF5 @30% | лише неактивне (виняток із AA) |
-| color/text-accent | #7A5800 | #F8CC37 | `ThemeExtension` |
-| color/error | #C62828 | #FF6D6D | `error` |
-| color/success | #2E7D32 | #85BD7C | `ThemeExtension` |
-| color/glass | #BBBBBB @20% | #BBBBBB @20% | `ThemeExtension` (плашки на фото/AR) |
-| color/scrim | #020203 @50% | #020203 @50% | `scrim` |
+| primary | #FFC424 | #F8CC37 | Containers-Primary |
+| onPrimary | #020203 | #020203 | On Primary |
+| primaryContainer (tonal) | #F5BA1A @20% (`0x33F5BA1A`) | #FBE68D @20% (`0x33FBE68D`) | Primary-Tonal |
+| background | #F2F2F7 | #020203 | Background-Primary |
+| surfaceVariant (поля, рядки) | #E5E5EA | #1C1C1E | Background-Secondary |
+| surfaceElevated (діалоги, шторки) | #FFFFFF | #1C1C1E | з макетів |
+| surfaceStrong (вторинні кнопки) | #D7D7DD | #323235 | Background-Quarterly |
+| separator (opaque) | #C6C6C8 | #38383A | Separator-Opaque |
+| separatorTranslucent | #3C3C43 @36% (`0x5C3C3C43`) | #545458 @65% (`0xA6545458`) | Separator-Non-Opaque |
+| textPrimary | #020203 | #FFFFFF | Text-Primary |
+| textSecondary | #3C3C43 @60% (`0x993C3C43`) | #EBEBF5 @60% (`0x99EBEBF5`) | Text-Secondary |
+| textTertiary (неактивне) | #3C3C43 @30% (`0x4D3C3C43`) | #EBEBF5 @30% (`0x4DEBEBF5`) | Text-Tertiary |
+| textAccent | #E5A700 | #F8CC37 | Text-Accent |
+| error | #FF3838 | #FF6D6D | Eror |
+| success | #75DC64 | #85BD7C | Success |
+| glass (плашки на фото/AR) | #BBBBBB @20% (`0x33BBBBBB`) | #BBBBBB @20% (`0x33BBBBBB`) | Containers-1 |
+| onImage | #FFFFFF | #FFFFFF | On-Pictures |
+| scrim | #020203 @50% (`0x80020203`) | #020203 @50% (`0x80020203`) | Container-6 (Dark) |
 
-Відхилення від макетів задля AA (потрібне підтвердження): акцентний текст у Light у макеті #E5A700 (контраст приблизно 2:1) замінено на #7A5800 (приблизно 5.8:1); помилка у Light у макеті #FF3838 замінена на #C62828 (приблизно 5:1); успіх у Light #75DC64 замінений на #2E7D32 (приблизно 4.6:1). Заливка жовтої кнопки #FFC424 з текстом #020203 має контраст понад 10:1.
+Додатково з макетів: selected-row tint = primary @10% (`0x1AF8CC37`); overlay нижньої панелі = background @75%.
 
-Примітиви (Primitives, приховані, scope порожній): `yellow/300…800`, `neutral/0…950`, `red/400,700`, `green/400,700`, `alpha/*`. Семантичні токени лише посилаються (alias) на примітиви.
+### Мапінг на Compose `ColorScheme` / Flutter `ColorScheme`
+| M3 роль | Токен | Примітка |
+|---|---|---|
+| primary / onPrimary | primary / onPrimary | |
+| primaryContainer / onPrimaryContainer | primaryContainer / textPrimary | |
+| secondary / onSecondary | surfaceStrong / textPrimary | вторинна кнопка («Back», «Cancel») |
+| secondaryContainer / onSecondaryContainer | surfaceVariant / textPrimary | |
+| tertiary / onTertiary | primary / onPrimary | не використовується |
+| background / onBackground, surface / onSurface | background / textPrimary | |
+| surfaceVariant / onSurfaceVariant | surfaceVariant / textSecondary | |
+| surfaceContainerLowest, surfaceContainerLow | background | |
+| surfaceContainer | surfaceVariant | |
+| surfaceContainerHigh | surfaceElevated | діалоги, шторки |
+| surfaceContainerHighest | surfaceStrong | |
+| outline / outlineVariant | separatorTranslucent / separator | |
+| error / onError | error / #FFFFFF (Light), #020203 (Dark) | |
+| scrim | scrim | |
+| inverseSurface / inverseOnSurface | textPrimary / background | |
 
-### Відступи (Spacing)
-`2xs`=2, `xs`=4, `sm`=8, `md`=10, `lg`=16, `xl`=24, `2xl`=32, `3xl`=48 (dp). Значення 4/8/10/16/24/32 взяті з auto-layout макетів (10 зустрічається 21 раз, тому збережено).
+Поза M3 (`ThemeExtension` у Flutter, `CompositionLocal` у Compose, клас `AppExtraColors`): `textAccent`, `textTertiary`, `success`, `glass`, `onImage`, `selectedTint`.
 
-### Радіуси (Radius)
-`sm`=10 (поле пошуку), `md`=12 (рядки списку, чіпи), `lg`=28 (кнопки, діалоги, картки), `xl`=48 (таб-бар), `full`=999 (FAB, кола).
+## Відступи (сітка 4)
+`xxs`=2, `xs`=4, `sm`=8, `md`=12, `lg`=16, `xl`=24, `xxl`=32, `xxxl`=48 (dp). У макетах трапляється 10dp (21 раз у gap, ще в padding): відображати на 8, якщо це проміжок між повʼязаними елементами (іконка і підпис, чіпи, рядки в групі), і на 12, якщо це внутрішній відступ контейнера чи проміжок між блоками (картка, рядок списку, секції). Padding 16, 24, 32 лишаються як є. Горизонтальні поля екрана 16.
 
-### Типографіка (Inter у Figma; ролі макетів змаплені на M3)
-| Стиль | Розмір/інтервал | Накреслення | Роль макета | M3 / Flutter `TextTheme` |
+## Радіуси
+`sm`=10 (поле пошуку, поля вводу), `md`=12 (рядки списку, чіпи), `lg`=28 (кнопки, картки, діалоги, шторки), `xl`=48 (таб-бар), `full`=999 (FAB, круглі кнопки). Радіуси не входять у сітку 4.
+- Compose `Shapes`: `extraSmall`=4 (клавіші не використовуємо), `small`=10, `medium`=12, `large`=28, `extraLarge`=48.
+- Flutter: `AppRadius` (`sm`,`md`,`lg`,`xl`,`full`), `ThemeData.cardTheme/dialogTheme/elevatedButtonTheme` використовують `lg`.
+
+## Типографіка
+Одна шкала для Android і iOS. Зростання за Dynamic Type/`fontScale` дозволене до 200%.
+
+| M3 стиль (Compose `Typography` / Flutter `TextTheme`) | Роль макета | Розмір sp / lineHeight | Вага | Flutter `height` |
 |---|---|---|---|---|
-| display/medium | 34/41 | Bold | Large Title («Sessions») | `displayMedium` |
-| headline/large | 28/34 | Bold | Title1 | `headlineLarge` |
-| headline/medium | 22/28 | Bold | Title2 | `headlineMedium` |
-| headline/small | 20/25 | Semi Bold | Title3 | `headlineSmall` |
-| title/large | 17/22 | Semi Bold | Headline | `titleLarge` |
-| title/medium | 16/21 | Semi Bold | Callout emphasized | `titleMedium` |
-| title/small | 15/20 | Semi Bold | Subheadline emphasized | `titleSmall` |
-| body/large | 17/22 | Regular | Body | `bodyLarge` |
-| body/medium | 15/20 | Regular | Subheadline | `bodyMedium` |
-| body/small | 13/18 | Regular | Footnote | `bodySmall` |
-| label/large | 13/18 | Semi Bold | Footnote emphasized | `labelLarge` |
-| label/medium | 12/16 | Medium | Caption1 | `labelMedium` |
-| label/small | 11/14 | Semi Bold | Caption2 | `labelSmall` |
+| displayMedium | Large Title («Sessions», «Scans») | 34 / 41 | 700 | 1.21 |
+| headlineLarge | Title1 | 28 / 34 | 700 | 1.21 |
+| headlineMedium | Title2 | 22 / 28 | 700 | 1.27 |
+| headlineSmall | Title3 (заголовок діалогу) | 20 / 25 | 600 | 1.25 |
+| titleLarge | Headline | 17 / 22 | 600 | 1.29 |
+| titleMedium | Callout emphasized (кнопки) | 16 / 21 | 600 | 1.31 |
+| titleSmall | Subheadline emphasized | 15 / 20 | 600 | 1.33 |
+| bodyLarge | Body | 17 / 22 | 400 | 1.29 |
+| bodyMedium | Subheadline | 15 / 20 | 400 | 1.33 |
+| bodySmall | Footnote | 13 / 18 | 400 | 1.38 |
+| labelLarge | Footnote emphasized | 13 / 18 | 600 | 1.38 |
+| labelMedium | Caption1 | 12 / 16 | 500 | 1.33 |
+| labelSmall | Caption2 emphasized | 11 / 14 | 600 | 1.27 |
 
-### Ефекти
-`elevation/dialog` (drop shadow Y8, blur 24, чорний 24%), `elevation/floating` (Y4, blur 12, чорний 20%): для діалогів/шторок і FAB/таб-бару над контентом.
+Letter spacing 0. Шрифт: `FontFamily.Default` (Compose), без `fontFamily` у `TextStyle` (Flutter), щоб діяв системний.
 
-## Code syntax (план)
-Android: `MaterialTheme.colorScheme.primary`, `Spacing.md`, `AppShapes.lg`; Flutter (iOS-слот): `Theme.of(context).colorScheme.primary`, `AppSpacing.md`, `AppRadius.lg`. Без `var()`. Токени поза M3 (`text-accent`, `success`, `glass`) живуть у `ThemeExtension` / `CompositionLocal`.
+## Ефекти
+`elevationDialog`: тінь Y8, blur 24, #000000 @24%. `elevationFloating` (FAB, таб-бар над контентом): Y4, blur 12, #000000 @20%. Compose `tonalElevation` не використовувати: поверхні задаються токенами вище.
 
-## Компоненти v1 (план, з місць у макетах)
-| Компонент | Варіанти/стани | Де в макетах |
+## Розміри компонентів
+Мінімальна зона дотику 48×48dp. Button: висота 48 (макет 40 у тулбарі, довести до 48), радіус `lg`. FAB 56. Поле пошуку: видима висота 36, радіус `sm`, зона дотику 48 (прозорий padding). Таб-бар (pill) висота 56, радіус `xl`. Чекбокс у картці: візуально 24, зона 48. Діалог: ширина екран − 2×32, padding 16.
+
+## Компоненти v1 (вузли Figma, лише для читання)
+| Компонент | Стани / варіанти | Де у Figma |
 |---|---|---|
-| Button | Primary (жовта), Secondary (сіра «Back», «Cancel»), Text × Default/Pressed/Disabled; висота 48dp | Filter, діалоги |
-| Text field | Default/Focused/Filled/Error/Disabled; пошук (r10, 36 → 48dp зона дотику) | Main List, діалог «Name of scan» |
-| Dialog | Alert (Delete Session), Input (Name of scan, error 3–30 символів), Save/Discard | Main List, Scans, New session |
-| Banner | Offline / Back online (нових макетів немає; стиль glass-плашок) | немає, створити |
-| State | Empty («There are no sessions here!»), Error, Loading (спінер) | Main List, Menu |
-| Gallery card | Дизайн/скан; сітка 2–3 колонки і список; вибір (чекбокс) | Main List, Scans |
-| Top app bar | Large title; Back/Cancel/Done; іконки help/menu | Main List, Menu |
-| Tab | Designs/Scans (pill r48, активна з тональним фоном) + FAB «+» | bottom app bar `3670:18290` |
-| Chip | Тег-фільтр з закриттям («Room: Kitchen ×») | Filter, Menu |
+| Button | Primary (жовта), Secondary («Back», «Cancel»), Text; Default/Pressed/Disabled | Filter sheets `367:27629`, `367:29606`; Button-dark `3759:30071`; Tool Bar `3759:30067` |
+| Text field | Default, Focused, Filled з очищенням, Error | Search Field у Main List `116:11315`; діалог «Name of scan» `3883:20861`, з помилкою `3883:20862` |
+| Dialog | Alert (Delete Session / Delete All Sessions), Input (Name of scan) | `444:22522`, `444:22623` (Main List), `3883:20861` (Scans) |
+| Banner (connectivity) | Offline / Restored | у макетах немає; див. `screens/connectivity-banners.md` |
+| Empty / Error / Loading | Empty («There are no sessions here!»), Loading-плитки каталогу | Main List `783:24135`, `783:24147`; Menu: loading `924:17309`, empty `1207:24690` |
+| Gallery card | Дизайн/скан; сітка 2–3 колонки і список; вибір; Delete | Main List `116:11315`, `116:15080`; Scans `3674:21301` |
+| Top app bar | Large title, Back/Cancel/Done, іконки Guide і More | Main List `116:11315`; Menu `87:11259` |
+| Tab + FAB | Designs/Scans, меню «Add new design / Add new scan» | bottom app bar `3670:18290` (`3666:18186`, `3744:23355`) |
+| Chip (тег-фільтр) | «Room: Kitchen ×», горизонтальний скрол | рядок чіпів вгорі екрана «Chairs» у Menu `489:13434` і Filter `489:13755` |
+| Filter sheet | Sort by, Filter, Room, Material, Colour | Filter `367:29606`, `378:30722`, `367:27653`, `367:27668`, `367:27687` |
+| Іконки меблів | `fi-sr-*`, instance-и | UI-Kit `0:1`, Section `3801:20939` |
 
-## Мапінг на код
-- Compose: `lightColorScheme`/`darkColorScheme` з таблиці кольорів; `Typography` з таблиці стилів; `Shapes` з радіусів; відступи й додаткові кольори через `CompositionLocal`.
-- Flutter: `ThemeData(colorScheme: ColorScheme.light/dark(...), textTheme: ...)` + `ThemeExtension` (`AppSpacing`, `AppRadius`, `AppExtraColors`).
+Секції макетів: Main List `489:13433`, Menu `489:13434`, Filter `489:13755`, New session `489:13756`, Saved session `489:13757`, Scans `3688:19883`.
 
-## Екрани для етапу 2: що вже є на сторінці Design
-| Екран | Є в Design | Прогалини |
-|---|---|---|
-| 1 Онбординг і згода на аналітику | Ні | потрібен весь екран (Light/Dark) |
-| 2 Головний екран Designs/Scans | Так (Main List, Scans: список, сітка, пошук, вибір, видалення, empty) | error, offline, loading |
-| 3 Каталог моделей | Так (Menu: категорії, сітка, loading, empty, фільтри у Filter) | error, offline |
-| 4 Деталі моделі | Частково (шторка Aurora 2D/3D, кольори) | розміри, «Place in AR», error |
-| 5 AR-редактор | Так (New session: розміщення, трекінг, збереження, Discard) | стани ADR-006 лишаються нейтральними |
-| 6 Вирівнювання за кутами | Частково (хід сканування Scans, підказки) | окремий екран кутів |
-| 7 План скану з Designs | Частково (Scan report, PDF) | список Designs на скані |
-| 8 Збережений дизайн | Так (Saved session) | rename, share |
-| 9 Налаштування, User guide, оновлення | Ні | усі |
-| 10 Загальні: banner, діалоги | Діалоги так, banner ні | Banner offline/restored |
+## Екрани
+Нові або доповнені екрани описані у `docs/design/screens/`. Наявність в макетах Design:
+- Є: gallery (Designs/Scans, пошук, сітка/список, вибір, видалення, empty), каталог і фільтри, AR-редактор (New session), Saved session, скан і Scan report.
+- Немає або частково: онбординг і згода, налаштування/гайд/оновлення, банери зʼєднання, стани error/offline/loading, вирівнювання за кутами, план скану з Designs. Файли в `screens/`.
