@@ -7,7 +7,7 @@
 - Рішення техліда й координатора 2026-12-14 (proposal.md): група «Older» і включна межа 7 днів, «Delete All» під час пошуку лише для знайдених, скрізь «Designs», лічильник «N items», пошук недоступний у режимі вибору, пріоритет порожнього стану над «немає результатів», вміст лишається при збої оновлення — обовʼязкові для 1.1 і задач груп 2–3.
 - `device-support` (профіль: чи є вкладка Scans), `permissions` (камера перед відкриттям дизайну), `connectivity`, `localization`, `analytics`, `app-launch` («Launch routing») — зміни хвилі 1.
 - Локальне сховище дизайнів, превʼю й відновлення дизайну — `design-persistence` (хвиля 4); дані й превʼю скану — `room-scan`; план кімнати — `floor-plan`. До їх появи галерея тестується з підробленим сховищем, а відкриття — до заглушки екрана призначення.
-- Доля дизайнів, привʼязаних до видаленого скану, — `scan-design-link`; якщо там знадобиться попередження в діалозі видалення, його додасть та зміна.
+- Привʼязані до видаленого скану дизайни лишаються без привʼязки, діалог попереджає про це (`scan-design-link`, «Deleting a scan with linked designs»; KAN-42, задачі 2.9 і 3.9).
 - Посилання хвилі 1 на `session-gallery` замість `gallery` виправляє окремий PR KAN-39; його merge потрібен до archive цієї зміни.
 
 ## 1. ui-designer — макети (Figma)
@@ -21,9 +21,10 @@
 - [ ] 2.3 Групування за календарними днями в часовому поясі пристрою і сортування за повною датою й часом. Перевірка: unit-тести вимоги «Grouping by date» з фіксованим годинником і часовими поясами, зокрема межі 7/8 і 30/31 днів та дата в майбутньому.
 - [ ] 2.4 Пошук, лічильник «M/N items matched your search», стан «немає результатів» для кожної вкладки; список і сітка. Перевірка: UI-тести вимог «Search by name», «Empty tab state», «List and grid views».
 - [ ] 2.5 Відкриття дизайну (камера за `permissions`, далі відновлення) і скану (план кімнати), повідомлення про помилку відкриття, блокування повторних натискань. Перевірка: UI-тести вимог «Open a saved design» і «Open a saved scan» з пошкодженими файлами й відхиленим дозволом.
-- [ ] 2.6 Режим вибору, діалог підтвердження з ролями кнопок, закриття системною «Назад», повне видалення з превʼю, часткова помилка. Перевірка: UI-тести вимог «Selection mode» і «Delete confirmation»; інструментальний тест вимоги «Deleted items are removed completely» перевіряє, що в каталозі застосунку не лишилося файлів елемента.
+- [ ] 2.6 Режим вибору, діалог підтвердження з ролями кнопок, закриття системною «Назад», повне видалення з превʼю, часткова помилка. Перевірка: UI-тести вимог «Selection mode», «Delete confirmation» і «Gallery updates after deletion»; інструментальний тест вимоги «Deleted items are removed completely» перевіряє, що в каталозі застосунку не лишилося файлів елемента.
 - [ ] 2.7 Описи для TalkBack, тексти станів з ресурсів, найбільший шрифт. Перевірка: Compose UI-тести вимоги «Gallery accessibility» і перевірка доступності Accessibility Scanner через adb-mcp (звіт у PR).
 - [ ] 2.8 (KAN-41) Видалення скану (одного, вибраних, «Delete All») прибирає його тимчасовий PDF експорту. Перевірка: інструментальний тест `gallery_deletedItemsAreRemovedCompletely_exportPdfRemovedWithTheScan`.
+- [ ] 2.9 (KAN-42) Видалення скану з привʼязаними дизайнами: попередження в діалозі, дизайни лишаються без привʼязки, з них прибрано посилання на скан і положення в координатах плану, власні дані відновлення лишаються. Перевірка: UI-тест `gallery_deleteConfirmation_scanWithLinkedDesigns` і інструментальний тест `gallery_deletedItemsAreRemovedCompletely_linkedDesignsKeptAfterScanDeletion`.
 
 ## 3. flutter-dev — Flutter iOS і Android (`flutter_app/`)
 
@@ -32,9 +33,10 @@
 - [ ] 3.3 Групування й сортування. Перевірка: unit-тести вимоги «Grouping by date», як у 2.3.
 - [ ] 3.4 Пошук, лічильник, «немає результатів», список і сітка. Перевірка: widget- і golden-тести вимог «Search by name», «Empty tab state», «List and grid views».
 - [ ] 3.5 Відкриття дизайну й скану з повідомленням про помилку. Перевірка: integration_test вимог «Open a saved design» і «Open a saved scan» на iOS-симуляторі й Android-емуляторі.
-- [ ] 3.6 Режим вибору, діалог видалення (iOS: закриття без вибору нічого не видаляє; Android: «Назад»), повне видалення. Перевірка: widget- і integration-тести вимог «Selection mode», «Delete confirmation», «Deleted items are removed completely».
+- [ ] 3.6 Режим вибору, діалог видалення (iOS: закриття без вибору нічого не видаляє; Android: «Назад»), повне видалення. Перевірка: widget- і integration-тести вимог «Selection mode», «Delete confirmation», «Deleted items are removed completely», «Gallery updates after deletion».
 - [ ] 3.7 Доступність: VoiceOver і TalkBack, найбільший шрифт. Перевірка: widget-тести семантики вимоги «Gallery accessibility» і ручний прогін VoiceOver на iPhone (звіт у PR).
 - [ ] 3.8 (KAN-41) Те саме, що 2.8, для iOS і Android. Перевірка: integration-тест `gallery_deletedItemsAreRemovedCompletely_exportPdfRemovedWithTheScan`.
+- [ ] 3.9 (KAN-42) Те саме, що 2.9, для iOS і Android. Перевірка: widget-тест `gallery_deleteConfirmation_scanWithLinkedDesigns` і integration-тест `gallery_deletedItemsAreRemovedCompletely_linkedDesignsKeptAfterScanDeletion`.
 
 ## 4. qa — паритетні кейси
 

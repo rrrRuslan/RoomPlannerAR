@@ -208,7 +208,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `screen_view` з `screen_name` = `gallery` доставляється пізніше
 
 ### Requirement: Dialog events
-Показ діалогу SHALL надсилати `dialog_shown` з `dialog_type`, а відповідь — `dialog_action` з `dialog_type` і `action` (`confirm`, `cancel`, `dismiss`). Значення `dialog_type`: `save_scan`, `save_design`, `discard_changes`, `discard_scan`, `delete_item`, `delete_all`, `permission_required`, `update_optional`, `update_required`, `lower_accuracy_warning`. Одноразові підказки редактора подій не надсилають.
+Показ діалогу SHALL надсилати `dialog_shown` з `dialog_type`, а відповідь — `dialog_action` з `dialog_type` і `action` (`confirm`, `cancel`, `dismiss`). Значення `dialog_type`: `save_scan`, `save_design`, `discard_changes`, `discard_scan`, `delete_item`, `delete_all`, `permission_required`, `update_optional`, `update_required`, `lower_accuracy_warning`, `alignment_mismatch`. Одноразові підказки редактора подій не надсилають.
 
 #### Scenario: User confirms deletion
 - GIVEN користувач обрав дизайн для видалення
@@ -344,7 +344,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN експорт працює, а `floor_plan_export_completed` доставляється пізніше
 
 ### Requirement: AR session and design events
-Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`/`restore_position`) при виході до готовності сесії. Події збереження дизайну — у вимозі «Design save events».
+Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`/`restore_position`/`plan_alignment`) при виході до готовності сесії. Події збереження дизайну — у вимозі «Design save events».
 
 #### Scenario: Design created on a scanned plan
 - GIVEN у галереї є збережений скан
@@ -385,6 +385,34 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - GIVEN пристрій без мережі
 - WHEN користувач виходить зі старту AR-сесії до готовності
 - THEN `ar_session_cancelled` доставляється пізніше
+
+### Requirement: Plan alignment events
+Після вирівнювання AR-сесії з планом скану застосунок SHALL надсилати `plan_alignment_completed` з параметрами `mode` (`new`, `restore` або `realign`), `corner_count` (2 або 3) і `within_tolerance` (true або false). Вихід до завершення вирівнювання — `ar_session_cancelled` зі `stage` = `plan_alignment`, неточне вирівнювання — діалог з `dialog_type` = `alignment_mismatch`.
+
+#### Scenario: Plan aligned for a new design
+- GIVEN користувач створює дизайн на плані скану
+- WHEN він позначає 2 кути і вирівнювання в межах допуску
+- THEN надсилаються `plan_alignment_completed` з `mode` = `new`, `corner_count` = 2, `within_tolerance` = true і `ar_session_ready`
+
+#### Scenario: Alignment outside tolerance accepted
+- GIVEN позначені кути не збігаються з планом у межах допуску
+- WHEN показано попередження і користувач обирає «Continue Anyway»
+- THEN надсилаються `dialog_shown` і `dialog_action` з `dialog_type` = `alignment_mismatch`, `action` = `confirm`, і `plan_alignment_completed` з `within_tolerance` = false
+
+#### Scenario: Exit during plan alignment
+- GIVEN триває вирівнювання з планом до готовності сесії (створення чи відновлення дизайну)
+- WHEN користувач натискає Cancel
+- THEN надсилається `ar_session_cancelled` зі `stage` = `plan_alignment`, а `plan_alignment_completed` не надсилається
+
+#### Scenario: Re-alignment cancelled
+- GIVEN у редакторі триває повторне вирівнювання («Re-align»)
+- WHEN користувач натискає Cancel
+- THEN сесія триває з попереднім вирівнюванням, а `ar_session_cancelled` і `plan_alignment_completed` не надсилаються
+
+#### Scenario: Re-aligned offline
+- GIVEN пристрій без мережі, відкрито привʼязаний дизайн
+- WHEN користувач повторно вирівнює сесію з планом
+- THEN `plan_alignment_completed` з `mode` = `realign` доставляється пізніше
 
 ### Requirement: Design save events
 Збереження дизайну SHALL надсилати `design_saved` (`model_count`, `linked_to_scan`, `save_mode`: `new` — новий дизайн, `overwrite` — «Save» відкритого дизайну, `copy` — «Save as Copy»), помилка збереження — `design_save_failed` (`error_code`), відмова від змін — `design_discarded` (`model_count`).

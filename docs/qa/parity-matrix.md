@@ -71,6 +71,7 @@
 | Room scan events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Floor plan export events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR session and design events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
+| Plan alignment events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Design save events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | AR tracking hint events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
 | Model catalog events | analytics | KAN-23 | must | — | ❌ | ❌ | ❌ |
@@ -140,6 +141,7 @@
 | Selection mode | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
 | Delete confirmation | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
 | Deleted items are removed completely | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
+| Gallery updates after deletion | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
 | Gallery accessibility | gallery | KAN-28 | must | — | ❌ | ❌ | ❌ |
 | Start a new scan | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
 | Scan session start states | room-scan | KAN-29 | must | — | ❌ | ❌ | ❌ |
@@ -165,11 +167,13 @@
 | Exit before the session is ready | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Ready for placement state | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Restore session start | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| Plan alignment session states | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Tracking guidance hints | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Limited tracking in the editor | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Start view snapshot stays private | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Backgrounding and returning to the AR session | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | AR session failure | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
+| AR session failure while recording | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Screen stays on during AR design sessions | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | AR session hints are accessible | ar-session-setup | KAN-30 | must | — | ❌ | ❌ | ❌ |
 | Floor plan screen | floor-plan | KAN-31 | must | — | ❌ | ❌ | ❌ |
@@ -203,6 +207,8 @@
 | Models are shown at real-world scale | ar-placement | KAN-32 | must | ❌ | ❌ | ❌ | ❌ |
 | Occlusion of placed models | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
 | Leave the editor | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Editor exit destination | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
+| Editor actions for a design on a scan | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
 | Editor controls are accessible | ar-placement | KAN-32 | must | — | ❌ | ❌ | ❌ |
 | Take a photo of the AR scene | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
 | Captured media shows only the AR scene | media-capture | KAN-33 | must | — | ❌ | ❌ | ❌ |
@@ -233,6 +239,8 @@
 | Save an opened design | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
 | Unsaved changes of an opened design | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
 | Saved design content | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Saving a design on a scan | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
+| Design after its scan is deleted | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
 | Design thumbnail | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
 | Save failures | design-persistence | KAN-35 | must | — | ❌ | ❌ | ❌ |
 | Restore a saved design in AR | design-persistence | KAN-35 | must | ❌ | ❌ | ❌ | ❌ |

@@ -47,6 +47,13 @@
 - **`design_saved`** отримує параметр `save_mode`: `new`, `overwrite` («Save» відкритого дизайну) або `copy` («Save as Copy»).
 - **Нова вимога «Design save events».** Події збереження дизайну винесено з «AR session and design events» в окрему вимогу: так опис першої не перевищує ліміту довжини.
 
+Оновлення 2026-12-18 (KAN-42, потреби `add-scan-design-link`):
+
+- **`ar_session_cancelled.stage`** отримує значення `plan_alignment`.
+- **Нова подія `plan_alignment_completed`** з параметрами `mode` (`new`/`restore`/`realign`), `corner_count` (2/3) і `within_tolerance` (true/false). Надсилається після вирівнювання AR-сесії з планом скану.
+- **`dialog_type`** отримує значення `alignment_mismatch`.
+- **Нова вимога «Plan alignment events».** Через ліміт довжини опису вона окрема, а не частина «AR session and design events».
+
 ## Свідомі відмінності від референсу
 
 Вади `reference/ios-app` (теґ `AppStore-2.0(9)`), які не відтворюються:
