@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "appTitle": "RoomPlannerAR",
+  "galleryTitle": "Designs",
+  "@galleryTitle": {"description": "Gallery title on the Designs tab; designs are never called sessions."},
+  "galleryItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@galleryItemCount": {"placeholders": {"count": {"type": "int"}}},
+  "galleryEmptyTitle": "No designs yet",
+  "galleryEmptyMessage": "Your designs will appear here.",
+  "galleryErrorTitle": "Something went wrong",
+  "galleryErrorMessage": "Could not load your designs.",
+  "galleryRetry": "Try again",
+  "galleryOfflineBanner": "No connection. Showing saved items."
+}
