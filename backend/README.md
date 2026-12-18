@@ -12,7 +12,7 @@ JDK 21, Docker (для тестів і Testcontainers). Gradle ставити н
 ./gradlew ktlintCheck detekt     # лінт
 ./gradlew ktlintFormat           # автоформат
 ./gradlew test jacocoTestReport  # покриття: build/reports/jacoco/test/html
-./gradlew bootRun                # потрібна БД: див. .env.example (змінні DB_URL, DB_USER, DB_PASSWORD)
+./gradlew bootRun                # потрібна БД і змінні DB_URL, DB_USER, DB_PASSWORD (без значень за замовчуванням, див. .env.example)
 ```
 Збірка Docker-образу (з кореня репозиторію): `docker build -f backend/Dockerfile -t roomplanner-backend .`
 
@@ -20,15 +20,18 @@ JDK 21, Docker (для тестів і Testcontainers). Gradle ставити н
 ```
 src/main/kotlin/com/roomplannerar/backend/
 ├── BackendApplication.kt
-├── common/error/        # ApiException, ProblemDetailsHandler (RFC 9457 + поле code)
+├── common/error/        # ApiException, ProblemDetailsHandler (RFC 9457 + code з контракту v1; винятки логуються без повідомлень)
 └── feature/<name>/{api,domain,data}/   # поки порожньо; фічі додають зміни OpenSpec
 src/main/resources/      # application.yml, db/migration (Flyway, лише нові міграції)
 src/test/kotlin/         # IntegrationTestBase (Testcontainers), *IT, contract/
 config/detekt/detekt.yml
 ```
 
+## Не входить у скелет
+Spring Security, Redis, S3/MinIO, rate limiting і заголовки безпеки додаються окремими тікетами разом із першими ендпоінтами й акаунтами (ADR-003). `infra/docker/compose.dev.yml` робить devops. Контрактні тести чекають валідатора відповідей (заглушка в `contract/`).
+
 ## Конфігурація
-Лише через змінні середовища (шаблон: `.env.example`): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT`, `SPRING_PROFILES_ACTIVE`. Секрети в репозиторій не комітяться. Логи структуровані JSON (формат ECS); тіла запитів, токени й персональні дані не логуються.
+Лише через змінні середовища (шаблон: `.env.example`; `DB_*` обовʼязкові, без них застосунок не стартує): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT`, `SPRING_PROFILES_ACTIVE`. Секрети в репозиторій не комітяться. Логи структуровані JSON (формат ECS); тіла запитів, токени й персональні дані не логуються.
 
 Health: `GET /actuator/health` (також `/actuator/health/liveness`, `/readiness`); інші actuator-ендпоінти вимкнено.
 

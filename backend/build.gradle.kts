@@ -118,7 +118,8 @@ if (apiGenerationEnabled) {
         group = "openapi tools"
         description = "Генерує інтерфейси контролерів і DTO (kotlin-spring, interfaceOnly) з contracts/openapi.yaml"
         generatorName = "kotlin-spring"
-        inputSpec = contractFile.absolutePath
+        // URI, а не шлях: парсер падає на пробілах у шляху до репозиторію.
+        inputSpec = contractFile.toURI().toString()
         outputDir = generatedApiDir.get().asFile.absolutePath
         packageName = "com.roomplannerar.backend.generated"
         apiPackage = "com.roomplannerar.backend.generated.api"
