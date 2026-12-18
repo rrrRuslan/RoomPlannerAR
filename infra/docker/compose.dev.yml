@@ -1,0 +1,43 @@
+# Локальне оточення. Запуск з кореня репозиторію:
+#   cp backend/.env.example backend/.env   # заповнити DB_PASSWORD
+#   docker compose --env-file backend/.env -f infra/docker/compose.dev.yml up --build
+# Деталі: docs/runbooks/backend-dev.md. Redis і MinIO додаються окремими тікетами.
+name: roomplanner-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: roomplanner
+      POSTGRES_USER: ${DB_USER:?DB_USER is required (backend/.env)}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (backend/.env)}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      SERVER_PORT: "8080"
+      DB_URL: jdbc:postgresql://postgres:5432/roomplanner
+      DB_USER: ${DB_USER:?DB_USER is required (backend/.env)}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (backend/.env)}
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
