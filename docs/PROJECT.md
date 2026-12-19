@@ -410,7 +410,7 @@ backend/src/main/kotlin/<pkg>/
 | Збірка | `cd backend && ./gradlew build` |
 | Тести | `cd backend && ./gradlew test` |
 | Лінт | `cd backend && ./gradlew ktlintCheck detekt` |
-| Локальний запуск | `docker compose -f infra/docker/compose.dev.yml up` |
+| Локальний запуск | `docker compose --env-file backend/.env -f infra/docker/compose.dev.yml up --build -d` ([runbook](runbooks/backend-dev.md)) |
 
 Бекенд — окремий Gradle-проєкт у `backend/` зі своїм wrapper (рішення 2026-12-18, KAN-54); кореневого Gradle-проєкту немає, Android має свій у `android/`.
 

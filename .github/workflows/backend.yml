@@ -1,0 +1,55 @@
+name: backend
+
+on:
+  pull_request:
+    paths: ["backend/**", "contracts/**", ".github/workflows/backend.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**", "contracts/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # кеш записується лише з main; PR його читають
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Build (ktlint, detekt, tests with Testcontainers, JaCoCo verification)
+        run: ./gradlew build jacocoTestReport --no-daemon
+      - name: Upload JaCoCo report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-report
+          path: backend/build/reports/jacoco/test/html
+          if-no-files-found: error
+          retention-days: 14
+
+  docker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (no push)
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: docker build -f backend/Dockerfile -t roomplanner-backend:ci .
