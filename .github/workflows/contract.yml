@@ -1,0 +1,185 @@
+name: contract
+
+# docs/PROJECT.md, розд. 8 і 14: Spectral -> oasdiff -> генерація клієнтів -> збірка компонентів.
+# Без секретів, без push і деплою: лише перевірки й збірка.
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contract.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SPECTRAL_VERSION: 6.17.1
+  # Як у backend/ і android/ (libs.versions.toml). Образ закріплено за digest індексу тега v7.14.0.
+  OPENAPI_GENERATOR_IMAGE: openapitools/openapi-generator-cli@sha256:a620610d9fabf7ce05310c648417ba168125aac2f4517580030e115921ac1a52 # v7.14.0
+  OASDIFF_VERSION: 1.46.0
+  OASDIFF_SHA256: f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9 # oasdiff_1.46.0_linux_amd64.tar.gz
+  REDOCLY_VERSION: 2.97.0
+
+jobs:
+  spectral:
+    name: Spectral lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Spectral
+        run: npm install -g "@stoplight/spectral-cli@${SPECTRAL_VERSION}"
+      - name: Lint contract
+        run: spectral lint --ruleset contracts/.spectral.yaml --fail-severity warn contracts/openapi.yaml
+
+  oasdiff:
+    name: oasdiff breaking changes
+    # Порівняння з main має сенс лише на PR.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install oasdiff (pinned release, checksum verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/oasdiff.tar.gz" \
+            "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          echo "${OASDIFF_SHA256}  $RUNNER_TEMP/oasdiff.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/oasdiff"
+          tar -xzf "$RUNNER_TEMP/oasdiff.tar.gz" -C "$RUNNER_TEMP/oasdiff" oasdiff
+          echo "$RUNNER_TEMP/oasdiff" >> "$GITHUB_PATH"
+      - name: Check breaking changes against the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${BASE_SHA}:contracts/openapi.yaml" 2>/dev/null; then
+            echo "::notice::contracts/openapi.yaml відсутній у базовій гілці, порівнювати нема з чим"
+            exit 0
+          fi
+          # Разом з examples/: контракт посилається на них відносними $ref.
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "$BASE_SHA" contracts | tar -x -C "$RUNNER_TEMP/base"
+          # Ламаючі зміни (рівень ERR) валять перевірку; WARN лише виводяться.
+          oasdiff breaking "$RUNNER_TEMP/base/contracts/openapi.yaml" contracts/openapi.yaml --fail-on ERR --format githubactions
+
+  generate:
+    name: Generate clients
+    needs: spectral
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Згенероване потрапляє лише в тимчасовий каталог раннера й не комітиться.
+      - name: Prepare output directory
+        # Інакше docker створить змонтований каталог від root, і --user не зможе в нього писати.
+        run: mkdir -p "$RUNNER_TEMP/gen"
+      - name: kotlin-spring (backend)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE/contracts:/contracts:ro" -v "$RUNNER_TEMP/gen:/out" \
+            "$OPENAPI_GENERATOR_IMAGE" generate -i /contracts/openapi.yaml -g kotlin-spring -o /out/kotlin-spring \
+            --additional-properties=interfaceOnly=true,useSpringBoot3=true,useTags=true,useBeanValidation=true,skipDefaultInterface=true,documentationProvider=none,annotationLibrary=none
+      - name: kotlin jvm-retrofit2 (android)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE/contracts:/contracts:ro" -v "$RUNNER_TEMP/gen:/out" \
+            "$OPENAPI_GENERATOR_IMAGE" generate -i /contracts/openapi.yaml -g kotlin -o /out/kotlin \
+            --library jvm-retrofit2 \
+            --additional-properties=serializationLibrary=kotlinx_serialization,useCoroutines=true,dateLibrary=java8
+      - name: dart-dio (flutter)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE/contracts:/contracts:ro" -v "$RUNNER_TEMP/gen:/out" \
+            "$OPENAPI_GENERATOR_IMAGE" generate -i /contracts/openapi.yaml -g dart-dio -o /out/dart-dio
+      - name: Check output is not empty
+        run: |
+          set -euo pipefail
+          for d in kotlin-spring kotlin dart-dio; do
+            n=$(find "$RUNNER_TEMP/gen/$d" -type f \( -name '*.kt' -o -name '*.dart' \) | wc -l)
+            echo "$d: $n source files"
+            test "$n" -gt 0
+          done
+
+  build-backend:
+    name: Build backend (compileKotlin)
+    needs: spectral
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Лише читання кешу: workflow не пише в кеш, щоб не ділити його з іншими пайплайнами.
+          cache-read-only: true
+      # Генерація kotlin-spring підключена до compileKotlin (backend/build.gradle.kts).
+      - name: compileKotlin
+        working-directory: backend
+        run: ./gradlew compileKotlin --no-daemon
+
+  build-android:
+    name: Build android (:core:network)
+    needs: spectral
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android SDK platform (compileSdk 37.0)
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      # Генерація kotlin/jvm-retrofit2 підключена до compile* (android/core/network/build.gradle.kts).
+      - name: compileDebugKotlin
+        working-directory: android
+        run: ./gradlew :core:network:compileDebugKotlin --no-daemon
+
+  # flutter_app/packages/api_client ще немає (клієнт dart-dio не комітиться, див. docs/PROJECT.md, розд. 8),
+  # тож збірку Flutter пропущено. Коли пакет з'явиться, додати job: flutter pub get, build_runner, flutter analyze.
+
+  docs-html:
+    name: API docs (HTML artifact)
+    needs: spectral
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build HTML with Redocly
+        run: npx --yes "@redocly/cli@${REDOCLY_VERSION}" build-docs contracts/openapi.yaml --output "$RUNNER_TEMP/api.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-docs-html
+          path: ${{ runner.temp }}/api.html
+          retention-days: 7
