@@ -21,7 +21,7 @@ flutter build apk --debug
 flutter build ios --debug --no-codesign
 ```
 
-Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not committed: run the two generation steps after a fresh checkout and in CI before analyze and test. The CI job (`flutter.yml`) does not exist yet: devops adds it (KAN-56, devops part).
+Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not committed: run the two generation steps after a fresh checkout and in CI before analyze and test. CI: `.github/workflows/flutter.yml` — Linux job (format, analyze, tests without golden, debug APK) and macOS job (golden tests `*_golden_test.dart`, iOS build without signing); see `docs/runbooks/flutter-ci.md`.
 
 The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (iOS simulator); on the Android emulator use `http://10.0.2.2:8080`.
 
