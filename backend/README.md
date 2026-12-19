@@ -28,7 +28,7 @@ config/detekt/detekt.yml
 ```
 
 ## Не входить у скелет
-Spring Security, Redis, S3/MinIO, rate limiting і заголовки безпеки додаються окремими тікетами разом із першими ендпоінтами й акаунтами (ADR-003). `infra/docker/compose.dev.yml` робить devops. Контрактні тести чекають валідатора відповідей (заглушка в `contract/`).
+Spring Security, Redis, S3/MinIO, rate limiting і заголовки безпеки додаються окремими тікетами разом із першими ендпоінтами й акаунтами (ADR-003). Локально з PostgreSQL: `docker compose --env-file backend/.env -f infra/docker/compose.dev.yml up --build -d` (див. `docs/runbooks/backend-dev.md`). Контрактні тести чекають валідатора відповідей (заглушка в `contract/`).
 
 ## Конфігурація
 Лише через змінні середовища (шаблон: `.env.example`; `DB_*` обовʼязкові, без них застосунок не стартує): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT`, `SPRING_PROFILES_ACTIVE`. Секрети в репозиторій не комітяться. Логи структуровані JSON (формат ECS); тіла запитів, токени й персональні дані не логуються.

@@ -28,6 +28,6 @@
 | Лінт | `./gradlew ktlintCheck detekt` (автоформат: `./gradlew ktlintFormat`) |
 | Покриття | `./gradlew test jacocoTestReport` (звіт у `build/reports/jacoco`) |
 | Генерація API | автоматично, коли є `../contracts/openapi.yaml`; `-PskipApiGeneration` вимикає |
-| Локальний запуск | `bootRun` з `.env` (див. README); `docker compose -f infra/docker/compose.dev.yml up` — після тікета devops (файлу ще немає) |
+| Локальний запуск | `bootRun` з `.env` (див. README); `docker compose --env-file backend/.env -f infra/docker/compose.dev.yml up --build -d` (див. `docs/runbooks/backend-dev.md`) |
 
 Префікс `:backend:` з PROJECT.md розділ 9 запрацює, лише якщо в корені репозиторію з'явиться спільний Gradle-проєкт (відкрите питання до техліда).
