@@ -46,7 +46,7 @@ if (contractSpec.exists()) {
             description = "Generates the Retrofit client from contracts/openapi.yaml."
             generatorName.set("kotlin")
             library.set("jvm-retrofit2")
-            inputSpec.set(contractSpec.absolutePath)
+            inputSpec.set(contractSpec.toURI().toString())
             outputDir.set(generatedDir.map { it.asFile.absolutePath })
             packageName.set("com.roomplannerar.core.network.generated")
             apiPackage.set("com.roomplannerar.core.network.generated.api")
