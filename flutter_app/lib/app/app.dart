@@ -4,6 +4,7 @@ import 'package:room_planner_ar/app/router.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_overlay.dart';
+import 'package:room_planner_ar/features/launch/presentation/update_gate.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// Root widget. UI language is English only (ADR-009): any device language
@@ -25,8 +26,11 @@ class RoomPlannerApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       // Above every route, so banners also cover dialogs' routes and
       // full-screen screens and survive navigation.
-      builder: (context, child) =>
-          ConnectivityBannerOverlay(child: child ?? const SizedBox.shrink()),
+      // The update gate is under the banners: the banner still shows on the
+      // blocking screen.
+      builder: (context, child) => ConnectivityBannerOverlay(
+        child: UpdateGate(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

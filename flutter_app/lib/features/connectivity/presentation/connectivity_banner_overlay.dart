@@ -23,6 +23,7 @@ class _ConnectivityBannerOverlayState
     extends ConsumerState<ConnectivityBannerOverlay> {
   static const _animation = Duration(milliseconds: 200);
 
+  final _bannerKey = GlobalKey();
   BannerKind _previous = BannerKind.none;
   BannerKind _shown = BannerKind.none;
 
@@ -86,6 +87,22 @@ class _ConnectivityBannerOverlayState
       );
     }
 
+    // After layout: tell the screens under the banner where it ends.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = _bannerKey.currentContext?.findRenderObject();
+      final height = kind == BannerKind.none || box is! RenderBox
+          ? 0.0
+          : box.size.height;
+      ref
+          .read(bannerBottomProvider.notifier)
+          .publish(
+            height == 0
+                ? 0
+                : padding.top + inset.extent + AppSpacing.sm + height,
+          );
+    });
+
     return Stack(
       children: [
         widget.child,
@@ -94,6 +111,7 @@ class _ConnectivityBannerOverlayState
           left: padding.left + AppSpacing.lg,
           right: padding.right + AppSpacing.lg,
           child: AnimatedSwitcher(
+            key: _bannerKey,
             duration: _animation,
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeOut,

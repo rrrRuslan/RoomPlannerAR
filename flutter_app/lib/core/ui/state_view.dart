@@ -23,6 +23,7 @@ class StateView extends StatelessWidget {
     this.iconColor,
     this.primaryLabel,
     this.onPrimary,
+    this.primaryBusy = false,
     this.secondaryLabel,
     this.onSecondary,
     super.key,
@@ -81,6 +82,10 @@ class StateView extends StatelessWidget {
   final String message;
   final String? primaryLabel;
   final VoidCallback? onPrimary;
+
+  /// Shows a small spinner in the primary button instead of its label and
+  /// disables it (feedback of a retry that has no screen change).
+  final bool primaryBusy;
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
 
@@ -135,7 +140,8 @@ class StateView extends StatelessWidget {
                         const SizedBox(height: AppSpacing.xl),
                         _StateButton(
                           label: primaryLabel!,
-                          onPressed: onPrimary,
+                          onPressed: primaryBusy ? null : onPrimary,
+                          busy: primaryBusy,
                           background: scheme.primary,
                           foreground: scheme.onPrimary,
                         ),
@@ -167,12 +173,14 @@ class _StateButton extends StatelessWidget {
     required this.onPressed,
     required this.background,
     required this.foreground,
+    this.busy = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final Color background;
   final Color foreground;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +189,8 @@ class _StateButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: background,
         foregroundColor: foreground,
+        disabledBackgroundColor: background,
+        disabledForegroundColor: foreground,
         overlayColor: foreground,
         minimumSize: const Size.fromHeight(kMinTouchTarget),
         padding: const EdgeInsets.symmetric(
@@ -192,7 +202,18 @@ class _StateButton extends StatelessWidget {
         ),
         textStyle: Theme.of(context).textTheme.titleMedium,
       ),
-      child: Text(label, textAlign: TextAlign.center),
+      child: busy
+          ? Semantics(
+              label: label,
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foreground,
+                ),
+              ),
+            )
+          : Text(label, textAlign: TextAlign.center),
     );
   }
 }

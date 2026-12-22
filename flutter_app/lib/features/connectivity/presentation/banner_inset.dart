@@ -32,6 +32,12 @@ class BannerInsetData {
 /// order of publication: a covered screen that is built or rebuilt later must
 /// not take the inset over. With no publisher the banner uses extent 0
 /// (safe area top + 8).
+///
+/// If the current route has no [BannerInsetScope] of its own, the inset of the
+/// screen below it (the last published one) applies. That is right for
+/// dialogs and sheets, which cover their screen only partly. A full-screen
+/// route without a top bar must wrap itself in `BannerInsetScope(extent: 0)`,
+/// otherwise the banner keeps the inset of the screen under it.
 @Riverpod(keepAlive: true)
 class BannerInsetStack extends _$BannerInsetStack {
   @override
@@ -62,6 +68,20 @@ BannerInsetData currentBannerInset(Ref ref) {
   if (stack.isEmpty) return const BannerInsetData(extent: 0);
   final current = stack.where((e) => e.$3);
   return (current.isEmpty ? stack.last : current.last).$2;
+}
+
+/// Bottom edge of the visible connection banner in logical pixels from the top
+/// of the screen (0 while there is none). Published by the overlay so that
+/// full-screen states (launch error, offline, update) can start their content
+/// below the banner (`docs/design/screens/launch.md`, LaunchState).
+@Riverpod(keepAlive: true)
+class BannerBottom extends _$BannerBottom {
+  @override
+  double build() => 0;
+
+  void publish(double value) {
+    if (ref.mounted && state != value) state = value;
+  }
 }
 
 /// A screen wraps itself in this to publish its top-controls height so that
