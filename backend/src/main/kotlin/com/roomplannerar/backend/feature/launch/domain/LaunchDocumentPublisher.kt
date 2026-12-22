@@ -31,12 +31,21 @@ class LaunchDocumentPublisher(
     /** Перечитує джерело й публікує валідні документи. Повертає перелік типів, що не пройшли перевірку. */
     fun refresh(): Set<LaunchDocumentKind> {
         val raw = LaunchDocumentKind.entries.associateWith { kind -> runCatching { source.load(kind) } }
-        val references = ReferenceData(CatalogTagsRules.tagIds(tagsInEffect(raw.getValue(LaunchDocumentKind.CATALOG_TAGS))))
+        val newTags = raw.getValue(LaunchDocumentKind.CATALOG_TAGS).getOrNull()?.takeIf { isValid(LaunchDocumentKind.CATALOG_TAGS, it) }
+        val keepTags = newTags != null && breaksModels(newTags, raw.getValue(LaunchDocumentKind.CATALOG_MODELS).getOrNull())
+        val tagsInEffect = newTags.takeUnless { keepTags } ?: published(LaunchDocumentKind.CATALOG_TAGS)?.content
+        val references = ReferenceData(CatalogTagsRules.tagIds(tagsInEffect))
         val rejected = LinkedHashSet<LaunchDocumentKind>()
         raw.forEach { (kind, result) ->
             val problems =
                 result.fold(
-                    { validator.validate(kind, it, references) },
+                    {
+                        if (kind == LaunchDocumentKind.CATALOG_TAGS && keepTags) {
+                            listOf("published models use tags that this version removes")
+                        } else {
+                            validator.validate(kind, it, references)
+                        }
+                    },
                     { listOf("source failed: ${it.javaClass.simpleName}") },
                 )
             if (problems.isEmpty()) {
@@ -49,10 +58,25 @@ class LaunchDocumentPublisher(
         return rejected
     }
 
-    /** Теги, які клієнт побачить після цього оновлення: нові, якщо вони валідні, інакше ті, що вже опубліковані. */
-    private fun tagsInEffect(loaded: Result<JsonNode>): JsonNode? =
-        loaded.getOrNull()?.takeIf { validator.validate(LaunchDocumentKind.CATALOG_TAGS, it).isEmpty() }
-            ?: published(LaunchDocumentKind.CATALOG_TAGS)?.content
+    private fun isValid(
+        kind: LaunchDocumentKind,
+        content: JsonNode,
+        references: ReferenceData = ReferenceData(),
+    ): Boolean = validator.validate(kind, content, references).isEmpty()
+
+    /**
+     * Чи лишать нові теги опубліковані моделі з посиланням на зниклий тег. Якщо разом із тегами приходять моделі,
+     * валідні проти них, обидва документи публікуються разом.
+     */
+    private fun breaksModels(
+        newTags: JsonNode,
+        newModels: JsonNode?,
+    ): Boolean {
+        val tagIds = CatalogTagsRules.tagIds(newTags)
+        if (newModels != null && isValid(LaunchDocumentKind.CATALOG_MODELS, newModels, ReferenceData(tagIds))) return false
+        val used = CatalogModelsRules.usedTagIds(published(LaunchDocumentKind.CATALOG_MODELS)?.content)
+        return !tagIds.containsAll(used)
+    }
 
     private fun publish(
         kind: LaunchDocumentKind,
