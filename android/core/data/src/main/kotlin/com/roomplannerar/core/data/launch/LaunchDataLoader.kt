@@ -155,10 +155,7 @@ class LaunchDataLoader
             val watcher = scope.launch { watchOffline(offlineGeneration) }
             try {
                 // Offline: no request is sent at all, so a launch without network does not wait for the deadline.
-                if (startedOffline) {
-                    // Only the cache is read, every part on its own.
-                    coroutineScope { pending.forEach { part -> launch { loadCached(part) } } }
-                } else {
+                if (!startedOffline) {
                     withTimeoutOrNull(remainingMillis(deadline)) {
                         fetchAll(pending, deadline, offlineGeneration, outcomes)
                     }
@@ -168,6 +165,7 @@ class LaunchDataLoader
             }
             val offlineNow = !connectivity.isOnline.value
             val finalGeneration = offlineGeneration.get()
+            loadMissingCopies(pending.filter { outcomes[it] !is Outcome.Fresh })
             val updated = synchronized(lock) { HashMap(slots) }
             pending.forEach { part ->
                 updated[part] = settle(updated[part], outcomes[part], startedOffline, offlineNow, finalGeneration)
@@ -224,7 +222,7 @@ class LaunchDataLoader
         private fun report(snapshot: LaunchSnapshot) {
             // Automatic retry only for an offline failure, and never on the launch error screen (row 6).
             val retry = snapshot.hasOfflineFailure && !snapshot.isServerErrorWithoutCatalog
-            diagnostics.log("attempt=$attempts offline=$retry")
+            diagnostics.log("attempt=$attempts auto_retry=$retry")
             when {
                 retry -> retryCoordinator.markFailed(RETRY_KEY) { refresh() }
                 snapshot.hasOfflineFailure -> retryCoordinator.cancel(RETRY_KEY)
@@ -300,6 +298,27 @@ class LaunchDataLoader
             ) {
                 diagnostics.log("${part.operationId} part_failed ${failure.javaClass.simpleName}")
                 Outcome.Failed(connectionFailure = false, offlineGeneration = offlineGeneration.get())
+            }
+
+        /**
+         * Copies not read during the fetches: no request was sent (offline), or the attempt ended in the middle of the
+         * reading (the deadline passed while the app was suspended). A valid copy must not be lost because of that.
+         */
+        private suspend fun loadMissingCopies(parts: List<LaunchPart>) =
+            coroutineScope {
+                parts.forEach { part ->
+                    launch {
+                        try {
+                            loadCached(part)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (
+                            @Suppress("TooGenericExceptionCaught") failure: Exception,
+                        ) {
+                            diagnostics.log("${part.operationId} cache_read_failed ${failure.javaClass.simpleName}")
+                        }
+                    }
+                }
             }
 
         /** The part's own cache copy; a request waits only for this read, not for the other parts' reads. */
