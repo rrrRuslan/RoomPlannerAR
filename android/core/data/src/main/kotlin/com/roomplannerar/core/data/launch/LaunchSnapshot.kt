@@ -45,5 +45,16 @@ class LaunchSnapshot(
         }
     }
 
+    /**
+     * Row 6 of the launch table (design.md): no catalog and the missing `menu`/`models` failed only with `server`.
+     * The launch shows the error screen, without automatic retry. The one place that decides it.
+     */
+    val isServerErrorWithoutCatalog: Boolean
+        get() = !catalogAvailable && catalogFailure() != PartFailure.Offline
+
+    /** Some part that is not fresh failed because there was no connection. */
+    val hasOfflineFailure: Boolean
+        get() = slots.values.any { !it.fresh && it.failure == PartFailure.Offline }
+
     val clientConfig: ByteArray? get() = body(LaunchPart.ClientConfig)
 }

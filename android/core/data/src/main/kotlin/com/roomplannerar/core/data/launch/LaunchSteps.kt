@@ -48,7 +48,7 @@ object LaunchSteps {
             }
 
             !snapshot.catalogAvailable && !input.continued -> {
-                if (snapshot.catalogFailure() == PartFailure.Offline) LaunchStep.Offline else LaunchStep.Error
+                if (snapshot.isServerErrorWithoutCatalog) LaunchStep.Error else LaunchStep.Offline
             }
 
             else -> {

@@ -138,7 +138,7 @@ class LaunchDataLoader
                     updated[part] =
                         PartSlot(slots[part]?.body, slots[part]?.etag, fresh = false, failure = PartFailure.Server)
                 }
-                publish(updated, pending)
+                publish(updated)
             }
 
         private suspend fun runAttemptUnsafe(): LaunchSnapshot {
@@ -171,7 +171,7 @@ class LaunchDataLoader
             pending.forEach { part ->
                 updated[part] = settle(slots[part], outcomes[part], startedOffline, offlineNow, finalGeneration)
             }
-            return publish(updated, pending)
+            return publish(updated)
         }
 
         /**
@@ -208,10 +208,7 @@ class LaunchDataLoader
         private class DeadlinePassed : RuntimeException()
 
         /** Applied together, once. */
-        private fun publish(
-            updated: HashMap<LaunchPart, PartSlot>,
-            pending: List<LaunchPart>,
-        ): LaunchSnapshot {
+        private fun publish(updated: HashMap<LaunchPart, PartSlot>): LaunchSnapshot {
             val result = LaunchSnapshot(updated)
             synchronized(lock) {
                 slots.putAll(updated)
@@ -219,20 +216,18 @@ class LaunchDataLoader
                 // Released before reporting: a retry started by the report must begin a new attempt.
                 active = null
             }
-            report(result, pending)
+            report(result)
             return result
         }
 
-        private fun report(
-            snapshot: LaunchSnapshot,
-            pending: List<LaunchPart>,
-        ) {
-            val offline = pending.any { snapshot.slots[it]?.failure == PartFailure.Offline }
-            diagnostics.log("attempt=$attempts offline=$offline")
-            if (offline) {
-                retryCoordinator.markFailed(RETRY_KEY) { refresh() }
-            } else {
-                retryCoordinator.markSucceeded(RETRY_KEY)
+        private fun report(snapshot: LaunchSnapshot) {
+            // Automatic retry only for an offline failure, and never on the launch error screen (row 6).
+            val retry = snapshot.hasOfflineFailure && !snapshot.isServerErrorWithoutCatalog
+            diagnostics.log("attempt=$attempts offline=$retry")
+            when {
+                retry -> retryCoordinator.markFailed(RETRY_KEY) { refresh() }
+                snapshot.hasOfflineFailure -> retryCoordinator.cancel(RETRY_KEY)
+                else -> retryCoordinator.markSucceeded(RETRY_KEY)
             }
         }
 
