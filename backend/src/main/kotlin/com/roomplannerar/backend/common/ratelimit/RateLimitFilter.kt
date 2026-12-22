@@ -20,7 +20,8 @@ class RateLimitFilter(
     private val resolver: ClientAddressResolver,
     private val objectMapper: ObjectMapper,
 ) : OncePerRequestFilter() {
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean = !request.requestURI.startsWith(API_PREFIX)
+    // servletPath, а не requestURI: контейнер уже розкодував його й прибрав `;параметри`, тож `/%61pi/…` ліміту не обходить.
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean = !request.servletPath.startsWith(API_PREFIX)
 
     override fun doFilterInternal(
         request: HttpServletRequest,
