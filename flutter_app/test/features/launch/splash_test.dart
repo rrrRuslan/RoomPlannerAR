@@ -9,6 +9,7 @@ import 'package:room_planner_ar/features/connectivity/presentation/connectivity_
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/launch_app.dart';
 import '../../support/launch_fixtures.dart';
 
@@ -332,6 +333,48 @@ void main() {
       expect(app.remote.requests, hasLength(5));
       gate.complete(const RemoteStatus(500));
       await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'appLaunch_brandedSplashOnColdStart_animationCannotBePlayedOnRepeatLaunchTapSkips',
+    (tester) async {
+      phoneSurface(tester);
+      final app = LaunchApp(prefs: MemoryLaunchPrefs(firstLaunchDone: true));
+      await app.pump(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_lastFramePicture, findsOneWidget);
+      await _tapScreen(tester);
+      await tester.pumpAndSettle();
+      expect(_main, findsOneWidget, reason: 'skipped well before 1.5 s');
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchLoadingState_backgroundingWhileLoadingDoesNotRestartTheLaunch',
+    (tester) async {
+      phoneSurface(tester);
+      final gate = Completer<RemoteResult>();
+      final app = LaunchApp(
+        prefs: MemoryLaunchPrefs(firstLaunchDone: true),
+        remote: FakeLaunchRemote()..responder = (part, etag) => gate.future,
+      );
+      await app.pump(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      await _tapScreen(tester); // skip the splash
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      goToBackground(tester);
+      await tester.pump(const Duration(seconds: 2));
+      goToForeground(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      // Still the loading screen: no splash again, the same single attempt.
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(_lastFramePicture, findsNothing);
+      expect(app.remote.requests, hasLength(5));
+      gate.complete(const RemoteStatus(500));
+      await tester.pumpAndSettle();
+      expect(app.remote.requests, hasLength(5));
     },
   );
 }

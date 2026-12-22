@@ -53,6 +53,7 @@ class _ForcedUpdateViewState extends ConsumerState<ForcedUpdateView> {
   Future<void> _update() async {
     setState(() => _busy = true);
     // About a second of protection against double taps while the store opens.
+    _timer?.cancel();
     _timer = Timer(const Duration(seconds: 1), () {
       if (mounted) setState(() => _busy = false);
     });

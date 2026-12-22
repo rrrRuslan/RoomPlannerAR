@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
 
 /// Full-screen frame of the LaunchState screens (error, offline, forced
@@ -17,8 +18,9 @@ class LaunchStateLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bannerBottom = ref.watch(bannerBottomProvider);
     final safe = MediaQuery.paddingOf(context);
-    final top = bannerBottom > 0
-        ? (bannerBottom + 8 > safe.top ? bannerBottom + 8 : safe.top)
+    final belowBanner = bannerBottom + AppSpacing.sm;
+    final top = bannerBottom > 0 && belowBanner > safe.top
+        ? belowBanner
         : safe.top;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return ColoredBox(

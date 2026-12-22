@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
+import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
+import 'package:room_planner_ar/features/launch/presentation/launch_loading_view.dart';
 
 import '../../support/launch_app.dart';
 import '../../support/launch_fixtures.dart';
@@ -293,6 +295,8 @@ void main() {
       expect(_offlineTitle, findsOneWidget);
       expect(_errorTitle, findsNothing);
       expect(app.remote.requests, isEmpty);
+      // The loading screen never flashes while there is no connection.
+      expect(find.byType(LaunchLoadingView), findsNothing);
       await tester.pump(const Duration(seconds: 5));
     },
   );
@@ -348,6 +352,50 @@ void main() {
       await tester.pump();
       expect(app.minimizer.calls, 1);
       expect(_offlineTitle, findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchErrorStateWithoutCachedCatalog_noAutomaticRetryWhenOtherPartsFailedOffline',
+    (tester) async {
+      final gates = {
+        for (final part in LaunchPart.values) part: Completer<RemoteResult>(),
+      };
+      final app = _app(
+        remote: FakeLaunchRemote()
+          ..responder = (part, etag) => gates[part]!.future,
+      );
+      await _start(tester, app);
+      for (final part in [
+        LaunchPart.clientConfig,
+        LaunchPart.models,
+        LaunchPart.tags,
+      ]) {
+        gates[part]!.complete(RemoteOk(validBodies()[part]!, '"v"'));
+      }
+      // The guide fails while the connection is gone; it returns and the
+      // catalog then fails with a server error.
+      app.source.set(online: false);
+      await tester.pump(const Duration(milliseconds: 50));
+      gates[LaunchPart.guide]!.complete(const RemoteNetworkError());
+      await tester.pump(const Duration(milliseconds: 50));
+      app.source.set(online: true);
+      await tester.pump(const Duration(milliseconds: 50));
+      gates[LaunchPart.menu]!.complete(const RemoteStatus(500));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_errorTitle, findsOneWidget);
+      expect(app.remote.requests, hasLength(5));
+
+      // The same after "Continue": the connection coming and going starts
+      // no attempt.
+      await tester.tap(_continue);
+      await tester.pumpAndSettle();
+      expect(_main, findsOneWidget);
+      app.source.set(online: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      app.source.set(online: true);
+      await tester.pumpAndSettle();
+      expect(app.remote.requests, hasLength(5));
     },
   );
 }

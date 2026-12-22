@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -165,6 +167,31 @@ void main() {
         // Routing goes on, without the soft dialog.
         expect(_soft, findsNothing);
         expect(_main, findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'appLaunch_forcedUpdateBlocksTheApp_blockingScreenIsNotReplacedByLoadingDuringTheBackgroundAttempt',
+      (tester) async {
+        final gate = Completer<RemoteResult>();
+        final app = LaunchApp(
+          online: false,
+          installedVersion: '2.0.5',
+          prefs: MemoryLaunchPrefs(firstLaunchDone: true),
+          cache: warmCache(_ios(min: '2.1.0')),
+          remote: FakeLaunchRemote()..responder = (part, etag) => gate.future,
+        );
+        await startRepeatLaunch(tester, app);
+        expect(_forced, findsOneWidget);
+        app.source.set(online: true);
+        await tester.pump(const Duration(milliseconds: 300));
+        // The attempt runs (requests are out), the blocking screen stays.
+        expect(app.remote.requests, isNotEmpty);
+        expect(_forced, findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        gate.complete(const RemoteStatus(500));
+        await tester.pumpAndSettle();
+        expect(_forced, findsOneWidget);
       },
     );
 

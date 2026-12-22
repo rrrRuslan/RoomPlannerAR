@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,7 +23,9 @@ class UrlStoreLauncher implements StoreLauncher {
   Future<bool> open(Uri url) async {
     try {
       return await launchUrl(url, mode: LaunchMode.externalApplication);
-    } on Object {
+    } on Object catch (error) {
+      // The type only: the URL is not logged.
+      if (kDebugMode) debugPrint('store launch failed: ${error.runtimeType}');
       return false;
     }
   }
@@ -41,7 +44,8 @@ String configuredAppStoreId(Ref ref) => appStoreId;
 Future<String?> installedVersion(Ref ref) async {
   try {
     return (await PackageInfo.fromPlatform()).version;
-  } on Object {
+  } on Object catch (error) {
+    if (kDebugMode) debugPrint('app version unreadable: ${error.runtimeType}');
     return null;
   }
 }

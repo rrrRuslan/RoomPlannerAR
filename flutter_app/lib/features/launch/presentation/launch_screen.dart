@@ -26,13 +26,17 @@ class _LaunchScreenState extends ConsumerState<LaunchScreen> {
     super.initState();
     // Providers must not change while the tree is being built.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(launchFlowProvider.notifier).begin();
+      if (!mounted) return;
+      ref.read(launchFlowProvider.notifier).begin();
+      // A stage that is already final when the screen appears.
+      _react(ref.read(launchStageProvider));
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final stage = ref.watch(launchStageProvider);
+  /// Side effects of a stage, run when the stage changes (not from `build`).
+  /// They touch providers and the router, so they wait for the end of the
+  /// frame.
+  void _react(LaunchStage stage) {
     if (stage is LaunchForcedUpdate) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(launchFlowProvider.notifier).forcedUpdateShown();
@@ -41,12 +45,17 @@ class _LaunchScreenState extends ConsumerState<LaunchScreen> {
     if (stage is LaunchProceed) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final flow = ref.read(launchFlowProvider.notifier);
         if (ref.read(launchFlowProvider).proceeded) return;
-        flow.handedOver();
+        ref.read(launchFlowProvider.notifier).handedOver();
         context.go(ref.read(launchNextRouteProvider));
       });
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stage = ref.watch(launchStageProvider);
+    ref.listen(launchStageProvider, (_, next) => _react(next));
     // System "Back" on loading, error and offline minimises the app: it must
     // not return to the splash, restart or cancel the attempt. On the splash
     // the system default applies.
