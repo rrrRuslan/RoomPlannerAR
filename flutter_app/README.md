@@ -49,6 +49,6 @@ The directory is generated from `contracts/openapi.yaml` (openapi-generator `dar
 ## Not done yet
 
 - Firebase Analytics and Crashlytics (ADR-009): TODO in `lib/main.dart`, separate ticket; needs the Firebase projects.
-- Design system: `core/ui/app_theme.dart` is a placeholder until KAN-57.
+- Design system: `core/ui/app_theme.dart` and `app_tokens.dart` implement the tokens from `docs/design/README.md` (Light and Dark, `AppExtraColors` theme extension).
 - `packages/ar_bridge`: owned by ar-dev; AR plugin stub (platform view, method/event channels, LiDAR check on iOS), linked as a path dependency — see its README.
 - Real connectivity and drift tables: with `add-connectivity` and `add-design-persistence`.
