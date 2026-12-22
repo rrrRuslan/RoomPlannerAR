@@ -1,0 +1,39 @@
+{
+  "topics": [
+    {
+      "id": "77777777-7777-4777-8777-000000000001",
+      "section": "designs",
+      "position": 0,
+      "title": "Placing your first model",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/66666666-6666-4666-8666-000000000401",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/66666666-6666-4666-8666-000000000501"
+    },
+    {
+      "id": "77777777-7777-4777-8777-000000000002",
+      "section": "designs",
+      "position": 1,
+      "title": "Saving and restoring a design",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/66666666-6666-4666-8666-000000000502"
+    },
+    {
+      "id": "77777777-7777-4777-8777-000000000003",
+      "section": "scans",
+      "position": 0,
+      "title": "Room scan with LiDAR",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/66666666-6666-4666-8666-000000000503",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "77777777-7777-4777-8777-000000000004",
+      "section": "scans",
+      "position": 1,
+      "title": "Corner capture",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/66666666-6666-4666-8666-000000000504",
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

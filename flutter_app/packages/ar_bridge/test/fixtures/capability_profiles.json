@@ -1,0 +1,106 @@
+{
+  "android": {
+    "supportedReadyDepthSupported": {
+      "arSupport": "supported",
+      "arServices": "ready",
+      "depth": "supported",
+      "designs": true,
+      "scanMethods": [
+        "guidedCorners"
+      ],
+      "occlusion": true
+    },
+    "supportedReadyDepthUnsupported": {
+      "arSupport": "supported",
+      "arServices": "ready",
+      "depth": "unsupported",
+      "designs": true,
+      "scanMethods": [
+        "guidedCorners"
+      ],
+      "occlusion": false
+    },
+    "supportedReadyDepthUnknown": {
+      "arSupport": "supported",
+      "arServices": "ready",
+      "depth": "unknown",
+      "designs": true,
+      "scanMethods": [
+        "guidedCorners"
+      ],
+      "occlusion": false
+    },
+    "supportedNotInstalled": {
+      "arSupport": "supported",
+      "arServices": "notInstalled",
+      "depth": "unknown",
+      "designs": true,
+      "scanMethods": [
+        "guidedCorners"
+      ],
+      "occlusion": false
+    },
+    "supportedOutdated": {
+      "arSupport": "supported",
+      "arServices": "outdated",
+      "depth": "unknown",
+      "designs": true,
+      "scanMethods": [
+        "guidedCorners"
+      ],
+      "occlusion": false
+    },
+    "unsupported": {
+      "arSupport": "unsupported",
+      "arServices": "unknown",
+      "depth": "unknown",
+      "designs": false,
+      "scanMethods": [],
+      "occlusion": false
+    },
+    "undeterminedOffline": {
+      "arSupport": "undeterminedOffline",
+      "arServices": "unknown",
+      "depth": "unknown",
+      "designs": false,
+      "scanMethods": [],
+      "occlusion": false
+    },
+    "undeterminedError": {
+      "arSupport": "undeterminedError",
+      "arServices": "unknown",
+      "depth": "unknown",
+      "designs": false,
+      "scanMethods": [],
+      "occlusion": false
+    }
+  },
+  "ios": {
+    "lidar": {
+      "arSupport": "supported",
+      "arServices": "notRequired",
+      "depth": "supported",
+      "designs": true,
+      "scanMethods": [
+        "automaticLidar"
+      ],
+      "occlusion": true
+    },
+    "noLidar": {
+      "arSupport": "supported",
+      "arServices": "notRequired",
+      "depth": "unsupported",
+      "designs": true,
+      "scanMethods": [],
+      "occlusion": false
+    },
+    "noWorldTracking": {
+      "arSupport": "unsupported",
+      "arServices": "notRequired",
+      "depth": "unsupported",
+      "designs": false,
+      "scanMethods": [],
+      "occlusion": false
+    }
+  }
+}

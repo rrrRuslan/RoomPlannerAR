@@ -1,12 +1,8 @@
-import ARKit
 import Flutter
 import UIKit
 
-/// iOS side of `ar_bridge` (stub).
-///
-/// Capability checks are real: AR = ARKit world tracking, scanning = LiDAR
-/// scene reconstruction, the same check the reference app uses to hide the
-/// scan mode on iPhones without LiDAR.
+/// iOS side of `ar_bridge`. The capability profile is real; the AR view and the
+/// session events are still stubs.
 /// TODO(ar-dev): the ARKit/RoomPlan session, `CapturedRoom` -> `RoomModel`
 /// conversion (axes per contracts/room-model.schema.json) and session events,
 /// adapted from reference/ios-app.
@@ -31,12 +27,8 @@ public final class ArBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandler
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
-    case "isArSupported":
-      result(ARWorldTrackingConfiguration.isSupported)
-    case "isScanningSupported":
-      result(
-        ARWorldTrackingConfiguration.isSupported
-          && ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh))
+    case "getCapabilityProfile":
+      result(DeviceCapabilityProfile.current().wire)
     default:
       result(FlutterMethodNotImplemented)
     }

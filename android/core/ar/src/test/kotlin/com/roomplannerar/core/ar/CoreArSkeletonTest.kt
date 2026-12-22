@@ -1,7 +1,6 @@
 package com.roomplannerar.core.ar
 
 import app.cash.turbine.test
-import com.roomplannerar.core.ar.availability.ArAvailability
 import com.roomplannerar.core.ar.model.FloorPoint
 import com.roomplannerar.core.ar.model.Opening
 import com.roomplannerar.core.ar.model.OpeningType
@@ -55,21 +54,6 @@ class CoreArSkeletonTest {
         assertFalse(TrackingState.Limited(TrackingLimitedReason.EXCESSIVE_MOTION).isTracking)
         assertFalse(TrackingState.NotTracking.isTracking)
     }
-
-    @Test
-    fun skeleton_coreAr_availability_onlySupportedDeviceStartsSession() =
-        runTest {
-            val checker = FakeArAvailabilityChecker(ArAvailability.UNKNOWN)
-
-            assertFalse(checker.check().canStartSession)
-            checker.result = ArAvailability.SUPPORTED
-            assertTrue(checker.check().canStartSession)
-            assertEquals(2, checker.checks)
-            assertEquals(
-                listOf(ArAvailability.SUPPORTED),
-                ArAvailability.entries.filter { it.canStartSession },
-            )
-        }
 
     @Test
     fun skeleton_coreAr_roomModel_wallLengthInMetersOnFloorPlane() {

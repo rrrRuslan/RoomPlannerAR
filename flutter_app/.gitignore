@@ -52,3 +52,6 @@ app.*.map.json
 *.g.dart
 *.freezed.dart
 lib/l10n/generated/
+
+# Golden-test failure images
+**/failures/

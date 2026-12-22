@@ -3,6 +3,7 @@ package com.roomplannerar.ar_bridge
 import android.content.Context
 import android.graphics.Color
 import android.view.View
+import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -10,14 +11,11 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
+import kotlinx.coroutines.MainScope
 
 /**
- * Android side of `ar_bridge` (stub).
- *
- * TODO(ar-dev): delegate to the shared Kotlin module `android/core/ar`
- * (ARCore + SceneView) once it exists: ARCore availability via
- * `ArCoreApk.checkAvailability`, scanning support per ADR-006, the AR view and
- * session events. Until then both capability checks report `false`.
+ * Android side of `ar_bridge`. The capability profile comes from `android/core/ar`; the AR view and the session
+ * events are still stubs (TODO(ar-dev): `add-ar-session-setup`).
  * Channel names must match `lib/src/ar_bridge_channels.dart`.
  */
 class ArBridgePlugin :
@@ -27,8 +25,10 @@ class ArBridgePlugin :
     private var methodChannel: MethodChannel? = null
     private var eventChannel: EventChannel? = null
     private var eventSink: EventChannel.EventSink? = null
+    private var capabilityProfile: CapabilityProfileHandler? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        capabilityProfile = CapabilityProfileHandler(ArCoreCapabilityChecker(binding.applicationContext), MainScope())
         methodChannel =
             MethodChannel(binding.binaryMessenger, METHOD_CHANNEL).also {
                 it.setMethodCallHandler(this)
@@ -43,6 +43,8 @@ class ArBridgePlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel?.setMethodCallHandler(null)
         eventChannel?.setStreamHandler(null)
+        capabilityProfile?.cancel()
+        capabilityProfile = null
         methodChannel = null
         eventChannel = null
         eventSink = null
@@ -53,10 +55,7 @@ class ArBridgePlugin :
         result: MethodChannel.Result,
     ) {
         when (call.method) {
-            // TODO(ar-dev): ArCoreApk.checkAvailability via android/core/ar.
-            "isArSupported" -> result.success(false)
-            // TODO(ar-dev): depends on the scanning strategy (ADR-006).
-            "isScanningSupported" -> result.success(false)
+            "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             else -> result.notImplemented()
         }
     }

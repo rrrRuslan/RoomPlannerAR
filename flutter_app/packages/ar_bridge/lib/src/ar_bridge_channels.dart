@@ -3,7 +3,7 @@
 /// The same strings are declared in `ArBridgePlugin.kt` and
 /// `ArBridgePlugin.swift`; change all three together.
 abstract final class ArBridgeChannels {
-  /// Method channel for capability checks and, later, session commands.
+  /// Method channel for the capability profile and, later, session commands.
   static const String methods = 'com.roomplannerar.ar_bridge/methods';
 
   /// Event channel that streams AR session events to Dart.
@@ -16,6 +16,5 @@ abstract final class ArBridgeChannels {
 
 /// Method names on [ArBridgeChannels.methods].
 abstract final class ArBridgeMethods {
-  static const String isArSupported = 'isArSupported';
-  static const String isScanningSupported = 'isScanningSupported';
+  static const String getCapabilityProfile = 'getCapabilityProfile';
 }
