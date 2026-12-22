@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
+/// Size of the state icon (dp), not scaled with the text.
+const double kStateIconSize = 96;
+
+/// Maximum width of the state content column (dp).
+const double kStateMaxContentWidth = 400;
+
 /// Shared full-area state (offline, error, ...) from
 /// `docs/design/screens/states-error-offline-loading.md`; the layout is the
 /// same "LaunchState" column used by the launch screens.
@@ -94,7 +100,9 @@ class StateView extends StatelessWidget {
                   vertical: AppSpacing.xl,
                 ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
+                  constraints: const BoxConstraints(
+                    maxWidth: kStateMaxContentWidth,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,7 +110,7 @@ class StateView extends StatelessWidget {
                       ExcludeSemantics(
                         child: Icon(
                           icon,
-                          size: 96,
+                          size: kStateIconSize,
                           color: iconColor ?? scheme.onSurface,
                         ),
                       ),

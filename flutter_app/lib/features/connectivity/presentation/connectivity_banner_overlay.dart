@@ -27,24 +27,37 @@ class _ConnectivityBannerOverlayState
   BannerKind _shown = BannerKind.none;
 
   @override
-  Widget build(BuildContext context) {
-    final suppressed = ref.watch(bannerSuppressionProvider);
-    final kind = suppressed
-        ? BannerKind.none
-        : ref.watch(connectivityBannerProvider);
-    final inset = ref.watch(currentBannerInsetProvider);
-    final platform = defaultTargetPlatform;
+  void initState() {
+    super.initState();
+    // Side effects (state bookkeeping, VoiceOver announcement) live in the
+    // listeners, not in build.
+    ref
+      ..listenManual(bannerSuppressionProvider, (_, _) => _sync())
+      ..listenManual(connectivityBannerProvider, (_, _) => _sync());
+  }
 
-    if (kind != _shown) {
+  void _sync() {
+    final kind = ref.read(bannerSuppressionProvider)
+        ? BannerKind.none
+        : ref.read(connectivityBannerProvider);
+    if (kind == _shown) return;
+    setState(() {
       _previous = _shown;
       _shown = kind;
-      if (kind != BannerKind.none && announcesExplicitly(platform)) {
-        // Only the new text is announced; the disappearance is silent.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) announceBanner(context, kind);
-        });
-      }
+    });
+    if (kind != BannerKind.none && announcesExplicitly(defaultTargetPlatform)) {
+      // Only the new text is announced; the disappearance is silent.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) announceBanner(context, kind);
+      });
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = _shown;
+    final inset = ref.watch(currentBannerInsetProvider);
+    final platform = defaultTargetPlatform;
 
     final padding = MediaQuery.paddingOf(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);

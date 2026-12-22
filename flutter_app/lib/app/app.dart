@@ -13,8 +13,9 @@ class RoomPlannerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Starts the shared "retry once after reconnect" mechanism.
-    ref.watch(reconnectRetryProvider);
+    // Keeps the shared "retry once after reconnect" mechanism alive without
+    // rebuilding the app when its state changes.
+    ref.listen(reconnectRetryProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),

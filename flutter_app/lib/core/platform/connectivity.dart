@@ -73,7 +73,11 @@ Stream<bool> isOnline(Ref ref) {
 
   final subscription = source.changes.listen(
     controller.add,
-    onError: (Object _) {},
+    onError: (Object error) {
+      // Log the type only, then ask for the current verdict again.
+      debugPrint('connectivity: event error: ${error.runtimeType}');
+      unawaited(query());
+    },
   );
   ref.listen(appLifecycleProvider, (_, next) {
     if (next == AppLifecycleState.resumed) unawaited(query());

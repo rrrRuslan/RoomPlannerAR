@@ -19,6 +19,9 @@ Flutter stable, Dart 3: Riverpod (codegen), go_router, dio + клієнт `dart-
 - Flutter 3.50: Material і Cupertino винесено в пакети `material_ui` / `cupertino_ui`; імпортуй `package:material_ui/material_ui.dart`, делегати локалізації бери з `AppLocalizations.localizationsDelegates`.
 - Кожен стан екрана — golden-тест (`test/features/<name>/goldens/`); оновлення: `flutter test --update-goldens`. Рендер golden може відрізнятися між macOS і Linux: еталони записані й перевіряються на macOS (macOS-job у `flutter.yml`, файли `*_golden_test.dart`), тож оновлюй golden лише на macOS; Linux-job golden не запускає.
 - Назва тесту: `<capability>_<requirementLowerCamel>_<scenario>`; тести скелета, що не перевіряють вимогу OpenSpec, — `skeleton_<what>_<scenario>` (інфраструктурні тікети без власної зміни OpenSpec, рішення техліда 2026-12-18).
+- Банери зʼєднання: екран із власною верхньою панеллю обгортає себе в `BannerInsetScope(extent: <висота панелі>)` (`features/connectivity/presentation/banner_inset.dart`), інакше банер накриє кнопки; екрани з камерою/відео додають `darkBanner: true`. Splash вимикає банери через `bannerSuppressionProvider.notifier.suppress()/release()`.
+- Автоповтор після відновлення: завантажувач, що впав **офлайн**, викликає `ref.read(reconnectRetryProvider.notifier).register('<ключ даних>', повтор)` (ключ — дані, не екран; одне відновлення — одна спроба на ключ). Помилку при наявному зʼєднанні не реєструємо. Стан зʼєднання — `isOnlineProvider`.
+- Golden спільних віджетів: `test/core/ui/goldens/` (StateView), `test/features/connectivity/goldens/` (банери), `test/l10n/goldens/` (псевдолокаль); файли тестів з golden називаються `*_golden_test.dart`, решта тестів golden не містять (Linux-job їх не запускає).
 - Підписування й публікація iOS/Android — лише техлід. Firebase не підключено (TODO у `main.dart`, окремий тікет, ADR-009).
 
 ## `packages/api_client`

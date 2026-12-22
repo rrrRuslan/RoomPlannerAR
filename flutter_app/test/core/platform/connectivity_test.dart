@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,24 @@ ProviderContainer _container(FakeConnectivitySource source) {
 }
 
 void main() {
+  testWidgets(
+    'connectivity_connectionStateIsTracked_channelErrorRequeriesCurrentVerdict',
+    (tester) async {
+      final source = _ErrorEventSource();
+      final container = ProviderContainer(
+        overrides: [connectivitySourceProvider.overrideWithValue(source)],
+      );
+      addTearDown(container.dispose);
+      container.listen(isOnlineProvider, (_, _) {});
+      await tester.pump();
+      source.online = false;
+      source.controller.addError(PlatformException(code: 'x'));
+      await tester.pump();
+      expect(source.calls, 2);
+      expect(container.read(isOnlineProvider).value, isFalse);
+    },
+  );
+
   testWidgets('connectivity_connectionStateIsTracked_launchWithConnection', (
     tester,
   ) async {
@@ -156,6 +176,21 @@ void main() {
       expect(online, expected);
     });
   }
+}
+
+class _ErrorEventSource implements ConnectivitySource {
+  final controller = StreamController<bool>.broadcast();
+  bool online = true;
+  int calls = 0;
+
+  @override
+  Future<bool> current() async {
+    calls++;
+    return online;
+  }
+
+  @override
+  Stream<bool> get changes => controller.stream;
 }
 
 class _ThrowingSource implements ConnectivitySource {

@@ -8,8 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/app/app.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
-import 'package:room_planner_ar/core/ui/state_view.dart';
-import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -126,46 +124,6 @@ void main() {
         ),
       ),
     );
-  });
-
-  group('layouts tolerate longer translations (pseudo-locale, 320dp)', () {
-    final screens = <String, Widget Function(BuildContext)>{
-      'galleryContent': (_) => GalleryView(
-        state: GalleryState.content([
-          DesignSummary(
-            id: '1',
-            name: 'Living room',
-            updatedAt: DateTime.utc(2026),
-          ),
-        ]),
-      ),
-      'galleryEmpty': (_) => const GalleryView(state: GalleryState.empty()),
-      'galleryError': (_) => const GalleryView(state: GalleryState.error()),
-      'stateOffline': (c) => Scaffold(
-        body: StateView.offline(
-          c,
-          onRetry: () {},
-          secondaryLabel: '[Continue ~~]',
-          onSecondary: () {},
-        ),
-      ),
-      'stateError': (c) => Scaffold(body: StateView.error(c, onRetry: () {})),
-    };
-    for (final MapEntry(:key, :value) in screens.entries) {
-      testWidgets(
-        'localization_layoutsTolerateLongerTranslations_pseudoLocale_$key',
-        (tester) async {
-          await _size(tester, 320);
-          await tester.pumpWidget(_pseudoWidget(value));
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-          await expectLater(
-            find.byType(MaterialApp),
-            matchesGoldenFile('goldens/pseudo_$key.png'),
-          );
-        },
-      );
-    }
   });
 }
 
