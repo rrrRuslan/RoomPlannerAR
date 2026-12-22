@@ -41,6 +41,9 @@ class LaunchLoader extends _$LaunchLoader {
   /// session. A request waits only for the record of its own part.
   final _storedReads = <LaunchPart, Future<_Stored?>>{};
 
+  /// The reads that have finished, for the moments when waiting is not allowed.
+  final _storedDone = <LaunchPart, _Stored?>{};
+
   @override
   LaunchSnapshot build() => const LaunchSnapshot();
 
@@ -110,16 +113,16 @@ class LaunchLoader extends _$LaunchLoader {
     });
 
     final cancel = CancelToken();
+    final fresh = {
+      for (final part in LaunchPart.values)
+        if (state.part(part).freshness == PartFreshness.fresh)
+          part: state.part(part),
+    };
+    final todo = [
+      for (final part in LaunchPart.values)
+        if (!fresh.containsKey(part)) part,
+    ];
     try {
-      final fresh = {
-        for (final part in LaunchPart.values)
-          if (state.part(part).freshness == PartFreshness.fresh)
-            part: state.part(part),
-      };
-      final todo = [
-        for (final part in LaunchPart.values)
-          if (!fresh.containsKey(part)) part,
-      ];
       final results = <LaunchPart, _Outcome>{};
 
       Future<void> work() async {
@@ -149,8 +152,14 @@ class LaunchLoader extends _$LaunchLoader {
 
       await Future.any([work(), deadline.future]);
       cancel.cancel();
+      // A read that is still going after the deadline does not hold the
+      // attempt: that part simply has no copy.
       final stored = {
-        for (final part in LaunchPart.values) part: await _storedOf(part),
+        for (final part in LaunchPart.values)
+          part: await Future.any([
+            _storedOf(part),
+            deadline.future.then((_) => _storedDone[part]),
+          ]),
       };
 
       final parts = <LaunchPart, PartState>{...fresh};
@@ -164,23 +173,40 @@ class LaunchLoader extends _$LaunchLoader {
         switch (outcome) {
           case _Fresh(:final body, :final json, :final etag):
             parts[part] = PartState(freshness: PartFreshness.fresh, json: json);
-            _storedReads[part] = Future.value(
-              _Stored(CachedPart(body: body, etag: etag), json),
-            );
+            final copy = _Stored(CachedPart(body: body, etag: etag), json);
+            _storedReads[part] = Future.value(copy);
+            _storedDone[part] = copy;
             _persist(part, body, etag);
           case _NotModified():
             parts[part] = PartState(
               freshness: PartFreshness.fresh,
               json: stored[part]!.json,
             );
-          case _Failed():
-            // Decided now: "from the failure of the part to the end of the
-            // attempt" (design.md, section 6).
-            parts[part] = _fallback(stored[part], watch.reasonFor(part));
+          case _Failed(:final answered):
+            // Without an answer decided now: "from the failure of the part to
+            // the end of the attempt" (design.md, section 6).
+            parts[part] = _fallback(
+              stored[part],
+              answered ? PartFailure.server : watch.reasonFor(part),
+            );
         }
       }
       state = state.copyWith(
         parts: parts,
+        attempt: AttemptStatus.finished,
+        attemptsFinished: state.attemptsFinished + 1,
+      );
+    } on Object catch (error) {
+      // Whatever went wrong, the attempt ends and says so: the parts that are
+      // not fresh fail with `server`, their stored copies are kept.
+      if (kDebugMode) debugPrint('launch attempt failed: ${error.runtimeType}');
+      cancel.cancel();
+      state = state.copyWith(
+        parts: {
+          ...fresh,
+          for (final part in todo)
+            part: _fallback(_storedDone[part], PartFailure.server),
+        },
         attempt: AttemptStatus.finished,
         attemptsFinished: state.attemptsFinished + 1,
       );
@@ -211,7 +237,10 @@ class LaunchLoader extends _$LaunchLoader {
   }
 
   Future<_Stored?> _storedOf(LaunchPart part) =>
-      _storedReads[part] ??= _readStored(part);
+      _storedReads[part] ??= _readStored(part).then((value) {
+        _storedDone[part] = value;
+        return value;
+      });
 
   Future<_Stored?> _readStored(LaunchPart part) async {
     try {
@@ -248,16 +277,12 @@ class LaunchLoader extends _$LaunchLoader {
     switch (result) {
       case RemoteOk(:final body, :final etag):
         final check = await validatePartOffMainIsolate(part, body);
-        if (check.json == null) {
-          watch.fail(part);
-          return const _Failed();
-        }
+        if (check.json == null) return const _Failed(answered: true);
         return _Fresh(body, check.json!, etag);
       case RemoteNotModified():
         // Only a request with `If-None-Match` and a stored copy can end here.
         if (stored?.cached.etag != null) return const _NotModified();
-        watch.fail(part);
-        return const _Failed();
+        return const _Failed(answered: true);
       case RemoteStatus(:final status, :final retryAfter):
         if (kDebugMode) {
           debugPrint(
@@ -265,9 +290,12 @@ class LaunchLoader extends _$LaunchLoader {
             '${retryAfter == null ? '' : ', retry-after $retryAfter'}',
           );
         }
-        watch.fail(part);
-        return const _Failed();
-      case RemoteOversize() || RemoteCancelled():
+        // The server answered: the cause is `server` whatever the connection
+        // does later in this attempt (`design.md`, table 2.1).
+        return const _Failed(answered: true);
+      case RemoteOversize():
+        return const _Failed(answered: true);
+      case RemoteCancelled():
         watch.fail(part);
         return const _Failed();
       case RemoteNetworkError():
@@ -372,6 +400,10 @@ final class _NotModified extends _Outcome {
   const _NotModified();
 }
 
+/// [answered]: a complete HTTP answer (or its body) was unusable. Then the
+/// cause is always `server`. Without an answer (socket error, deadline, no
+/// connection) the connection state decides.
 final class _Failed extends _Outcome {
-  const _Failed();
+  const _Failed({this.answered = false});
+  final bool answered;
 }

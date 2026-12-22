@@ -42,22 +42,33 @@ _ClockGettime? _lookup() {
   }
 }
 
-final _ClockGettime? _clockGettime = _lookup();
 final Pointer<_Timespec> _buffer = calloc<_Timespec>();
 final Stopwatch _fallback = Stopwatch()..start();
+
+/// `clock_gettime`, if it exists and works: decided once by a trial call, so
+/// one run never mixes its values with the fallback's (the two have different
+/// origins).
+final _ClockGettime? _clockGettime = () {
+  final gettime = _lookup();
+  return gettime != null && gettime(_clockId, _buffer) == 0 ? gettime : null;
+}();
 
 /// Time since an arbitrary point, monotonic and **running while the device
 /// sleeps** (`design.md`, section 6, step 1: the attempt deadline must not
 /// stretch over a sleep). `Stopwatch` does not do this: it stops with the
-/// system uptime clock on both platforms. Falls back to it only if
-/// `clock_gettime` is not available.
+/// system uptime clock on both platforms. It stands in only for the whole run
+/// if `clock_gettime` is not available.
 Duration monotonicTimeIncludingSleep() {
   final gettime = _clockGettime;
-  if (gettime == null || gettime(_clockId, _buffer) != 0) {
-    return _fallback.elapsed;
+  if (gettime == null) return _fallback.elapsed;
+  // The trial call worked; a later failure repeats the last good value.
+  if (gettime(_clockId, _buffer) == 0) {
+    _last = Duration(
+      seconds: _buffer.ref.seconds,
+      microseconds: _buffer.ref.nanoseconds ~/ 1000,
+    );
   }
-  return Duration(
-    seconds: _buffer.ref.seconds,
-    microseconds: _buffer.ref.nanoseconds ~/ 1000,
-  );
+  return _last;
 }
+
+Duration _last = Duration.zero;
