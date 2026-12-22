@@ -16,6 +16,7 @@ class LaunchHarness {
   LaunchHarness({
     bool online = true,
     FakeConnectivitySource? connectivity,
+    this.clock,
     MemoryLaunchCache? cache,
     FakeLaunchRemote? remote,
     this.extraOverrides = const [],
@@ -27,6 +28,9 @@ class LaunchHarness {
   final MemoryLaunchCache cache;
   final FakeLaunchRemote remote;
   final List<Override> extraOverrides;
+
+  /// Replaces the fake clock (to break it on purpose).
+  final Duration Function()? clock;
   Duration elapsed = Duration.zero;
 
   late final ProviderContainer container = () {
@@ -35,7 +39,7 @@ class LaunchHarness {
         connectivitySourceProvider.overrideWithValue(source),
         launchCacheProvider.overrideWith((ref) async => cache as LaunchCache),
         launchRemoteProvider.overrideWithValue(remote as LaunchRemote),
-        monotonicClockProvider.overrideWithValue(() => elapsed),
+        monotonicClockProvider.overrideWithValue(clock ?? () => elapsed),
         ...extraOverrides,
       ],
     );

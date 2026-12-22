@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
@@ -387,6 +388,128 @@ void main() {
       await _settle(tester);
       expect(h.remote.requests, isEmpty, reason: 'offline: nothing is sent');
       expect(_snap(h).catalogMissingBecauseOffline, isTrue);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchErrorStateWithoutCachedCatalog_serverAnswerStaysServerEvenIfTheConnectionIsLostLaterInTheAttempt',
+    (tester) async {
+      final h = LaunchHarness();
+      final gated = _Gated(h.remote);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      // Four answers that are unusable, each in its own way.
+      gated.answer(LaunchPart.menu, const RemoteStatus(500));
+      gated.answer(LaunchPart.models, const RemoteStatus(429));
+      gated.answer(LaunchPart.tags, const RemoteOversize());
+      gated.answer(LaunchPart.guide, RemoteOk(Uint8List.fromList([1]), null));
+      await _settle(tester);
+      // The connection is lost afterwards, before the last part ends.
+      h.source.set(online: false);
+      await _settle(tester);
+      gated.answer(LaunchPart.clientConfig, gated.ok(LaunchPart.clientConfig));
+      await _settle(tester);
+      for (final part in [
+        LaunchPart.menu,
+        LaunchPart.models,
+        LaunchPart.tags,
+        LaunchPart.guide,
+      ]) {
+        expect(
+          _snap(h).part(part).failure,
+          PartFailure.server,
+          reason: part.name,
+        );
+      }
+      expect(_snap(h).catalogMissingBecauseOffline, isFalse);
+      expect(_snap(h).hasOfflineGap, isFalse);
+      // So: the error screen, and no automatic retry.
+      h.source.set(online: true);
+      await _settle(tester);
+      expect(h.remote.requests, hasLength(5));
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchLoadingState_304WithoutAStoredCopyIsAServerFailure',
+    (tester) async {
+      final h = LaunchHarness();
+      final gated = _Gated(h.remote);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      gated.answer(LaunchPart.menu, const RemoteNotModified());
+      h.source.set(online: false);
+      await _settle(tester);
+      for (final part in LaunchPart.values.where((p) => p != LaunchPart.menu)) {
+        gated.answer(part, gated.ok(part));
+      }
+      await _settle(tester);
+      expect(_snap(h).part(LaunchPart.menu).failure, PartFailure.server);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchLoadingState_anUnexpectedErrorStillEndsTheAttemptWithStoredCopies',
+    (tester) async {
+      final cache = MemoryLaunchCache({
+        for (final e in validBodies().entries) e.key: storedPart(e.value),
+      });
+      var calls = 0;
+      final h = LaunchHarness(
+        cache: cache,
+        // The third reading of the clock fails: inside the attempt.
+        clock: () {
+          if (++calls == 3) throw StateError('clock broke');
+          return Duration.zero;
+        },
+      );
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      expect(_snap(h).attempt, AttemptStatus.finished);
+      expect(_snap(h).attemptsFinished, 1);
+      for (final part in LaunchPart.values) {
+        expect(_snap(h).part(part).freshness, PartFreshness.cached);
+        expect(_snap(h).part(part).failure, PartFailure.server);
+        expect(_snap(h).part(part).json, isNotNull);
+      }
+      // "Retry" is possible afterwards (the clock works again).
+      unawaited(_loader(h).retry());
+      await _settle(tester);
+      for (final part in LaunchPart.values) {
+        expect(_snap(h).part(part).freshness, PartFreshness.fresh);
+      }
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchLoadingState_aCacheReadStillRunningAfterTheDeadlineDoesNotHoldTheAttempt',
+    (tester) async {
+      final never = Completer<void>();
+      final cache = _SlowCache(
+        {for (final e in validBodies().entries) e.key: storedPart(e.value)},
+        LaunchPart.guide,
+        never.future,
+      );
+      final h = LaunchHarness(cache: cache);
+      final gated = _Gated(h.remote);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      for (final part in LaunchPart.values.where(
+        (p) => p != LaunchPart.guide,
+      )) {
+        gated.answer(part, gated.ok(part));
+      }
+      await _settle(tester);
+      expect(_snap(h).running, isTrue, reason: 'guide record is still read');
+      await h.advance(
+        tester,
+        launchAttemptTimeout + const Duration(seconds: 1),
+      );
+      await _settle(tester);
+      expect(_snap(h).attempt, AttemptStatus.finished);
+      expect(_snap(h).part(LaunchPart.guide).freshness, PartFreshness.missing);
+      expect(_snap(h).part(LaunchPart.menu).freshness, PartFreshness.fresh);
+      never.complete();
     },
   );
 }
