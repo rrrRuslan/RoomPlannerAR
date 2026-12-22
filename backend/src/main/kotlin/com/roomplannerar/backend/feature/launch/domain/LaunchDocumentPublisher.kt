@@ -31,7 +31,7 @@ class LaunchDocumentPublisher(
     /** Перечитує джерело й публікує валідні документи. Повертає перелік типів, що не пройшли перевірку. */
     fun refresh(): Set<LaunchDocumentKind> {
         val raw = LaunchDocumentKind.entries.associateWith { kind -> runCatching { source.load(kind) } }
-        val references = ReferenceData(CatalogTagsRules.tagIds(raw[LaunchDocumentKind.CATALOG_TAGS]?.getOrNull()))
+        val references = ReferenceData(CatalogTagsRules.tagIds(tagsInEffect(raw.getValue(LaunchDocumentKind.CATALOG_TAGS))))
         val rejected = LinkedHashSet<LaunchDocumentKind>()
         raw.forEach { (kind, result) ->
             val problems =
@@ -48,6 +48,11 @@ class LaunchDocumentPublisher(
         }
         return rejected
     }
+
+    /** Теги, які клієнт побачить після цього оновлення: нові, якщо вони валідні, інакше ті, що вже опубліковані. */
+    private fun tagsInEffect(loaded: Result<JsonNode>): JsonNode? =
+        loaded.getOrNull()?.takeIf { validator.validate(LaunchDocumentKind.CATALOG_TAGS, it).isEmpty() }
+            ?: published(LaunchDocumentKind.CATALOG_TAGS)?.content
 
     private fun publish(
         kind: LaunchDocumentKind,
