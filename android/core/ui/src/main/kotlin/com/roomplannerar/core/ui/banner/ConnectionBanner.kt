@@ -121,11 +121,11 @@ private fun BannerContent(
                 .clip(shape)
                 .background(AppTheme.extraColors.surfaceElevated)
                 .background(AppTheme.extraColors.glass)
-                .heightIn(min = MinTouchTarget)
                 // Announced by the screen reader on appearance without taking the focus.
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+        // Min height 48dp first, then the intrinsic height: children are centred in a one-line banner.
+        Row(modifier = Modifier.heightIn(min = MinTouchTarget).height(IntrinsicSize.Min)) {
             Box(Modifier.width(BannerStripeWidth).fillMaxHeight().background(accent))
             Spacer(Modifier.width(Spacing.lg))
             Icon(

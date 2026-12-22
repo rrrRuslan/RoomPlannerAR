@@ -29,8 +29,12 @@ class ReconnectRetryCoordinator
         private val lock = Any()
         private val pending = LinkedHashMap<String, suspend () -> Unit>()
         private val inFlight = HashMap<String, Job>()
-        private var restoredSinceFailure = false
-        private var wasOnline = connectivity.isOnline.value
+
+        // Counts offline -> online transitions. A key gets at most one attempt per epoch (no loops).
+        private val attemptedEpoch = HashMap<String, Int>()
+        private var epoch = 0
+        private var online = connectivity.isOnline.value
+        private var foreground = foreground.isForeground.value
 
         init {
             scope.launch {
@@ -39,11 +43,16 @@ class ReconnectRetryCoordinator
             }
         }
 
+        /**
+         * Registers a load that failed because of missing connection. If the connection has already come back
+         * (it returned while the request was failing), the one attempt of this restore starts at once.
+         */
         fun markFailed(
             key: String,
             retry: suspend () -> Unit,
         ) {
             synchronized(lock) { pending[key] = retry }
+            runDue()
         }
 
         fun markSucceeded(key: String) {
@@ -54,32 +63,32 @@ class ReconnectRetryCoordinator
             online: Boolean,
             foreground: Boolean,
         ) {
-            val toRun =
-                synchronized(lock) {
-                    if (online && !wasOnline) restoredSinceFailure = true
-                    if (!online) restoredSinceFailure = false
-                    wasOnline = online
-                    if (online && foreground && restoredSinceFailure) {
-                        restoredSinceFailure = false
-                        takePending()
-                    } else {
-                        emptyList()
-                    }
-                }
-            toRun.forEach { (key, retry) -> launchRetry(key, retry) }
+            synchronized(lock) {
+                if (online && !this.online) epoch++
+                this.online = online
+                this.foreground = foreground
+            }
+            runDue()
         }
 
-        private fun takePending(): List<Pair<String, suspend () -> Unit>> {
-            val result = mutableListOf<Pair<String, suspend () -> Unit>>()
-            val iterator = pending.iterator()
-            while (iterator.hasNext()) {
-                val (key, retry) = iterator.next()
-                if (inFlight[key]?.isActive != true) {
-                    result += key to retry
-                    iterator.remove()
+        private fun runDue() {
+            val due =
+                synchronized(lock) {
+                    if (!(online && foreground && epoch > 0)) return
+                    val result = mutableListOf<Pair<String, suspend () -> Unit>>()
+                    val iterator = pending.iterator()
+                    while (iterator.hasNext()) {
+                        val (key, retry) = iterator.next()
+                        // A key whose previous attempt still runs stays pending; re-checked when that attempt ends.
+                        if (attemptedEpoch[key] != epoch && inFlight[key]?.isActive != true) {
+                            attemptedEpoch[key] = epoch
+                            result += key to retry
+                            iterator.remove()
+                        }
+                    }
+                    result
                 }
-            }
-            return result
+            due.forEach { (key, retry) -> launchRetry(key, retry) }
         }
 
         private fun launchRetry(
@@ -99,5 +108,6 @@ class ReconnectRetryCoordinator
                     }
                 }
             synchronized(lock) { inFlight[key] = job }
+            job.invokeOnCompletion { runDue() }
         }
     }

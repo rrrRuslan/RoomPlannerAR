@@ -160,4 +160,61 @@ class ReconnectRetryCoordinatorTest {
             advanceUntilIdle()
             assertEquals(0, calls)
         }
+
+    @Test
+    fun connectivity_FailedLoadsAreRetried_failureRegisteredAfterRestoreStartsAttemptAtOnce() =
+        runTest {
+            val c = coordinator()
+            monitor.state.value = false
+            advanceUntilIdle()
+            monitor.state.value = true // the connection returned while the request was still failing
+            advanceUntilIdle()
+            var calls = 0
+            c.markFailed("catalog") { calls++ }
+            advanceUntilIdle()
+            assertEquals(1, calls)
+        }
+
+    @Test
+    fun connectivity_FailedLoadsAreRetried_oneAttemptPerRestoreEvenIfItFailsOffline() =
+        runTest {
+            val c = coordinator()
+            monitor.state.value = false
+            advanceUntilIdle()
+            monitor.state.value = true
+            advanceUntilIdle()
+            var calls = 0
+            c.markFailed("catalog") { calls++ }
+            advanceUntilIdle()
+            c.markFailed("catalog") { calls++ } // the attempt failed again: no loop within the same restore
+            advanceUntilIdle()
+            assertEquals(1, calls)
+            restore() // the next restore gives the next attempt
+            assertEquals(2, calls)
+        }
+
+    @Test
+    fun connectivity_FailedLoadsAreRetried_keyWithRunningAttemptIsNotLostAcrossARestore() =
+        runTest {
+            val c = coordinator()
+            val gate = CompletableDeferred<Unit>()
+            var calls = 0
+            monitor.state.value = false
+            advanceUntilIdle()
+            c.markFailed("catalog") {
+                calls++
+                gate.await()
+            }
+            monitor.state.value = true
+            advanceUntilIdle()
+            monitor.state.value = false // lost and restored again while the attempt runs
+            advanceUntilIdle()
+            c.markFailed("catalog") { calls++ }
+            monitor.state.value = true
+            advanceUntilIdle()
+            assertEquals(1, calls)
+            gate.complete(Unit) // the first attempt ends; the key waited and now starts its attempt of the new restore
+            advanceUntilIdle()
+            assertEquals(2, calls)
+        }
 }

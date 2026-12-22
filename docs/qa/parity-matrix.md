@@ -88,7 +88,7 @@
 | Crash reporting | analytics | KAN-23 | must | 5 | — | ❌ | ❌ | ❌ |
 | Non-fatal error reporting | analytics | KAN-23 | must | 5 | — | ❌ | ❌ | ❌ |
 | Externalized interface strings | localization | KAN-24 | must | 1 | — | ✅ | ❌ | ❌ |
-| Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | 🟡 | ❌ | ❌ |
+| Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | ✅ | ❌ | ❌ |
 | Plural and parameterized strings | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
 | Locale-aware number formatting | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
 | Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
