@@ -49,4 +49,11 @@ class AppVersionTest {
         assertEquals(v("1.2.0"), ClientPolicy.fromClientConfig(body.toByteArray())!!.minVersion)
         assertNull(ClientPolicy.fromClientConfig("""{"clients":{"flutterIos":{}}}""".toByteArray()))
     }
+
+    @Test
+    fun appLaunch_launchDataPartsAreValidatedIndependently_unusableClientConfigGivesNoPolicy() {
+        val bad = """{"clients":{"androidNative":{"minVersion":NaN}}}"""
+        assertNull(ClientPolicy.fromClientConfig(bad.toByteArray()))
+        assertNull(ClientPolicy.fromClientConfig("""{"clients":{"androidNative":{}}} x""".toByteArray()))
+    }
 }

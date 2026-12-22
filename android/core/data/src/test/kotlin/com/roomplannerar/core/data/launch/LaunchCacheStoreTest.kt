@@ -1,6 +1,7 @@
 package com.roomplannerar.core.data.launch
 
 import com.roomplannerar.core.network.launch.LaunchPart
+import com.roomplannerar.core.network.launch.MAX_BODY_BYTES
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,12 +140,10 @@ class LaunchCacheStoreTest {
     }
 
     @Test
-    fun appLaunch_launchDataCache_cleaningTemporaryFilesRemovesLeftoversAndKeepsTheCopy() {
+    fun appLaunch_launchDataCache_bodyOverTheLimitIsNotWrittenAndTheOldCopyStays() {
         val store = store()
-        store.write(LaunchPart.Models, null, body, 1L)
-        File(folder.root, "launch/stale.tmp").writeText("x")
-        store.cleanTemporaryFiles()
-        assertFalse(File(folder.root, "launch/stale.tmp").exists())
-        assertNotNull(store.read(LaunchPart.Models))
+        assertTrue(store.write(LaunchPart.Models, null, body, 1L))
+        assertFalse(store.write(LaunchPart.Models, null, ByteArray(MAX_BODY_BYTES + 1), 2L))
+        assertArrayEquals(body, store.read(LaunchPart.Models)!!.body)
     }
 }

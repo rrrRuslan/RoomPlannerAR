@@ -67,7 +67,9 @@ class LaunchDataLoader
     ) {
         private val lock = Any()
         private var active: Deferred<LaunchSnapshot>? = null
-        private var cacheRead = false
+
+        // Guarded by `lock`, like [slots]: the cache is read per part, in parallel with the other parts.
+        private val cacheLoaded = HashSet<LaunchPart>()
         private var attempts = 0
         private val slots = HashMap<LaunchPart, PartSlot>()
         private val writeLock = Mutex()
@@ -132,25 +134,19 @@ class LaunchDataLoader
                 @Suppress("TooGenericExceptionCaught") failure: Exception,
             ) {
                 diagnostics.log("attempt_failed ${failure.javaClass.simpleName}")
-                val pending = LaunchPart.entries.filter { slots[it]?.fresh != true }
-                val updated = HashMap(slots)
-                pending.forEach { part ->
+                val current = synchronized(lock) { HashMap(slots) }
+                val updated = HashMap(current)
+                LaunchPart.entries.filter { current[it]?.fresh != true }.forEach { part ->
                     updated[part] =
-                        PartSlot(slots[part]?.body, slots[part]?.etag, fresh = false, failure = PartFailure.Server)
+                        PartSlot(current[part]?.body, current[part]?.etag, fresh = false, failure = PartFailure.Server)
                 }
                 publish(updated)
             }
 
         private suspend fun runAttemptUnsafe(): LaunchSnapshot {
             val deadline = clock.nanoTime() + TIMEOUT_NANOS
-            if (!cacheRead) {
-                cache.cleanTemporaryFiles()
-                LaunchPart.entries.forEach { part ->
-                    cache.read(part)?.let { slots[part] = PartSlot(it.body, it.etag, fresh = false, failure = null) }
-                }
-                cacheRead = true
-            }
-            val pending = LaunchPart.entries.filter { slots[it]?.fresh != true }
+            if (synchronized(lock) { cacheLoaded.isEmpty() }) cache.cleanTemporaryFiles()
+            val pending = synchronized(lock) { LaunchPart.entries.filter { slots[it]?.fresh != true } }
             // A state that is not "online" right at the start is often just not validated yet: wait up to 1 s for it
             // before the launch is declared offline (design.md, section 2, step 3, decision A2).
             val startedOffline = !awaitConnection(deadline)
@@ -159,7 +155,10 @@ class LaunchDataLoader
             val watcher = scope.launch { watchOffline(offlineGeneration) }
             try {
                 // Offline: no request is sent at all, so a launch without network does not wait for the deadline.
-                if (!startedOffline) {
+                if (startedOffline) {
+                    // Only the cache is read, every part on its own.
+                    coroutineScope { pending.forEach { part -> launch { loadCached(part) } } }
+                } else {
                     withTimeoutOrNull(remainingMillis(deadline)) {
                         fetchAll(pending, deadline, offlineGeneration, outcomes)
                     }
@@ -169,9 +168,9 @@ class LaunchDataLoader
             }
             val offlineNow = !connectivity.isOnline.value
             val finalGeneration = offlineGeneration.get()
-            val updated = HashMap(slots)
+            val updated = synchronized(lock) { HashMap(slots) }
             pending.forEach { part ->
-                updated[part] = settle(slots[part], outcomes[part], startedOffline, offlineNow, finalGeneration)
+                updated[part] = settle(updated[part], outcomes[part], startedOffline, offlineNow, finalGeneration)
             }
             return publish(updated)
         }
@@ -196,7 +195,7 @@ class LaunchDataLoader
                     }
                     pending
                         .map { part ->
-                            async { fetchPart(part, deadline, offlineGeneration)?.let { outcomes[part] = it } }
+                            async { fetchPartIsolated(part, deadline, offlineGeneration)?.let { outcomes[part] = it } }
                         }.awaitAll()
                     coroutineContext.cancelChildren()
                 }
@@ -283,13 +282,46 @@ class LaunchDataLoader
                     0,
                 )
 
+        /**
+         * An unexpected failure of one part (anything but cancellation) is that part's `server` failure and does not
+         * touch the other parts, which keep their fresh results ("Launch data parts are validated independently").
+         */
+        private suspend fun fetchPartIsolated(
+            part: LaunchPart,
+            deadline: Long,
+            offlineGeneration: AtomicInteger,
+        ): Outcome? =
+            try {
+                fetchPart(part, deadline, offlineGeneration)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (
+                @Suppress("TooGenericExceptionCaught") failure: Exception,
+            ) {
+                diagnostics.log("${part.operationId} part_failed ${failure.javaClass.simpleName}")
+                Outcome.Failed(connectionFailure = false, offlineGeneration = offlineGeneration.get())
+            }
+
+        /** The part's own cache copy; a request waits only for this read, not for the other parts' reads. */
+        private suspend fun loadCached(part: LaunchPart): PartSlot? {
+            if (synchronized(lock) { part !in cacheLoaded }) {
+                val cached = withContext(io) { cache.read(part) }
+                synchronized(lock) {
+                    if (cacheLoaded.add(part) && cached != null && slots[part] == null) {
+                        slots[part] = PartSlot(cached.body, cached.etag, fresh = false, failure = null)
+                    }
+                }
+            }
+            return synchronized(lock) { slots[part] }
+        }
+
         /** Null when the attempt ended before this part finished (the part keeps its cached copy). */
         private suspend fun fetchPart(
             part: LaunchPart,
             deadline: Long,
             offlineGeneration: AtomicInteger,
         ): Outcome? {
-            val cached = slots[part]
+            val cached = loadCached(part)
             val etag = cached?.etag?.takeIf { cached.body != null }
             val result = transport.fetch(part, etag)
             if (clock.nanoTime() >= deadline) return null // a response after the deadline is discarded

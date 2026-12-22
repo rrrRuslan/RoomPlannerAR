@@ -12,8 +12,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.zip.GZIPOutputStream
+import kotlin.concurrent.thread
 
+private const val CRLF = "\r\n"
 private const val Q = "\""
 
 private fun quoted(text: String) = Q + text + Q
@@ -88,6 +94,45 @@ class LaunchTransportTest {
         assertTrue(fetch(LaunchPart.Models) { it.reply(200, ByteArray(MAX_BODY_BYTES)) } is TransportResult.Ok)
         val over = fetch(LaunchPart.Models) { it.reply(200, ByteArray(MAX_BODY_BYTES + 1)) }
         assertEquals(TransportResult.Failed(TransportFailure.Oversize), over)
+    }
+
+    @Test
+    fun appLaunch_launchDataPartsAreValidatedIndependently_gzipResponseOverTheLimitAfterUnpackingIsInvalid() {
+        val packed =
+            ByteArrayOutputStream().also {
+                GZIPOutputStream(it).use { gz ->
+                    gz.write(
+                        ByteArray(MAX_BODY_BYTES + 1),
+                    )
+                }
+            }
+        assertTrue(packed.size() < MAX_BODY_BYTES / 100) // small on the wire
+        // A real socket: OkHttp unpacks the body itself only when the response comes from the network.
+        val result =
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                val worker =
+                    thread {
+                        server.accept().use { socket ->
+                            socket.getInputStream().bufferedReader().readLine()
+                            socket.getOutputStream().apply {
+                                val head =
+                                    listOf(
+                                        "HTTP/1.1 200 OK",
+                                        "Content-Encoding: gzip",
+                                        "Content-Type: application/json",
+                                        "Content-Length: ${packed.size()}",
+                                        "Connection: close",
+                                    ).joinToString(CRLF, postfix = CRLF + CRLF)
+                                write(head.toByteArray())
+                                write(packed.toByteArray())
+                                flush()
+                            }
+                        }
+                    }
+                val transport = OkHttpLaunchTransport(OkHttpClient(), "http://127.0.0.1:${server.localPort}/")
+                runBlocking { transport.fetch(LaunchPart.Models, null) }.also { worker.join() }
+            }
+        assertEquals(TransportResult.Failed(TransportFailure.Oversize), result)
     }
 
     @Test
