@@ -56,13 +56,27 @@ class OkHttpLaunchTransport(
         part: LaunchPart,
         ifNoneMatch: String?,
     ): TransportResult {
+        val url = base.resolve(part.path) ?: return TransportResult.Failed(TransportFailure.Network)
+        // A value that is not plain ASCII (for example from an old or damaged cache) is simply not sent; building
+        // the request must never throw out of `fetch`.
+        val etag = sanitizeEtag(ifNoneMatch)
         val request =
-            Request
-                .Builder()
-                .url(base.resolve(part.path) ?: return TransportResult.Failed(TransportFailure.Network))
-                .get()
-                .apply { if (ifNoneMatch != null) header("If-None-Match", ifNoneMatch) }
-                .build()
+            try {
+                Request
+                    .Builder()
+                    .url(url)
+                    .get()
+                    .apply { if (etag != null) header("If-None-Match", etag) }
+                    .build()
+            } catch (
+                @Suppress("SwallowedException") invalid: IllegalArgumentException,
+            ) {
+                Request
+                    .Builder()
+                    .url(url)
+                    .get()
+                    .build()
+            }
         return client.newCall(request).await()
     }
 
@@ -141,7 +155,15 @@ class OkHttpLaunchTransport(
     }
 }
 
-/** An `ETag` that is missing, empty or longer than 256 characters is stored as "none" (design.md, section 1). */
-fun sanitizeEtag(value: String?): String? = value?.takeIf { it.isNotEmpty() && it.length <= MAX_ETAG_LENGTH }
+/**
+ * An `ETag` that is missing, empty, longer than 256 characters or has anything but printable ASCII (0x20-0x7E) is
+ * "none" (design.md, section 1). Such a value could not be sent back in `If-None-Match` anyway.
+ */
+fun sanitizeEtag(value: String?): String? =
+    value?.takeIf { text ->
+        text.isNotEmpty() && text.length <= MAX_ETAG_LENGTH && text.all { it.code in PRINTABLE_ASCII }
+    }
+
+private val PRINTABLE_ASCII = 0x20..0x7E
 
 private const val MAX_ETAG_LENGTH = 256

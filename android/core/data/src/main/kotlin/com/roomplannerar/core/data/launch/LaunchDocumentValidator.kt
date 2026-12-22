@@ -33,6 +33,7 @@ object LaunchDocumentValidator {
                         .onUnmappableCharacter(CodingErrorAction.REPORT)
                         .decode(ByteBuffer.wrap(body))
                         .toString()
+                if (!StrictJson.isWellFormed(text)) return false
                 json.parseToJsonElement(text)
             } catch (
                 @Suppress("TooGenericExceptionCaught", "SwallowedException") failure: Exception,
