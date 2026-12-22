@@ -1,5 +1,5 @@
 name: ar_bridge
-description: "RoomPlannerAR native AR bridge: ARCore on Android, ARKit/RoomPlan on iOS, exposed to Dart as platform views, capability checks and session events."
+description: "RoomPlannerAR native AR bridge: ARCore on Android, ARKit/RoomPlan on iOS, exposed to Dart as platform views, a device capability profile and session events."
 version: 0.1.0
 publish_to: 'none'
 

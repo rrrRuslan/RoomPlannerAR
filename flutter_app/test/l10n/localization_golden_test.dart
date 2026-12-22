@@ -1,0 +1,72 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/app_theme.dart';
+import 'package:room_planner_ar/core/ui/state_view.dart';
+import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
+import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
+
+import '../support/pseudo_localizations.dart';
+
+void main() {
+  group('layouts tolerate longer translations (pseudo-locale, 320dp)', () {
+    final screens = <String, Widget Function(BuildContext)>{
+      'galleryContent': (_) => GalleryView(
+        state: GalleryState.content([
+          DesignSummary(
+            id: '1',
+            name: 'Living room',
+            updatedAt: DateTime.utc(2026),
+          ),
+        ]),
+      ),
+      'galleryEmpty': (_) => const GalleryView(state: GalleryState.empty()),
+      'galleryError': (_) => const GalleryView(state: GalleryState.error()),
+      'stateOffline': (c) => Scaffold(
+        body: StateView.offline(
+          c,
+          onRetry: () {},
+          secondaryLabel: '[Continue ~~]',
+          onSecondary: () {},
+        ),
+      ),
+      'stateError': (c) => Scaffold(body: StateView.error(c, onRetry: () {})),
+    };
+    for (final MapEntry(:key, :value) in screens.entries) {
+      testWidgets(
+        'localization_layoutsTolerateLongerTranslations_pseudoLocale_$key',
+        (tester) async {
+          await _size(tester, 320);
+          await tester.pumpWidget(_pseudoWidget(value));
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await expectLater(
+            find.byType(MaterialApp),
+            matchesGoldenFile('goldens/pseudo_$key.png'),
+          );
+        },
+      );
+    }
+  });
+}
+
+Future<void> _size(WidgetTester tester, double width) async {
+  tester.view.physicalSize = Size(width * 2, 700 * 2);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+}
+
+Widget _pseudoWidget(Widget Function(BuildContext) build) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  theme: AppTheme.light(),
+  locale: const Locale('en'),
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: [
+    const PseudoLocalizationsDelegate(),
+    ...AppLocalizations.localizationsDelegates.where(
+      (d) => d != AppLocalizations.delegate,
+    ),
+  ],
+  home: Builder(builder: build),
+);

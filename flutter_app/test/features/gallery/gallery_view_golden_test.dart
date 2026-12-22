@@ -11,9 +11,9 @@ final _items = [
   DesignSummary(id: '2', name: 'Bedroom', updatedAt: DateTime.utc(2026)),
 ];
 
-Widget _app(GalleryState state) => MaterialApp(
+Widget _app(GalleryState state, {bool dark = false}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: AppTheme.light(),
+  theme: dark ? AppTheme.dark() : AppTheme.light(),
   locale: const Locale('en'),
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -51,6 +51,24 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/gallery_$key.png'),
+      );
+    });
+  }
+
+  for (final MapEntry(:key, :value) in cases.entries) {
+    testWidgets('gallery_${_requirement[key]}_${key}DarkStateGolden', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_app(value, dark: true));
+      await tester.pump();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/gallery_${key}_dark.png'),
       );
     });
   }

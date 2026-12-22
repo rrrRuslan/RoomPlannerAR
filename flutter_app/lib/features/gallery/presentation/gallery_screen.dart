@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -32,16 +33,20 @@ class GalleryScreen extends ConsumerWidget {
     final state = ref.watch(galleryControllerProvider);
     // Items stay on screen while a refresh runs (value is kept on loading).
     final value = state.value;
-    return GalleryView(
-      state:
-          value ??
-          (state.isLoading
-              ? const GalleryState.loading()
-              // The controller maps every Exception to a state; only an
-              // Error reaches here.
-              : const GalleryState.error()),
-      refreshing: value is GalleryContent && value.refreshing,
-      onRetry: controller.reload,
+    // The app bar is 56dp: the connection banner sits below it.
+    return BannerInsetScope(
+      extent: kToolbarHeight,
+      child: GalleryView(
+        state:
+            value ??
+            (state.isLoading
+                ? const GalleryState.loading()
+                // The controller maps every Exception to a state; only an
+                // Error reaches here.
+                : const GalleryState.error()),
+        refreshing: value is GalleryContent && value.refreshing,
+        onRetry: controller.reload,
+      ),
     );
   }
 }

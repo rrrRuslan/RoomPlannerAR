@@ -10,5 +10,15 @@
   "galleryErrorTitle": "Something went wrong",
   "galleryErrorMessage": "Could not load your designs.",
   "galleryRetry": "Retry",
-  "galleryRefreshFailed": "Could not refresh your designs."
+  "galleryRefreshFailed": "Could not refresh your designs.",
+  "connectionLostBanner": "Internet connection lost",
+  "@connectionLostBanner": {"description": "Banner and screen-reader announcement when the connection is lost (spec connectivity). Verbatim."},
+  "connectionRestoredBanner": "Internet connection restored",
+  "@connectionRestoredBanner": {"description": "Banner and screen-reader announcement when the connection returns. Verbatim."},
+  "stateOfflineTitle": "No internet connection",
+  "stateOfflineMessage": "Internet connection is required to load this.",
+  "stateErrorTitle": "Something went wrong",
+  "stateErrorMessage": "Please try again.",
+  "stateRetry": "Retry",
+  "@stateRetry": {"description": "Retry button on the shared offline and error states."}
 }
