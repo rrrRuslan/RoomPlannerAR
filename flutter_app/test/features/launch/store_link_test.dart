@@ -40,6 +40,11 @@ void main() {
       'https://apps.apple.com/app/id$_id ',
       'https://APPS.apple.com/app/id$_id',
       'market://details?id=com.roomplannerar.native',
+      'https://apps.apple.com/%2e%2e/app/id$_id',
+      'https://apps.apple.com/us%2Fx/app/id$_id',
+      'https://apps.apple.com/../id$_id',
+      'https://apps.apple.com/./id$_id',
+      'https://apps.apple.com/us/../app/id$_id',
       '',
     ]) {
       expect(_links(link), [standard], reason: link);

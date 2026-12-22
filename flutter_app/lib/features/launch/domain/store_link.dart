@@ -1,6 +1,6 @@
 import 'package:room_planner_ar/features/launch/domain/update_decision.dart';
 
-/// Ids that appear in the allowed App Store link forms.
+/// The only host of an App Store link (dots escaped for the pattern).
 const _hostPattern = r'apps\.apple\.com';
 
 /// Links "Update" may open, in order (`design.md`, section 3, "Посилання на
@@ -23,12 +23,20 @@ List<Uri> storeLinksFor({
     return const [];
   }
   final id = RegExp.escape(appStoreId);
+  // Segments are unreserved URL characters only: no `%` (no encoded
+  // separators), and a segment made of dots alone (`.`, `..`) is refused.
   final allowed = RegExp(
-    '^(https|itms-apps)://$_hostPattern/([A-Za-z0-9._~%-]+/)*id$id\$',
+    '^(https|itms-apps)://$_hostPattern/((?:[A-Za-z0-9._~-]+/)*)id$id\$',
   );
+  bool allows(String link) {
+    final match = allowed.firstMatch(link);
+    if (match == null) return false;
+    final segments = (match.group(2) ?? '').split('/');
+    return !segments.any((s) => s.isNotEmpty && RegExp(r'^\.+$').hasMatch(s));
+  }
+
   return [
-    if (configured != null && allowed.hasMatch(configured))
-      Uri.parse(configured),
+    if (configured != null && allows(configured)) Uri.parse(configured),
     Uri.parse('https://apps.apple.com/app/id$appStoreId'),
   ];
 }

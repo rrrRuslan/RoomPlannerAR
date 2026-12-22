@@ -78,9 +78,14 @@ LaunchStage computeLaunchStage(
   if (!flow.splashDone) {
     return LaunchStage.splash(firstLaunch: flow.firstLaunch);
   }
+  // Loading: no result yet, or "Retry" on the error/offline screen. A running
+  // background attempt (after the connection returned) does not replace a
+  // blocking or soft update screen built from the last result: they stay
+  // until the new snapshot. After "Continue" loading never shows.
   if (snapshot.attemptsFinished == 0) return const LaunchStage.loading();
-  if (snapshot.running) return const LaunchStage.loading();
-  if (!snapshot.hasCatalog && !flow.continued) {
+  final showsFailure = !snapshot.hasCatalog && !flow.continued;
+  if (snapshot.running && showsFailure) return const LaunchStage.loading();
+  if (showsFailure) {
     return snapshot.catalogMissingBecauseOffline
         ? const LaunchStage.offline()
         : const LaunchStage.error();
