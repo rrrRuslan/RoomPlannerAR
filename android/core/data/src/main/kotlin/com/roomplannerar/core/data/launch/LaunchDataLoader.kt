@@ -151,7 +151,9 @@ class LaunchDataLoader
                 cacheRead = true
             }
             val pending = LaunchPart.entries.filter { slots[it]?.fresh != true }
-            val startedOffline = !connectivity.isOnline.value
+            // A state that is not "online" right at the start is often just not validated yet: wait up to 1 s for it
+            // before the launch is declared offline (design.md, section 2, step 3, decision A2).
+            val startedOffline = !awaitConnection(deadline)
             val offlineGeneration = AtomicInteger(0)
             val outcomes = ConcurrentHashMap<LaunchPart, Outcome>()
             val watcher = scope.launch { watchOffline(offlineGeneration) }
@@ -264,6 +266,12 @@ class LaunchDataLoader
                 failure = if (offline) PartFailure.Offline else PartFailure.Server,
             )
         }
+
+        private suspend fun awaitConnection(deadline: Long): Boolean =
+            connectivity.isOnline.value ||
+                withTimeoutOrNull(minOf(STATE_WAIT_MILLIS, remainingMillis(deadline))) {
+                    connectivity.isOnline.first { it }
+                } == true
 
         private suspend fun watchOffline(generation: AtomicInteger) {
             connectivity.isOnline.collect { online -> if (!online) generation.incrementAndGet() }
