@@ -3,6 +3,7 @@ package com.roomplannerar.feature.launch
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.espresso.Espresso
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
@@ -14,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -79,6 +81,15 @@ class LaunchBackAndDialogTest {
         composeRule.onNodeWithText("Update available").assertExistsCompat()
         Espresso.pressBack()
         assertEquals(listOf<LaunchAction>(LaunchAction.Later), actions)
+    }
+
+    @Test
+    fun appLaunch_softUpdateCanBePostponed_dimBehindTheDialogIsTheScrimTokenNotThePlatformDim() {
+        show(LaunchUiState.SoftUpdate)
+        composeRule.onNodeWithTag(SCRIM_TAG).assertExistsCompat()
+        val dialog = ShadowDialog.getLatestDialog()
+        assertEquals(0f, dialog.window!!.attributes.dimAmount, 0f)
+        assertFalse(SoftUpdateDialogProperties.decorFitsSystemWindows)
     }
 
     @Test

@@ -171,6 +171,9 @@ class LaunchViewModelTest {
             vm.events.test {
                 finishSplash(vm)
                 assertEquals(LaunchEvent.Finished(PostLaunchTarget.Home), awaitItem())
+                // The session is not completed yet: the screen would be removed before it handles the event.
+                assertFalse(session.completed.value)
+                vm.onFinishHandled()
             }
             assertTrue(session.completed.value)
         }

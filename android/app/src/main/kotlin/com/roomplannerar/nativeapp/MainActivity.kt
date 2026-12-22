@@ -20,7 +20,7 @@ import com.roomplannerar.core.ui.banner.BannerKind
 import com.roomplannerar.core.ui.banner.ConnectionBannerHost
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
-import com.roomplannerar.feature.launch.ForcedUpdateOverlay
+import com.roomplannerar.feature.launch.ForcedUpdateGate
 import com.roomplannerar.feature.launch.LaunchRoute
 import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
 import dagger.hilt.android.AndroidEntryPoint
@@ -43,17 +43,19 @@ class MainActivity : ComponentActivity() {
                     val insets = remember { TopBannerInsetState() }
                     Box(Modifier.fillMaxSize()) {
                         val launchCompleted by appState.launchCompleted.collectAsStateWithLifecycle()
-                        CompositionLocalProvider(LocalTopBannerInset provides insets) {
-                            if (launchCompleted) {
-                                RoomPlannerNavHost()
-                            } else {
-                                // The launch screens never come back after the launch.
-                                // TODO(add-app-launch 4.6): route to onboarding or home by the launch target.
-                                LaunchRoute(onFinished = { })
+                        // Mid-session forced update: over the navigator (which it hides from the screen reader and
+                        // from focus while it is up), under the connection banner.
+                        ForcedUpdateGate(Modifier.fillMaxSize()) {
+                            CompositionLocalProvider(LocalTopBannerInset provides insets) {
+                                if (launchCompleted) {
+                                    RoomPlannerNavHost()
+                                } else {
+                                    // The launch screens never come back after the launch.
+                                    // TODO(add-app-launch 4.6): route to onboarding or home by the launch target.
+                                    LaunchRoute(onFinished = { })
+                                }
                             }
                         }
-                        // Mid-session forced update: over the navigator, under the connection banner.
-                        ForcedUpdateOverlay()
                         // Above the navigator, so the banner survives navigation and covers every screen.
                         ConnectionBannerHost(kind = banner.toKind(), insets = insets)
                     }

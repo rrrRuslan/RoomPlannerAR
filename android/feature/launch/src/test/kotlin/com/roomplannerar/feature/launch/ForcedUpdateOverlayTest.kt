@@ -1,7 +1,7 @@
 package com.roomplannerar.feature.launch
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -9,7 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,9 +54,8 @@ class ForcedUpdateOverlayTest {
         var updates = 0
         composeRule.setContent {
             RoomPlannerTheme {
-                Box(Modifier.fillMaxSize()) {
+                ForcedUpdateGateContent(blocking, { updates++ }, SnackbarHostState(), Modifier.fillMaxSize()) {
                     Text("Home", Modifier.clickable { underneath++ })
-                    ForcedUpdateOverlayContent(blocking, { updates++ }, SnackbarHostState())
                 }
             }
         }
@@ -65,6 +69,49 @@ class ForcedUpdateOverlayTest {
         blocking = false // a fresh configuration lifts it
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.onNodeWithText("Update required").assertDoesNotExistCompat()
+    }
+
+    @Test
+    fun appLaunch_cachedLaunchDataIsRefreshedInSession_screenReaderAndKeyboardReachOnlyTheUpdateScreen() {
+        var blocking by mutableStateOf(false)
+        composeRule.setContent {
+            RoomPlannerTheme {
+                ForcedUpdateGateContent(blocking, {}, SnackbarHostState(), Modifier.fillMaxSize()) {
+                    Column {
+                        Text("Home", Modifier.clickable { })
+                        Text("Settings", Modifier.clickable { })
+                    }
+                }
+            }
+        }
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+        blocking = true
+        composeRule.waitForIdle()
+        // Only the update button is left: nothing below is exposed to accessibility services.
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(1)
+        composeRule.onNodeWithText("Home").assertDoesNotExist()
+        composeRule.onNodeWithText("Settings").assertDoesNotExist()
+        composeRule.onNodeWithText("Update required").assertIsDisplayed()
+        composeRule.onNode(hasText("Update") and hasClickAction()).assertHasClickAction()
+        blocking = false
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+        composeRule.onNodeWithText("Home").assertIsDisplayed()
+    }
+
+    @Test
+    fun appLaunch_cachedLaunchDataIsRefreshedInSession_updateScreenTakesTheFocusWhenItAppears() {
+        var blocking by mutableStateOf(false)
+        composeRule.setContent {
+            RoomPlannerTheme {
+                ForcedUpdateGateContent(blocking, {}, SnackbarHostState(), Modifier.fillMaxSize()) {
+                    Text("Home", Modifier.clickable { })
+                }
+            }
+        }
+        blocking = true
+        composeRule.waitForIdle()
+        composeRule.onNode(isFocused()).assertExists() // the update screen, not the content below
     }
 
     @Test

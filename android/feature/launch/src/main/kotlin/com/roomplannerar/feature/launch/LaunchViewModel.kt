@@ -13,7 +13,6 @@ import com.roomplannerar.core.data.launch.LaunchClock
 import com.roomplannerar.core.data.launch.LaunchDataLoader
 import com.roomplannerar.core.data.launch.LaunchInputs
 import com.roomplannerar.core.data.launch.LaunchSession
-import com.roomplannerar.core.data.launch.LaunchSnapshot
 import com.roomplannerar.core.data.launch.LaunchStep
 import com.roomplannerar.core.data.launch.LaunchSteps
 import com.roomplannerar.core.data.launch.PostLaunchRouter
@@ -24,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -68,7 +68,7 @@ internal class LaunchViewModel
         private val retrying = MutableStateFlow(false)
         private val later = MutableStateFlow<LaterRecord?>(null)
         private val eventChannel = Channel<LaunchEvent>(Channel.BUFFERED)
-        private var forcedShown = false
+        private val forcedShown = MutableStateFlow(false)
         private var finishing = false
 
         // The collectors of the launch steps live only until the launch ends; the view model stays in the activity.
@@ -77,22 +77,35 @@ internal class LaunchViewModel
 
         val events = eventChannel.receiveAsFlow()
 
-        private val step: StateFlow<LaunchStep> =
+        // Inputs the user and the stores decide, resolved into one typed value (no positional list of flows).
+        private class Choices(
+            val splashDone: Boolean,
+            val continued: Boolean,
+            val softHandled: Boolean,
+            val later: LaterRecord?,
+        )
+
+        private val choices: Flow<Choices> =
             combine(
-                listOf(splashDone, loader.attemptActive, loader.snapshot, continued, softHandled, later, storesRead),
-            ) { values ->
-                @Suppress("UNCHECKED_CAST")
-                val snapshot = values[2] as LaunchSnapshot?
+                combine(splashDone, storesRead) { splash, read -> splash && read },
+                continued,
+                // A forced update lifted by a fresh configuration continues without the soft dialog (A11).
+                combine(softHandled, forcedShown) { handled, forced -> handled || forced },
+                later,
+                ::Choices,
+            )
+
+        private val step: StateFlow<LaunchStep> =
+            combine(choices, loader.attemptActive, loader.snapshot) { choices, attemptActive, snapshot ->
                 LaunchSteps.resolve(
                     LaunchInputs(
-                        splashDone = (values[0] as Boolean) && (values[6] as Boolean),
-                        attemptActive = values[1] as Boolean,
+                        splashDone = choices.splashDone,
+                        attemptActive = attemptActive,
                         snapshot = snapshot,
-                        continued = values[3] as Boolean,
-                        // A forced update lifted by a fresh configuration continues without the soft dialog (A11).
-                        softHandled = (values[4] as Boolean) || forcedShown,
+                        continued = choices.continued,
+                        softHandled = choices.softHandled,
                         installed = installed.version,
-                        later = values[5] as LaterRecord?,
+                        later = choices.later,
                         nowMillis = clock.currentTimeMillis(),
                     ),
                 )
@@ -125,12 +138,13 @@ internal class LaunchViewModel
         }
 
         private fun onStep(step: LaunchStep) {
-            if (step is LaunchStep.ForcedUpdate) forcedShown = true
+            if (step is LaunchStep.ForcedUpdate) forcedShown.value = true
             if (step is LaunchStep.Proceed && !finishing) {
                 finishing = true
                 viewModelScope.launch {
                     val target = router.route()
-                    session.complete()
+                    // The session completes only when the screen has handled the event (onFinishHandled): completing
+                    // first would remove the launch screens before the event is collected and onFinished would not run.
                     eventChannel.send(LaunchEvent.Finished(target))
                     // The launch is over: stop recomputing the steps for the rest of the session.
                     bannerController.setSuppressed(false)
@@ -186,6 +200,11 @@ internal class LaunchViewModel
             viewModelScope.launch(io) { laterStore.write(record) }
             later.value = record
             softHandled.value = true
+        }
+
+        /** The screen has passed the target on; the launch session is over and the navigator takes the screen. */
+        fun onFinishHandled() {
+            session.complete()
         }
 
         override fun onCleared() {

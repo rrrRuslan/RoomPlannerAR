@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <style name="Theme.RoomPlanner" parent="android:Theme.Material.Light.NoActionBar">
-    <!-- Black like the branded splash: no white flash on Android 10-11 (launch.md, "Системні екрани перед splash"). -->
-    <item name="android:windowBackground">@color/launch_black</item>
+    <!--
+      The theme after the system splash (postSplashScreenTheme), so it holds for the whole session: the window
+      follows the `background` token, Light or Dark. The black behind the splash comes from the starting theme.
+    -->
+    <item name="android:windowBackground">@color/window_background</item>
   </style>
 
   <!--

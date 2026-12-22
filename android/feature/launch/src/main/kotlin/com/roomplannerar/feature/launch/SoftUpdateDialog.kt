@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.launch
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +24,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.MinTouchTarget
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
@@ -41,7 +46,16 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 
 /** A tap outside never closes the dialog; Back is routed to "Later" through `onDismissRequest`. */
 internal val SoftUpdateDialogProperties =
-    DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false, usePlatformDefaultWidth = false)
+    DialogProperties(
+        dismissOnBackPress = true,
+        dismissOnClickOutside = false,
+        usePlatformDefaultWidth = false,
+        // The scrim below covers the system bars too; the content keeps clear of them with its own insets.
+        decorFitsSystemWindows = false,
+    )
+
+/** Tag of the scrim behind the dialog, for tests. */
+internal const val SCRIM_TAG = "launch_scrim"
 
 /** From this font scale the two actions no longer fit side by side and are stacked (launch.md, section 6). */
 private const val STACK_FONT_SCALE = 1.3f
@@ -51,6 +65,7 @@ private val DialogElevation = 8.dp
 
 /**
  * Soft update dialog. A tap outside does nothing; the system Back acts as "Later" (it calls [onLater]).
+ * The dim behind it is the `scrim` token (launch.md, section 6), not the platform dim of the dialog window.
  * [snackbar] is drawn inside the dialog window, above the scrim.
  */
 @Composable
@@ -64,9 +79,17 @@ fun SoftUpdateDialog(
         onDismissRequest = onLater,
         properties = SoftUpdateDialogProperties,
     ) {
-        Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.Center) {
-            SoftUpdateDialogContent(onUpdate, onLater)
-            Box(Modifier.align(Alignment.BottomCenter)) { snackbar() }
+        // The platform dim (black, 60 %) would stack on the token scrim, so it is turned off.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim).testTag(SCRIM_TAG)) {
+            Box(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                contentAlignment = Alignment.Center,
+            ) {
+                SoftUpdateDialogContent(onUpdate, onLater)
+                Box(Modifier.align(Alignment.BottomCenter)) { snackbar() }
+            }
         }
     }
 }

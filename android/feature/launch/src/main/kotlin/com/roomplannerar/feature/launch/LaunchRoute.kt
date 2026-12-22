@@ -43,9 +43,19 @@ fun LaunchRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                LaunchEvent.StillOffline -> snackbar.showSnackbar(stillOffline, duration = SnackbarDuration.Short)
-                LaunchEvent.StoreNotOpened -> snackbar.showSnackbar(storeNotOpened, duration = SnackbarDuration.Short)
-                is LaunchEvent.Finished -> currentOnFinished(event.target)
+                LaunchEvent.StillOffline -> {
+                    snackbar.showSnackbar(stillOffline, duration = SnackbarDuration.Short)
+                }
+
+                LaunchEvent.StoreNotOpened -> {
+                    snackbar.showSnackbar(storeNotOpened, duration = SnackbarDuration.Short)
+                }
+
+                is LaunchEvent.Finished -> {
+                    currentOnFinished(event.target)
+                    // After the callback: this completion removes the launch screens from the composition.
+                    viewModel.onFinishHandled()
+                }
             }
         }
     }
