@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +60,36 @@ class ConnectionStateTest {
             source.current = NetworkEvent.Snapshot(null, hasInternet = false) // missed callback while in background
             m.refresh()
             advanceUntilIdle()
+            assertFalse(m.isOnline.value)
+        }
+
+    /** The collector runs on another dispatcher: [StandardTestDispatcher] keeps it waiting like a busy thread. */
+    private fun TestScope.monitorWithSlowCollector(source: FakeNetworkSource) =
+        DefaultConnectivityMonitor(
+            source,
+            CoroutineScope(backgroundScope.coroutineContext + StandardTestDispatcher(testScheduler)),
+        )
+
+    @Test
+    fun connectivity_ConnectionStateIsTracked_refreshBeforeTheCollectorStartsIsNotLost() =
+        runTest(StandardTestDispatcher()) {
+            val source = FakeNetworkSource(NetworkEvent.Snapshot(1, hasInternet = true))
+            val m = monitorWithSlowCollector(source)
+            source.current = NetworkEvent.Snapshot(null, hasInternet = false)
+            m.refresh()
+            runCurrent()
+            assertFalse(m.isOnline.value)
+        }
+
+    @Test
+    fun connectivity_ConnectionStateIsTracked_refreshReadsTheStateWhenItIsApplied() =
+        runTest(StandardTestDispatcher()) {
+            val source = FakeNetworkSource(NetworkEvent.Snapshot(1, hasInternet = true))
+            val m = monitorWithSlowCollector(source)
+            runCurrent()
+            m.refresh()
+            source.current = NetworkEvent.Snapshot(null, hasInternet = false) // lost before the refresh is applied
+            runCurrent()
             assertFalse(m.isOnline.value)
         }
 
