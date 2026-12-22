@@ -37,6 +37,7 @@ class ClientAddressResolver(
         val chain =
             hops
                 .asReversed()
+                .take(MAX_HOPS)
                 .map { parseLiteral(it) }
                 .takeWhile { it != null }
                 .filterNotNull()
@@ -83,15 +84,33 @@ class ClientAddressResolver(
         private const val BYTE_MASK = 0xFF
         private const val IPV6_PREFIX_BYTES = 8
         private const val MAX_RAW_KEY = 64
-        private val IPV4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
+        private const val MAX_HOPS = 10
+        private const val MAX_OCTET_DIGITS = 3
+        private const val IPV4_OCTETS = 4
+        private const val MAX_OCTET = 255
         private val IPV6 = Regex("""^[0-9A-Fa-f:.]{2,45}$""")
 
-        /** Лише IP-літерали: імена хостів не розвʼязуються (без DNS-запитів на недовірених даних). */
+        /**
+         * Лише IP-літерали, без DNS на недовірених даних. IPv4 розбирається вручну (октети 0..255, `getByAddress`).
+         * `InetAddress.getByName` викликається тільки для рядків з `:` (там JDK розбирає літерал або кидає виняток,
+         * у резолвер не йде); дозволені лише символи `0-9A-Fa-f:.`, тож scope id (`%eth0`) і імена хостів відсікаються.
+         */
         internal fun parseLiteral(value: String): InetAddress? {
             val candidate = value.trim().removeSurrounding("[", "]")
-            val literal = IPV4.matches(candidate) || (candidate.contains(':') && IPV6.matches(candidate))
-            val parsed = if (literal) runCatching { InetAddress.getByName(candidate) }.getOrNull() else null
-            return parsed?.takeIf { it is Inet4Address || it is Inet6Address }
+            return when {
+                candidate.contains(':') -> parseIpv6(candidate)
+                else -> parseIpv4(candidate)
+            }
         }
+
+        private fun parseIpv4(candidate: String): InetAddress? {
+            val parts = candidate.split('.')
+            val octets = parts.map { part -> part.takeIf { it.length in 1..MAX_OCTET_DIGITS && it.all { c -> c in '0'..'9' } }?.toInt() }
+            val valid = parts.size == IPV4_OCTETS && octets.all { it != null && it <= MAX_OCTET }
+            return if (valid) Inet4Address.getByAddress(octets.map { it!!.toByte() }.toByteArray()) else null
+        }
+
+        private fun parseIpv6(candidate: String): InetAddress? =
+            if (IPV6.matches(candidate)) runCatching { InetAddress.getByName(candidate) }.getOrNull() else null
     }
 }

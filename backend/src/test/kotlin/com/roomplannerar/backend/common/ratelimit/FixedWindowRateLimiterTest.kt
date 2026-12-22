@@ -71,4 +71,17 @@ class FixedWindowRateLimiterTest {
         shouldThrow<IllegalArgumentException> { FixedWindowRateLimiter(1, Duration.ZERO, 1) }
         shouldThrow<IllegalArgumentException> { FixedWindowRateLimiter(1, Duration.ofSeconds(1), 0) }
     }
+
+    @Test
+    fun `app-launch (non-functional) - rate limit - only the first rejection in a window is flagged for logging`() {
+        val limiter = limiter(max = 1)
+        limiter.tryAcquire("a")
+
+        limiter.tryAcquire("a").firstRejection shouldBe true
+        limiter.tryAcquire("a").firstRejection shouldBe false
+
+        now += 10_000
+        limiter.tryAcquire("a")
+        limiter.tryAcquire("a").firstRejection shouldBe true
+    }
 }
