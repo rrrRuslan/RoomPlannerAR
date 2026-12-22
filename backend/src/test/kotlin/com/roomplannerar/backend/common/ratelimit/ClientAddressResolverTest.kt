@@ -87,6 +87,8 @@ class ClientAddressResolverTest {
     fun `app-launch (non-functional) - rate limit - malformed IPv6 literals and hostnames are rejected without resolving`() {
         listOf("::1%eth0", "fe80::1%1", "1::2::3", ":::", "1:2:3:4:5:6:7:8:9", "::ffff:999.1.1.1", "g::1", "example.com", "localhost", "")
             .forEach { ClientAddressResolver.parseLiteral(it) shouldBe null }
+        // JDK sends a string to DNS unless it starts with a hex digit or a colon.
+        listOf(".:1", "..:", ".::1").forEach { ClientAddressResolver.IPV6.matches(it) shouldBe false }
         ClientAddressResolver.parseLiteral("::")!!.hostAddress shouldBe "0:0:0:0:0:0:0:0"
         ClientAddressResolver.parseLiteral("2001:db8::1")!!.address.size shouldBe 16
     }
