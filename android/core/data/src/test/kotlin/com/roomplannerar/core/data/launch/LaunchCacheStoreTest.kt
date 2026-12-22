@@ -109,4 +109,25 @@ class LaunchCacheStoreTest {
         file.writeText("junk")
         assertNull(store.read())
     }
+
+    @Test
+    fun appLaunch_launchDataCache_concurrentWritesOfOnePartLeaveOneWholeCopy() {
+        val store = store()
+        val bodies = (1..8).map { """{"models":[],"n":$it}""".toByteArray() }
+        val pool =
+            java.util.concurrent.Executors
+                .newFixedThreadPool(8)
+        try {
+            repeat(50) {
+                bodies
+                    .map { body -> pool.submit<Boolean> { store.write(LaunchPart.Models, null, body, 1L) } }
+                    .forEach { assertTrue(it.get()) }
+                val cached = store.read(LaunchPart.Models)
+                assertNotNull(cached)
+                assertTrue(bodies.any { it.contentEquals(cached!!.body) })
+            }
+        } finally {
+            pool.shutdown()
+        }
+    }
 }

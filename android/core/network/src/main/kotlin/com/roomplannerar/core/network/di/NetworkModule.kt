@@ -42,16 +42,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideLaunchTransport(client: OkHttpClient): LaunchTransport =
-        OkHttpLaunchTransport(
-            client
-                .newBuilder()
-                .cache(null)
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .retryOnConnectionFailure(false)
-                .build(),
-            BuildConfig.API_BASE_URL,
-        )
+        OkHttpLaunchTransport(launchClient(client), BuildConfig.API_BASE_URL)
 
     @Provides
     @Singleton
@@ -59,3 +50,13 @@ object NetworkModule {
 
     private const val TIMEOUT_SECONDS = 30L
 }
+
+/** The client of the launch documents: no HTTP cache, no redirects, no automatic retries (design.md). */
+internal fun launchClient(client: OkHttpClient): OkHttpClient =
+    client
+        .newBuilder()
+        .cache(null)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .retryOnConnectionFailure(false)
+        .build()
