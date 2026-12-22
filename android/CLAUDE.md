@@ -22,6 +22,8 @@
 - Кожен стан екрана — Roborazzi-тест; ViewModel — JUnit + MockK + Turbine.
 - Roborazzi-тести: `@Config(sdk = [35])` (Espresso-ін'єкція вводу ламається на SDK 36+); знімки в `src/test/snapshots/`, оновлення — `./gradlew recordRoborazziDebug`.
 - Kotlin збирається з `-Werror`: застарілі API заміняй, не глуши. Версії бібліотек — лише через `libs.versions.toml`.
+- Банери зʼєднання: екран із верхньою панеллю чи кнопками викликає `PublishTopBannerInset(inset, overMedia)`, інакше банер їх накриє. Splash ховає банери через `ConnectionBannerController.setSuppressed`.
+- Автоповтор після відновлення звʼязку: завантаження, що впало офлайн, реєструє `ReconnectRetryCoordinator.markFailed(ключ даних) { … }`, успіх — `markSucceeded`, непотрібне — `cancel`. Лямбда викликає репозиторій і не тримає ViewModel.
 - AR не працює в емуляторі: позначай сценарії для фізичного пристрою.
 
 ## Команди

@@ -17,6 +17,9 @@ import javax.inject.Singleton
  * reload the data and publish the result (success or its own error state); when it throws, the load is dropped and
  * is NOT retried again until the next restore or a user action (no loops). Loads that succeed call [markSucceeded].
  * Downloads started by the user must not be registered here.
+ *
+ * The coordinator outlives screens: `retry` must call a repository and must not capture a ViewModel or other UI
+ * state. A load that is no longer needed is dropped with [cancel].
  */
 @Singleton
 class ReconnectRetryCoordinator
@@ -60,6 +63,11 @@ class ReconnectRetryCoordinator
                 pending.remove(key)
                 attemptedEpoch.remove(key)
             }
+        }
+
+        /** Forgets a registered load, for example when nothing needs its data any more. A running attempt continues. */
+        fun cancel(key: String) {
+            synchronized(lock) { pending.remove(key) }
         }
 
         private fun onState(

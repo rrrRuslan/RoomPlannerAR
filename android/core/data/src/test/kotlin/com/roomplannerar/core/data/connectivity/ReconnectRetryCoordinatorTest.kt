@@ -56,6 +56,20 @@ class ReconnectRetryCoordinatorTest {
         }
 
     @Test
+    fun connectivity_FailedLoadsAreRetried_cancelledLoadIsNotRetried() =
+        runTest {
+            val c = coordinator()
+            monitor.state.value = false
+            advanceUntilIdle()
+            var calls = 0
+            c.markFailed("catalog") { calls++ }
+            c.cancel("catalog")
+            monitor.state.value = true
+            advanceUntilIdle()
+            assertEquals(0, calls)
+        }
+
+    @Test
     fun connectivity_FailedLoadsAreRetried_succeededLoadsAreNotRepeated() =
         runTest {
             val c = coordinator()
