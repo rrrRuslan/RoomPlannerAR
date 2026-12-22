@@ -2,10 +2,10 @@ name: flutter
 
 on:
   pull_request:
-    paths: ["flutter_app/**", "contracts/**", ".github/workflows/flutter.yml"]
+    paths: ["flutter_app/**", "android/core/ar/**", "contracts/**", ".github/workflows/flutter.yml"]
   push:
     branches: [main]
-    paths: ["flutter_app/**", "contracts/**", ".github/workflows/flutter.yml"]
+    paths: ["flutter_app/**", "android/core/ar/**", "contracts/**", ".github/workflows/flutter.yml"]
 
 permissions:
   contents: read
@@ -52,6 +52,9 @@ jobs:
         run: |
           files=$(find test -name '*_test.dart' ! -name '*_golden_test.dart' | sort)
           flutter test --coverage $files
+      - name: Test ar_bridge (Dart)
+        working-directory: flutter_app/packages/ar_bridge
+        run: flutter test
       - name: Upload coverage
         uses: actions/upload-artifact@v7
         with:
@@ -61,6 +64,10 @@ jobs:
           retention-days: 14
       - name: Build debug APK
         run: flutter build apk --debug
+      # After the APK build: it creates the Gradle wrapper of the host project.
+      - name: Test ar_bridge (Kotlin)
+        working-directory: flutter_app/android
+        run: ./gradlew :ar_bridge:testDebugUnitTest
 
   # macOS: golden tests (references recorded on macOS) and unsigned iOS build.
   macos:

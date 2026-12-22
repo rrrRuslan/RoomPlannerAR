@@ -1,11 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Connection state (ConnectivityManager, spec connectivity). Normal permission. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- AR Required (ADR-009, device-support): Google Play offers the app only
+         to devices that support ARCore. No CAMERA permission is declared yet:
+         nothing uses the camera until the AR/scan slices (permissions change). -->
+    <uses-feature android:name="android.hardware.camera.ar" android:required="true"/>
     <application
         android:label="RoomPlannerAR"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false"
+        android:localeConfig="@xml/locales_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -36,6 +43,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- ARCore is mandatory ("AR Required"). -->
+        <meta-data
+            android:name="com.google.ar.core"
+            android:value="required" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -23,6 +23,11 @@ let package = Package(
             resources: [
                 .process("PrivacyInfo.xcprivacy")
             ]
-        )
+        ),
+        // Run in the simulator: README.md, "Checks".
+        .testTarget(
+            name: "ar_bridgeTests",
+            dependencies: ["ar_bridge"]
+        ),
     ]
 )

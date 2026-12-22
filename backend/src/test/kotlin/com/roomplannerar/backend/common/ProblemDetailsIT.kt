@@ -43,7 +43,8 @@ class ProblemDetailsIT : IntegrationTestBase() {
         response.headers.contentType shouldBe MediaType.APPLICATION_PROBLEM_JSON
         response.body?.get("code") shouldBe code
         response.body?.get("status") shouldBe status
-        response.body?.get("type") shouldBe "/problems/$code"
+        response.body?.get("type") shouldBe "urn:roomplannerar:problem:$code"
+        response.headers.getFirst("X-Content-Type-Options") shouldBe "nosniff"
     }
 
     @Test
@@ -95,7 +96,7 @@ class ProblemDetailsIT : IntegrationTestBase() {
     fun `skeleton - Unsupported method yields Problem Details`() {
         val response = rest.postForEntity("/test-probe/domain-error", HttpEntity("{}", json()), Map::class.java)
 
-        assertProblem(response, 405, "bad_request")
+        assertProblem(response, 405, "method_not_allowed")
     }
 
     @Test

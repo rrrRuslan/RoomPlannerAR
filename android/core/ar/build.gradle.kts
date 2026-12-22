@@ -10,6 +10,6 @@ android {
 dependencies {
     // Public API exposes StateFlow.
     api(libs.kotlinx.coroutines.core)
-    // ARCore and SceneView are added together with the first implementation of ArSession / ArAvailabilityChecker
-    // (see README.md in this module).
+    // ARCore types stay internal to this module. SceneView is added with the first ArSession implementation.
+    implementation(libs.arcore)
 }
