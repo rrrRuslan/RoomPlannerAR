@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
+import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_view.dart';
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_snapshot.dart';
@@ -148,6 +150,34 @@ void main() {
         warnIfMissed: false,
       );
       expect(app.mainTaps, 0);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_forcedUpdateBlocksTheApp_bannerIgnoresTheTopBarOfTheCoveredScreen',
+    (tester) async {
+      final app = await _sessionOnCache(
+        tester,
+        cached: _ios(),
+        fresh: _ios(min: '3.0.0'),
+      );
+      // The covered screen has a 56 dp top bar, like the gallery.
+      app.container!
+          .read(bannerInsetStackProvider.notifier)
+          .publish(
+            'covered screen',
+            const BannerInsetData(extent: kToolbarHeight),
+            current: true,
+          );
+      app.source.set(online: true);
+      await tester.pumpAndSettle();
+      expect(_forced, findsOneWidget);
+      app.source.set(online: false);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      final banner = find.byType(ConnectivityBannerView);
+      expect(banner, findsOneWidget);
+      expect(tester.getTopLeft(banner).dy, 8);
     },
   );
 
