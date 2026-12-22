@@ -33,7 +33,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LaunchDataLoaderRulesTest {
     @Test
-    fun appLaunch_launchLoadingState_deadlinePassedWhileTheDeviceSleptEndsTheAttemptOnReturn() =
+    fun appLaunch_launchDataIsLoadedOncePerColdStart_deadlinePassedInTheBackgroundEndsTheAttemptOnReturn() =
         runTest {
             val rig = LoaderRig(this)
             rig.cache.parts[LaunchPart.Menu] = CachedPart(validBody(LaunchPart.Menu), null)
@@ -59,7 +59,7 @@ class LaunchDataLoaderRulesTest {
         }
 
     @Test
-    fun appLaunch_launchLoadingState_returnBeforeTheDeadlineDoesNotEndTheAttempt() =
+    fun appLaunch_launchDataIsLoadedOncePerColdStart_returnToTheForegroundBeforeTheDeadlineDoesNotEndTheAttempt() =
         runTest {
             val rig = LoaderRig(this)
             rig.transport.handler = { _, _ ->

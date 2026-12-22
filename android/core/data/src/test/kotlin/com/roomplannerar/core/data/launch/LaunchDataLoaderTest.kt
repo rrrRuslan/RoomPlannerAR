@@ -8,6 +8,7 @@ import com.roomplannerar.core.network.launch.LaunchTransport
 import com.roomplannerar.core.network.launch.TransportFailure
 import com.roomplannerar.core.network.launch.TransportResult
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,7 +65,11 @@ internal class FakeCache : LaunchCacheStore {
     /** Thrown by [read] when set. */
     var readFailure: Exception? = null
 
+    /** Called at the start of every [read]; a test can block here to make one part's read slow. */
+    var onRead: (LaunchPart) -> Unit = { }
+
     override fun read(part: LaunchPart): CachedPart? {
+        onRead(part)
         readFailure?.let { throw it }
         return parts[part]
     }
@@ -84,7 +89,7 @@ internal class FakeCache : LaunchCacheStore {
 }
 
 internal class FakeTransport : LaunchTransport {
-    val calls = mutableListOf<Pair<LaunchPart, String?>>()
+    val calls: MutableList<Pair<LaunchPart, String?>> = java.util.Collections.synchronizedList(mutableListOf())
     var handler: suspend (LaunchPart, String?) -> TransportResult = { part, _ ->
         TransportResult.Ok(validBody(part), "\"etag-${part.name}\"")
     }
@@ -97,19 +102,20 @@ internal class FakeTransport : LaunchTransport {
         return handler(part, ifNoneMatch)
     }
 
-    fun count(part: LaunchPart) = calls.count { it.first == part }
+    fun count(part: LaunchPart) = synchronized(calls) { calls.count { it.first == part } }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LoaderRig(
     val testScope: TestScope,
     online: Boolean = true,
+    ioOverride: CoroutineDispatcher? = null,
 ) {
     val transport = FakeTransport()
     val cache = FakeCache()
     val monitor = FakeMonitor(online)
     val foreground = FakeForeground()
-    private val io = StandardTestDispatcher(testScope.testScheduler)
+    private val io: CoroutineDispatcher = ioOverride ?: StandardTestDispatcher(testScope.testScheduler)
 
     // Not backgroundScope: advanceUntilIdle() does not wait for background work.
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + io)
