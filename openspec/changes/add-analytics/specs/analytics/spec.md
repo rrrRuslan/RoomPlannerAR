@@ -217,7 +217,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 
 #### Scenario: Soft update postponed
 - GIVEN показано діалог необовʼязкового оновлення
-- WHEN користувач обирає «Later» або закриває діалог жестом
+- WHEN користувач обирає «Later» або, на Android, закриває діалог системною дією «Назад»
 - THEN надсилається `dialog_action` з `dialog_type` = `update_optional` і `action` = `cancel` чи `dismiss` відповідно
 
 #### Scenario: Lower accuracy warning acknowledged
