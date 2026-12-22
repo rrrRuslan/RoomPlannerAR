@@ -62,7 +62,8 @@ void main() {
         source.set(online: true);
       }
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 500)); // transitions done
 
       await expectLater(
         find.byType(MaterialApp),

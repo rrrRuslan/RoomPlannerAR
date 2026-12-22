@@ -223,7 +223,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_connectionLostBanner_noBannerWhileSuppressedThenShownOnRelease',
+    'connectivity_connectionBannersWaitForTheLaunchSplash_offlineSplashLongerThanTwoSeconds',
     (tester) async {
       final source = FakeConnectivitySource(online: false);
       await tester.pumpWidget(BannerHarness(source: source));
@@ -238,7 +238,26 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_connectionRestoredBanner_noRestoredWhenLostWasSuppressed',
+    'connectivity_connectionBannersWaitForTheLaunchSplash_splashEndsBeforeTwoSecondsOffline',
+    (tester) async {
+      final source = FakeConnectivitySource();
+      await tester.pumpWidget(BannerHarness(source: source));
+      final notifier = _container(
+        tester,
+      ).read(bannerSuppressionProvider.notifier)..suppress();
+      await tester.pump();
+      source.set(online: false);
+      await tester.pump(const Duration(milliseconds: 1000));
+      notifier.release(); // splash skipped 1 s after the loss
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(_lost), findsNothing);
+      await _elapse(tester, const Duration(milliseconds: 600));
+      expect(find.text(_lost), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'connectivity_connectionBannersWaitForTheLaunchSplash_connectionReturnsDuringSplash',
     (tester) async {
       final source = FakeConnectivitySource(online: false);
       await tester.pumpWidget(BannerHarness(source: source));

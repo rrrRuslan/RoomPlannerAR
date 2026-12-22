@@ -23,6 +23,8 @@ class ConnectivityBannerView extends StatelessWidget {
   /// Mark the node as a live region (Android).
   final bool liveRegion;
 
+  static const _iconSize = 24.0;
+
   static String textFor(BannerKind kind, AppLocalizations l10n) =>
       kind == BannerKind.lost
       ? l10n.connectionLostBanner
@@ -36,7 +38,62 @@ class ConnectivityBannerView extends StatelessWidget {
     final lost = kind == BannerKind.lost;
     final accent = lost ? theme.colorScheme.error : extra.success;
     final text = textFor(kind, AppLocalizations.of(context));
+    final textStyle = theme.textTheme.labelLarge!.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Icon: centred up to two text lines; centred on the first line when
+        // the text wraps to more than two.
+        final textWidth =
+            constraints.maxWidth -
+            (AppSpacing.xs +
+                AppSpacing.lg +
+                _iconSize +
+                AppSpacing.md +
+                AppSpacing.lg);
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: textStyle),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: textWidth.clamp(0, double.infinity));
+        final lines = painter.computeLineMetrics();
+        final firstLineHeight = lines.isEmpty
+            ? painter.height
+            : lines.first.height;
+        painter.dispose();
+        final manyLines = lines.length > 2;
+        final iconAlignment = manyLines
+            ? AlignmentDirectional.topStart
+            : AlignmentDirectional.center;
+        final iconTop = manyLines
+            ? AppSpacing.md + (firstLineHeight - _iconSize) / 2
+            : 0.0;
+        return _banner(
+          context,
+          extra: extra,
+          accent: accent,
+          lost: lost,
+          text: text,
+          textStyle: textStyle,
+          iconAlignment: iconAlignment,
+          iconTop: iconTop,
+        );
+      },
+    );
+  }
+
+  Widget _banner(
+    BuildContext context, {
+    required AppExtraColors extra,
+    required Color accent,
+    required bool lost,
+    required String text,
+    required TextStyle textStyle,
+    required AlignmentGeometry iconAlignment,
+    required double iconTop,
+  }) {
     return Material(
       type: MaterialType.transparency,
       child: IgnorePointer(
@@ -70,10 +127,14 @@ class ConnectivityBannerView extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.lg),
                           Align(
-                            child: Icon(
-                              lost ? Icons.wifi_off : Icons.check_circle,
-                              size: 24,
-                              color: accent,
+                            alignment: iconAlignment,
+                            child: Padding(
+                              padding: EdgeInsets.only(top: iconTop),
+                              child: Icon(
+                                lost ? Icons.wifi_off : Icons.check_circle,
+                                size: _iconSize,
+                                color: accent,
+                              ),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -84,12 +145,7 @@ class ConnectivityBannerView extends StatelessWidget {
                               ),
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  text,
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
+                                child: Text(text, style: textStyle),
                               ),
                             ),
                           ),

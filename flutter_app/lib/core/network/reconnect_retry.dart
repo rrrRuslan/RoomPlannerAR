@@ -23,69 +23,113 @@ part 'reconnect_retry.g.dart';
 ///   connection dropped again registers itself for the next restore;
 /// - user-started file downloads must not be registered.
 ///
-/// State: the keys waiting for the next restore.
+/// One restore allows one attempt per key:
+/// - if a loader fails while offline *after* the connection already came back
+///   (the restore happened while its request was in flight), [register] starts
+///   the retry at once, as long as this key has not had an attempt since that
+///   restore; a second failure in the same restore waits for the next one;
+/// - if a restore happens while a key's attempt is still running, the key is
+///   not lost: it runs right after the current attempt ends.
+///
+/// State: the keys waiting for the next attempt.
 @Riverpod(keepAlive: true)
 class ReconnectRetry extends _$ReconnectRetry {
   final _pending = <String, FutureOr<void> Function()>{};
   final _running = <String>{};
-  bool _flushWhenForeground = false;
+  final _deferred = <String>{};
+  final _attemptedInEpoch = <String, int>{};
+
+  /// Number of restores seen in this session.
+  int _epoch = 0;
+  bool _runWhenForeground = false;
 
   @override
   Set<String> build() {
     ref.listen(isOnlineProvider, (previous, next) {
       final wasOffline = previous?.value == false;
-      if (wasOffline && next.value == true) _onRestored();
+      if (wasOffline && next.value == true) {
+        _epoch++;
+        _runOrWaitForForeground();
+      }
     });
     ref.listen(appLifecycleProvider, (_, next) {
-      if (next == AppLifecycleState.resumed && _flushWhenForeground) {
-        _flushWhenForeground = false;
-        unawaited(flush());
+      if (next == AppLifecycleState.resumed && _runWhenForeground) {
+        _runWhenForeground = false;
+        _runPending();
       }
     });
     return const {};
   }
 
+  bool get _foreground =>
+      ref.read(appLifecycleProvider) == AppLifecycleState.resumed;
+
   /// Registers [retry] for the next restore, replacing a callback with the
-  /// same [key].
+  /// same [key]. If the connection is already back and this key has not been
+  /// retried since the last restore, it starts immediately.
   void register(String key, FutureOr<void> Function() retry) {
     _pending[key] = retry;
     state = {..._pending.keys};
+    final online = ref.read(isOnlineProvider).value ?? false;
+    if (online && _epoch > 0 && _attemptedInEpoch[key] != _epoch) {
+      _runOrWaitForForeground();
+    }
   }
 
   /// Drops [key], e.g. when the data was loaded another way meanwhile.
   void unregister(String key) {
+    _deferred.remove(key);
     if (_pending.remove(key) != null) state = {..._pending.keys};
   }
 
-  void _onRestored() {
-    if (ref.read(appLifecycleProvider) == AppLifecycleState.resumed) {
-      unawaited(flush());
+  void _runOrWaitForForeground() {
+    if (_foreground) {
+      _runPending();
     } else {
-      _flushWhenForeground = true;
+      _runWhenForeground = true;
     }
   }
 
-  /// Runs and clears everything registered. Public for tests.
-  Future<void> flush() async {
-    final batch = {..._pending}
-      ..removeWhere((key, _) => _running.contains(key));
-    if (batch.isEmpty) return;
-    batch.keys.forEach(_pending.remove);
+  /// Runs what has not had an attempt in the current epoch. Public for tests.
+  Future<void> flush() async => _runPending();
+
+  void _runPending() {
+    for (final key in [..._pending.keys]) {
+      if (_attemptedInEpoch[key] != _epoch) _start(key);
+    }
+  }
+
+  void _start(String key) {
+    final retry = _pending[key];
+    if (retry == null) return;
+    if (_running.contains(key)) {
+      _deferred.add(key); // runs when the current attempt ends
+      return;
+    }
+    _pending.remove(key);
     state = {..._pending.keys};
-    await Future.wait(
-      batch.entries.map((entry) async {
-        _running.add(entry.key);
-        try {
-          await entry.value();
-        } on Object catch (error) {
-          // The loader owns its error state; a failure here is not retried.
-          debugPrint(
-            'reconnect retry "${entry.key}" failed: ${error.runtimeType}',
-          );
-        } finally {
-          _running.remove(entry.key);
+    _attemptedInEpoch[key] = _epoch;
+    _running.add(key);
+    unawaited(_run(key, retry));
+  }
+
+  Future<void> _run(String key, FutureOr<void> Function() retry) async {
+    try {
+      await retry();
+    } on Object catch (error) {
+      // The loader owns its error state; a failure here is not retried.
+      debugPrint('reconnect retry "$key" failed: ${error.runtimeType}');
+    } finally {
+      _running.remove(key);
+      if (ref.mounted &&
+          _deferred.remove(key) &&
+          _attemptedInEpoch[key] != _epoch) {
+        if (_foreground) {
+          _start(key);
+        } else {
+          _runWhenForeground = true;
         }
-      }),
-    );
+      }
+    }
   }
 }

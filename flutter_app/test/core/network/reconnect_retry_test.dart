@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
@@ -163,6 +165,59 @@ void main() {
       h.source.set(online: true);
       await tester.pump();
       expect(calls, 0);
+    },
+  );
+
+  testWidgets(
+    'connectivity_failedLoadsAreRetriedAfterRestore_registeredAfterRestoreStartsAtOnceOncePerRestore',
+    (tester) async {
+      final h = await _start(tester, online: true);
+      h.source.set(online: false);
+      await tester.pump();
+      h.source.set(online: true); // restored while the request was in flight
+      await tester.pump();
+      var calls = 0;
+      void failOffline() {
+        calls++;
+        h.retry.register('catalog', failOffline); // fails offline again
+      }
+
+      // The request fails (offline) only now, after the restore.
+      h.retry.register('catalog', failOffline);
+      await tester.pump();
+      expect(calls, 1); // started at once, not at the next restore
+      await tester.pump(const Duration(seconds: 30));
+      expect(calls, 1); // same restore: no second attempt, no loop
+      expect(h.container.read(reconnectRetryProvider), {'catalog'});
+      h.source.set(online: false);
+      await tester.pump();
+      h.source.set(online: true);
+      await tester.pump();
+      expect(calls, 2); // next restore allows one more
+    },
+  );
+
+  testWidgets(
+    'connectivity_failedLoadsAreRetriedAfterRestore_keyRunningDuringRestoreRunsAfterCurrentAttempt',
+    (tester) async {
+      final h = await _start(tester);
+      final gate = Completer<void>();
+      var second = 0;
+      h.retry.register('catalog', () async {
+        await gate.future; // still in flight when the connection flaps
+        h.retry.register('catalog', () => second++);
+      });
+      h.source.set(online: true);
+      await tester.pump();
+      h.source.set(online: false);
+      await tester.pump();
+      h.source.set(online: true); // second restore during the running attempt
+      await tester.pump();
+      expect(second, 0); // not concurrent with the running attempt
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(second, 1); // not lost: started after the current attempt
     },
   );
 }

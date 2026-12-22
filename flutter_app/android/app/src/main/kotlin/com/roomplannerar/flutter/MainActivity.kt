@@ -13,11 +13,14 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var callback: ConnectivityManager.NetworkCallback? = null
+    private var sink: EventChannel.EventSink? = null
+    private var connectivityManager: ConnectivityManager? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        connectivityManager = manager
         val main = Handler(Looper.getMainLooper())
 
         MethodChannel(messenger, "com.roomplannerar.flutter/connectivity")
@@ -29,13 +32,20 @@ class MainActivity : FlutterActivity() {
         EventChannel(messenger, "com.roomplannerar.flutter/connectivity/events")
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    stopConnectivity()
+                    sink = events
                     val cb = object : ConnectivityManager.NetworkCallback() {
                         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                            main.post { events.success(isValidated(caps)) }
+                            emit(events, isValidated(caps))
                         }
 
                         override fun onLost(network: Network) {
-                            main.post { events.success(false) }
+                            emit(events, false)
+                        }
+
+                        private fun emit(target: EventChannel.EventSink, online: Boolean) {
+                            // Never send into a sink that was cancelled or replaced.
+                            main.post { if (sink === target) target.success(online) }
                         }
                     }
                     callback = cb
@@ -44,11 +54,27 @@ class MainActivity : FlutterActivity() {
                     manager.registerDefaultNetworkCallback(cb)
                 }
 
-                override fun onCancel(arguments: Any?) {
-                    callback?.let { manager.unregisterNetworkCallback(it) }
-                    callback = null
-                }
+                override fun onCancel(arguments: Any?) = stopConnectivity()
             })
+    }
+
+    // Also called when the engine or activity goes away, so the callback does
+    // not outlive the Flutter side.
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        stopConnectivity()
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    private fun stopConnectivity() {
+        sink = null
+        callback?.let {
+            try {
+                connectivityManager?.unregisterNetworkCallback(it)
+            } catch (_: IllegalArgumentException) {
+                // Already unregistered.
+            }
+        }
+        callback = null
     }
 
     // Internet capability confirmed by the system (not just a transport):
