@@ -13,6 +13,7 @@ class RoomPlannerApp extends ConsumerWidget {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       routerConfig: ref.watch(appRouterProvider),
       locale: const Locale('en'),
       supportedLocales: AppLocalizations.supportedLocales,
