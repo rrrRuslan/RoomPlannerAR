@@ -34,9 +34,11 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:network"))
     implementation(project(":feature:gallery"))
+    implementation(project(":feature:launch"))
     // :core:ar and :feature:room-scan are added by ar-dev (see settings.gradle.kts).
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material3)

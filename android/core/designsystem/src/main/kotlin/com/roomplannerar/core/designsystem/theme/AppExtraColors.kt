@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 @Immutable
 data class AppExtraColors(
     val textAccent: Color,
+    /** Text buttons: yellow on white has too little contrast, so Light uses the primary text color. */
+    val textAction: Color,
     val textTertiary: Color,
     val success: Color,
     val glass: Color,
@@ -25,6 +27,7 @@ data class AppExtraColors(
 internal val LightExtraColors =
     AppExtraColors(
         textAccent = Color(0xFFE5A700),
+        textAction = Color(0xFF020203),
         textTertiary = Color(0x4D3C3C43),
         success = Color(0xFF75DC64),
         glass = Color(0x33BBBBBB),
@@ -37,6 +40,7 @@ internal val LightExtraColors =
 internal val DarkExtraColors =
     AppExtraColors(
         textAccent = Color(0xFFF8CC37),
+        textAction = Color(0xFFF8CC37),
         textTertiary = Color(0x4DEBEBF5),
         success = Color(0xFF85BD7C),
         glass = Color(0x33BBBBBB),

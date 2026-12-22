@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="Theme.RoomPlanner" parent="android:Theme.Material.Light.NoActionBar" />
+  <style name="Theme.RoomPlanner" parent="android:Theme.Material.Light.NoActionBar">
+    <!--
+      The theme after the system splash (postSplashScreenTheme), so it holds for the whole session: the window
+      follows the `background` token, Light or Dark. The black behind the splash comes from the starting theme.
+    -->
+    <item name="android:windowBackground">@color/window_background</item>
+  </style>
+
+  <!--
+    Starting theme for Android 10-11: a plain black screen, no icon ("immediately" the branded splash, launch.md).
+    The icon of the system splash is set for Android 12+ only, in values-v31.
+  -->
+  <style name="Theme.RoomPlanner.Starting" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/launch_black</item>
+    <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    <item name="postSplashScreenTheme">@style/Theme.RoomPlanner</item>
+  </style>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomplannerar.core.data.connectivity.ConnectionBanner
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
@@ -19,6 +20,8 @@ import com.roomplannerar.core.ui.banner.BannerKind
 import com.roomplannerar.core.ui.banner.ConnectionBannerHost
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
+import com.roomplannerar.feature.launch.ForcedUpdateGate
+import com.roomplannerar.feature.launch.LaunchRoute
 import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -26,7 +29,11 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val bannerViewModel: ConnectionBannerViewModel by viewModels()
 
+    private val appState: AppStateViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // System splash on Android 12+ (and its compat version before); the branded splash follows at once.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
@@ -35,7 +42,21 @@ class MainActivity : ComponentActivity() {
                     val banner by bannerViewModel.banner.collectAsStateWithLifecycle()
                     val insets = remember { TopBannerInsetState() }
                     Box(Modifier.fillMaxSize()) {
-                        CompositionLocalProvider(LocalTopBannerInset provides insets) { RoomPlannerNavHost() }
+                        val launchCompleted by appState.launchCompleted.collectAsStateWithLifecycle()
+                        // Mid-session forced update: over the navigator (which it hides from the screen reader and
+                        // from focus while it is up), under the connection banner.
+                        // The insets are provided around the gate: its own screen also moves below the banner.
+                        CompositionLocalProvider(LocalTopBannerInset provides insets) {
+                            ForcedUpdateGate(Modifier.fillMaxSize()) {
+                                if (launchCompleted) {
+                                    RoomPlannerNavHost()
+                                } else {
+                                    // The launch screens never come back after the launch.
+                                    // TODO(add-app-launch 4.6): route to onboarding or home by the launch target.
+                                    LaunchRoute(onFinished = { })
+                                }
+                            }
+                        }
                         // Above the navigator, so the banner survives navigation and covers every screen.
                         ConnectionBannerHost(kind = banner.toKind(), insets = insets)
                     }

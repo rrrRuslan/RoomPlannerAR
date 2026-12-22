@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -172,8 +174,11 @@ fun ConnectionBannerHost(
     val lastKind = remember { mutableStateOf(kind) }
     SideEffect { if (kind != null) lastKind.value = kind }
     val shownKind = kind ?: lastKind.value
-    val slidePx = with(LocalDensity.current) { SlideDistance.roundToPx() }
+    val visible = kind != null
+    val density = LocalDensity.current
+    val slidePx = with(density) { SlideDistance.roundToPx() }
     val easing = LinearOutSlowInEasing
+    SideEffect { if (kind == null) insets.bannerBottom = 0.dp }
     Box(
         modifier =
             modifier.fillMaxSize().windowInsetsPadding(
@@ -181,7 +186,7 @@ fun ConnectionBannerHost(
             ),
     ) {
         AnimatedVisibility(
-            visible = kind != null,
+            visible = visible,
             enter =
                 fadeIn(tween(ANIMATION_MILLIS, easing = easing)) +
                     if (reduceMotion) {
@@ -207,7 +212,10 @@ fun ConnectionBannerHost(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(start = Spacing.lg, end = Spacing.lg, top = safeTop + insets.inset + Spacing.sm),
+                    .padding(start = Spacing.lg, end = Spacing.lg, top = safeTop + insets.inset + Spacing.sm)
+                    .onGloballyPositioned { coordinates ->
+                        if (visible) insets.bannerBottom = with(density) { coordinates.boundsInRoot().bottom.toDp() }
+                    },
         ) {
             AnimatedContent(
                 targetState = shownKind,

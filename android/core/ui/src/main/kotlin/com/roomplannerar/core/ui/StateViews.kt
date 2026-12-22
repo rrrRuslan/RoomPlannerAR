@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,7 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 
 private val StateIconSize = 96.dp
 private val StateMaxWidth = 400.dp
+private val ButtonSpinnerSize = 20.dp
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
@@ -66,6 +68,9 @@ fun MessageState(
     @DrawableRes iconRes: Int? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     hint: String? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
+    actionLoading: Boolean = false,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         Column(
@@ -109,9 +114,54 @@ fun MessageState(
                     onClick = onAction,
                     shape = MaterialTheme.shapes.large,
                     contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.md),
+                    enabled = !actionLoading,
+                    colors =
+                        if (actionLoading) {
+                            // The button looks active while the retry feedback shows; the default disabled look
+                            // stays for every other use of the component.
+                            ButtonDefaults.buttonColors(
+                                disabledContainerColor = MaterialTheme.colorScheme.primary,
+                                disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
                     modifier = Modifier.widthIn(max = StateMaxWidth).fillMaxWidth().heightIn(min = MinTouchTarget),
                 ) {
-                    Text(actionLabel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    if (actionLoading) {
+                        val loadingLabel = stringResource(R.string.core_ui_loading)
+                        // Visible feedback of a retry that cannot start (still offline), instead of the label.
+                        CircularProgressIndicator(
+                            modifier =
+                                Modifier
+                                    .size(ButtonSpinnerSize)
+                                    .semantics { contentDescription = loadingLabel },
+                            strokeWidth = ButtonSpinnerStroke,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        Text(actionLabel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                Spacer(Modifier.size(Spacing.md))
+                Button(
+                    onClick = onSecondaryAction,
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.md),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                        ),
+                    modifier = Modifier.widthIn(max = StateMaxWidth).fillMaxWidth().heightIn(min = MinTouchTarget),
+                ) {
+                    Text(
+                        secondaryActionLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
             if (hint != null) {
@@ -189,3 +239,5 @@ private fun OfflineStatePreview() {
 private fun OfflineStillOfflinePreview() {
     RoomPlannerTheme { OfflineState(onRetry = {}, stillOffline = true) }
 }
+
+private val ButtonSpinnerStroke = 2.dp
