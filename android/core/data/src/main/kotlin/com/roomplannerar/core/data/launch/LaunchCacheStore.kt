@@ -20,7 +20,7 @@ interface LaunchCacheStore {
     /** The copy that passes every check, or null (missing, unreadable, other origin, unknown format, invalid). */
     fun read(part: LaunchPart): CachedPart?
 
-    /** Replaces the copy atomically; returns false when writing failed (the old copy stays whole). */
+    /** Replaces the copy atomically; false when writing failed or the body is over the limit (the old copy stays). */
     fun write(
         part: LaunchPart,
         etag: String?,
@@ -88,35 +88,37 @@ class FileLaunchCacheStore(
         body: ByteArray,
         savedAtMillis: Long,
     ): Boolean =
-        try {
-            val safeEtag = sanitizeEtag(etag)
-            directory.mkdirs()
-            val bytes = ByteArrayOutputStream(body.size + HEADER_LIMIT)
-            DataOutputStream(bytes).use { out ->
-                out.writeInt(FORMAT_VERSION)
-                out.writeUTF(origin)
-                out.writeBoolean(safeEtag != null)
-                if (safeEtag != null) out.writeUTF(safeEtag)
-                out.writeLong(savedAtMillis)
-                out.writeInt(body.size)
-                out.write(body)
-            }
-            val temp = File(directory, "${part.name.lowercase()}$TEMP_SUFFIX")
-            temp.outputStream().use { stream ->
-                stream.write(bytes.toByteArray())
-                stream.fd.sync()
-            }
-            if (!temp.renameTo(fileOf(part))) {
-                temp.delete()
+        // A copy the reader would refuse is not written: the previous copy stays.
+        body.size <= MAX_BODY_BYTES &&
+            try {
+                val safeEtag = sanitizeEtag(etag)
+                directory.mkdirs()
+                val bytes = ByteArrayOutputStream(body.size + HEADER_LIMIT)
+                DataOutputStream(bytes).use { out ->
+                    out.writeInt(FORMAT_VERSION)
+                    out.writeUTF(origin)
+                    out.writeBoolean(safeEtag != null)
+                    if (safeEtag != null) out.writeUTF(safeEtag)
+                    out.writeLong(savedAtMillis)
+                    out.writeInt(body.size)
+                    out.write(body)
+                }
+                val temp = File(directory, "${part.name.lowercase()}$TEMP_SUFFIX")
+                temp.outputStream().use { stream ->
+                    stream.write(bytes.toByteArray())
+                    stream.fd.sync()
+                }
+                if (!temp.renameTo(fileOf(part))) {
+                    temp.delete()
+                    false
+                } else {
+                    true
+                }
+            } catch (
+                @Suppress("SwallowedException") failure: IOException,
+            ) {
                 false
-            } else {
-                true
             }
-        } catch (
-            @Suppress("SwallowedException") failure: IOException,
-        ) {
-            false
-        }
 
     override fun cleanTemporaryFiles() {
         synchronized(writeLock) {

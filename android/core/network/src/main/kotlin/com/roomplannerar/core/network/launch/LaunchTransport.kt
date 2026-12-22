@@ -57,26 +57,16 @@ class OkHttpLaunchTransport(
         ifNoneMatch: String?,
     ): TransportResult {
         val url = base.resolve(part.path) ?: return TransportResult.Failed(TransportFailure.Network)
-        // A value that is not plain ASCII (for example from an old or damaged cache) is simply not sent; building
-        // the request must never throw out of `fetch`.
+        // A value that is not printable ASCII (for example from an old or damaged cache) is not sent; after
+        // `sanitizeEtag` the header value is always valid for OkHttp.
         val etag = sanitizeEtag(ifNoneMatch)
         val request =
-            try {
-                Request
-                    .Builder()
-                    .url(url)
-                    .get()
-                    .apply { if (etag != null) header("If-None-Match", etag) }
-                    .build()
-            } catch (
-                @Suppress("SwallowedException") invalid: IllegalArgumentException,
-            ) {
-                Request
-                    .Builder()
-                    .url(url)
-                    .get()
-                    .build()
-            }
+            Request
+                .Builder()
+                .url(url)
+                .get()
+                .apply { if (etag != null) header("If-None-Match", etag) }
+                .build()
         return client.newCall(request).await()
     }
 

@@ -1,5 +1,6 @@
 package com.roomplannerar.core.data.launch
 
+import com.roomplannerar.core.network.launch.LaunchPart
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,7 +14,9 @@ data class ClientPolicy(
 ) {
     companion object {
         /** Null when the part is unreadable or has no record for this client (the version check is skipped). */
+        @Suppress("ReturnCount")
         fun fromClientConfig(body: ByteArray): ClientPolicy? {
+            if (!LaunchDocumentValidator.isValid(LaunchPart.ClientConfig, body)) return null
             val record =
                 try {
                     val root = Json.parseToJsonElement(body.decodeToString()) as? JsonObject

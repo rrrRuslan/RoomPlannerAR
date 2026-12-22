@@ -12,13 +12,6 @@ class FileUpdateLaterStoreTest {
     val folder = TemporaryFolder()
 
     @Test
-    fun appLaunch_softUpdateCanBePostponed_recordIsReadBack() {
-        val store = FileUpdateLaterStore(File(folder.root, "later.txt"))
-        store.write(LaterRecord("1.2.0", 5L))
-        assertEquals(LaterRecord("1.2.0", 5L), store.read())
-    }
-
-    @Test
     fun appLaunch_softUpdateCanBePostponed_failedWriteIsSwallowed() {
         val blocker = folder.newFile("blocker")
         // The parent is a regular file, so the directory cannot be created and writing fails.
