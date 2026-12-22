@@ -22,7 +22,7 @@
 - **Каталог**: loading (плитки «Loading» зі спінерами, є в макеті), content, empty («There are no items here!» + «Remove selected filters to view all items in the category» для фільтрів; валідний порожній каталог: «No models yet»), offline зі «Retry» (і авто-повтор після відновлення), error зі «Retry», «coming soon» для недоступних кімнат (є в макеті). Збережений каталог показується офлайн як content.
 - **Картка моделі**: стани не завантажена (іконка download), завантажується (прогрес), готова, помилка з повтором (іконка retry на картці), нестача місця. Офлайн вибір не завантаженої моделі: Snackbar «Internet connection is required to download this model».
 - **Деталі моделі** (шторка Aurora 2D/3D у макеті): loading прев’ю, error прев’ю («Retry»), кнопка «Place in AR» неактивна, доки файл не готовий; офлайн без файлу: той самий Snackbar.
-- **Запуск**: loading (брендований спінер, без кнопок), error («Retry» і «Continue»), offline («Retry» і «Continue», авто-повтор після відновлення). Повноекранні, прокрутка на великому шрифті. Повний опис: [`launch.md`](launch.md).
+- **Запуск**: loading (спінер, без кнопок), error («Retry» і «Continue»), offline («Retry» і «Continue», авто-повтор після відновлення). Повноекранні, прокрутка на великому шрифті. Повний опис: [`launch.md`](launch.md).
 - **План скану**: loading; помилка відкриття: повернення на Scans і Snackbar «The scan could not be opened».
 
 ## Токени й компоненти
