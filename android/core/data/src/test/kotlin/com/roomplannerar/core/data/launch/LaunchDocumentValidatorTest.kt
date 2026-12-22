@@ -78,10 +78,10 @@ class LaunchDocumentValidatorTest {
         val depth = (MAX_BODY_BYTES - 64) / 2
         val deep = """{"models":[],"x":""" + "[".repeat(depth) + "]".repeat(depth) + "}"
         assertTrue(deep.length <= MAX_BODY_BYTES)
-        // The parser has its own nesting limit (a few hundred levels): rejected at once, no stack overflow.
+        // The nesting limit is 64 levels (StrictJson): rejected at once, no stack overflow.
         assertFalse(valid(LaunchPart.Models, deep))
         // Moderate nesting in an unknown field is fine: unknown fields are ignored.
-        assertTrue(valid(LaunchPart.Models, """{"models":[],"x":""" + "[".repeat(100) + "]".repeat(100) + "}"))
+        assertTrue(valid(LaunchPart.Models, """{"models":[],"x":""" + "[".repeat(30) + "]".repeat(30) + "}"))
     }
 
     @Test

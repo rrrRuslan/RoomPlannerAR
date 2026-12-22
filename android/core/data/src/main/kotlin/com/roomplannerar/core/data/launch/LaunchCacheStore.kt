@@ -89,13 +89,14 @@ class FileLaunchCacheStore(
         savedAtMillis: Long,
     ): Boolean =
         try {
+            val safeEtag = sanitizeEtag(etag)
             directory.mkdirs()
             val bytes = ByteArrayOutputStream(body.size + HEADER_LIMIT)
             DataOutputStream(bytes).use { out ->
                 out.writeInt(FORMAT_VERSION)
                 out.writeUTF(origin)
-                out.writeBoolean(etag != null)
-                if (etag != null) out.writeUTF(etag)
+                out.writeBoolean(safeEtag != null)
+                if (safeEtag != null) out.writeUTF(safeEtag)
                 out.writeLong(savedAtMillis)
                 out.writeInt(body.size)
                 out.write(body)
@@ -118,7 +119,9 @@ class FileLaunchCacheStore(
         }
 
     override fun cleanTemporaryFiles() {
-        directory.listFiles { file -> file.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+        synchronized(writeLock) {
+            directory.listFiles { file -> file.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+        }
     }
 
     private companion object {

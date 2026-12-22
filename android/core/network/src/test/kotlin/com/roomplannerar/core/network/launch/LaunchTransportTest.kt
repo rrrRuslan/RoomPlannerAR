@@ -14,6 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
+private const val Q = "\""
+
+private fun quoted(text: String) = Q + text + Q
+
 class LaunchTransportTest {
     private var lastIfNoneMatch: String? = null
     private var requestCount = 0
@@ -100,5 +104,23 @@ class LaunchTransportTest {
         val result = fetch(LaunchPart.Menu) { throw IOException("secret detail") }
         assertEquals(TransportResult.Failed(TransportFailure.Network), result)
         assertEquals(1, requestCount)
+    }
+
+    @Test
+    fun appLaunch_launchDataCache_etagWithNonAsciiOrControlCharactersIsNone() {
+        assertNull(sanitizeEtag("\"\u00e9\""))
+        assertNull(sanitizeEtag("\"a\u0001b\""))
+        assertNull(sanitizeEtag(quoted("a${'\n'}b")))
+        assertNull(sanitizeEtag("\"a\u007fb\""))
+        assertEquals("W/\"abc 123\"", sanitizeEtag("W/\"abc 123\""))
+    }
+
+    @Test
+    fun appLaunch_launchDataIsLoadedOncePerColdStart_fetchWithAnUnsendableEtagDoesNotThrowAndSendsNone() {
+        listOf("\"\u00e9\"", "\"a\u0001b\"", quoted("a${'\n'}b")).forEach { bad ->
+            val result = fetch(LaunchPart.Models, bad) { it.reply(200, """{"models":[]}""".toByteArray()) }
+            assertTrue(result is TransportResult.Ok)
+            assertNull(lastIfNoneMatch)
+        }
     }
 }
