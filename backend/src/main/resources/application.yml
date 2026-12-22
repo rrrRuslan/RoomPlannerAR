@@ -45,6 +45,25 @@ logging:
     format:
       console: ecs
 
+# Стартові дані (app-launch). Порожнє значення = не задано. Див. README, розділ «Стартові дані».
+launch:
+  public-base-url: ${PUBLIC_BASE_URL:} # публічний HTTPS-хост API, на який мають вказувати URL файлів
+  seed-enabled: ${LAUNCH_SEED_ENABLED:false} # dev-набір каталогу й гайду замість порожніх документів
+  refresh-interval: ${LAUNCH_REFRESH_INTERVAL:PT1M}
+  unavailable-retry-after: ${LAUNCH_UNAVAILABLE_RETRY_AFTER:PT1M}
+  clients:
+    android-native:
+      min-version: ${LAUNCH_ANDROID_NATIVE_MIN_VERSION:}
+      recommended-version: ${LAUNCH_ANDROID_NATIVE_RECOMMENDED_VERSION:}
+      store-url: ${LAUNCH_ANDROID_NATIVE_STORE_URL:}
+    flutter-ios:
+      min-version: ${LAUNCH_FLUTTER_IOS_MIN_VERSION:}
+      recommended-version: ${LAUNCH_FLUTTER_IOS_RECOMMENDED_VERSION:}
+      store-url: ${LAUNCH_FLUTTER_IOS_STORE_URL:}
+    flutter-android: # без storeUrl: сторінки в магазині немає
+      min-version: ${LAUNCH_FLUTTER_ANDROID_MIN_VERSION:}
+      recommended-version: ${LAUNCH_FLUTTER_ANDROID_RECOMMENDED_VERSION:}
+
 # Ліміт частоти за IP для /api/v1/** (429 + Retry-After). X-Forwarded-For береться лише від довірених проксі.
 api:
   rate-limit:
