@@ -197,6 +197,8 @@ LaunchState (новий, композиція State із `states-error-offline-l
 Зі spec: «Retry», «Continue», «Update», «Later». Пропозиції: «Something went wrong», «We could not load the app content. You can try again or continue without it.», «No internet connection», «Internet connection is required to load models and guides. You can continue without them.», «Internet connection is still unavailable», «Update required», «An update is required to continue. Please install the latest version.», «Update available», «A new version is available. Update now to get the latest improvements.», «The store could not be opened», «Install the new version from the test distribution channel you received the app from.», мітка splash «RoomPlannerAR».
 
 ## Рішення техліда 2026-12-22
+Пункти 1, 2, 3, 5 і 8 закріплено вимогами в `add-app-launch` і `add-connectivity` (PR #63).
+
 1. Під час splash банера зʼєднання немає.
 2. «Назад» на екранах завантаження, помилки й офлайну згортає застосунок.
 3. «Зменшити рух» — статичний екран 2,5 с, рахується повним програванням.
@@ -204,7 +206,7 @@ LaunchState (новий, композиція State із `states-error-offline-l
 5. Діалог мʼякого оновлення: тап поза ним не закриває, «Назад» на Android діє як «Later».
 6. Тексти затверджено.
 7. Логотип і анімація — зі старого застосунку.
-8. Блокуючий екран, показаний за кешованою мінімальною версією, закривається (fade 200 мс), якщо свіжа конфігурація в тому самому сеансі оновлення вже не вимагає.
+8. Блокуючий екран, показаний за кешованою мінімальною версією, закривається (fade 200 мс), якщо свіжа конфігурація в тому самому сеансі оновлення вже не вимагає. Далі запуск продовжується за «Launch routing», без діалогу мʼякого оновлення.
 
 ## Відкрите питання
 В анімації написано «PlannerAR» зі слоганом, а застосунок підписаний «RoomPlannerAR». До рішення техліда підпис і мітка для скрінрідера — «RoomPlannerAR».
