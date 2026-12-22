@@ -45,8 +45,9 @@ class MainActivity : ComponentActivity() {
                         val launchCompleted by appState.launchCompleted.collectAsStateWithLifecycle()
                         // Mid-session forced update: over the navigator (which it hides from the screen reader and
                         // from focus while it is up), under the connection banner.
-                        ForcedUpdateGate(Modifier.fillMaxSize()) {
-                            CompositionLocalProvider(LocalTopBannerInset provides insets) {
+                        // The insets are provided around the gate: its own screen also moves below the banner.
+                        CompositionLocalProvider(LocalTopBannerInset provides insets) {
+                            ForcedUpdateGate(Modifier.fillMaxSize()) {
                                 if (launchCompleted) {
                                     RoomPlannerNavHost()
                                 } else {

@@ -26,8 +26,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 
 private const val FADE_MILLIS = 200
@@ -37,7 +39,8 @@ private const val FADE_MILLIS = 200
  * current configuration requires an update and no feature is busy, and closes if a fresh configuration lifts it.
  * [content] is the app below it (the navigator): while the screen is up it is removed from the accessibility tree
  * and from focus, so a screen reader or a keyboard reaches only the update screen. Put the connection banner
- * above the gate.
+ * above the gate and provide `LocalTopBannerInset` around the gate, not only around [content]: the update screen
+ * places its content below the banner.
  */
 @Composable
 fun ForcedUpdateGate(
@@ -86,6 +89,8 @@ fun ForcedUpdateOverlayContent(
         exit = fadeOut(if (reduceMotion) snap() else tween(FADE_MILLIS)),
         modifier = modifier,
     ) {
+        // No top bar here: the connection banner must not keep the inset of the screen underneath.
+        PublishTopBannerInset(inset = 0.dp)
         // Back does nothing; touches never reach the screens below.
         BackHandler { }
         val focus = remember { FocusRequester() }
