@@ -609,4 +609,120 @@ class LaunchDataLoaderTest {
             assertEquals(before, first.slots.size)
             assertTrue(first.slots.values.all { it.fresh }) // the old snapshot is a copy, not a live view
         }
+
+    /** Menu fails with 500, guide fails because the connection is gone (it stays gone after the attempt). */
+    private fun LoaderRig.menuServerErrorGuideOffline() {
+        transport.handler = { part, _ ->
+            when (part) {
+                LaunchPart.Menu -> {
+                    failure(500)
+                }
+
+                LaunchPart.Guide -> {
+                    monitor.state.value = false
+                    networkFailure
+                }
+
+                else -> {
+                    TransportResult.Ok(validBody(part), null)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun appLaunch_launchErrorStateWithoutCachedCatalog_noAutomaticRetryWhenOtherPartsFailedOffline() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.menuServerErrorGuideOffline()
+            rig.loader.start()
+            advanceUntilIdle()
+            val snapshot = rig.loader.snapshot.value!!
+            assertTrue(snapshot.isServerErrorWithoutCatalog) // row 6: the error screen
+            assertEquals(PartFailure.Offline, snapshot.slots[LaunchPart.Guide]!!.failure)
+            val calls = rig.transport.calls.size
+            rig.monitor.state.value = true // the connection is restored
+            advanceUntilIdle()
+            assertEquals(calls, rig.transport.calls.size) // no automatic attempt
+        }
+
+    @Test
+    fun appLaunch_launchErrorStateWithoutCachedCatalog_noAutomaticRetryAfterContinueEither() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.menuServerErrorGuideOffline()
+            rig.loader.start()
+            advanceUntilIdle()
+            val calls = rig.transport.calls.size
+            // The user continued without the catalog: the loader state does not change, the rule does not either.
+            repeat(2) {
+                rig.monitor.state.value = true
+                advanceUntilIdle()
+                rig.monitor.state.value = false
+                advanceUntilIdle()
+            }
+            rig.monitor.state.value = true
+            advanceUntilIdle()
+            assertEquals(calls, rig.transport.calls.size)
+        }
+
+    @Test
+    fun appLaunch_launchErrorStateWithoutCachedCatalog_manualRetryRecomputesTheRule() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.menuServerErrorGuideOffline()
+            rig.loader.start()
+            advanceUntilIdle()
+            // The manual attempt: the catalog parts load, only the guide is still offline.
+            rig.transport.handler = { part, _ ->
+                if (part == LaunchPart.Guide) {
+                    rig.monitor.state.value = false
+                    rig.networkFailure
+                } else {
+                    TransportResult.Ok(validBody(part), null)
+                }
+            }
+            rig.monitor.state.value = true
+            advanceUntilIdle()
+            rig.loader.refresh()
+            advanceUntilIdle()
+            val snapshot = rig.loader.snapshot.value!!
+            assertTrue(snapshot.catalogAvailable)
+            assertFalse(snapshot.isServerErrorWithoutCatalog)
+            val calls = rig.transport.calls.size
+            rig.monitor.state.value = true // the rule now allows the retry: catalog is there, guide is offline
+            advanceUntilIdle()
+            assertTrue(rig.transport.calls.size > calls)
+        }
+
+    @Test
+    fun appLaunch_launchOfflineStateWithoutCachedCatalog_automaticRetryWhenTheCachedCatalogHasAnOfflineGuide() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.cache.parts[LaunchPart.Menu] = CachedPart(validBody(LaunchPart.Menu), null)
+            rig.cache.parts[LaunchPart.Models] = CachedPart(validBody(LaunchPart.Models), null)
+            rig.transport.handler = { part, _ ->
+                if (part == LaunchPart.Guide && rig.transport.calls.count { it.first == part } == 1) {
+                    rig.monitor.state.value = false
+                    rig.networkFailure
+                } else {
+                    TransportResult.Ok(validBody(part), null)
+                }
+            }
+            rig.loader.start()
+            advanceUntilIdle()
+            assertEquals(
+                PartFailure.Offline,
+                rig.loader.snapshot.value!!
+                    .slots[LaunchPart.Guide]!!
+                    .failure,
+            )
+            rig.monitor.state.value = true // the connection returns: the catalog exists, so the retry runs
+            advanceUntilIdle()
+            assertTrue(rig.transport.calls.count { it.first == LaunchPart.Guide } >= 2)
+            assertTrue(
+                rig.loader.snapshot.value!!
+                    .isFresh(LaunchPart.Guide),
+            )
+        }
 }
