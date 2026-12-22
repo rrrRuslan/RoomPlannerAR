@@ -8,7 +8,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
-/** Replaces `Dispatchers.Main` for ViewModel tests. */
+/**
+ * Replaces `Dispatchers.Main` for ViewModel tests. Create the view model inside the test (or `by lazy`), not in a
+ * property initializer: those run before the rule, and the view model then works on real background threads.
+ */
 class MainDispatcherRule(
     val dispatcher: TestDispatcher = UnconfinedTestDispatcher(),
 ) : TestWatcher() {

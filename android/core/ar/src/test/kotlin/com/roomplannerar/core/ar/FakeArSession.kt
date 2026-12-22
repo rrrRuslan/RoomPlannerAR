@@ -1,7 +1,5 @@
 package com.roomplannerar.core.ar
 
-import com.roomplannerar.core.ar.availability.ArAvailability
-import com.roomplannerar.core.ar.availability.ArAvailabilityChecker
 import com.roomplannerar.core.ar.session.ArSession
 import com.roomplannerar.core.ar.session.ArSessionError
 import com.roomplannerar.core.ar.session.ArSessionState
@@ -38,17 +36,5 @@ class FakeArSession(
     fun emitTracking(tracking: TrackingState) {
         check(_state.value == ArSessionState.Running) { "Tracking needs a running session" }
         _trackingState.value = tracking
-    }
-}
-
-class FakeArAvailabilityChecker(
-    var result: ArAvailability = ArAvailability.SUPPORTED,
-) : ArAvailabilityChecker {
-    var checks = 0
-        private set
-
-    override suspend fun check(): ArAvailability {
-        checks++
-        return result
     }
 }

@@ -14,6 +14,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Pseudo-locales (en-XA, ar-XB) to check longer texts; never packaged in release.
+            isPseudoLocalesEnabled = true
+        }
         release {
             // R8 is mandatory for release (docs/PROJECT.md, section 10). Signing is configured in CI (no keys in the repo).
             isMinifyEnabled = true
@@ -38,6 +42,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.kotlinx.collections.immutable)
 
     // TODO(Firebase): Analytics + Crashlytics (ADR-009, one consent) are added with the `analytics` change.
     // They need google-services.json, which is a secret and is not in the repo.

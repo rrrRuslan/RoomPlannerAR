@@ -51,6 +51,8 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.mockk)
+    testImplementation(libs.jackson.dataformat.yaml)
+    testImplementation(libs.json.schema.validator)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     detektPlugins(libs.detekt.formatting)
@@ -83,10 +85,17 @@ tasks.jacocoTestReport { dependsOn(tasks.test) }
 
 tasks.jacocoTestCoverageVerification {
     dependsOn(tasks.test)
+    // Для BUNDLE `includes` звіряється з назвою проєкту, а не пакета, тож класи відбираються тут.
+    classDirectories.setFrom(
+        sourceSets.main.get().output.classesDirs.map { dir ->
+            fileTree(dir) { include("com/roomplannerar/backend/feature/*/domain/**") }
+        },
+    )
     violationRules {
         rule {
-            element = "CLASS"
-            includes = listOf("com.roomplannerar.backend.feature.*.domain.*")
+            // BUNDLE: сумарне покриття рядків усіх класів `domain/` (розділ 9: «не менше 80% рядків у domain/»);
+            // поклассова межа хибно спрацьовує на порожніх Companion і згенерованих методах data-класів.
+            element = "BUNDLE"
             limit {
                 counter = "LINE"
                 minimum = "0.80".toBigDecimal()
