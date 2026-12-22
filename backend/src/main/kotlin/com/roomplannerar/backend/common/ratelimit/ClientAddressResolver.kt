@@ -88,6 +88,7 @@ class ClientAddressResolver(
         private const val MAX_OCTET_DIGITS = 3
         private const val IPV4_OCTETS = 4
         private const val MAX_OCTET = 255
+
         // Перший символ — не крапка: рядок на кшталт `.:1` JDK не вважає літералом і віддає в DNS.
         internal val IPV6 = Regex("""^[0-9A-Fa-f:][0-9A-Fa-f:.]{1,44}$""")
 
