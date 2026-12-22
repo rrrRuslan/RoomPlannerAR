@@ -11,13 +11,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
 /** Opens a store link; false when nothing can handle it. */
-fun interface StoreOpener {
+internal fun interface StoreOpener {
     fun open(url: String): Boolean
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
-object StoreOpenerModule {
+internal object StoreOpenerModule {
     @Provides
     fun provideStoreOpener(
         @ApplicationContext context: Context,

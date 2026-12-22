@@ -5,10 +5,13 @@
     <item name="android:windowBackground">@color/launch_black</item>
   </style>
 
-  <!-- Starting theme: system splash (Android 12+) with a black background and the app icon, then Theme.RoomPlanner. -->
+  <!--
+    Starting theme for Android 10-11: a plain black screen, no icon ("immediately" the branded splash, launch.md).
+    The icon of the system splash is set for Android 12+ only, in values-v31.
+  -->
   <style name="Theme.RoomPlanner.Starting" parent="Theme.SplashScreen">
     <item name="windowSplashScreenBackground">@color/launch_black</item>
-    <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+    <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     <item name="postSplashScreenTheme">@style/Theme.RoomPlanner</item>
   </style>
 </resources>

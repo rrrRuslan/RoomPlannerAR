@@ -174,6 +174,7 @@ fun ConnectionBannerHost(
     val lastKind = remember { mutableStateOf(kind) }
     SideEffect { if (kind != null) lastKind.value = kind }
     val shownKind = kind ?: lastKind.value
+    val visible = kind != null
     val density = LocalDensity.current
     val slidePx = with(density) { SlideDistance.roundToPx() }
     val easing = LinearOutSlowInEasing
@@ -185,7 +186,7 @@ fun ConnectionBannerHost(
             ),
     ) {
         AnimatedVisibility(
-            visible = kind != null,
+            visible = visible,
             enter =
                 fadeIn(tween(ANIMATION_MILLIS, easing = easing)) +
                     if (reduceMotion) {
@@ -212,12 +213,8 @@ fun ConnectionBannerHost(
                 Modifier
                     .align(Alignment.TopCenter)
                     .padding(start = Spacing.lg, end = Spacing.lg, top = safeTop + insets.inset + Spacing.sm)
-                    .onGloballyPositioned {
-                        if (kind !=
-                            null
-                        ) {
-                            insets.bannerBottom = with(density) { it.boundsInRoot().bottom.toDp() }
-                        }
+                    .onGloballyPositioned { coordinates ->
+                        if (visible) insets.bannerBottom = with(density) { coordinates.boundsInRoot().bottom.toDp() }
                     },
         ) {
             AnimatedContent(

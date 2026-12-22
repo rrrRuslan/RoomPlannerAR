@@ -33,8 +33,8 @@ import com.roomplannerar.core.designsystem.theme.AppTheme
 fun LaunchRoute(
     onFinished: (PostLaunchTarget) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LaunchViewModel = hiltViewModel(),
 ) {
+    val viewModel: LaunchViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val stillOffline = stringResource(R.string.launch_still_offline)

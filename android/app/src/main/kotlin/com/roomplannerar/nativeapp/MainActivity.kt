@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
                                 RoomPlannerNavHost()
                             } else {
                                 // The launch screens never come back after the launch.
+                                // TODO(add-app-launch 4.6): route to onboarding or home by the launch target.
                                 LaunchRoute(onFinished = { })
                             }
                         }

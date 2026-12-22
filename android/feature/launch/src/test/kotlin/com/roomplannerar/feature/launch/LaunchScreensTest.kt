@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -26,6 +27,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.LottieComposition
+import com.airbnb.lottie.compose.LottieCompositionResult
+import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.designsystem.theme.AppTheme
@@ -104,7 +108,7 @@ class LaunchScreensTest {
 
     @Test
     fun appLaunch_brandedSplashOnColdStart_staticFallbackWhenTheAnimationCannotBePlayed() =
-        snapshot("launch_splash_fallback") { SplashScreen(false, {}, animationAvailable = false) }
+        snapshot("launch_splash_fallback") { SplashBody(false, {}, failedResult(), reduceMotion = false) }
 
     @Test
     fun appLaunch_brandedSplashOnColdStart_firstLaunchSplashHasNoTapAction() {
@@ -154,17 +158,44 @@ class LaunchScreensTest {
         assertEquals(false, finished) // a tap goes on at once
     }
 
+    private fun hasTag(tag: String) = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
     @Test
     fun appLaunch_brandedSplashOnColdStart_animationCannotBePlayedOnFirstLaunch() {
         var finished: Boolean? = null
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent { SplashScreen(true, { finished = it }, animationAvailable = false) }
-        composeRule.mainClock.advanceTimeBy(SplashTiming.STATIC_FALLBACK_MILLIS / 2L)
+        // A real loading failure: the file is not an animation.
+        composeRule.setContent {
+            SplashScreen(true, { finished = it }, spec = LottieCompositionSpec.JsonString("not an animation"))
+        }
+        composeRule.waitUntil(LOAD_TIMEOUT_MILLIS) { hasTag(SPLASH_STATIC_TAG) }
+        assertFalse(hasTag(SPLASH_ANIMATION_TAG))
         composeRule.onNodeWithTag(SPLASH_TAG).performClickSafely()
-        composeRule.mainClock.advanceTimeByFrame()
         assertNull(finished) // the first launch ignores taps
-        composeRule.mainClock.advanceTimeBy(SplashTiming.STATIC_FALLBACK_MILLIS / 2L + 100L)
-        assertEquals(true, finished) // counts as a complete play
+        composeRule.waitUntil(LOAD_TIMEOUT_MILLIS) { finished != null }
+        assertEquals(true, finished) // counts as a complete play (decision of 2026-12-22)
+    }
+
+    @Test
+    fun appLaunch_brandedSplashOnColdStart_loadedAnimationPlaysWithoutTheStaticFrame() {
+        var finished: Boolean? = null
+        composeRule.setContent { SplashScreen(true, { finished = it }) }
+        composeRule.waitUntil(LOAD_TIMEOUT_MILLIS) { hasTag(SPLASH_ANIMATION_TAG) }
+        assertFalse(hasTag(SPLASH_STATIC_TAG))
+        // The test clock runs the 6 s animation at once: the play ends by itself and counts as complete.
+        composeRule.waitUntil(LOAD_TIMEOUT_MILLIS) { finished != null }
+        assertEquals(true, finished)
+        assertFalse(hasTag(SPLASH_STATIC_TAG))
+    }
+
+    @Test
+    fun appLaunch_brandedSplashOnColdStart_whileTheAnimationLoadsTheScreenIsBlackWithoutTimer() {
+        var finished: Boolean? = null
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent { SplashBody(true, { finished = it }, loadingResult(), reduceMotion = false) }
+        composeRule.mainClock.advanceTimeBy(SplashTiming.STATIC_FALLBACK_MILLIS * 4L)
+        assertFalse(hasTag(SPLASH_STATIC_TAG))
+        assertFalse(hasTag(SPLASH_ANIMATION_TAG))
+        assertNull(finished) // no timer ran: the first launch is not counted without the animation
     }
 
     @Test
@@ -364,6 +395,32 @@ class LaunchScreensTest {
         const val SNAPSHOT_SETTLE_MILLIS = 400L
     }
 }
+
+private const val LOAD_TIMEOUT_MILLIS = 20_000L
+
+private fun loadingResult(): LottieCompositionResult =
+    object : LottieCompositionResult {
+        override val value: LottieComposition? = null
+        override val error: Throwable? = null
+        override val isLoading = true
+        override val isComplete = false
+        override val isFailure = false
+        override val isSuccess = false
+
+        override suspend fun await(): LottieComposition = error("never completes")
+    }
+
+private fun failedResult(): LottieCompositionResult =
+    object : LottieCompositionResult {
+        override val value: LottieComposition? = null
+        override val error: Throwable? = IllegalStateException("broken")
+        override val isLoading = false
+        override val isComplete = true
+        override val isFailure = true
+        override val isSuccess = false
+
+        override suspend fun await(): LottieComposition = throw error!!
+    }
 
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.performClickSafely() =
     try {

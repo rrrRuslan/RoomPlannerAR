@@ -24,7 +24,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,7 +73,7 @@ class LaunchViewModelTest {
             }
         }
 
-    private fun viewModel() =
+    private fun viewModel(io: kotlinx.coroutines.CoroutineDispatcher = mainRule.dispatcher) =
         LaunchViewModel(
             loader,
             session,
@@ -92,6 +94,7 @@ class LaunchViewModelTest {
 
                 override fun currentTimeMillis() = 5_000L
             },
+            io,
         )
 
     private fun body(part: LaunchPart, config: String? = null): ByteArray =
@@ -300,5 +303,46 @@ class LaunchViewModelTest {
                 finishSplash(vm)
                 assertEquals(LaunchEvent.Finished(PostLaunchTarget.Home), awaitItem())
             }
+        }
+
+    @Test
+    fun appLaunch_brandedSplashOnColdStart_theMarkerIsReadOffTheMainThreadAndATapCannotSkipBeforeThat() =
+        runTest {
+            firstDone = true // a repeat launch: the splash may be skipped once this is known
+            val io = StandardTestDispatcher(testScheduler)
+            val vm = viewModel(io)
+            // Not read yet: treated as the first launch (no skip action) and the launch does not go on.
+            assertEquals(LaunchUiState.Splash(firstLaunch = true), vm.uiState.value)
+            finishSplash(vm)
+            assertEquals(LaunchUiState.Splash(firstLaunch = true), vm.uiState.value)
+            runCurrent()
+            assertEquals(LaunchUiState.Loading, vm.uiState.value) // the finished splash is taken into account now
+        }
+
+    @Test
+    fun appLaunch_brandedSplashOnColdStart_repeatLaunchShowsTheSkippableSplashOnceTheMarkerIsRead() =
+        runTest {
+            firstDone = true
+            val io = StandardTestDispatcher(testScheduler)
+            val vm = viewModel(io)
+            runCurrent()
+            assertEquals(LaunchUiState.Splash(firstLaunch = false), vm.uiState.value)
+        }
+
+    @Test
+    fun appLaunch_launchLoadingState_theViewModelStopsObservingWhenTheLaunchEnds() =
+        runTest {
+            val vm = viewModel()
+            snapshot.value = loaded()
+            attemptActive.value = false
+            vm.events.test {
+                finishSplash(vm)
+                assertEquals(LaunchEvent.Finished(PostLaunchTarget.Home), awaitItem())
+            }
+            val state = vm.uiState.value
+            attemptActive.value = true // would show the loading screen again if the steps were still recomputed
+            snapshot.value = null
+            assertEquals(state, vm.uiState.value)
+            verify { banner.setSuppressed(false) }
         }
 }

@@ -10,13 +10,14 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | Каталог | Призначення |
 | --- | --- |
 | `app` | Application, `MainActivity`, навігація |
-| `core/network` | Retrofit/OkHttp, генерація клієнта з `contracts/openapi.yaml` |
-| `core/data` | репозиторії й доменні моделі |
+| `core/network` | Retrofit/OkHttp, генерація клієнта з `contracts/openapi.yaml`; транспорт стартових даних (`launch/`, OkHttp вручну: сире тіло, ETag/304, ліміт 4 MiB) |
+| `core/data` | репозиторії й доменні моделі; стартові дані (`launch/`): завантажувач, кеш, рішення про версію, реєстр зайнятості |
 | `core/database` | Room |
 | `core/designsystem` | тема Material 3 (заглушка до KAN-57) |
 | `core/ui` | спільні стани завантаження й помилки |
 | `core/testing` | `MainDispatcherRule`, фейкові репозиторії |
 | `core/ar` | публічний AR API (заглушка: сесія, трекінг, доступність ARCore), тимчасова `RoomModel` (схема — KAN-51) |
+| `feature/launch` | запуск застосунку: splash, завантаження, помилка, офлайн, примусове й мʼяке оновлення, оверлей примусового оновлення в сеансі; шов `PostLaunchRouter` для онбордингу |
 | `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
 | `build-logic` | convention plugins |
 

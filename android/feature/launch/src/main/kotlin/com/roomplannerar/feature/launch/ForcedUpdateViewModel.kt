@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import javax.inject.Inject
 
 @HiltViewModel
-class ForcedUpdateViewModel
+internal class ForcedUpdateViewModel
     @Inject
     constructor(
         monitor: ForcedUpdateMonitor,

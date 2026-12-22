@@ -132,5 +132,6 @@ internal class Rig(
 
                 override fun currentTimeMillis() = 0L
             },
+            dispatcher,
         )
 }

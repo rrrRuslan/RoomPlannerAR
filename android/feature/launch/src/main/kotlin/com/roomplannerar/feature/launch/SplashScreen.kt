@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionResult
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
@@ -33,10 +34,13 @@ import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 
 const val SPLASH_TAG = "launch_splash"
+const val SPLASH_STATIC_TAG = "launch_splash_static"
+const val SPLASH_ANIMATION_TAG = "launch_splash_animation"
 
 /**
  * Black branded splash (docs/design/screens/launch.md, section 1). The same black in both themes.
  * [onFinished] gets `true` when the splash ended by itself (a complete play) and `false` when skipped by a tap.
+ * [spec] is the animation source; the tests replace it to get a real loading failure.
  */
 @Composable
 fun SplashScreen(
@@ -44,11 +48,20 @@ fun SplashScreen(
     onFinished: (fullyPlayed: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = rememberReduceMotion(),
-    animationAvailable: Boolean = true,
+    spec: LottieCompositionSpec = LottieCompositionSpec.RawRes(R.raw.launch_transition),
 ) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.launch_transition))
-    val playable = animationAvailable && composition != null
-    val failed = !animationAvailable
+    SplashBody(firstLaunch, onFinished, rememberLottieComposition(spec), reduceMotion, modifier)
+}
+
+/** The three states of the animation file: still loading (black, no timer), failed (static frame), loaded. */
+@Composable
+internal fun SplashBody(
+    firstLaunch: Boolean,
+    onFinished: (fullyPlayed: Boolean) -> Unit,
+    result: LottieCompositionResult,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val currentOnFinished by rememberUpdatedState(onFinished)
     val label = stringResource(R.string.launch_splash_label)
     val skipLabel = stringResource(R.string.launch_splash_skip)
@@ -77,12 +90,20 @@ fun SplashScreen(
                 StaticSplash(SplashTiming.REDUCE_MOTION_MILLIS, fade = true) { currentOnFinished(true) }
             }
 
-            playable -> {
-                AnimatedSplash(composition) { currentOnFinished(true) }
+            result.isFailure -> {
+                // The file cannot be played: the static last frame, which does not depend on the animation library.
+                StaticSplash(SplashTiming.STATIC_FALLBACK_MILLIS, fade = false) {
+                    currentOnFinished(true)
+                }
             }
 
-            failed || composition == null -> {
-                StaticSplash(SplashTiming.STATIC_FALLBACK_MILLIS, fade = false) { currentOnFinished(true) }
+            result.isSuccess -> {
+                AnimatedSplash(result.value) { currentOnFinished(true) }
+            }
+
+            else -> {
+                // Still loading: plain black, no static frame and no timer, so the first launch cannot be
+                // counted as played without the animation.
             }
         }
     }
@@ -94,7 +115,11 @@ private fun AnimatedSplash(
     onEnd: () -> Unit,
 ) {
     val progress by animateLottieCompositionAsState(composition, iterations = 1)
-    LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.fillMaxSize())
+    LottieAnimation(
+        composition = composition,
+        progress = { progress },
+        modifier = Modifier.fillMaxSize().testTag(SPLASH_ANIMATION_TAG),
+    )
     LaunchedEffect(composition, progress) { if (composition != null && progress >= 1f) onEnd() }
 }
 
@@ -123,7 +148,7 @@ private fun StaticSplash(
         painter = painterResource(R.drawable.launch_splash_final),
         contentDescription = null,
         contentScale = ContentScale.Fit,
-        modifier = Modifier.fillMaxSize().alpha(alpha.value),
+        modifier = Modifier.fillMaxSize().alpha(alpha.value).testTag(SPLASH_STATIC_TAG),
     )
 }
 

@@ -46,6 +46,8 @@ internal val SoftUpdateDialogProperties =
 /** From this font scale the two actions no longer fit side by side and are stacked (launch.md, section 6). */
 private const val STACK_FONT_SCALE = 1.3f
 private val DialogMargin = Spacing.xxl
+private val DialogMaxHeight = 560.dp
+private val DialogElevation = 8.dp
 
 /**
  * Soft update dialog. A tap outside does nothing; the system Back acts as "Later" (it calls [onLater]).
@@ -78,10 +80,10 @@ fun SoftUpdateDialogContent(
 ) {
     val stacked = LocalDensity.current.fontScale > STACK_FONT_SCALE
     Surface(
-        modifier = modifier.padding(horizontal = DialogMargin).fillMaxWidth().heightIn(max = 560.dp),
+        modifier = modifier.padding(horizontal = DialogMargin).fillMaxWidth().heightIn(max = DialogMaxHeight),
         shape = MaterialTheme.shapes.large,
         color = AppTheme.extraColors.surfaceElevated,
-        shadowElevation = 8.dp,
+        shadowElevation = DialogElevation,
     ) {
         Column(Modifier.padding(Spacing.lg)) {
             // Text scrolls; the actions stay visible at the bottom.

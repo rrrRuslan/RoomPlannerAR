@@ -34,8 +34,8 @@ private const val FADE_MILLIS = 200
 @Composable
 fun ForcedUpdateOverlay(
     modifier: Modifier = Modifier,
-    viewModel: ForcedUpdateViewModel = hiltViewModel(),
 ) {
+    val viewModel: ForcedUpdateViewModel = hiltViewModel()
     val blocking by viewModel.blocking.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val storeNotOpened = stringResource(R.string.launch_store_not_opened)

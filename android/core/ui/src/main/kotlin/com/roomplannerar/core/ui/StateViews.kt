@@ -126,7 +126,7 @@ fun MessageState(
                         // Visible feedback of a retry that cannot start (still offline), instead of the label.
                         CircularProgressIndicator(
                             modifier = Modifier.size(ButtonSpinnerSize),
-                            strokeWidth = 2.dp,
+                            strokeWidth = ButtonSpinnerStroke,
                             color = MaterialTheme.colorScheme.onPrimary,
                         )
                     } else {
@@ -229,3 +229,5 @@ private fun OfflineStatePreview() {
 private fun OfflineStillOfflinePreview() {
     RoomPlannerTheme { OfflineState(onRetry = {}, stillOffline = true) }
 }
+
+private val ButtonSpinnerStroke = 2.dp
