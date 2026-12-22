@@ -2,14 +2,13 @@ import 'package:flutter/services.dart';
 
 import 'ar_bridge_channels.dart';
 import 'ar_session_state.dart';
+import 'device_capability_profile.dart';
 
 /// Dart entry point of the native AR plugin.
 ///
 /// AR is not implemented in Dart (docs/PROJECT.md, section 11.1): this class
 /// only asks the platform what the device supports and listens to session
-/// events. Errors from the platform ([PlatformException]) are passed to the
-/// caller, so it can tell "not supported" from "check failed" and offer a
-/// retry.
+/// events.
 class ArBridge {
   ArBridge({MethodChannel? methodChannel, EventChannel? eventChannel})
     : _methods = methodChannel ?? const MethodChannel(ArBridgeChannels.methods),
@@ -19,15 +18,23 @@ class ArBridge {
   final MethodChannel _methods;
   final EventChannel _events;
 
-  /// Whether the device supports AR tracking (ARKit world tracking on iOS,
-  /// ARCore on Android). A missing result is treated as `false`.
-  Future<bool> isArSupported() => _invokeBool(ArBridgeMethods.isArSupported);
-
-  /// Whether room scanning is available on the device. On iPhone this means
-  /// LiDAR scene reconstruction; without it the scan mode is hidden and only
-  /// designs are available. A missing result is treated as `false`.
-  Future<bool> isScanningSupported() =>
-      _invokeBool(ArBridgeMethods.isScanningSupported);
+  /// Reads what the device can do in AR. Every call checks the device again:
+  /// call it at launch, before every entry into AR and on "Retry".
+  ///
+  /// May take a while on Android (ARCore can query its service), so show a
+  /// loading state. Throws [CapabilityProfileException] when the profile
+  /// cannot be read; that is not the same as [ArSupport.unsupported].
+  Future<DeviceCapabilityProfile> readCapabilityProfile() async {
+    try {
+      return DeviceCapabilityProfile.fromWire(
+        await _methods.invokeMethod<Object?>(
+          ArBridgeMethods.getCapabilityProfile,
+        ),
+      );
+    } on Exception catch (error, stackTrace) {
+      Error.throwWithStackTrace(CapabilityProfileException(error), stackTrace);
+    }
+  }
 
   /// AR session states reported by the native side.
   ///
@@ -39,9 +46,6 @@ class ArBridge {
       .map(_parseState)
       .where((state) => state != null)
       .cast<ArSessionState>();
-
-  Future<bool> _invokeBool(String method) async =>
-      await _methods.invokeMethod<bool>(method) ?? false;
 
   static ArSessionState? _parseState(Object? event) =>
       event is Map ? ArSessionState.fromWire(event['state']) : null;
