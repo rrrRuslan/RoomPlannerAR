@@ -81,8 +81,7 @@ class LaunchRateLimitIT : LaunchApiTestBase() {
             val client = "203.0.113.${70 + index}"
             repeat(LIMIT) { rawStatus(path, client) }
 
-            // The path either is limited or does not reach the operation at all.
-            (rawStatus(path, client) == HTTP_OK) shouldBe false
+            rawStatus(path, client) shouldBe HTTP_TOO_MANY_REQUESTS
         }
     }
 
@@ -99,4 +98,4 @@ class LaunchRateLimitIT : LaunchApiTestBase() {
     }
 }
 
-private const val HTTP_OK = 200
+private const val HTTP_TOO_MANY_REQUESTS = 429

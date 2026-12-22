@@ -67,6 +67,11 @@ class ApiContractTest : LaunchApiTestBase() {
             "client-config-versions-per-client" to "ClientConfig",
             "client-config-soft-update" to "ClientConfig",
             "client-config-minimum-above-recommended" to "ClientConfig",
+            "problem-internal-error" to "Problem",
+            "problem-not-found" to "Problem",
+            "problem-range-not-satisfiable" to "Problem",
+            "problem-rate-limited" to "Problem",
+            "problem-service-unavailable" to "Problem",
         ).forEach { (file, schema) ->
             contract.assertValid(schema, objectMapper.readTree(examples.resolve("$file.json"))["value"])
         }

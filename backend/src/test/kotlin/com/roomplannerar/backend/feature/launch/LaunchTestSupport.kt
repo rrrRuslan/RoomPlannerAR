@@ -15,6 +15,7 @@ import org.springframework.test.context.TestPropertySource
 /** Dev-набір каталогу й гайду з ресурсів і конфігурація версій для трьох клієнтів. */
 @TestPropertySource(
     properties = [
+        NO_RATE_LIMIT,
         "launch.public-base-url=$ASSET_BASE",
         "launch.seed-enabled=true",
         "launch.clients.android-native.min-version=2.1.0",
@@ -32,6 +33,7 @@ annotation class SeededLaunchData
 /** Порожній валідний каталог (без dev-набору) і конфігурація клієнтів лише для нативного Android. */
 @TestPropertySource(
     properties = [
+        NO_RATE_LIMIT,
         "launch.public-base-url=$ASSET_BASE",
         "launch.seed-enabled=false",
         "launch.clients.android-native.min-version=3.0.0",
@@ -42,6 +44,7 @@ annotation class EmptyCatalog
 /** Некоректна конфігурація клієнта (`abc` — не версія): цей документ не публікується, решта так. */
 @TestPropertySource(
     properties = [
+        NO_RATE_LIMIT,
         "launch.public-base-url=$ASSET_BASE",
         "launch.seed-enabled=true",
         "launch.unavailable-retry-after=PT45S",
