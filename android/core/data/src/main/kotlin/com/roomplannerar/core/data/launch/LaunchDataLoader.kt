@@ -1,0 +1,288 @@
+package com.roomplannerar.core.data.launch
+
+import com.roomplannerar.core.data.connectivity.ApplicationScope
+import com.roomplannerar.core.data.connectivity.ConnectivityMonitor
+import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
+import com.roomplannerar.core.network.launch.LaunchPart
+import com.roomplannerar.core.network.launch.LaunchTransport
+import com.roomplannerar.core.network.launch.TransportFailure
+import com.roomplannerar.core.network.launch.TransportResult
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
+
+/** Clock of the loader: monotonic (counts device sleep) for the deadline, wall clock for diagnostics. */
+interface LaunchClock {
+    fun nanoTime(): Long
+
+    fun currentTimeMillis(): Long
+}
+
+/** Diagnostic events only: operation, status, reason, bytes, duration (design.md, section 5). Never bodies or URLs. */
+fun interface LaunchDiagnostics {
+    fun log(event: String)
+}
+
+/**
+ * Loads the five launch documents (design.md, sections 1, 2 and 6). One attempt at a time for the whole app: a new
+ * request joins the running one. Each operation is called at most once per attempt, only for parts that are not
+ * fresh yet. Results are published together in [snapshot].
+ */
+@Singleton
+class LaunchDataLoader
+    @Inject
+    constructor(
+        private val transport: LaunchTransport,
+        private val cache: LaunchCacheStore,
+        private val connectivity: ConnectivityMonitor,
+        private val retryCoordinator: ReconnectRetryCoordinator,
+        private val clock: LaunchClock,
+        private val diagnostics: LaunchDiagnostics,
+        @ApplicationScope private val scope: CoroutineScope,
+        @IoDispatcher private val io: CoroutineDispatcher,
+    ) {
+        private val lock = Any()
+        private var active: Deferred<LaunchSnapshot>? = null
+        private var cacheRead = false
+        private var attempts = 0
+        private val slots = HashMap<LaunchPart, PartSlot>()
+        private val writeLock = Mutex()
+
+        private val snapshotState = MutableStateFlow<LaunchSnapshot?>(null)
+        private val activeState = MutableStateFlow(false)
+
+        /** Null until the first attempt ends. */
+        val snapshot: StateFlow<LaunchSnapshot?> = snapshotState.asStateFlow()
+
+        /** True while an attempt runs. */
+        val attemptActive: StateFlow<Boolean> = activeState.asStateFlow()
+
+        /** Starts the cold-start attempt (idempotent: later calls join the running or ended one). */
+        fun start() {
+            synchronized(lock) { if (attempts == 0) startAttemptLocked() }
+        }
+
+        /** A new attempt for the parts that are not fresh, or the result of the one already running. */
+        suspend fun refresh(): LaunchSnapshot = synchronized(lock) { active ?: startAttemptLocked() }.await()
+
+        private fun startAttemptLocked(): Deferred<LaunchSnapshot> {
+            attempts++
+            activeState.value = true
+            val attempt = scope.async(io, start = CoroutineStart.LAZY) { runAttempt() }
+            active = attempt
+            attempt.invokeOnCompletion {
+                synchronized(lock) {
+                    if (active === attempt) active = null
+                    // Derived from `active` under the same lock: a newer attempt keeps the flag set.
+                    activeState.value = active != null
+                }
+            }
+            attempt.start()
+            return attempt
+        }
+
+        private sealed interface Outcome {
+            class Fresh(
+                val body: ByteArray,
+                val etag: String?,
+            ) : Outcome
+
+            /** [connectionFailure]: no complete response, so the reason depends on the connection state. */
+            class Failed(
+                val connectionFailure: Boolean,
+                val offlineGeneration: Int,
+                val offlineAtFailure: Boolean = false,
+            ) : Outcome
+        }
+
+        private suspend fun runAttempt(): LaunchSnapshot {
+            val deadline = clock.nanoTime() + TIMEOUT_NANOS
+            if (!cacheRead) {
+                cache.cleanTemporaryFiles()
+                LaunchPart.entries.forEach { part ->
+                    cache.read(part)?.let { slots[part] = PartSlot(it.body, it.etag, fresh = false, failure = null) }
+                }
+                cacheRead = true
+            }
+            val pending = LaunchPart.entries.filter { slots[it]?.fresh != true }
+            val startedOffline = !connectivity.isOnline.value
+            val offlineGeneration = AtomicInteger(0)
+            val outcomes = ConcurrentHashMap<LaunchPart, Outcome>()
+            val watcher = scope.launch { watchOffline(offlineGeneration) }
+            try {
+                // Offline: no request is sent at all, so a launch without network does not wait for the deadline.
+                if (!startedOffline) {
+                    withTimeoutOrNull(remainingMillis(deadline)) {
+                        coroutineScope {
+                            pending
+                                .map { part ->
+                                    async { fetchPart(part, deadline, offlineGeneration)?.let { outcomes[part] = it } }
+                                }.awaitAll()
+                        }
+                    }
+                }
+            } finally {
+                watcher.cancel()
+            }
+            val offlineNow = !connectivity.isOnline.value
+            val wentOffline = startedOffline || offlineNow || offlineGeneration.get() > 0
+            val finalGeneration = offlineGeneration.get()
+            val updated = HashMap(slots)
+            pending.forEach { part ->
+                updated[part] = settle(slots[part], outcomes[part], wentOffline, offlineNow, finalGeneration)
+            }
+            // Applied together, once.
+            val result = LaunchSnapshot(updated)
+            synchronized(lock) {
+                slots.putAll(updated)
+                snapshotState.value = result
+                // Released before reporting: a retry started by the report must begin a new attempt.
+                active = null
+            }
+            report(result, pending)
+            return result
+        }
+
+        private fun report(
+            snapshot: LaunchSnapshot,
+            pending: List<LaunchPart>,
+        ) {
+            val offline = pending.any { snapshot.slots[it]?.failure == PartFailure.Offline }
+            diagnostics.log("attempt=$attempts offline=$offline")
+            if (offline) {
+                retryCoordinator.markFailed(RETRY_KEY) { refresh() }
+            } else {
+                retryCoordinator.markSucceeded(RETRY_KEY)
+            }
+        }
+
+        /** [wentOffline]: the connection state was "none" at some time during the attempt. */
+        private fun settle(
+            old: PartSlot?,
+            outcome: Outcome?,
+            wentOffline: Boolean,
+            offlineNow: Boolean,
+            finalGeneration: Int,
+        ): PartSlot {
+            if (outcome is Outcome.Fresh) return PartSlot(outcome.body, outcome.etag, fresh = true, failure = null)
+            // From the moment of failure to the end of the attempt the state was "none" at least once: offline.
+            val offline =
+                when (outcome) {
+                    // Deadline or no request sent: the reason is the connection state.
+                    null -> {
+                        wentOffline
+                    }
+
+                    is Outcome.Failed -> {
+                        outcome.connectionFailure &&
+                            (outcome.offlineAtFailure || outcome.offlineGeneration != finalGeneration || offlineNow)
+                    }
+
+                    is Outcome.Fresh -> {
+                        false
+                    }
+                }
+            return PartSlot(
+                old?.body,
+                old?.etag,
+                fresh = false,
+                failure = if (offline) PartFailure.Offline else PartFailure.Server,
+            )
+        }
+
+        private suspend fun watchOffline(generation: AtomicInteger) {
+            connectivity.isOnline.collect { online -> if (!online) generation.incrementAndGet() }
+        }
+
+        private fun remainingMillis(deadline: Long): Long =
+            ((deadline - clock.nanoTime()) / NANOS_PER_MILLI)
+                .coerceAtLeast(
+                    0,
+                )
+
+        /** Null when the attempt ended before this part finished (the part keeps its cached copy). */
+        private suspend fun fetchPart(
+            part: LaunchPart,
+            deadline: Long,
+            offlineGeneration: AtomicInteger,
+        ): Outcome? {
+            val cached = slots[part]
+            val etag = cached?.etag?.takeIf { cached.body != null }
+            val result = transport.fetch(part, etag)
+            if (clock.nanoTime() >= deadline) return null // a response after the deadline is discarded
+            return when (result) {
+                is TransportResult.Ok -> {
+                    acceptBody(part, result)
+                }
+
+                TransportResult.NotModified -> {
+                    val cachedBody = cached?.body
+                    if (etag != null && cachedBody != null) {
+                        Outcome.Fresh(cachedBody, cached.etag)
+                    } else {
+                        diagnostics.log("${part.operationId} unexpected_304")
+                        Outcome.Failed(connectionFailure = false, offlineGeneration = offlineGeneration.get())
+                    }
+                }
+
+                is TransportResult.Failed -> {
+                    diagnostics.log(
+                        "${part.operationId} ${result.failure} status=${result.status} retryAfter=${result.retryAfter}",
+                    )
+                    val network = result.failure == TransportFailure.Network
+                    val generation = offlineGeneration.get()
+                    // The socket error often arrives before the network event: wait briefly for the state change.
+                    if (network) {
+                        val wait = minOf(STATE_WAIT_MILLIS, remainingMillis(deadline))
+                        withTimeoutOrNull(wait) { connectivity.isOnline.first { !it } }
+                    }
+                    Outcome.Failed(network, generation, offlineAtFailure = network && !connectivity.isOnline.value)
+                }
+            }
+        }
+
+        private suspend fun acceptBody(
+            part: LaunchPart,
+            result: TransportResult.Ok,
+        ): Outcome {
+            val valid = withContext(io) { LaunchDocumentValidator.isValid(part, result.body) }
+            if (!valid) {
+                diagnostics.log("${part.operationId} invalid_structure bytes=${result.body.size}")
+                return Outcome.Failed(connectionFailure = false, offlineGeneration = 0)
+            }
+            // The write does not delay the launch and its failure does not matter to the user.
+            scope.launch(io) {
+                writeLock.withLock {
+                    if (!cache.write(part, result.etag, result.body, clock.currentTimeMillis())) {
+                        diagnostics.log("${part.operationId} cache_write_failed")
+                    }
+                }
+            }
+            return Outcome.Fresh(result.body, result.etag)
+        }
+
+        private companion object {
+            const val RETRY_KEY = "launch-data"
+            const val NANOS_PER_MILLI = 1_000_000L
+            val TIMEOUT_NANOS = 10.seconds.inWholeNanoseconds
+            val STATE_WAIT_MILLIS = 1.seconds.inWholeMilliseconds
+        }
+    }
