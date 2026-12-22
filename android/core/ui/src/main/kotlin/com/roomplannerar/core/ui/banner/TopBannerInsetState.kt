@@ -45,6 +45,13 @@ class TopBannerInsetState {
             baseOverMedia = value
         }
 
+    /**
+     * Bottom edge of the visible connection banner, measured from the top of the window (0 when there is none).
+     * Written by [ConnectionBannerHost]; launch screens use it to keep their content below the banner.
+     */
+    var bannerBottom: Dp by mutableStateOf(0.dp)
+        internal set
+
     internal fun publish(
         owner: Any,
         inset: Dp,

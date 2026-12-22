@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="Theme.RoomPlanner" parent="android:Theme.Material.Light.NoActionBar" />
+  <style name="Theme.RoomPlanner" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Black like the branded splash: no white flash on Android 10-11 (launch.md, "Системні екрани перед splash"). -->
+    <item name="android:windowBackground">@color/launch_black</item>
+  </style>
+
+  <!-- Starting theme: system splash (Android 12+) with a black background and the app icon, then Theme.RoomPlanner. -->
+  <style name="Theme.RoomPlanner.Starting" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/launch_black</item>
+    <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+    <item name="postSplashScreenTheme">@style/Theme.RoomPlanner</item>
+  </style>
 </resources>

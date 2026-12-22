@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="launch_splash_label">RoomPlannerAR</string>
+  <string name="launch_splash_skip">Skip</string>
+  <string name="launch_continue">Continue</string>
+  <string name="launch_error_message">We could not load the app content. You can try again or continue without it.</string>
+  <string name="launch_offline_message">Internet connection is required to load models and guides. You can continue without them.</string>
+  <string name="launch_still_offline">Internet connection is still unavailable</string>
+  <string name="launch_update_required_title">Update required</string>
+  <string name="launch_update_required_message">An update is required to continue. Please install the latest version.</string>
+  <string name="launch_update">Update</string>
+  <string name="launch_later">Later</string>
+  <string name="launch_soft_update_title">Update available</string>
+  <string name="launch_soft_update_message">A new version is available. Update now to get the latest improvements.</string>
+  <string name="launch_store_not_opened">The store could not be opened</string>
+</resources>
