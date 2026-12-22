@@ -25,13 +25,13 @@
 | Onboarding is shown until completed | app-launch | KAN-19 | must | 5 | — | ❌ | ❌ | ❌ |
 | Launch screens support large text | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
 | Cached launch data is refreshed in session | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
-| Connection state is tracked across the app | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
-| Connection lost banner | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
-| Connection restored banner | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
-| Connection banners are accessible | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
-| Failed loads show offline or error state | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
+| Connection state is tracked across the app | connectivity | KAN-20 | must | 1 | — | ✅ | ❌ | ❌ |
+| Connection lost banner | connectivity | KAN-20 | must | 1 | — | ✅ | ❌ | ❌ |
+| Connection restored banner | connectivity | KAN-20 | must | 1 | — | ✅ | ❌ | ❌ |
+| Connection banners are accessible | connectivity | KAN-20 | must | 1 | — | ✅ | ❌ | ❌ |
+| Failed loads show offline or error state | connectivity | KAN-20 | must | 1 | — | 🟡 | ❌ | ❌ |
 | Previously loaded data stays available offline | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
-| Failed loads are retried after the connection is restored | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
+| Failed loads are retried after the connection is restored | connectivity | KAN-20 | must | 1 | — | 🟡 | ❌ | ❌ |
 | User network actions give feedback while offline | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
 | Interrupted downloads end in a retryable state | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
 | On-device features work without connection | connectivity | KAN-20 | must | 11 | — | ❌ | ❌ | ❌ |
@@ -46,9 +46,9 @@
 | Video recording requires no microphone or screen recording consent | permissions | KAN-21 | must | 10 | — | ❌ | ❌ | ❌ |
 | Permission status is checked before every action | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
 | Denied permission does not block unrelated features | permissions | KAN-21 | must | 10 | — | ❌ | ❌ | ❌ |
-| Minimum OS versions | device-support | KAN-22 | must | 1 | — | ❌ | ❌ | ❌ |
+| Minimum OS versions | device-support | KAN-22 | must | 1 | — | ✅ | ❌ | ❌ |
 | Phones only | device-support | KAN-22 | must | 15 | — | ❌ | ❌ | ❌ |
-| Portrait orientation only | device-support | KAN-22 | must | 1 | — | ❌ | ❌ | ❌ |
+| Portrait orientation only | device-support | KAN-22 | must | 1 | — | 🟡 | ❌ | ❌ |
 | On-device AR support detection | device-support | KAN-22 | must | 1 | — | ❌ | ❌ | ❌ |
 | ARCore services install and update on Android | device-support | KAN-22 | must | 6 | — | ❌ | — | ❌ |
 | AR requirement declared in stores | device-support | KAN-22 | must | 15 | — | ❌ | ❌ | ❌ |
@@ -85,8 +85,8 @@
 | Connectivity and engagement events | analytics | KAN-23 | must | 14 | — | ❌ | ❌ | ❌ |
 | Crash reporting | analytics | KAN-23 | must | 5 | — | ❌ | ❌ | ❌ |
 | Non-fatal error reporting | analytics | KAN-23 | must | 5 | — | ❌ | ❌ | ❌ |
-| Externalized interface strings | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
-| Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
+| Externalized interface strings | localization | KAN-24 | must | 1 | — | ✅ | ❌ | ❌ |
+| Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | 🟡 | ❌ | ❌ |
 | Plural and parameterized strings | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
 | Locale-aware number formatting | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
 | Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
@@ -96,7 +96,7 @@
 | Backend content language | localization | KAN-24 | must | 4 | ❌ | ❌ | ❌ | ❌ |
 | Platform messages are not shown verbatim | localization | KAN-24 | must | 6 | — | ❌ | ❌ | ❌ |
 | Exported documents follow locale rules | localization | KAN-24 | must | 12 | — | ❌ | ❌ | ❌ |
-| Layouts tolerate longer translations | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
+| Layouts tolerate longer translations | localization | KAN-24 | must | 1 | — | ✅ | ❌ | ❌ |
 | First-launch intro screen | onboarding | KAN-25 | must | 5 | — | ❌ | ❌ | ❌ |
 | Intro video during onboarding | onboarding | KAN-25 | must | 5 | ❌ | ❌ | ❌ | ❌ |
 | Usage tips confirmation completes onboarding | onboarding | KAN-25 | must | 5 | — | ❌ | ❌ | ❌ |
