@@ -3,7 +3,12 @@ package com.roomplannerar.backend.feature.launch
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.test.context.TestPropertySource
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 
 private const val LIMIT = 3
 
@@ -17,6 +22,9 @@ private const val LIMIT = 3
     ],
 )
 class LaunchRateLimitIT : LaunchApiTestBase() {
+    @LocalServerPort
+    private var serverPort = 0
+
     private fun forwarded(vararg chain: String) = "X-Forwarded-For" to chain.joinToString(", ")
 
     @Test
@@ -66,4 +74,29 @@ class LaunchRateLimitIT : LaunchApiTestBase() {
         repeat(LIMIT + 2) { rest.getForEntity("/actuator/health", String::class.java).statusCode.value() shouldBe 200 }
         get("/api/v1/guide", client).statusCode.value() shouldBe 200
     }
+
+    @Test
+    fun `app-launch (non-functional) - rate limit - encoded and parameterised paths do not bypass the limit`() {
+        listOf("/%61pi/v1/guide", "/api;x=1/v1/guide", "/api/v1;x=1/guide").forEachIndexed { index, path ->
+            val client = "203.0.113.${70 + index}"
+            repeat(LIMIT) { rawStatus(path, client) }
+
+            // The path either is limited or does not reach the operation at all.
+            (rawStatus(path, client) == HTTP_OK) shouldBe false
+        }
+    }
+
+    private fun rawStatus(
+        path: String,
+        client: String,
+    ): Int {
+        val request =
+            HttpRequest
+                .newBuilder(URI.create("http://localhost:$serverPort$path"))
+                .header("X-Forwarded-For", client)
+                .build()
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode()
+    }
 }
+
+private const val HTTP_OK = 200
