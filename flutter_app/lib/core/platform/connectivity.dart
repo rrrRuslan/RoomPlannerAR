@@ -61,18 +61,26 @@ Stream<bool> isOnline(Ref ref) {
   final source = ref.watch(connectivitySourceProvider);
   final controller = StreamController<bool>();
 
+  // Counts pushed events: a query answer that was overtaken by a newer pushed
+  // event is stale and is dropped.
+  var pushed = 0;
+
   Future<void> query() async {
+    final version = pushed;
     try {
       final value = await source.current();
-      if (!controller.isClosed) controller.add(value);
+      if (!controller.isClosed && version == pushed) controller.add(value);
     } on Object catch (error) {
       debugPrint('connectivity: current() failed: ${error.runtimeType}');
-      if (!controller.isClosed) controller.add(true);
+      if (!controller.isClosed && version == pushed) controller.add(true);
     }
   }
 
   final subscription = source.changes.listen(
-    controller.add,
+    (value) {
+      pushed++;
+      controller.add(value);
+    },
     onError: (Object error) {
       // Log the type only, then ask for the current verdict again.
       debugPrint('connectivity: event error: ${error.runtimeType}');

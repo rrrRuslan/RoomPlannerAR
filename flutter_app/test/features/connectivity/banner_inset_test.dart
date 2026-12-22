@@ -1,49 +1,66 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
+
+import '../../support/banner_app.dart';
+import '../../support/fake_connectivity.dart';
 
 void main() {
   testWidgets(
-    'connectivity_connectionLostBanner_rebuiltCoveredScreenKeepsInsetOfTopScreen',
+    'connectivity_connectionLostBanner_insetFollowsTheCurrentRouteNotPublishOrder',
     (tester) async {
-      Widget screens({required double covered, required bool top}) =>
-          ProviderScope(
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Stack(
-                children: [
-                  BannerInsetScope(
-                    extent: covered,
-                    child: const SizedBox(key: Key('covered')),
-                  ),
-                  if (top)
-                    const BannerInsetScope(
-                      extent: 64,
-                      darkBanner: true,
-                      child: SizedBox(),
+      final generation = ValueNotifier(0);
+      addTearDown(generation.dispose);
+      await tester.pumpWidget(
+        BannerHarness(
+          source: FakeConnectivitySource(),
+          home: ValueListenableBuilder<int>(
+            valueListenable: generation,
+            // A new key recreates the lower screen's scope under the top route.
+            builder: (context, g, _) => BannerInsetScope(
+              key: ValueKey(g),
+              extent: 56,
+              child: Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    key: const Key('open'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const BannerInsetScope(
+                          extent: 100,
+                          child: Scaffold(body: Text('top')),
+                        ),
+                      ),
                     ),
-                ],
+                    child: const Text('Open'),
+                  ),
+                ),
               ),
             ),
-          );
-      BannerInsetData current() => ProviderScope.containerOf(
-        tester.element(find.byKey(const Key('covered'))),
-      ).read(currentBannerInsetProvider);
-
-      await tester.pumpWidget(screens(covered: 56, top: false));
-      await tester.pumpWidget(screens(covered: 56, top: true));
+          ),
+        ),
+      );
       await tester.pump();
-      expect(current(), const BannerInsetData(extent: 64, darkBanner: true));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      expect(container.read(currentBannerInsetProvider).extent, 56);
 
-      // The covered screen rebuilds, even with a new height of its own bar.
-      await tester.pumpWidget(screens(covered: 80, top: true));
-      await tester.pump();
-      expect(current(), const BannerInsetData(extent: 64, darkBanner: true));
+      await tester.tap(find.byKey(const Key('open')));
+      await tester.pumpAndSettle();
+      expect(container.read(currentBannerInsetProvider).extent, 100);
 
-      await tester.pumpWidget(screens(covered: 80, top: false));
-      await tester.pump();
-      expect(current(), const BannerInsetData(extent: 80));
+      // The covered screen is rebuilt with a fresh scope: it must not take
+      // the inset over from the top route.
+      generation.value++;
+      await tester.pumpAndSettle();
+      expect(container.read(currentBannerInsetProvider).extent, 100);
+
+      // Back on the lower screen its own inset applies again.
+      Navigator.of(tester.element(find.text('top'))).pop();
+      await tester.pumpAndSettle();
+      expect(container.read(currentBannerInsetProvider).extent, 56);
     },
   );
 }
