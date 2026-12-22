@@ -51,6 +51,8 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.mockk)
+    testImplementation(libs.jackson.dataformat.yaml)
+    testImplementation(libs.json.schema.validator)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     detektPlugins(libs.detekt.formatting)
