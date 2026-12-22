@@ -3,4 +3,10 @@
   <string name="core_ui_loading">Loading</string>
   <string name="core_ui_retry">Retry</string>
   <string name="core_ui_error_title">Something went wrong</string>
+  <string name="core_ui_error_message">Please try again.</string>
+  <string name="core_ui_offline_title">No internet connection</string>
+  <string name="core_ui_offline_message">Internet connection is required to load this.</string>
+  <string name="core_ui_still_offline">Still no internet connection. Check your connection and try again.</string>
+  <string name="core_ui_banner_connection_lost">Internet connection lost</string>
+  <string name="core_ui_banner_connection_restored">Internet connection restored</string>
 </resources>

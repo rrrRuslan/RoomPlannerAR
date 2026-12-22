@@ -30,6 +30,7 @@ import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.LoadingState
 import com.roomplannerar.core.ui.MessageState
+import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -38,6 +39,8 @@ fun GalleryRoute(
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // The gallery header stands for the top bar: the connection banner sits below it.
+    PublishTopBannerInset(inset = 56.dp)
     GalleryScreen(uiState = uiState, onAction = viewModel::onAction, modifier = modifier)
 }
 

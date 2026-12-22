@@ -1,29 +1,44 @@
 package com.roomplannerar.core.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.roomplannerar.core.designsystem.theme.MinTouchTarget
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import com.roomplannerar.core.designsystem.theme.Spacing
 
-/** Minimal touch target size (48dp) required by the accessibility rules. */
-private val MinTouchTarget = 48.dp
+private val StateIconSize = 96.dp
+private val StateMaxWidth = 400.dp
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
@@ -37,7 +52,10 @@ fun LoadingState(modifier: Modifier = Modifier) {
     }
 }
 
-/** Generic message with an optional retry button; [message] comes from the caller's strings.xml. */
+/**
+ * Shared state layout (docs/design/screens/states-error-offline-loading.md): optional 96dp icon, title,
+ * explanation, optional primary button, optional [hint] (live region) under the button. Scrolls at large font sizes.
+ */
 @Composable
 fun MessageState(
     title: String,
@@ -45,36 +63,103 @@ fun MessageState(
     message: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    @DrawableRes iconRes: Int? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    hint: String? = null,
 ) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        if (message != null) {
-            Spacer(Modifier.height(8.dp))
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier =
+                Modifier
+                    .heightIn(min = maxHeight)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null, // decorative: the title carries the meaning
+                    tint = iconTint,
+                    modifier = Modifier.size(StateIconSize),
+                )
+                Spacer(Modifier.size(Spacing.lg))
+            }
             Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
             )
-        }
-        if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onAction, modifier = Modifier.heightIn(min = MinTouchTarget)) {
-                Text(actionLabel)
+            if (message != null) {
+                Spacer(Modifier.size(Spacing.sm))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.size(Spacing.xl))
+                Button(
+                    onClick = onAction,
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.md),
+                    modifier = Modifier.widthIn(max = StateMaxWidth).fillMaxWidth().heightIn(min = MinTouchTarget),
+                ) {
+                    Text(actionLabel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                }
+            }
+            if (hint != null) {
+                Spacer(Modifier.size(Spacing.md))
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
     }
 }
 
+/** Connected, but the request failed. After «Retry» the screen shows Loading, then content or empty. */
 @Composable
-fun ErrorState(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorState(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     MessageState(
         title = stringResource(R.string.core_ui_error_title),
+        message = stringResource(R.string.core_ui_error_message),
         actionLabel = stringResource(R.string.core_ui_retry),
         onAction = onRetry,
+        iconRes = R.drawable.ic_warning,
+        iconTint = MaterialTheme.colorScheme.error,
+        modifier = modifier,
+    )
+}
+
+/**
+ * No connection. [stillOffline] is set by the screen after «Retry» was pressed while the connection is still missing:
+ * the state stays and shows a visible (and announced) hint.
+ */
+@Composable
+fun OfflineState(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    stillOffline: Boolean = false,
+) {
+    MessageState(
+        title = stringResource(R.string.core_ui_offline_title),
+        message = stringResource(R.string.core_ui_offline_message),
+        actionLabel = stringResource(R.string.core_ui_retry),
+        onAction = onRetry,
+        iconRes = R.drawable.ic_wifi_off,
+        hint = if (stillOffline) stringResource(R.string.core_ui_still_offline) else null,
         modifier = modifier,
     )
 }
@@ -89,4 +174,16 @@ private fun LoadingStatePreview() {
 @Composable
 private fun ErrorStatePreview() {
     RoomPlannerTheme { ErrorState(onRetry = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OfflineStatePreview() {
+    RoomPlannerTheme { OfflineState(onRetry = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun OfflineStillOfflinePreview() {
+    RoomPlannerTheme { OfflineState(onRetry = {}, stillOffline = true) }
 }
