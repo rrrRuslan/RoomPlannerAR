@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
@@ -37,8 +37,9 @@ class LaunchLoader extends _$LaunchLoader {
   Future<void>? _active;
   bool _started = false;
 
-  /// Valid stored copies with their parsed documents, read once per session.
-  Map<LaunchPart, _Stored?>? _stored;
+  /// Valid stored copy of each part with its parsed document, read once per
+  /// session. A request waits only for the record of its own part.
+  final _storedReads = <LaunchPart, Future<_Stored?>>{};
 
   @override
   LaunchSnapshot build() => const LaunchSnapshot();
@@ -46,7 +47,6 @@ class LaunchLoader extends _$LaunchLoader {
   /// Cold start: the first attempt, once per process.
   Future<void> start() {
     if (_started) return _active ?? Future.value();
-    _started = true;
     return _run();
   }
 
@@ -57,6 +57,8 @@ class LaunchLoader extends _$LaunchLoader {
   Future<void> _run() {
     final running = _active;
     if (running != null) return running; // join, never a second attempt
+    // A "Retry" that comes before `start` is the first attempt of the session.
+    _started = true;
     late final Future<void> attempt;
     attempt = _attempt().whenComplete(() {
       // Only the attempt that owns the slot clears it, and the slot is free
@@ -67,11 +69,14 @@ class LaunchLoader extends _$LaunchLoader {
     return _active = attempt;
   }
 
-  /// One more attempt after the connection returns, only if something is
-  /// missing because there was none; a server failure waits for "Retry".
+  /// One more attempt after the connection returns, only by the rule of
+  /// `design.md` (section 2, row 6 of the result table): some part is missing
+  /// because there was no connection, and there is a catalog or its missing
+  /// parts failed offline. Anything else (a server failure) waits for
+  /// "Retry". Decided again after every attempt, also a manual one.
   void _registerReconnect() {
     final retries = ref.read(reconnectRetryProvider.notifier);
-    if (state.hasOfflineGap) {
+    if (state.retriesAfterReconnect) {
       retries.register(launchReconnectKey, _run);
     } else {
       retries.unregister(launchReconnectKey);
@@ -106,7 +111,6 @@ class LaunchLoader extends _$LaunchLoader {
 
     final cancel = CancelToken();
     try {
-      final stored = _stored ??= await _readStored();
       final fresh = {
         for (final part in LaunchPart.values)
           if (state.part(part).freshness == PartFreshness.fresh)
@@ -130,7 +134,7 @@ class LaunchLoader extends _$LaunchLoader {
         }
         await Future.wait([
           for (final part in todo)
-            _loadPart(part, stored[part], cancel, watch).then((outcome) {
+            _loadPart(part, cancel, watch).then((outcome) {
               // An answer that came after the deadline is discarded even if
               // the timer has not fired yet (a sleeping app).
               if (pastDeadline()) {
@@ -145,6 +149,9 @@ class LaunchLoader extends _$LaunchLoader {
 
       await Future.any([work(), deadline.future]);
       cancel.cancel();
+      final stored = {
+        for (final part in LaunchPart.values) part: await _storedOf(part),
+      };
 
       final parts = <LaunchPart, PartState>{...fresh};
       for (final part in todo) {
@@ -157,7 +164,9 @@ class LaunchLoader extends _$LaunchLoader {
         switch (outcome) {
           case _Fresh(:final body, :final json, :final etag):
             parts[part] = PartState(freshness: PartFreshness.fresh, json: json);
-            _stored![part] = _Stored(CachedPart(body: body, etag: etag), json);
+            _storedReads[part] = Future.value(
+              _Stored(CachedPart(body: body, etag: etag), json),
+            );
             _persist(part, body, etag);
           case _NotModified():
             parts[part] = PartState(
@@ -201,33 +210,32 @@ class LaunchLoader extends _$LaunchLoader {
     }
   }
 
-  Future<Map<LaunchPart, _Stored?>> _readStored() async {
-    final result = <LaunchPart, _Stored?>{};
+  Future<_Stored?> _storedOf(LaunchPart part) =>
+      _storedReads[part] ??= _readStored(part);
+
+  Future<_Stored?> _readStored(LaunchPart part) async {
     try {
       final cache = await ref.read(launchCacheProvider.future);
-      await Future.wait([
-        for (final part in LaunchPart.values)
-          () async {
-            final value = await cache.read(part);
-            if (value == null) return;
-            // A damaged record is as good as none (and has no ETag). Parsed
-            // once here; the result is reused for 304 and for fallbacks.
-            final check = await validatePartOffMainIsolate(part, value.body);
-            if (check.json != null) result[part] = _Stored(value, check.json!);
-          }(),
-      ]);
+      final value = await cache.read(part);
+      if (value == null) return null;
+      // A damaged record is as good as none (and has no ETag). Parsed once
+      // here; the result is reused for 304 and for fallbacks.
+      final check = await validatePartOffMainIsolate(part, value.body);
+      return check.json == null ? null : _Stored(value, check.json!);
     } on Object catch (error) {
-      debugPrint('launch cache unreadable: ${error.runtimeType}');
+      if (kDebugMode) {
+        debugPrint('launch cache unreadable: ${error.runtimeType}');
+      }
+      return null;
     }
-    return {for (final part in LaunchPart.values) part: result[part]};
   }
 
   Future<_Outcome> _loadPart(
     LaunchPart part,
-    _Stored? stored,
     CancelToken cancel,
     _ConnectionWatch watch,
   ) async {
+    final stored = await _storedOf(part);
     final RemoteResult result;
     try {
       result = await ref
@@ -251,10 +259,12 @@ class LaunchLoader extends _$LaunchLoader {
         watch.fail(part);
         return const _Failed();
       case RemoteStatus(:final status, :final retryAfter):
-        debugPrint(
-          'launch ${part.operationId}: status $status'
-          '${retryAfter == null ? '' : ', retry-after $retryAfter'}',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            'launch ${part.operationId}: status $status'
+            '${retryAfter == null ? '' : ', retry-after $retryAfter'}',
+          );
+        }
         watch.fail(part);
         return const _Failed();
       case RemoteOversize() || RemoteCancelled():
@@ -277,10 +287,12 @@ class LaunchLoader extends _$LaunchLoader {
         final cache = await ref.read(launchCacheProvider.future);
         await cache.write(part, body, etag);
       } on Object catch (error) {
-        debugPrint(
-          'launch ${part.operationId}: cache_write_failed '
-          '${error.runtimeType}',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            'launch ${part.operationId}: cache_write_failed '
+            '${error.runtimeType}',
+          );
+        }
       }
     }());
   }

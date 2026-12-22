@@ -64,5 +64,14 @@ abstract class LaunchSnapshot with _$LaunchSnapshot {
         part(p).failure == PartFailure.offline,
   );
 
+  /// Whether the connection returning should start one more attempt on its
+  /// own (`design.md`, section 2, row 6): a part is missing because there was
+  /// no connection AND the catalog exists (fresh or from the cache) or its
+  /// missing `menu`/`models` failed offline. A server failure of the catalog
+  /// (the error screen) never retries by itself, even if other parts failed
+  /// offline.
+  bool get retriesAfterReconnect =>
+      hasOfflineGap && (hasCatalog || catalogMissingBecauseOffline);
+
   bool get running => attempt == AttemptStatus.running;
 }

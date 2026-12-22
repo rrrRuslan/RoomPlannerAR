@@ -15,10 +15,11 @@ import 'launch_fixtures.dart';
 class LaunchHarness {
   LaunchHarness({
     bool online = true,
+    FakeConnectivitySource? connectivity,
     MemoryLaunchCache? cache,
     FakeLaunchRemote? remote,
     this.extraOverrides = const [],
-  }) : source = FakeConnectivitySource(online: online),
+  }) : source = connectivity ?? FakeConnectivitySource(online: online),
        cache = cache ?? MemoryLaunchCache(),
        remote = remote ?? FakeLaunchRemote();
 

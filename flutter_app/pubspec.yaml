@@ -12,6 +12,7 @@ dependencies:
   dio: ^5.11.1
   drift: ^2.28.2
   drift_flutter: ^0.3.1
+  ffi: 2.2.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -21,7 +22,6 @@ dependencies:
   go_router: ^18.2.1
   intl: ^0.20.3
   json_annotation: ^4.9.0
-  ffi: 2.2.0
   lottie: 3.8.2
   material_ui: ^1.1.0
   package_info_plus: 10.2.2
@@ -39,6 +39,7 @@ dev_dependencies:
   json_serializable: ^6.9.5
   drift_dev: ^2.28.0
   mocktail: ^1.0.5
+  yaml: 3.1.4
 flutter:
   uses-material-design: true
   assets:

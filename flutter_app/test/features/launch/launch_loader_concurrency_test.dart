@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
+import 'package:room_planner_ar/features/launch/data/launch_cache.dart';
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_snapshot.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/launch_fixtures.dart';
 import '../../support/launch_harness.dart';
 
@@ -215,4 +217,201 @@ void main() {
       expect(_snap(h).hasOfflineGap, isTrue);
     },
   );
+
+  testWidgets(
+    'appLaunch_launchErrorStateWithoutCachedCatalog_noAutomaticRetryWhenOtherPartsFailedOffline',
+    (tester) async {
+      final h = LaunchHarness();
+      final gated = _Gated(h.remote);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      // The guide fails while the connection is gone; it returns, and then
+      // the catalog fails with a server error.
+      for (final part in [
+        LaunchPart.clientConfig,
+        LaunchPart.models,
+        LaunchPart.tags,
+      ]) {
+        gated.answer(part, gated.ok(part));
+      }
+      h.source.set(online: false);
+      await _settle(tester);
+      gated.answer(LaunchPart.guide, _networkError);
+      await _settle(tester);
+      h.source.set(online: true);
+      await _settle(tester);
+      gated.answer(LaunchPart.menu, const RemoteStatus(500));
+      await _settle(tester);
+      expect(_snap(h).part(LaunchPart.menu).failure, PartFailure.server);
+      expect(_snap(h).part(LaunchPart.guide).failure, PartFailure.offline);
+      expect(_snap(h).hasCatalog, isFalse);
+      // The error screen does not retry by itself, though the connection
+      // went and came back inside the attempt.
+      expect(h.container.read(reconnectRetryProvider), isEmpty);
+      expect(h.remote.count(LaunchPart.menu), 1);
+      expect(h.remote.count(LaunchPart.guide), 1);
+      final requests = h.remote.requests.length;
+      h.source.set(online: true);
+      await _settle(tester);
+      expect(h.remote.requests, hasLength(requests));
+
+      // A manual "Retry" decides again: now the catalog arrives, the guide
+      // fails offline, and that is a reason to retry on reconnect.
+      unawaited(_loader(h).retry());
+      await _settle(tester);
+      gated.answer(LaunchPart.menu, gated.ok(LaunchPart.menu));
+      h.source.set(online: false);
+      await _settle(tester);
+      gated.answer(LaunchPart.guide, _networkError);
+      await _settle(tester);
+      expect(_snap(h).hasCatalog, isTrue);
+      expect(h.container.read(reconnectRetryProvider), {launchReconnectKey});
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchOfflineStateWithoutCachedCatalog_retryAfterTheConnectionReturnsWhenTheCatalogFailedOffline',
+    (tester) async {
+      final h = LaunchHarness(online: false);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      expect(_snap(h).catalogMissingBecauseOffline, isTrue);
+      expect(h.container.read(reconnectRetryProvider), {launchReconnectKey});
+      h.source.set(online: true);
+      await _settle(tester);
+      expect(_snap(h).hasCatalog, isTrue);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchOfflineStateWithoutCachedCatalog_retryAfterTheConnectionReturnsWithACachedCatalogAndOfflineGuide',
+    (tester) async {
+      final cache = MemoryLaunchCache({
+        for (final e in validBodies().entries) e.key: storedPart(e.value),
+      });
+      final h = LaunchHarness(cache: cache);
+      final gated = _Gated(h.remote);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      for (final part in LaunchPart.values.where(
+        (p) => p != LaunchPart.guide,
+      )) {
+        gated.answer(part, gated.ok(part));
+      }
+      h.source.set(online: false);
+      await _settle(tester);
+      gated.answer(LaunchPart.guide, _networkError);
+      await _settle(tester);
+      expect(_snap(h).part(LaunchPart.guide).freshness, PartFreshness.cached);
+      expect(_snap(h).part(LaunchPart.guide).failure, PartFailure.offline);
+      // The catalog is there: the guide is retried once the connection is back.
+      expect(h.container.read(reconnectRetryProvider), {launchReconnectKey});
+      h.source.set(online: true);
+      await _settle(tester);
+      expect(h.remote.count(LaunchPart.guide), 2);
+      expect(h.remote.count(LaunchPart.menu), 1);
+      gated.answer(LaunchPart.guide, gated.ok(LaunchPart.guide));
+      await _settle(tester);
+      expect(_snap(h).part(LaunchPart.guide).freshness, PartFreshness.fresh);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchDataIsLoadedOncePerColdStart_retryBeforeStartIsTheFirstAttempt',
+    (tester) async {
+      final h = LaunchHarness();
+      unawaited(_loader(h).retry());
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      expect(h.remote.requests, hasLength(5));
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      expect(h.remote.requests, hasLength(5));
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchDataIsLoadedOncePerColdStart_aRequestWaitsOnlyForTheCacheRecordOfItsOwnPart',
+    (tester) async {
+      final slow = Completer<void>();
+      final cache = _SlowCache(
+        {for (final e in validBodies().entries) e.key: storedPart(e.value)},
+        LaunchPart.guide,
+        slow.future,
+      );
+      final h = LaunchHarness(cache: cache);
+      unawaited(_loader(h).start());
+      await _settle(tester);
+      // The guide record is still being read; the other four requests left.
+      expect(h.remote.requests.map((r) => r.$1).toSet(), {
+        LaunchPart.clientConfig,
+        LaunchPart.menu,
+        LaunchPart.models,
+        LaunchPart.tags,
+      });
+      slow.complete();
+      await _settle(tester);
+      expect(h.remote.count(LaunchPart.guide), 1);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchLoadingState_unknownConnectionStateIsAwaitedForASecondThenTreatedAsOnline',
+    (tester) async {
+      final never = Completer<void>(); // the platform does not answer
+      final h = LaunchHarness(connectivity: _SlowConnectivity(never.future));
+      unawaited(_loader(h).start());
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(h.remote.requests, isEmpty, reason: 'still waiting');
+      await tester.pump(const Duration(milliseconds: 200));
+      await _settle(tester);
+      // No false offline: the requests were sent and the data is fresh.
+      expect(h.remote.requests, hasLength(5));
+      expect(_snap(h).hasCatalog, isTrue);
+      expect(_snap(h).hasOfflineGap, isFalse);
+      never.complete();
+      await _settle(tester);
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchLoadingState_connectionStateKnownWithinASecondIsUsed',
+    (tester) async {
+      final gate = Completer<void>();
+      final h = LaunchHarness(
+        connectivity: _SlowConnectivity(gate.future, online: false),
+      );
+      unawaited(_loader(h).start());
+      await tester.pump(const Duration(milliseconds: 400));
+      gate.complete();
+      await _settle(tester);
+      expect(h.remote.requests, isEmpty, reason: 'offline: nothing is sent');
+      expect(_snap(h).catalogMissingBecauseOffline, isTrue);
+    },
+  );
+}
+
+class _SlowConnectivity extends FakeConnectivitySource {
+  _SlowConnectivity(this._gate, {super.online});
+
+  final Future<void> _gate;
+
+  @override
+  Future<bool> current() async {
+    await _gate;
+    return super.current();
+  }
+}
+
+class _SlowCache extends MemoryLaunchCache {
+  _SlowCache(super.initial, this._slowPart, this._gate);
+
+  final LaunchPart _slowPart;
+  final Future<void> _gate;
+
+  @override
+  Future<CachedPart?> read(LaunchPart part) async {
+    if (part == _slowPart) await _gate;
+    return super.read(part);
+  }
 }
