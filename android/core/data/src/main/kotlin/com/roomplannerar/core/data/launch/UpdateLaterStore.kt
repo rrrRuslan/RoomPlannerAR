@@ -51,6 +51,8 @@ class FileUpdateLaterStore(
         try {
             file.parentFile?.mkdirs()
             val temp = File(file.parentFile, file.name + ".tmp")
+            // No fsync, unlike the cache: this record is not essential. After a power loss the old or no record
+            // means the dialog is shown once more, and the atomic rename keeps the file whole anyway.
             temp.writeText("${record.version}\n${record.atMillis}\n")
             if (!temp.renameTo(file)) temp.delete()
         } catch (
