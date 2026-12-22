@@ -21,7 +21,8 @@ abstract interface class LaunchCache {
   /// origin, or larger than the limit (such a part counts as absent).
   Future<CachedPart?> read(LaunchPart part);
 
-  /// Atomic replace. Throws if the write fails; the old record stays intact.
+  /// Atomic replace. Throws if the write fails or the body is over the limit;
+  /// the old record stays intact.
   Future<void> write(LaunchPart part, Uint8List body, String? etag);
 
   /// Removes temporary files left by an interrupted write.
@@ -42,6 +43,9 @@ class FileLaunchCache implements LaunchCache {
   static const formatVersion = 1;
   static const maxEtagLength = 256;
 
+  /// Room for the JSON header line on top of the body limit.
+  static const maxHeaderBytes = 4096;
+
   final Directory directory;
 
   /// Scheme, host and port of the API the records come from; records of
@@ -57,7 +61,9 @@ class FileLaunchCache implements LaunchCache {
   Future<CachedPart?> read(LaunchPart part) async {
     try {
       final file = _file(part);
-      if (!file.existsSync()) return null;
+      // A file of an absurd size is not read at all (a missing file throws
+      // below and counts as an absent record).
+      if (await file.length() > maxPartBytes + maxHeaderBytes) return null;
       final bytes = await file.readAsBytes();
       final newline = bytes.indexOf(0x0A);
       if (newline < 0) return null;
@@ -72,7 +78,7 @@ class FileLaunchCache implements LaunchCache {
         return null;
       }
       if (etag != null && etag is! String) return null;
-      return CachedPart(body: body, etag: etag as String?);
+      return CachedPart(body: body, etag: _storable(etag as String?));
     } on Object {
       return null;
     }
@@ -89,11 +95,24 @@ class FileLaunchCache implements LaunchCache {
     return next;
   }
 
+  /// The `ETag` goes back into an `If-None-Match` header, where `dart:io`
+  /// throws on anything but printable ASCII: such a value is not stored.
+  static String? _storable(String? etag) {
+    if (etag == null || etag.isEmpty || etag.length > maxEtagLength) {
+      return null;
+    }
+    for (final unit in etag.codeUnits) {
+      if (unit < 0x20 || unit > 0x7E) return null;
+    }
+    return etag;
+  }
+
   Future<void> _write(LaunchPart part, Uint8List body, String? etag) async {
+    if (body.length > maxPartBytes) {
+      throw ArgumentError.value(body.length, 'body', 'larger than the limit');
+    }
     await directory.create(recursive: true);
-    final stored = etag == null || etag.isEmpty || etag.length > maxEtagLength
-        ? null
-        : etag;
+    final stored = _storable(etag);
     final header = utf8.encode(
       jsonEncode({
         'formatVersion': formatVersion,
@@ -119,7 +138,6 @@ class FileLaunchCache implements LaunchCache {
   @override
   Future<void> cleanUp() async {
     try {
-      if (!directory.existsSync()) return;
       await for (final entity in directory.list()) {
         if (entity is File && entity.path.endsWith('.tmp')) {
           await entity.delete();

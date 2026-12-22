@@ -29,7 +29,7 @@ class FileLaunchPrefs implements LaunchPrefs {
   @override
   Future<bool> isFirstLaunchDone() async {
     try {
-      return _first.existsSync();
+      return await _first.exists();
     } on Object {
       return false;
     }
@@ -44,7 +44,6 @@ class FileLaunchPrefs implements LaunchPrefs {
   @override
   Future<LaterRecord?> readLater() async {
     try {
-      if (!_later.existsSync()) return null;
       final json = jsonDecode(await _later.readAsString());
       if (json is! Map<String, dynamic>) return null;
       final version = AppVersion.tryParse(json['version'] as String?);
