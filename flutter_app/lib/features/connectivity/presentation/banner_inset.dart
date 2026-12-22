@@ -1,0 +1,114 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'banner_inset.g.dart';
+
+/// Where a screen's top controls end, for banner placement.
+@immutable
+class BannerInsetData {
+  const BannerInsetData({required this.extent, this.darkBanner = false});
+
+  /// Height of the top controls below the safe-area top, in dp. The banner
+  /// sits at safe area top + [extent] + 8 (README: `sm`). 0 where there is no
+  /// top bar (launch screens).
+  final double extent;
+
+  /// Camera/video screens: banner in the Dark variant regardless of theme.
+  final bool darkBanner;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BannerInsetData &&
+      other.extent == extent &&
+      other.darkBanner == darkBanner;
+
+  @override
+  int get hashCode => Object.hash(extent, darkBanner);
+}
+
+/// Stack of the screens that published an inset; the topmost wins, and with
+/// no publisher the banner uses extent 0 (safe area top + 8).
+@Riverpod(keepAlive: true)
+class BannerInsetStack extends _$BannerInsetStack {
+  @override
+  List<(Object, BannerInsetData)> build() => const [];
+
+  void publish(Object owner, BannerInsetData data) {
+    if (!ref.mounted) return;
+    state = [
+      for (final e in state)
+        if (e.$1 != owner) e,
+      (owner, data),
+    ];
+  }
+
+  void withdraw(Object owner) {
+    if (!ref.mounted) return;
+    state = [
+      for (final e in state)
+        if (e.$1 != owner) e,
+    ];
+  }
+}
+
+@riverpod
+BannerInsetData currentBannerInset(Ref ref) {
+  final stack = ref.watch(bannerInsetStackProvider);
+  return stack.isEmpty ? const BannerInsetData(extent: 0) : stack.last.$2;
+}
+
+/// A screen wraps itself in this to publish its top-controls height so that
+/// the connection banner moves below them and never covers them.
+class BannerInsetScope extends ConsumerStatefulWidget {
+  const BannerInsetScope({
+    required this.extent,
+    required this.child,
+    this.darkBanner = false,
+    super.key,
+  });
+
+  final double extent;
+  final bool darkBanner;
+  final Widget child;
+
+  @override
+  ConsumerState<BannerInsetScope> createState() => _BannerInsetScopeState();
+}
+
+class _BannerInsetScopeState extends ConsumerState<BannerInsetScope> {
+  late final BannerInsetStack _stack;
+
+  BannerInsetData get _data =>
+      BannerInsetData(extent: widget.extent, darkBanner: widget.darkBanner);
+
+  @override
+  void initState() {
+    super.initState();
+    _stack = ref.read(bannerInsetStackProvider.notifier);
+    // Providers must not change while the tree is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _stack.publish(this, _data);
+    });
+  }
+
+  @override
+  void didUpdateWidget(BannerInsetScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _stack.publish(this, _data);
+    });
+  }
+
+  @override
+  void dispose() {
+    // Deferred for the same reason; safe after dispose (notifier is kept alive).
+    final stack = _stack;
+    final owner = this;
+    Future.microtask(() => stack.withdraw(owner));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
