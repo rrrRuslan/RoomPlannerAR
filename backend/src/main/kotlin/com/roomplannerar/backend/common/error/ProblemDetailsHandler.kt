@@ -77,7 +77,7 @@ class ProblemDetailsHandler : ResponseEntityExceptionHandler() {
         val headers = HttpHeaders()
         headers.putAll(source)
         headers.contentType = MediaType.APPLICATION_PROBLEM_JSON
-        headers.set(HEADER_NOSNIFF, NOSNIFF)
+        headers.set(Problems.HEADER_NOSNIFF, Problems.NOSNIFF)
         return headers
     }
 
@@ -110,8 +110,6 @@ class ProblemDetailsHandler : ResponseEntityExceptionHandler() {
     }
 
     companion object {
-        const val HEADER_NOSNIFF = "X-Content-Type-Options"
-        const val NOSNIFF = "nosniff"
         const val DETAIL_VALIDATION = "Request validation failed."
         const val DETAIL_INTERNAL = "Internal server error."
         const val DETAIL_NOT_FOUND = "Resource not found."

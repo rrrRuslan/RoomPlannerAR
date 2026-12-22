@@ -44,6 +44,7 @@ class ProblemDetailsIT : IntegrationTestBase() {
         response.body?.get("code") shouldBe code
         response.body?.get("status") shouldBe status
         response.body?.get("type") shouldBe "urn:roomplannerar:problem:$code"
+        response.headers.getFirst("X-Content-Type-Options") shouldBe "nosniff"
     }
 
     @Test

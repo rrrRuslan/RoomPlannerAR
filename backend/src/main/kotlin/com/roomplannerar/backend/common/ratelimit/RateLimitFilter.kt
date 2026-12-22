@@ -34,7 +34,7 @@ class RateLimitFilter(
             filterChain.doFilter(request, response)
             return
         }
-        logger.info("Rate limit exceeded for $API_PREFIX")
+        if (decision.firstRejection) logger.info("Rate limit exceeded for $API_PREFIX (first rejection in the window)")
         val seconds = decision.retryAfterSeconds
         val body =
             Problems.detail(
@@ -44,7 +44,7 @@ class RateLimitFilter(
             )
         response.status = HttpStatus.TOO_MANY_REQUESTS.value()
         response.setHeader(HttpHeaders.RETRY_AFTER, seconds.toString())
-        response.setHeader("X-Content-Type-Options", "nosniff")
+        response.setHeader(Problems.HEADER_NOSNIFF, Problems.NOSNIFF)
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         response.outputStream.write(objectMapper.writeValueAsBytes(body))
     }

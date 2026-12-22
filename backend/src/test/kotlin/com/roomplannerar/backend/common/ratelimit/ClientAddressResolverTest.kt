@@ -70,4 +70,31 @@ class ClientAddressResolverTest {
         resolver.resolveKey("172.31.255.255", listOf("1.2.3.4")) shouldBe "1.2.3.4"
         resolver.resolveKey("172.32.0.1", listOf("1.2.3.4")) shouldBe "172.32.0.1"
     }
+
+    @Test
+    fun `app-launch (non-functional) - rate limit - out-of-range IPv4 octets are not addresses and cannot reach DNS`() {
+        listOf("999.1.1.1", "1.1.1.256", "256.256.256.256", "1.2.3", "1.2.3.4.5", "01a.2.3.4", "1..2.3", "-1.2.3.4", "1.2.3.4 ").forEach {
+            ClientAddressResolver.parseLiteral(it).let { parsed -> (parsed == null || it.trim() == "1.2.3.4") shouldBe true }
+        }
+        ClientAddressResolver.parseLiteral("999.1.1.1") shouldBe null
+        ClientAddressResolver.parseLiteral("1.2.3.4")!!.hostAddress shouldBe "1.2.3.4"
+        ClientAddressResolver.parseLiteral("0.0.0.0")!!.hostAddress shouldBe "0.0.0.0"
+        ClientAddressResolver.parseLiteral("255.255.255.255")!!.hostAddress shouldBe "255.255.255.255"
+        trusting.resolveKey("10.1.2.3", listOf("999.1.1.1")) shouldBe "10.1.2.3"
+    }
+
+    @Test
+    fun `app-launch (non-functional) - rate limit - malformed IPv6 literals and hostnames are rejected without resolving`() {
+        listOf("::1%eth0", "fe80::1%1", "1::2::3", ":::", "1:2:3:4:5:6:7:8:9", "::ffff:999.1.1.1", "g::1", "example.com", "localhost", "")
+            .forEach { ClientAddressResolver.parseLiteral(it) shouldBe null }
+        ClientAddressResolver.parseLiteral("::")!!.hostAddress shouldBe "0:0:0:0:0:0:0:0"
+        ClientAddressResolver.parseLiteral("2001:db8::1")!!.address.size shouldBe 16
+    }
+
+    @Test
+    fun `app-launch (non-functional) - rate limit - only the last 10 forwarded hops are examined`() {
+        val chain = (1..30).joinToString(", ") { "10.0.0.$it" }
+
+        trusting.resolveKey("10.1.2.3", listOf("6.6.6.6, $chain")) shouldBe "10.0.0.21"
+    }
 }
