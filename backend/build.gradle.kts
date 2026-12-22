@@ -51,6 +51,8 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.kotest.assertions)
     testImplementation(libs.mockk)
+    testImplementation(libs.jackson.dataformat.yaml)
+    testImplementation(libs.json.schema.validator)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     detektPlugins(libs.detekt.formatting)
@@ -85,7 +87,9 @@ tasks.jacocoTestCoverageVerification {
     dependsOn(tasks.test)
     violationRules {
         rule {
-            element = "CLASS"
+            // BUNDLE: сумарне покриття рядків усіх класів `domain/` (розділ 9: «не менше 80% рядків у domain/»);
+            // поклассова межа хибно спрацьовує на порожніх Companion і згенерованих методах data-класів.
+            element = "BUNDLE"
             includes = listOf("com.roomplannerar.backend.feature.*.domain.*")
             limit {
                 counter = "LINE"
