@@ -1,5 +1,6 @@
 package com.roomplannerar.core.data.launch
 
+import com.roomplannerar.core.data.connectivity.AppForegroundState
 import com.roomplannerar.core.data.connectivity.ApplicationScope
 import com.roomplannerar.core.data.connectivity.ConnectivityMonitor
 import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
@@ -7,16 +8,19 @@ import com.roomplannerar.core.network.launch.LaunchPart
 import com.roomplannerar.core.network.launch.LaunchTransport
 import com.roomplannerar.core.network.launch.TransportFailure
 import com.roomplannerar.core.network.launch.TransportResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -47,12 +51,14 @@ fun interface LaunchDiagnostics {
  * fresh yet. Results are published together in [snapshot].
  */
 @Singleton
+@Suppress("TooManyFunctions") // one attempt algorithm in small steps; they share the loader state
 class LaunchDataLoader
     @Inject
     constructor(
         private val transport: LaunchTransport,
         private val cache: LaunchCacheStore,
         private val connectivity: ConnectivityMonitor,
+        private val foreground: AppForegroundState,
         private val retryCoordinator: ReconnectRetryCoordinator,
         private val clock: LaunchClock,
         private val diagnostics: LaunchDiagnostics,
@@ -113,7 +119,29 @@ class LaunchDataLoader
             ) : Outcome
         }
 
-        private suspend fun runAttempt(): LaunchSnapshot {
+        /**
+         * An unexpected failure (cache read, validator, anything but cancellation) must not leave the launch on the
+         * loading screen: the snapshot is always published, with the reason `server` for what is not fresh.
+         */
+        private suspend fun runAttempt(): LaunchSnapshot =
+            try {
+                runAttemptUnsafe()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (
+                @Suppress("TooGenericExceptionCaught") failure: Exception,
+            ) {
+                diagnostics.log("attempt_failed ${failure.javaClass.simpleName}")
+                val pending = LaunchPart.entries.filter { slots[it]?.fresh != true }
+                val updated = HashMap(slots)
+                pending.forEach { part ->
+                    updated[part] =
+                        PartSlot(slots[part]?.body, slots[part]?.etag, fresh = false, failure = PartFailure.Server)
+                }
+                publish(updated, pending)
+            }
+
+        private suspend fun runAttemptUnsafe(): LaunchSnapshot {
             val deadline = clock.nanoTime() + TIMEOUT_NANOS
             if (!cacheRead) {
                 cache.cleanTemporaryFiles()
@@ -131,25 +159,59 @@ class LaunchDataLoader
                 // Offline: no request is sent at all, so a launch without network does not wait for the deadline.
                 if (!startedOffline) {
                     withTimeoutOrNull(remainingMillis(deadline)) {
-                        coroutineScope {
-                            pending
-                                .map { part ->
-                                    async { fetchPart(part, deadline, offlineGeneration)?.let { outcomes[part] = it } }
-                                }.awaitAll()
-                        }
+                        fetchAll(pending, deadline, offlineGeneration, outcomes)
                     }
                 }
             } finally {
                 watcher.cancel()
             }
             val offlineNow = !connectivity.isOnline.value
-            val wentOffline = startedOffline || offlineNow || offlineGeneration.get() > 0
             val finalGeneration = offlineGeneration.get()
             val updated = HashMap(slots)
             pending.forEach { part ->
-                updated[part] = settle(slots[part], outcomes[part], wentOffline, offlineNow, finalGeneration)
+                updated[part] = settle(slots[part], outcomes[part], startedOffline, offlineNow, finalGeneration)
             }
-            // Applied together, once.
+            return publish(updated, pending)
+        }
+
+        /**
+         * The fetches of one attempt. The coroutine timeout runs on uptime and stands still while the device
+         * sleeps, so every return to the foreground compares the monotonic clock with the deadline and ends the
+         * attempt when it has passed (the parts that did not finish keep their cached copy).
+         */
+        private suspend fun fetchAll(
+            pending: List<LaunchPart>,
+            deadline: Long,
+            offlineGeneration: AtomicInteger,
+            outcomes: ConcurrentHashMap<LaunchPart, Outcome>,
+        ) {
+            try {
+                coroutineScope {
+                    launch {
+                        foreground.isForeground.filter { it }.collect {
+                            if (clock.nanoTime() >= deadline) throw DeadlinePassed()
+                        }
+                    }
+                    pending
+                        .map { part ->
+                            async { fetchPart(part, deadline, offlineGeneration)?.let { outcomes[part] = it } }
+                        }.awaitAll()
+                    coroutineContext.cancelChildren()
+                }
+            } catch (
+                @Suppress("SwallowedException") passed: DeadlinePassed,
+            ) {
+                // The attempt ends here; unfinished parts are settled by the caller.
+            }
+        }
+
+        private class DeadlinePassed : RuntimeException()
+
+        /** Applied together, once. */
+        private fun publish(
+            updated: HashMap<LaunchPart, PartSlot>,
+            pending: List<LaunchPart>,
+        ): LaunchSnapshot {
             val result = LaunchSnapshot(updated)
             synchronized(lock) {
                 slots.putAll(updated)
@@ -174,11 +236,11 @@ class LaunchDataLoader
             }
         }
 
-        /** [wentOffline]: the connection state was "none" at some time during the attempt. */
+        /** [startedOffline]: no request was sent. [offlineNow]: the connection state when the attempt ended. */
         private fun settle(
             old: PartSlot?,
             outcome: Outcome?,
-            wentOffline: Boolean,
+            startedOffline: Boolean,
             offlineNow: Boolean,
             finalGeneration: Int,
         ): PartSlot {
@@ -186,9 +248,9 @@ class LaunchDataLoader
             // From the moment of failure to the end of the attempt the state was "none" at least once: offline.
             val offline =
                 when (outcome) {
-                    // Deadline or no request sent: the reason is the connection state.
+                    // No request sent (offline at the start), or the deadline: the state at that moment decides.
                     null -> {
-                        wentOffline
+                        startedOffline || offlineNow
                     }
 
                     is Outcome.Failed -> {

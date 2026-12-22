@@ -18,8 +18,11 @@ class PartSlot(
 
 /** All five parts after an attempt. Applied as one update, never part by part. */
 class LaunchSnapshot(
-    val slots: Map<LaunchPart, PartSlot>,
+    slots: Map<LaunchPart, PartSlot>,
 ) {
+    /** An immutable copy: the loader keeps changing its own working map. */
+    val slots: Map<LaunchPart, PartSlot> = slots.toMap()
+
     fun body(part: LaunchPart): ByteArray? = slots[part]?.body
 
     fun isFresh(part: LaunchPart): Boolean = slots[part]?.fresh == true

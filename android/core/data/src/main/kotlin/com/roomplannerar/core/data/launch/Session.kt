@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
@@ -34,21 +33,28 @@ class BusyRegistry
     @Inject
     constructor() {
         private val ids = AtomicLong()
-        private val holders = MutableStateFlow<Map<Long, BusyReason>>(emptyMap())
-
+        private val lock = Any()
+        private val holders = HashMap<Long, BusyReason>()
         private val busyState = MutableStateFlow(false)
         val isBusy: StateFlow<Boolean> = busyState.asStateFlow()
 
-        /** Returns a token; call [BusyToken.release] (or `close`) when the screen is left. Release is idempotent. */
-        private fun update(change: (Map<Long, BusyReason>) -> Map<Long, BusyReason>) {
-            holders.update(change)
-            busyState.value = holders.value.isNotEmpty()
-        }
-
+        /**
+         * Returns a token: call [BusyToken.release] (or `close`) when the screen is left; release is idempotent.
+         * The AR session and the design editor MUST hold a token for as long as the user must not be interrupted,
+         * otherwise a forced update would cover them. The holders and [isBusy] change under one lock.
+         */
         fun acquire(reason: BusyReason): BusyToken {
             val id = ids.incrementAndGet()
-            update { it + (id to reason) }
-            return BusyToken { update { it - id } }
+            synchronized(lock) {
+                holders[id] = reason
+                busyState.value = true
+            }
+            return BusyToken {
+                synchronized(lock) {
+                    holders.remove(id)
+                    busyState.value = holders.isNotEmpty()
+                }
+            }
         }
     }
 
@@ -93,7 +99,14 @@ class ForcedUpdateMonitor
             loader.snapshot
                 .map { snapshot ->
                     val policy = snapshot?.clientConfig?.let { ClientPolicy.fromClientConfig(it) }
-                    UpdateDecider.decide(policy, installed.version, true, false, null, 0L) == UpdateDecision.Forced
+                    UpdateDecider.decide(
+                        policy = policy,
+                        installed = installed.version,
+                        configFresh = true,
+                        duringLaunch = false,
+                        later = null,
+                        nowMillis = 0L,
+                    ) == UpdateDecision.Forced
                 }.stateIn(scope, SharingStarted.Eagerly, false)
 
         val blocking: StateFlow<Boolean> =

@@ -5,6 +5,7 @@ import com.roomplannerar.core.network.launch.TransportResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -143,4 +144,79 @@ class SessionTest {
             rig.loader.refresh() // a manual refresh that fails again changes nothing
             assertTrue(monitor.blocking.value)
         }
+
+    @Test
+    fun appLaunch_forcedUpdateBlocksTheApp_freshConfigurationThatStillRequiresTheUpdateKeepsItBlocking() =
+        runTest {
+            val (rig, _, parts) = setup(required = true)
+            val (session, monitor) = parts
+            rig.cache.parts[LaunchPart.ClientConfig] = CachedPart(body.toByteArray(), null)
+            session.complete()
+            rig.loader.start()
+            advanceUntilIdle()
+            assertTrue(
+                rig.loader.snapshot.value!!
+                    .isFresh(LaunchPart.ClientConfig),
+            )
+            assertTrue(monitor.blocking.value)
+        }
+
+    @Test
+    fun appLaunch_forcedUpdateBlocksTheApp_requirementArrivingInTheSessionBlocksAfterTheLaunch() =
+        runTest {
+            val (rig, _, parts) = setup(required = false)
+            val (session, monitor) = parts
+            // The configuration could not be loaded at the launch; only a refresh in the session brings it.
+            rig.transport.handler = { part, _ ->
+                if (part == LaunchPart.ClientConfig) rig.failure(500) else TransportResult.Ok(validBody(part), null)
+            }
+            rig.loader.start()
+            session.complete()
+            advanceUntilIdle()
+            assertFalse(monitor.blocking.value)
+            rig.transport.handler = { part, _ ->
+                val text = if (part == LaunchPart.ClientConfig) body else String(validBody(part))
+                TransportResult.Ok(text.toByteArray(), null)
+            }
+            rig.loader.refresh() // a later refresh in the session brings a minimum
+            advanceUntilIdle()
+            assertTrue(monitor.blocking.value)
+        }
+
+    @Test
+    fun appLaunch_softUpdateCanBePostponed_noSoftUpdateInTheSession() {
+        val policy = ClientPolicy(minVersion = null, recommendedVersion = AppVersion(3, 0, 0), storeUrl = null)
+        val decision =
+            UpdateDecider.decide(
+                policy = policy,
+                installed = AppVersion(1, 0, 0),
+                configFresh = true,
+                duringLaunch = false,
+                later = null,
+                nowMillis = 0L,
+            )
+        assertEquals(UpdateDecision.None, decision)
+    }
+
+    @Test
+    fun appLaunch_forcedUpdateBlocksTheApp_busyRegistryStaysConsistentUnderConcurrentUse() {
+        val busy = BusyRegistry()
+        val held = busy.acquire(BusyReason.ArSession)
+        val pool =
+            java.util.concurrent.Executors
+                .newFixedThreadPool(8)
+        try {
+            (1..8)
+                .map {
+                    pool.submit {
+                        repeat(2_000) { busy.acquire(BusyReason.DesignEditing).release() }
+                    }
+                }.forEach { it.get() }
+            assertTrue(busy.isBusy.value) // one holder is still there
+            held.release()
+            assertFalse(busy.isBusy.value)
+        } finally {
+            pool.shutdown()
+        }
+    }
 }
