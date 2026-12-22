@@ -13,6 +13,7 @@
 | Branded splash on cold start | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
 | Launch data is loaded once per cold start | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
 | Launch loading state | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
+| Android back on launch screens | app-launch | KAN-19 | must | 1 | — | ❌ | — | ❌ |
 | Launch data cache | app-launch | KAN-19 | must | 1 | ❌ | ❌ | ❌ | ❌ |
 | Launch data parts are validated independently | app-launch | KAN-19 | must | 1 | ❌ | ❌ | ❌ | ❌ |
 | Launch error state without cached catalog | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
