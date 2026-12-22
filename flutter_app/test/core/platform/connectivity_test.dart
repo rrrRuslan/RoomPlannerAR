@@ -20,7 +20,27 @@ ProviderContainer _container(FakeConnectivitySource source) {
 
 void main() {
   testWidgets(
-    'connectivity_connectionStateIsTracked_channelErrorRequeriesCurrentVerdict',
+    'connectivity_connectionStateIsTrackedAcrossTheApp_staleQueryAnswerIsDropped',
+    (tester) async {
+      // current() is slow and answers "online" (old verdict) after a newer
+      // pushed event said "offline": the newer event must win.
+      final source = _SlowSource();
+      final container = ProviderContainer(
+        overrides: [connectivitySourceProvider.overrideWithValue(source)],
+      );
+      addTearDown(container.dispose);
+      container.listen(isOnlineProvider, (_, _) {});
+      await tester.pump();
+      source.controller.add(false);
+      await tester.pump();
+      source.answer.complete(true); // stale answer to the launch query
+      await tester.pump();
+      expect(container.read(isOnlineProvider).value, isFalse);
+    },
+  );
+
+  testWidgets(
+    'connectivity_connectionStateIsTrackedAcrossTheApp_channelErrorRequeriesCurrentVerdict',
     (tester) async {
       final source = _ErrorEventSource();
       final container = ProviderContainer(
@@ -37,24 +57,26 @@ void main() {
     },
   );
 
-  testWidgets('connectivity_connectionStateIsTracked_launchWithConnection', (
-    tester,
-  ) async {
-    final container = _container(FakeConnectivitySource());
-    await tester.pump();
-    expect(container.read(isOnlineProvider).value, isTrue);
-  });
-
-  testWidgets('connectivity_connectionStateIsTracked_launchWithoutConnection', (
-    tester,
-  ) async {
-    final container = _container(FakeConnectivitySource(online: false));
-    await tester.pump();
-    expect(container.read(isOnlineProvider).value, isFalse);
-  });
+  testWidgets(
+    'connectivity_connectionStateIsTrackedAcrossTheApp_launchWithConnection',
+    (tester) async {
+      final container = _container(FakeConnectivitySource());
+      await tester.pump();
+      expect(container.read(isOnlineProvider).value, isTrue);
+    },
+  );
 
   testWidgets(
-    'connectivity_connectionStateIsTracked_switchingNetworksWithoutLosingAccess',
+    'connectivity_connectionStateIsTrackedAcrossTheApp_launchWithoutConnection',
+    (tester) async {
+      final container = _container(FakeConnectivitySource(online: false));
+      await tester.pump();
+      expect(container.read(isOnlineProvider).value, isFalse);
+    },
+  );
+
+  testWidgets(
+    'connectivity_connectionStateIsTrackedAcrossTheApp_switchingNetworksWithoutLosingAccess',
     (tester) async {
       // The default-network callback reports Wi-Fi -> mobile as the new
       // verdict "online" again: the state never becomes offline.
@@ -73,26 +95,27 @@ void main() {
     },
   );
 
-  testWidgets('connectivity_connectionStateIsTracked_everyChangeIsPublished', (
-    tester,
-  ) async {
-    final source = FakeConnectivitySource();
-    final container = _container(source);
-    await tester.pump();
-    final seen = <bool>[];
-    container.listen(
-      isOnlineProvider,
-      (_, next) => seen.add(next.requireValue),
-    );
-    source.set(online: false);
-    await tester.pump();
-    source.set(online: true);
-    await tester.pump();
-    expect(seen, [false, true]);
-  });
+  testWidgets(
+    'connectivity_connectionStateIsTrackedAcrossTheApp_everyChangeIsPublished',
+    (tester) async {
+      final source = FakeConnectivitySource();
+      final container = _container(source);
+      await tester.pump();
+      final seen = <bool>[];
+      container.listen(
+        isOnlineProvider,
+        (_, next) => seen.add(next.requireValue),
+      );
+      source.set(online: false);
+      await tester.pump();
+      source.set(online: true);
+      await tester.pump();
+      expect(seen, [false, true]);
+    },
+  );
 
   testWidgets(
-    'connectivity_connectionStateIsTracked_stateChangedWhileInBackground',
+    'connectivity_connectionStateIsTrackedAcrossTheApp_stateChangedWhileInBackground',
     (tester) async {
       final source = FakeConnectivitySource();
       final container = _container(source);
@@ -109,23 +132,24 @@ void main() {
     },
   );
 
-  testWidgets('connectivity_connectionStateIsTracked_oneStateForAllListeners', (
-    tester,
-  ) async {
-    final source = FakeConnectivitySource();
-    final container = _container(source);
-    await tester.pump();
-    source.set(online: false);
-    await tester.pump();
-    // Two "screens" read the same provider and see the same value; the source
-    // is queried once at launch, not once per reader.
-    expect(container.read(isOnlineProvider).value, isFalse);
-    expect(container.read(isOnlineProvider).value, isFalse);
-    expect(source.currentCalls, 1);
-  });
+  testWidgets(
+    'connectivity_connectionStateIsTrackedAcrossTheApp_oneStateForAllListeners',
+    (tester) async {
+      final source = FakeConnectivitySource();
+      final container = _container(source);
+      await tester.pump();
+      source.set(online: false);
+      await tester.pump();
+      // Two "screens" read the same provider and see the same value; the source
+      // is queried once at launch, not once per reader.
+      expect(container.read(isOnlineProvider).value, isFalse);
+      expect(container.read(isOnlineProvider).value, isFalse);
+      expect(source.currentCalls, 1);
+    },
+  );
 
   testWidgets(
-    'connectivity_connectionStateIsTracked_unreadablePlatformAssumesOnline',
+    'connectivity_connectionStateIsTrackedAcrossTheApp_unreadablePlatformAssumesOnline',
     (tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -155,7 +179,9 @@ void main() {
       true,
     ),
   ]) {
-    testWidgets('connectivity_connectionStateIsTracked_$name', (tester) async {
+    testWidgets('connectivity_connectionStateIsTrackedAcrossTheApp_$name', (
+      tester,
+    ) async {
       debugDefaultTargetPlatformOverride = platform;
       const channel = MethodChannel('com.roomplannerar.flutter/connectivity');
       final messenger = tester.binding.defaultBinaryMessenger;
@@ -187,6 +213,17 @@ class _ErrorEventSource implements ConnectivitySource {
     calls++;
     return online;
   }
+
+  @override
+  Stream<bool> get changes => controller.stream;
+}
+
+class _SlowSource implements ConnectivitySource {
+  final controller = StreamController<bool>.broadcast();
+  final answer = Completer<bool>();
+
+  @override
+  Future<bool> current() => answer.future;
 
   @override
   Stream<bool> get changes => controller.stream;

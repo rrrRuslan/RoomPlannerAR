@@ -210,7 +210,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_connectionLostBanner_lostInBackgroundShowsOnReturn',
+    'connectivity_connectionStateIsTrackedAcrossTheApp_stateChangedInBackgroundShowsLostBannerOnReturn',
     (tester) async {
       final source = await _start(tester);
       goToBackground(tester);
@@ -257,7 +257,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_connectionBannersWaitForTheLaunchSplash_connectionReturnsDuringSplash',
+    'connectivity_connectionBannersWaitForTheLaunchSplash_connectionReturnsDuringTheSplash',
     (tester) async {
       final source = FakeConnectivitySource(online: false);
       await tester.pumpWidget(BannerHarness(source: source));
