@@ -53,14 +53,21 @@ internal class FakeMonitor(
 internal class FakeForeground(
     value: Boolean = true,
 ) : AppForegroundState {
-    override val isForeground: StateFlow<Boolean> = MutableStateFlow(value)
+    val state = MutableStateFlow(value)
+    override val isForeground: StateFlow<Boolean> = state
 }
 
 internal class FakeCache : LaunchCacheStore {
     val parts = HashMap<LaunchPart, CachedPart>()
     val writes = mutableListOf<LaunchPart>()
 
-    override fun read(part: LaunchPart) = parts[part]
+    /** Thrown by [read] when set. */
+    var readFailure: Exception? = null
+
+    override fun read(part: LaunchPart): CachedPart? {
+        readFailure?.let { throw it }
+        return parts[part]
+    }
 
     override fun write(
         part: LaunchPart,
@@ -108,14 +115,18 @@ internal class LoaderRig(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + io)
     val scopeForTests: CoroutineScope get() = scope
     val retry = ReconnectRetryCoordinator(monitor, foreground, scope)
+
+    /** Time that passed on the monotonic clock while the scheduler stood still (the device slept). */
+    var sleptMillis = 0L
     val loader =
         LaunchDataLoader(
             transport,
             cache,
             monitor,
+            foreground,
             retry,
             object : LaunchClock {
-                override fun nanoTime() = testScope.testScheduler.currentTime * 1_000_000L
+                override fun nanoTime() = (testScope.testScheduler.currentTime + sleptMillis) * 1_000_000L
 
                 override fun currentTimeMillis() = testScope.testScheduler.currentTime
             },
@@ -441,6 +452,7 @@ class LaunchDataLoaderTest {
                     rig.transport,
                     rig.cache,
                     rig.monitor,
+                    rig.foreground,
                     retry,
                     object : LaunchClock {
                         override fun nanoTime() = testScheduler.currentTime * 1_000_000L
@@ -474,5 +486,127 @@ class LaunchDataLoaderTest {
             release.complete(Unit)
             advanceUntilIdle()
             assertFalse(loader.attemptActive.value)
+        }
+
+    @Test
+    fun appLaunch_launchLoadingState_deadlinePassedWhileTheDeviceSleptEndsTheAttemptOnReturn() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.cache.parts[LaunchPart.Menu] = CachedPart(validBody(LaunchPart.Menu), null)
+            rig.cache.parts[LaunchPart.Models] = CachedPart(validBody(LaunchPart.Models), null)
+            rig.transport.handler = { _, _ ->
+                delay(60_000)
+                TransportResult.NotModified
+            }
+            rig.loader.start()
+            advanceTimeBy(2_000)
+            rig.foreground.state.value = false
+            rig.sleptMillis = 30_000 // the monotonic clock ran on, the scheduler (uptime) did not
+            runCurrent()
+            assertTrue(rig.loader.attemptActive.value) // nothing wakes the timer while the device sleeps
+            rig.foreground.state.value = true
+            runCurrent()
+            assertFalse(rig.loader.attemptActive.value) // ended by the check on return, not by the timer
+            assertTrue(testScheduler.currentTime < 10_000L)
+            assertTrue(
+                rig.loader.snapshot.value!!
+                    .catalogAvailable,
+            )
+        }
+
+    @Test
+    fun appLaunch_launchLoadingState_returnBeforeTheDeadlineDoesNotEndTheAttempt() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.transport.handler = { _, _ ->
+                delay(5_000)
+                TransportResult.Ok(validBody(LaunchPart.Guide), null)
+            }
+            rig.loader.start()
+            advanceTimeBy(1_000)
+            rig.foreground.state.value = false
+            rig.sleptMillis = 1_000
+            rig.foreground.state.value = true
+            runCurrent()
+            assertTrue(rig.loader.attemptActive.value)
+        }
+
+    @Test
+    fun appLaunch_launchLoadingState_unexpectedFailureStillPublishesASnapshotWithTheServerReason() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.cache.readFailure = IllegalStateException("broken cache")
+            rig.loader.start()
+            advanceUntilIdle()
+            assertFalse(rig.loader.attemptActive.value)
+            val snapshot = rig.loader.snapshot.value!!
+            assertEquals(PartFailure.Server, snapshot.catalogFailure())
+            assertTrue(LaunchPart.entries.all { snapshot.slots[it]!!.failure == PartFailure.Server })
+        }
+
+    @Test
+    fun appLaunch_launchLoadingState_cancellationIsNotSwallowedAsAnUnexpectedFailure() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.cache.readFailure = kotlinx.coroutines.CancellationException("cancelled")
+            rig.loader.start()
+            advanceUntilIdle()
+            assertNull(rig.loader.snapshot.value)
+            assertFalse(rig.loader.attemptActive.value)
+        }
+
+    @Test
+    fun appLaunch_launchLoadingState_timeoutReasonIsTheStateAtTheDeadlineNotAnEarlierDrop() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.transport.handler = { _, _ ->
+                delay(60_000)
+                TransportResult.NotModified
+            }
+            rig.loader.start()
+            advanceTimeBy(3_000)
+            rig.monitor.state.value = false
+            advanceTimeBy(2_000)
+            rig.monitor.state.value = true // back online well before the deadline
+            advanceUntilIdle()
+            assertEquals(
+                PartFailure.Server,
+                rig.loader.snapshot.value!!
+                    .catalogFailure(),
+            )
+        }
+
+    @Test
+    fun appLaunch_launchOfflineStateWithoutCachedCatalog_catalogAppearsAfterContinueOnceTheConnectionReturns() =
+        runTest {
+            val rig = LoaderRig(this, online = false)
+            rig.loader.start()
+            advanceUntilIdle()
+            assertEquals(
+                PartFailure.Offline,
+                rig.loader.snapshot.value!!
+                    .catalogFailure(),
+            )
+            // The user has continued without the catalog; the launch is over.
+            rig.monitor.state.value = true
+            advanceUntilIdle()
+            assertTrue(
+                rig.loader.snapshot.value!!
+                    .catalogAvailable,
+            )
+        }
+
+    @Test
+    fun appLaunch_launchDataIsLoadedOncePerColdStart_snapshotMapCannotBeChangedByTheLoader() =
+        runTest {
+            val rig = LoaderRig(this)
+            rig.loader.start()
+            advanceUntilIdle()
+            val first = rig.loader.snapshot.value!!
+            val before = first.slots.size
+            rig.transport.handler = { _, _ -> rig.failure(500) }
+            rig.loader.refresh()
+            assertEquals(before, first.slots.size)
+            assertTrue(first.slots.values.all { it.fresh }) // the old snapshot is a copy, not a live view
         }
 }

@@ -26,7 +26,7 @@ class LaunchPartContractTest {
     }
 
     @Test
-    fun appLaunch_launchPartsMatchTheContract_pathsAndOperationIds() {
+    fun appLaunch_launchDataIsLoadedOncePerColdStart_operationsMatchTheContract() {
         val operations = operations()
         assertEquals(5, LaunchPart.entries.size)
         LaunchPart.entries.forEach { part ->

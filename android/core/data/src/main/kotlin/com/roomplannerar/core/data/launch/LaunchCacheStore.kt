@@ -40,6 +40,9 @@ class FileLaunchCacheStore(
     private val directory: File,
     private val origin: String,
 ) : LaunchCacheStore {
+    // Writes of one store are serialized here: two writes of the same part would otherwise share one temp file.
+    private val writeLock = Any()
+
     private fun fileOf(part: LaunchPart) = File(directory, "${part.name.lowercase()}.part")
 
     @Suppress("ReturnCount")
@@ -72,6 +75,14 @@ class FileLaunchCacheStore(
     }
 
     override fun write(
+        part: LaunchPart,
+        etag: String?,
+        body: ByteArray,
+        savedAtMillis: Long,
+    ): Boolean =
+        synchronized(writeLock) { writeLocked(part, etag, body, savedAtMillis) }
+
+    private fun writeLocked(
         part: LaunchPart,
         etag: String?,
         body: ByteArray,
