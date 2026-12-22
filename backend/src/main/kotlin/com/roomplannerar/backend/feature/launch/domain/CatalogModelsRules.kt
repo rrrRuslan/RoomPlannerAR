@@ -82,17 +82,26 @@ internal class CatalogModelsRules(
         }
     }
 
-    private companion object {
-        const val MAX_MODELS = 1000
-        const val MAX_TAGS_PER_MODEL = 20
-        const val MAX_DIMENSION_METERS = 20.0
-        val NAME_LENGTH = 1..100
-        val VERSION_RANGE = 1L..2_147_483_647L
-        val SIZE_RANGE = 1L..209_715_200L
-        val SURFACES = listOf("floor", "wall", "ceiling")
+    companion object {
+        private const val MAX_MODELS = 1000
+        private const val MAX_TAGS_PER_MODEL = 20
+        private const val MAX_DIMENSION_METERS = 20.0
+        private val NAME_LENGTH = 1..100
+        private val VERSION_RANGE = 1L..2_147_483_647L
+        private val SIZE_RANGE = 1L..209_715_200L
+        private val SURFACES = listOf("floor", "wall", "ceiling")
 
         /** Платформа -> формат файлу (контракт, `ModelFile`). */
-        val FORMATS = mapOf("ios" to "usdz", "android" to "glb")
-        val SHA256 = Regex("^[0-9a-f]{64}$")
+        private val FORMATS = mapOf("ios" to "usdz", "android" to "glb")
+        private val SHA256 = Regex("^[0-9a-f]{64}$")
+
+        /** Ідентифікатори тегів, на які посилаються моделі опублікованого (отже, валідного) документа. */
+        fun usedTagIds(document: JsonNode?): Set<UUID> =
+            document
+                ?.get("models")
+                ?.flatMap { model -> model.get("tagIds")?.toList().orEmpty() }
+                ?.map { UUID.fromString(it.asText()) }
+                ?.toSet()
+                .orEmpty()
     }
 }

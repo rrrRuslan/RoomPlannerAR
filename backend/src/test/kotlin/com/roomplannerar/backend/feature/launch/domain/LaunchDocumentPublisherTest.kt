@@ -158,7 +158,33 @@ class LaunchDocumentPublisherTest {
 
         publisher.refresh() shouldBe setOf(LaunchDocumentKind.CATALOG_TAGS, LaunchDocumentKind.CATALOG_MODELS)
     }
+
+    @Test
+    fun `model-catalog - Catalog items without required data are hidden - tags used by published models are not removed`() {
+        source.set(LaunchDocumentKind.CATALOG_TAGS, TAGS_WITH_TAG)
+        source.set(LaunchDocumentKind.CATALOG_MODELS, MODEL_WITH_TAG)
+        publisher.refresh().shouldContainExactly()
+
+        source.set(LaunchDocumentKind.CATALOG_TAGS, """{"tagTypes":[],"tags":[]}""")
+        publisher.refresh().shouldContainExactly(LaunchDocumentKind.CATALOG_TAGS)
+        publisher
+            .published(LaunchDocumentKind.CATALOG_TAGS)!!
+            .content
+            .get("tags")
+            .size() shouldBe 1
+
+        // Once the models stop using the tag, both documents are published together.
+        source.set(LaunchDocumentKind.CATALOG_MODELS, """{"models":[]}""")
+        publisher.refresh().shouldContainExactly()
+        publisher
+            .published(LaunchDocumentKind.CATALOG_TAGS)!!
+            .content
+            .get("tags")
+            .size() shouldBe 0
+    }
 }
+
+private const val TAGS_WITH_TAG = """{"tagTypes":[],"tags":[{"id":"44444444-4444-4444-8444-000000000001","name":"t"}]}"""
 
 private val MODEL_WITH_TAG =
     """{"models":[{"id":"55555555-5555-4555-8555-000000000001","name":"A","version":1,"categoryId":"22222222-2222-4222-8222-000000000001",

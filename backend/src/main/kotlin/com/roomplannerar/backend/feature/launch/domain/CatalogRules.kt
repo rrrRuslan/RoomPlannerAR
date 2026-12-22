@@ -61,7 +61,7 @@ internal class CatalogTagsRules(
             val path = "$.tags[$i]"
             checks.id(tag, path, tagIds)
             checks.text(tag, "name", path, NAME_LENGTH)
-            checks.uuid(tag, "typeId", path, required = true)
+            checks.uuid(tag, "typeId", path, required = false)
             checks.url(tag, "iconUrl", path, required = false)
         }
     }
