@@ -127,7 +127,7 @@ private fun LaterButton(
     TextButton(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.extraColors.textAccent),
+        colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.extraColors.textAction),
         contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.md),
         modifier = modifier.heightIn(min = MinTouchTarget),
     ) {

@@ -82,9 +82,7 @@ fun SplashScreen(
             }
 
             failed || composition == null -> {
-                StaticSplash(SplashTiming.STATIC_FALLBACK_MILLIS, fade = false) {
-                    currentOnFinished(SplashTiming.FALLBACK_COUNTS_AS_FULL_PLAY)
-                }
+                StaticSplash(SplashTiming.STATIC_FALLBACK_MILLIS, fade = false) { currentOnFinished(true) }
             }
         }
     }

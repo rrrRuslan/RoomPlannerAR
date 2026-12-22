@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.BannerKind
 import com.roomplannerar.core.ui.banner.ConnectionBannerHost
@@ -75,6 +77,23 @@ class LaunchScreensTest {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
             }
         }
+    }
+
+    @Test
+    fun appLaunch_softUpdateCanBePostponed_laterIsReadableInBothThemes() {
+        val ratios = mutableListOf<Float>()
+        composeRule.setContent {
+            listOf(false, true).forEach { dark ->
+                RoomPlannerTheme(darkTheme = dark) {
+                    val text = AppTheme.extraColors.textAction.luminance()
+                    val surface = AppTheme.extraColors.surfaceElevated.luminance()
+                    ratios += (maxOf(text, surface) + CONTRAST_OFFSET) / (minOf(text, surface) + CONTRAST_OFFSET)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(2, ratios.size)
+        ratios.forEach { assertTrue("contrast $it", it >= MIN_TEXT_CONTRAST) }
     }
 
     // --- Splash ---
@@ -136,12 +155,16 @@ class LaunchScreensTest {
     }
 
     @Test
-    fun appLaunch_brandedSplashOnColdStart_animationCannotBePlayedContinuesWithoutAnError() {
+    fun appLaunch_brandedSplashOnColdStart_animationCannotBePlayedOnFirstLaunch() {
         var finished: Boolean? = null
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent { SplashScreen(true, { finished = it }, animationAvailable = false) }
-        composeRule.mainClock.advanceTimeBy(SplashTiming.STATIC_FALLBACK_MILLIS + 100L)
-        assertEquals(SplashTiming.FALLBACK_COUNTS_AS_FULL_PLAY, finished)
+        composeRule.mainClock.advanceTimeBy(SplashTiming.STATIC_FALLBACK_MILLIS / 2L)
+        composeRule.onNodeWithTag(SPLASH_TAG).performClickSafely()
+        composeRule.mainClock.advanceTimeByFrame()
+        assertNull(finished) // the first launch ignores taps
+        composeRule.mainClock.advanceTimeBy(SplashTiming.STATIC_FALLBACK_MILLIS / 2L + 100L)
+        assertEquals(true, finished) // counts as a complete play
     }
 
     @Test
@@ -336,6 +359,8 @@ class LaunchScreensTest {
     }
 
     private companion object {
+        const val CONTRAST_OFFSET = 0.05f
+        const val MIN_TEXT_CONTRAST = 4.5f // WCAG AA for normal text
         const val SNAPSHOT_SETTLE_MILLIS = 400L
     }
 }
