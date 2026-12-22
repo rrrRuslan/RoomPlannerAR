@@ -13,7 +13,7 @@
 - GIVEN на пристрої увімкнено режим польоту
 - WHEN користувач запускає застосунок
 - THEN стан зʼєднання — «немає зʼєднання»
-- AND якщо зʼєднання немає понад 2 секунди від запуску, показується банер «Internet connection lost»
+- AND після splash, якщо зʼєднання немає понад 2 секунди, показується банер «Internet connection lost» (вимога «Connection banners wait for the launch splash»)
 
 #### Scenario: Switching between networks without losing access
 - GIVEN застосунок відкритий і підключений через Wi-Fi
@@ -39,7 +39,7 @@
 - AND запити, що не вдалися, переходять у стан error з «Retry» згідно з вимогою «Failed loads show offline or error state»
 
 ### Requirement: Connection lost banner
-Якщо зʼєднання немає понад 2 секунди, застосунок SHALL показати банер «Internet connection lost» угорі будь-якого екрана, включно з повноекранними (відеоплеєр, AR, сканування). Банер MUST лишатися до відновлення зʼєднання і MUST NOT закриватися користувачем чи за таймером. Він MUST NOT блокувати решту екрана чи перекривати основні елементи керування. Одночасно показується щонайбільше один банер зʼєднання.
+Якщо зʼєднання немає понад 2 секунди, застосунок SHALL показати банер «Internet connection lost» угорі будь-якого екрана, включно з повноекранними (відеоплеєр, AR, сканування), крім splash запуску. Банер MUST лишатися до відновлення зʼєднання і MUST NOT закриватися користувачем чи за таймером. Він MUST NOT блокувати решту екрана чи перекривати основні елементи керування. Одночасно показується щонайбільше один банер зʼєднання.
 
 #### Scenario: Connection lost on a regular screen
 - GIVEN користувач переглядає каталог і зʼєднання є
@@ -71,6 +71,24 @@
 - GIVEN показано банер «Internet connection lost»
 - WHEN система ще раз повідомляє про відсутність мережі (наприклад, зникла й мобільна мережа)
 - THEN на екрані лишається один банер «Internet connection lost»
+
+### Requirement: Connection banners wait for the launch splash
+Під час брендового splash (`app-launch`, «Branded splash on cold start») банери зʼєднання MUST NOT показуватися. Відлік 2 секунд без зʼєднання триває і під час splash: якщо на момент його завершення зʼєднання немає понад 2 секунди, банер «Internet connection lost» SHALL зʼявитися одразу після splash. Якщо зʼєднання відновилося до завершення splash, жоден банер не показується.
+
+#### Scenario: Offline splash longer than two seconds
+- GIVEN зʼєднання немає від запуску, splash триває понад 2 секунди
+- WHEN splash закінчується
+- THEN під час splash банера не було, а на наступному екрані одразу показується «Internet connection lost»
+
+#### Scenario: Splash ends before two seconds offline
+- GIVEN зʼєднання немає, і splash закінчився (зокрема пропущений дотиком) менш ніж через 2 секунди після втрати
+- WHEN минає 2 секунди без зʼєднання
+- THEN банер «Internet connection lost» показується на поточному екрані
+
+#### Scenario: Connection returns during the splash
+- GIVEN зʼєднання зникло під час splash понад 2 секунди
+- WHEN воно відновлюється до завершення splash
+- THEN ні «Internet connection lost», ні «Internet connection restored» не показуються
 
 ### Requirement: Connection restored banner
 Коли зʼєднання відновлюється після показаного банера про втрату, застосунок SHALL замінити його банером «Internet connection restored» з ознакою успіху, який сам ховається за 2–4 секунди. Банер про відновлення MUST NOT показуватися, якщо банера про втрату не було, зокрема після обриву, коротшого за 2 секунди. Якщо зʼєднання знову зникає, поки банер видно, він MUST одразу ховатися, а далі діє правило банера про втрату.
@@ -152,7 +170,7 @@
 - GIVEN каталог було завантажено під час попереднього запуску
 - WHEN користувач запускає застосунок без зʼєднання і відкриває каталог
 - THEN екран показує збережений каталог у стані content
-- AND через 2 секунди після запуску угорі показується банер «Internet connection lost»
+- AND угорі показується банер «Internet connection lost», якщо зʼєднання немає понад 2 секунди
 
 #### Scenario: First launch offline without stored data
 - GIVEN застосунок щойно встановлено і даних ще немає
