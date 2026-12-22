@@ -194,4 +194,30 @@ class ConnectionBannerTest {
         composeRule.onNodeWithText("Internet connection lost").performTouchInputClick()
         assertEquals(1, clicks)
     }
+
+    @Test
+    fun connectivity_ConnectionLostBanner_oldScreenLeavingDoesNotEraseInsetOfNewScreen() {
+        val insets = TopBannerInsetState()
+        var oldShown by mutableStateOf(true)
+        var newShown by mutableStateOf(false)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalTopBannerInset provides insets) {
+                if (oldShown) PublishTopBannerInset(inset = 56.dp)
+                if (newShown) PublishTopBannerInset(inset = 64.dp, overMedia = true)
+            }
+        }
+        assertEquals(56.dp, insets.inset)
+        newShown = true // transition: both screens are composed
+        composeRule.waitForIdle()
+        assertEquals(64.dp, insets.inset)
+        assertEquals(true, insets.overMedia)
+        oldShown = false // the old screen leaves after the new one entered
+        composeRule.waitForIdle()
+        assertEquals(64.dp, insets.inset)
+        assertEquals(true, insets.overMedia)
+        newShown = false
+        composeRule.waitForIdle()
+        assertEquals(0.dp, insets.inset)
+        assertEquals(false, insets.overMedia)
+    }
 }

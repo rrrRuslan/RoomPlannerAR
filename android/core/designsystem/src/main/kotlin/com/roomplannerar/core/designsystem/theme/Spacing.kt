@@ -16,6 +16,9 @@ object Spacing {
     val xxxl = 48.dp
 }
 
+/** Collapsed top app bar height (docs/design/README.md); the connection banner sits below it. */
+val TopBarHeight = 56.dp
+
 /** Minimal touch target (48dp). */
 val MinTouchTarget = 48.dp
 

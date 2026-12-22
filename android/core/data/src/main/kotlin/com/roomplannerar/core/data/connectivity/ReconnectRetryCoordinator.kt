@@ -56,7 +56,10 @@ class ReconnectRetryCoordinator
         }
 
         fun markSucceeded(key: String) {
-            synchronized(lock) { pending.remove(key) }
+            synchronized(lock) {
+                pending.remove(key)
+                attemptedEpoch.remove(key)
+            }
         }
 
         private fun onState(
@@ -108,6 +111,9 @@ class ReconnectRetryCoordinator
                     }
                 }
             synchronized(lock) { inFlight[key] = job }
-            job.invokeOnCompletion { runDue() }
+            job.invokeOnCompletion {
+                synchronized(lock) { if (inFlight[key] === job) inFlight.remove(key) }
+                runDue()
+            }
         }
     }

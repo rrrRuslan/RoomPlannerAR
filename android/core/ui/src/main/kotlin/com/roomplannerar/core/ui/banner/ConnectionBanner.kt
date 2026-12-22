@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -169,7 +170,8 @@ fun ConnectionBannerHost(
 ) {
     // Keeps the last banner on screen while it animates out.
     val lastKind = remember { mutableStateOf(kind) }
-    if (kind != null) lastKind.value = kind
+    SideEffect { if (kind != null) lastKind.value = kind }
+    val shownKind = kind ?: lastKind.value
     val slidePx = with(LocalDensity.current) { SlideDistance.roundToPx() }
     val easing = LinearOutSlowInEasing
     Box(
@@ -208,7 +210,7 @@ fun ConnectionBannerHost(
                     .padding(start = Spacing.lg, end = Spacing.lg, top = safeTop + insets.inset + Spacing.sm),
         ) {
             AnimatedContent(
-                targetState = lastKind.value,
+                targetState = shownKind,
                 transitionSpec = { fadeIn(tween(ANIMATION_MILLIS)) togetherWith fadeOut(tween(ANIMATION_MILLIS)) },
                 label = "connection-banner",
             ) { shown ->
