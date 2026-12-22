@@ -12,6 +12,7 @@ dependencies:
   dio: ^5.11.1
   drift: ^2.28.2
   drift_flutter: ^0.3.1
+  ffi: 2.2.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -22,6 +23,7 @@ dependencies:
   intl: ^0.20.3
   json_annotation: ^4.9.0
   material_ui: ^1.1.0
+  path_provider: 2.1.7
   riverpod_annotation: ^4.0.8
 
 dev_dependencies:
