@@ -25,7 +25,7 @@ Flutter stable, Dart 3: Riverpod (codegen), go_router, dio + клієнт `dart-
 - Підписування й публікація iOS/Android — лише техлід. Firebase не підключено (TODO у `main.dart`, окремий тікет, ADR-009).
 
 ## `packages/api_client`
-Каталог генерується з `contracts/openapi.yaml`, руками не пишемо, у git не потрапляє. **Зараз застосунок від нього не залежить** і CI його не генерує (рішення KAN-66). Скрипт `tool/generate_api_client.sh` (openapi-generator 7.27.0, `dart-dio`, `json_serializable`) лишено для наступних зрізів; хто почне його використовувати, додає в `pubspec.yaml` `api_client: {path: packages/api_client}` і крок генерації в CI перед `flutter pub get`.
+Каталог генерується з `contracts/openapi.yaml`, руками не пишемо, у git не потрапляє. **Зараз застосунок від нього не залежить** і CI його не генерує (власний транспорт для п'яти документів запуску дозволено, див. [ADR-002](../docs/adr/ADR-002-contract-first-openapi.md)). Скрипт `tool/generate_api_client.sh` (openapi-generator 7.27.0, `dart-dio`, `json_serializable`) лишено для наступних зрізів; хто почне його використовувати, додає в `pubspec.yaml` `api_client: {path: packages/api_client}` і крок генерації в CI перед `flutter pub get`.
 
 Стартові дані (`features/launch`) ходять через `Dio` напряму, не через згенеровані API: кешу потрібне сире тіло відповіді (байт у байт), заголовок `ETag` і ліміт 4 MiB, що перевіряється під час читання потоку, а згенеровані класи віддають лише розібрану модель. Збіг п'яти шляхів і `operationId` у `LaunchPart` з контрактом перевіряє `test/features/launch/launch_part_contract_test.dart`. Для решти операцій репозиторії в `features/*/data` можуть обгортати згенеровані API й мапити DTO в доменні моделі, коли залежність буде додано.
 

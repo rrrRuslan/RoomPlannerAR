@@ -7,6 +7,11 @@ import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
 /// Client limit per part, after decompression (`x-max-body-bytes`, 4 MiB).
 const maxPartBytes = 4194304;
 
+/// Nesting limit of a launch document (arrays and objects together, the root
+/// counts as level 1): 64 is accepted, 65 is not. The same limit as on
+/// Android (`StrictJson.MAX_DEPTH`).
+const maxJsonDepth = 64;
+
 enum PartInvalidReason { oversize, invalidStructure }
 
 /// Result of checking one part: either the decoded document or a reason.
@@ -27,6 +32,17 @@ PartCheck validatePart(LaunchPart part, Uint8List bytes) {
   if (bytes.length > maxPartBytes) {
     return const PartCheck.invalid(PartInvalidReason.oversize);
   }
+  // A byte order mark is not JSON (RFC 8259): `utf8.decode` would drop it
+  // silently, so the bytes are looked at first.
+  final hasBom =
+      bytes.length >= 3 &&
+      bytes[0] == 0xEF &&
+      bytes[1] == 0xBB &&
+      bytes[2] == 0xBF;
+  // Nesting before the parser, so a body of 4 MiB of `[` never reaches it.
+  if (hasBom || !nestingWithinLimit(bytes)) {
+    return const PartCheck.invalid(PartInvalidReason.invalidStructure);
+  }
   try {
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is Map<String, dynamic> && _schemas[part]!.check(decoded)) {
@@ -36,6 +52,38 @@ PartCheck validatePart(LaunchPart part, Uint8List bytes) {
     // Not UTF-8, not JSON, nested too deep: the same outcome.
   }
   return const PartCheck.invalid(PartInvalidReason.invalidStructure);
+}
+
+/// Whether the nesting of [bytes] stays within [maxJsonDepth]: one pass over
+/// the bytes, no recursion. Brackets inside strings do not count; a backslash
+/// inside a string escapes the next byte (so `\"` does not end the string).
+/// Bytes of multi-byte UTF-8 characters are all above 0x7F and never match.
+/// Malformed JSON is not judged here, that is the parser's business.
+bool nestingWithinLimit(Uint8List bytes) {
+  var depth = 0;
+  var inString = false;
+  var escaped = false;
+  for (final byte in bytes) {
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (byte == 0x5C) {
+        escaped = true;
+      } else if (byte == 0x22) {
+        inString = false;
+      }
+      continue;
+    }
+    switch (byte) {
+      case 0x22: // "
+        inString = true;
+      case 0x5B || 0x7B: // [ {
+        if (++depth > maxJsonDepth) return false;
+      case 0x5D || 0x7D: // ] }
+        if (depth > 0) depth--;
+    }
+  }
+  return true;
 }
 
 /// Bodies up to this size are parsed in place: starting an isolate costs more

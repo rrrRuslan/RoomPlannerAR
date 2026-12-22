@@ -87,22 +87,39 @@ void main() {
       });
     }
 
-    test('writeIsAtomicAFailedWriteKeepsTheOldRecord', () async {
+    test('writeIsAtomicAFailedWriteLeavesNoTemporaryFile', () async {
       final at = DateTime.utc(2026, 12, 1);
-      await prefs().writeLater(
-        LaterRecord(version: AppVersion.tryParse('2.1.0')!, postponedAt: at),
-      );
-      // The temporary file cannot be created: a directory sits in its place.
-      Directory('${later().path}.tmp').createSync();
+      // The rename fails: a non-empty directory sits in place of the target.
+      Directory(later().path).createSync();
+      File('${later().path}/keep').writeAsStringSync('x');
       await expectLater(
         prefs().writeLater(
           LaterRecord(version: AppVersion.tryParse('2.2.0')!, postponedAt: at),
         ),
         throwsA(isA<FileSystemException>()),
       );
+      expect(dir.listSync().map((e) => e.path.split('/').last).toList(), [
+        'later.json',
+      ], reason: 'the failed write removed its own temporary file');
+      expect(Directory(later().path).existsSync(), isTrue);
+    });
+
+    test('concurrentWritesDoNotShareATemporaryFile', () async {
+      final at = DateTime.utc(2026, 12, 1);
+      final writes = [
+        for (final v in ['2.1.0', '2.2.0', '2.3.0', '2.4.0'])
+          prefs().writeLater(
+            LaterRecord(version: AppVersion.tryParse(v)!, postponedAt: at),
+          ),
+        for (var i = 0; i < 3; i++) prefs().markFirstLaunchDone(),
+      ];
+      await Future.wait(writes);
+      // One complete record, whichever write came last; nothing left over.
+      expect((await prefs().readLater()), isNotNull);
+      expect(await prefs().isFirstLaunchDone(), isTrue);
       expect(
-        (await prefs().readLater())!.version,
-        AppVersion.tryParse('2.1.0'),
+        dir.listSync().map((e) => e.path.split('/').last).toList()..sort(),
+        ['first_launch_done', 'later.json'],
       );
     });
 
