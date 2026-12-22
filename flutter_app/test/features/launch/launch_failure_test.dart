@@ -6,6 +6,7 @@ import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_loading_view.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/launch_app.dart';
 import '../../support/launch_fixtures.dart';
 
@@ -391,6 +392,42 @@ void main() {
       await tester.tap(_continue);
       await tester.pumpAndSettle();
       expect(_main, findsOneWidget);
+      app.source.set(online: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      app.source.set(online: true);
+      await tester.pumpAndSettle();
+      expect(app.remote.requests, hasLength(5));
+    },
+  );
+
+  testWidgets(
+    'appLaunch_launchOfflineStateWithoutCachedCatalog_connectionReturnsWhileMinimisedGivesExactlyOneAutomaticAttempt',
+    (tester) async {
+      final app = _app(online: false);
+      await _start(tester, app);
+      expect(_offlineTitle, findsOneWidget);
+      expect(app.remote.requests, isEmpty);
+      // The app is minimised from the offline screen; the connection returns
+      // there, and nothing is delivered to the app (as in the background).
+      goToBackground(tester);
+      await tester.pump();
+      app.source.setSilently(online: true);
+      app.source.set(online: true);
+      await tester.pump(const Duration(seconds: 3));
+      expect(
+        app.remote.requests,
+        isEmpty,
+        reason: 'no attempt while the app is in the background',
+      );
+      // Back in the foreground: exactly one attempt of the five parts.
+      goToForeground(tester);
+      await tester.pumpAndSettle();
+      expect(app.remote.requests, hasLength(5));
+      for (final part in LaunchPart.values) {
+        expect(app.remote.count(part), 1, reason: part.name);
+      }
+      expect(_main, findsOneWidget);
+      // And the registry is empty: no second attempt later.
       app.source.set(online: false);
       await tester.pump(const Duration(milliseconds: 100));
       app.source.set(online: true);

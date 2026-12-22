@@ -32,6 +32,12 @@ class BannerInsetData {
 /// order of publication: a covered screen that is built or rebuilt later must
 /// not take the inset over. With no publisher the banner uses extent 0
 /// (safe area top + 8).
+///
+/// If the current route has no [BannerInsetScope] of its own, the inset of the
+/// screen below it (the last published one) applies. That is right for
+/// dialogs and sheets, which cover their screen only partly. A full-screen
+/// route without a top bar must wrap itself in `BannerInsetScope(extent: 0)`,
+/// otherwise the banner keeps the inset of the screen under it.
 @Riverpod(keepAlive: true)
 class BannerInsetStack extends _$BannerInsetStack {
   @override

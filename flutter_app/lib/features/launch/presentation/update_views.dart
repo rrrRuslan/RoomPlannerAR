@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,8 +114,11 @@ class SoftUpdateDialog extends ConsumerWidget {
     final media = MediaQuery.of(context);
     final reduceMotion = media.disableAnimations;
     final stacked = media.textScaler.scale(16) / 16 >= stackedFromTextScale;
-    final maxHeight =
-        media.size.height - media.padding.vertical - 2 * AppSpacing.xxl;
+    // Never negative, however low the window is (split screen, landscape).
+    final maxHeight = math.max(
+      0.0,
+      media.size.height - media.padding.vertical - 2 * AppSpacing.xxl,
+    );
 
     Widget button(String label, VoidCallback onTap, {required bool primary}) {
       return FilledButton(
