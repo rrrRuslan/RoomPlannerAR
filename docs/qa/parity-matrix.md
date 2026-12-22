@@ -27,6 +27,7 @@
 | Cached launch data is refreshed in session | app-launch | KAN-19 | must | 1 | — | ❌ | ❌ | ❌ |
 | Connection state is tracked across the app | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
 | Connection lost banner | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
+| Connection banners wait for the launch splash | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
 | Connection restored banner | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
 | Connection banners are accessible | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
 | Failed loads show offline or error state | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
