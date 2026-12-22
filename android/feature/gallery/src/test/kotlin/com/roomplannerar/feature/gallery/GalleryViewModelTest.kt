@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.testing.FakeGalleryRepository
 import com.roomplannerar.core.testing.MainDispatcherRule
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -12,10 +13,13 @@ import java.time.Instant
 
 class GalleryViewModelTest {
     @get:Rule
-    val mainDispatcherRule = MainDispatcherRule()
+    val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository = FakeGalleryRepository()
-    private val viewModel = GalleryViewModel(repository)
+
+    // Created inside the test, after the rule has replaced Main: a view model created with the test class gets a scope
+    // without a dispatcher and runs on real background threads, so the order of the states depended on timing.
+    private val viewModel by lazy { GalleryViewModel(repository) }
 
     @Test
     fun skeleton_gallerySample_startsWithLoading() =
