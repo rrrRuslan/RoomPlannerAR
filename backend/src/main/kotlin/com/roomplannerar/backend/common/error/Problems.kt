@@ -22,6 +22,8 @@ object ProblemCodes {
 object Problems {
     const val TYPE_PREFIX = "urn:roomplannerar:problem:"
     const val PROPERTY_CODE = "code"
+    const val HEADER_NOSNIFF = "X-Content-Type-Options"
+    const val NOSNIFF = "nosniff"
 
     fun detail(
         status: HttpStatusCode,
