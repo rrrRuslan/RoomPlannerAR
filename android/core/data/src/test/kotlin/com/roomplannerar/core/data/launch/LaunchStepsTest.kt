@@ -51,7 +51,48 @@ class LaunchStepsTest {
     fun appLaunch_launchLoadingState_splashFirstThenLoadingWhileTheAttemptRuns() {
         assertEquals(LaunchStep.Splash, resolve(inputs(null, splashDone = false)))
         assertEquals(LaunchStep.Loading, resolve(inputs(null, attemptActive = true)))
-        assertEquals(LaunchStep.Loading, resolve(inputs(snapshot(), attemptActive = true)))
+        // A snapshot exists: a running attempt is a refresh and does not hide a catalog that is there.
+        assertEquals(LaunchStep.Proceed, resolve(inputs(snapshot(), attemptActive = true)))
+    }
+
+    @Test
+    fun appLaunch_forcedUpdateBlocksTheApp_cachedForcedUpdateStaysWhileABackgroundAttemptRuns() {
+        val body = config(""""minVersion":"2.0.0"""")
+        val cached = snapshot(catalogFresh = false, clientConfig = body, configFresh = false)
+        assertEquals(LaunchStep.ForcedUpdate, resolve(inputs(cached, attemptActive = true)))
+    }
+
+    @Test
+    fun appLaunch_launchLoadingState_retryOverTheErrorOrOfflineScreenShowsTheSpinner() {
+        val error = snapshot(catalog = false, catalogFailure = PartFailure.Server)
+        val offline = snapshot(catalog = false, catalogFailure = PartFailure.Offline)
+        assertEquals(LaunchStep.Loading, resolve(inputs(error, attemptActive = true)))
+        assertEquals(LaunchStep.Loading, resolve(inputs(offline, attemptActive = true)))
+    }
+
+    @Test
+    fun appLaunch_launchLoadingState_noSpinnerAfterContinueWhileAnAttemptRuns() {
+        val error = snapshot(catalog = false, catalogFailure = PartFailure.Server)
+        assertEquals(LaunchStep.Proceed, resolve(inputs(error, attemptActive = true, continued = true)))
+    }
+
+    @Test
+    fun appLaunch_launchErrorStateWithoutCachedCatalog_differentReasonsOfMenuAndModelsShowOffline() {
+        val slots = HashMap<LaunchPart, PartSlot>()
+        LaunchPart.entries.forEach { slots[it] = slot(null, fresh = false, failure = PartFailure.Server) }
+        slots[LaunchPart.Models] = slot(null, fresh = false, failure = PartFailure.Offline) // decision A13
+        assertEquals(LaunchStep.Offline, resolve(inputs(LaunchSnapshot(slots))))
+        slots[LaunchPart.Models] = slot(null, fresh = false, failure = PartFailure.Server)
+        slots[LaunchPart.Menu] = slot(null, fresh = false, failure = PartFailure.Offline)
+        assertEquals(LaunchStep.Offline, resolve(inputs(LaunchSnapshot(slots))))
+    }
+
+    @Test
+    fun appLaunch_softUpdateCanBePostponed_noDialogAfterALiftedForcedUpdate() {
+        val config = config(""""recommendedVersion":"3.0.0"""")
+        val fresh = snapshot(clientConfig = config)
+        assertEquals(LaunchStep.SoftUpdate(AppVersion(3, 0, 0)), resolve(inputs(fresh)))
+        assertEquals(LaunchStep.Proceed, resolve(inputs(fresh, softHandled = true)))
     }
 
     @Test

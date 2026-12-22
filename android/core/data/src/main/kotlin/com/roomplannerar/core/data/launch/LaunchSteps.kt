@@ -43,7 +43,14 @@ object LaunchSteps {
                 LaunchStep.Splash
             }
 
-            input.attemptActive || snapshot == null -> {
+            snapshot == null -> {
+                LaunchStep.Loading
+            }
+
+            // A later attempt (Retry, automatic retry, background refresh) shows the spinner only over the error and
+            // offline screens. A blocking update from the cache stays until a new snapshot replaces it, and after
+            // "Continue" there is no spinner either.
+            input.attemptActive && !snapshot.catalogAvailable && !input.continued -> {
                 LaunchStep.Loading
             }
 

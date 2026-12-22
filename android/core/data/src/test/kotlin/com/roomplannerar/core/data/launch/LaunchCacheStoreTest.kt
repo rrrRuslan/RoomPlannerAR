@@ -130,4 +130,21 @@ class LaunchCacheStoreTest {
             pool.shutdown()
         }
     }
+
+    @Test
+    fun appLaunch_launchDataCache_unsendableEtagIsStoredAsNone() {
+        val store = store()
+        store.write(LaunchPart.Models, "\"\u00e9\"", body, 1L)
+        assertNull(store.read(LaunchPart.Models)!!.etag)
+    }
+
+    @Test
+    fun appLaunch_launchDataCache_cleaningTemporaryFilesRemovesLeftoversAndKeepsTheCopy() {
+        val store = store()
+        store.write(LaunchPart.Models, null, body, 1L)
+        File(folder.root, "launch/stale.tmp").writeText("x")
+        store.cleanTemporaryFiles()
+        assertFalse(File(folder.root, "launch/stale.tmp").exists())
+        assertNotNull(store.read(LaunchPart.Models))
+    }
 }
