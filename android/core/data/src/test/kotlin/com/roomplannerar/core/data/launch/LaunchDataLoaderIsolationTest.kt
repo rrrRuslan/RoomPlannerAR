@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -72,6 +73,36 @@ class LaunchDataLoaderIsolationTest {
                     .slots.values
                     .all { it.fresh },
             )
+        }
+    }
+
+    @Test
+    fun appLaunch_launchDataCache_deadlineDuringACacheReadKeepsTheCachedCopy() {
+        val reading = CountDownLatch(1)
+        val gate = CountDownLatch(1)
+        runBlocking {
+            val rig = LoaderRig(TestScope(), ioOverride = Dispatchers.IO)
+            rig.cache.parts[LaunchPart.Menu] = CachedPart(validBody(LaunchPart.Menu), null)
+            rig.cache.onRead = {
+                if (it == LaunchPart.Menu) {
+                    reading.countDown()
+                    gate.await(10, TimeUnit.SECONDS)
+                }
+            }
+            rig.foreground.state.value = false
+            rig.loader.start()
+            assertTrue(reading.await(5, TimeUnit.SECONDS))
+            // The app was suspended in the middle of the read and comes back after the deadline.
+            rig.sleptMillis = 60_000
+            rig.foreground.state.value = true
+            delay(200)
+            gate.countDown()
+            withTimeout(5_000) { while (rig.loader.snapshot.value == null) delay(10) }
+            val menu =
+                rig.loader.snapshot.value!!
+                    .slots[LaunchPart.Menu]!!
+            assertFalse(menu.fresh)
+            assertArrayEquals(validBody(LaunchPart.Menu), menu.body)
         }
     }
 }
