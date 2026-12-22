@@ -139,19 +139,18 @@ void main() {
     },
   );
 
-  // The platform verdict itself is native (see core/platform/connectivity.dart);
-  // these tests cover the Dart side of the channel for each platform with the
-  // verdicts the native code returns in the two spec scenarios.
+  // Only the Dart side of the channel. The verdict itself is native code and is
+  // checked on devices (tasks.md 3.1), so these are not the spec scenarios.
   for (final (platform, name, verdict, expected) in [
     (
       TargetPlatform.android,
-      'androidNetworkWithoutInternetAccess',
+      'androidChannelVerdictIsPassedThrough',
       false, // NET_CAPABILITY_VALIDATED missing
       false,
     ),
     (
       TargetPlatform.iOS,
-      'iosNetworkWithoutInternetAccess',
+      'iosChannelVerdictIsPassedThrough',
       true, // NWPath satisfied: iOS does not report "no internet"
       true,
     ),

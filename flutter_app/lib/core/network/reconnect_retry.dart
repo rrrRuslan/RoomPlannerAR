@@ -90,9 +90,7 @@ class ReconnectRetry extends _$ReconnectRetry {
     }
   }
 
-  /// Runs what has not had an attempt in the current epoch. Public for tests.
-  Future<void> flush() async => _runPending();
-
+  /// Runs what has not had an attempt in the current epoch.
   void _runPending() {
     for (final key in [..._pending.keys]) {
       if (_attemptedInEpoch[key] != _epoch) _start(key);

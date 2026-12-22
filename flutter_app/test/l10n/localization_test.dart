@@ -20,9 +20,10 @@ void main() {
     'localization_externalizedInterfaceStrings_noHardcodedTextInWidgets',
     () {
       // Visible text must come from AppLocalizations: no string literal passed
-      // to Text/SnackBar/tooltip/label/semanticLabel in lib/ (outside l10n).
+      // to a text widget or a text parameter in lib/ (outside l10n), also when
+      // the formatter moved the literal to the next line.
       final pattern = RegExp(
-        r'''(Text\(\s*|tooltip:\s*|semanticLabel:\s*|label:\s*|hintText:\s*|title:\s*Text\(\s*)(const\s+)?['"]''',
+        r'''(\bText(\.rich)?\(|\b(text|tooltip|message|label|labelText|hintText|helperText|errorText|semanticLabel|semanticsLabel):)\s*(const\s+)?r?['"]''',
       );
       final offenders = <String>[];
       for (final f in Directory('lib').listSync(recursive: true)) {
@@ -30,9 +31,10 @@ void main() {
         if (f.path.contains('lib/l10n/') || f.path.endsWith('.g.dart')) {
           continue;
         }
-        final lines = f.readAsLinesSync();
-        for (var i = 0; i < lines.length; i++) {
-          if (pattern.hasMatch(lines[i])) offenders.add('${f.path}:${i + 1}');
+        final source = f.readAsStringSync();
+        for (final match in pattern.allMatches(source)) {
+          final line = '\n'.allMatches(source.substring(0, match.start)).length;
+          offenders.add('${f.path}:${line + 1}');
         }
       }
       expect(offenders, isEmpty);

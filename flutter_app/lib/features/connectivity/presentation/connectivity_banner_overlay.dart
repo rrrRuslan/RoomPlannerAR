@@ -34,6 +34,10 @@ class _ConnectivityBannerOverlayState
     ref
       ..listenManual(bannerSuppressionProvider, (_, _) => _sync())
       ..listenManual(connectivityBannerProvider, (_, _) => _sync());
+    // A banner may already be visible when the overlay is created again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sync();
+    });
   }
 
   void _sync() {

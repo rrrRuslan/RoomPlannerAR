@@ -34,12 +34,14 @@ class BannerInsetStack extends _$BannerInsetStack {
   @override
   List<(Object, BannerInsetData)> build() => const [];
 
+  /// Adds [owner] on top, or updates its entry in place: a covered screen that
+  /// rebuilds must not become the topmost one.
   void publish(Object owner, BannerInsetData data) {
     if (!ref.mounted) return;
+    final known = state.any((e) => e.$1 == owner);
     state = [
-      for (final e in state)
-        if (e.$1 != owner) e,
-      (owner, data),
+      for (final e in state) e.$1 == owner ? (owner, data) : e,
+      if (!known) (owner, data),
     ];
   }
 
@@ -95,6 +97,10 @@ class _BannerInsetScopeState extends ConsumerState<BannerInsetScope> {
   @override
   void didUpdateWidget(BannerInsetScope oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.extent == widget.extent &&
+        oldWidget.darkBanner == widget.darkBanner) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _stack.publish(this, _data);
     });
