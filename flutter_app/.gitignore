@@ -55,3 +55,6 @@ lib/l10n/generated/
 
 # Golden-test failure images
 **/failures/
+
+# Generated API client (openapi-generator dart-dio from contracts/openapi.yaml)
+/packages/api_client/

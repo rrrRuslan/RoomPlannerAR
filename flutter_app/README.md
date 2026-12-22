@@ -44,7 +44,7 @@ lib/
 
 ## API client (`packages/api_client`)
 
-The directory is generated from `contracts/openapi.yaml` (openapi-generator `dart-dio`, [ADR-002](../docs/adr/ADR-002-contract-first-openapi.md)) and is never edited by hand. It does not exist yet: it appears with KAN-50. The generation command and its wiring (a path dependency in `pubspec.yaml`) are documented in `CLAUDE.md`.
+`tool/generate_api_client.sh` can generate a Dart client from `contracts/openapi.yaml` (openapi-generator `dart-dio`, [ADR-002](../docs/adr/ADR-002-contract-first-openapi.md)), but the app does not depend on it yet and CI does not run it. The launch data (`features/launch`) uses `Dio` directly because it needs the raw body for the cache, the ETag and a size limit applied while the body is read, none of which the generated API classes expose. The five paths and operation ids it uses are checked against the contract by `test/features/launch/launch_part_contract_test.dart`. Details: `CLAUDE.md`.
 
 ## Not done yet
 

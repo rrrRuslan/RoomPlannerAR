@@ -14,9 +14,32 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     connectivity.register(with: engineBridge.applicationRegistrar.messenger())
+    registerStorageChannel(with: engineBridge.applicationRegistrar.messenger())
   }
 
   private let connectivity = ConnectivityChannel()
+
+  /// Marks the launch-data directory as excluded from the iCloud/iTunes
+  /// backup (design.md, section 5). Set on the directory, because replacing a
+  /// file atomically would drop the mark from the file.
+  private func registerStorageChannel(with messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "com.roomplannerar.flutter/storage", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "excludeFromBackup", let path = call.arguments as? String else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        var url = URL(fileURLWithPath: path, isDirectory: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        do {
+          try url.setResourceValues(values)
+          result(nil)
+        } catch {
+          result(FlutterError(code: "exclude_failed", message: nil, details: nil))
+        }
+      }
+  }
 }
 
 /// Connection verdict from `NWPathMonitor`: online only when the path is

@@ -14,8 +14,9 @@ const apiBaseUrl = String.fromEnvironment(
 );
 
 /// The only place a [Dio] is created. Repositories in `features/*/data`
-/// depend on this (through the generated `api_client`); providers and widgets
-/// must not use it directly.
+/// depend on this; providers and widgets must not use it directly. The launch
+/// data uses it without the generated `api_client` (raw body, ETag and a size
+/// limit while reading are needed, which the generated API classes hide).
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {
   if (apiBaseUrl.isEmpty) {
