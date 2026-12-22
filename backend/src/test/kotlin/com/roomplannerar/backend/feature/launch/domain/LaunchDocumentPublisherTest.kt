@@ -137,12 +137,7 @@ class LaunchDocumentPublisherTest {
     fun `model-catalog - Catalog items without required data are hidden - models referencing unknown tags are not published`() {
         source.set(
             LaunchDocumentKind.CATALOG_MODELS,
-            """{"models":[{"id":"55555555-5555-4555-8555-000000000001","name":"A","version":1,"categoryId":"22222222-2222-4222-8222-000000000001",
-              "tagIds":["44444444-4444-4444-8444-000000000001"],"placement":{"surface":"floor"},
-              "dimensions":{"width":1,"height":1,"depth":1},
-              "files":{"android":{"url":"$ASSET_BASE/api/v1/assets/66666666-6666-4666-8666-000000000002","format":"glb","sizeBytes":1,"sha256":"${"a".repeat(
-                64,
-            )}"}}}]}""",
+            MODEL_WITH_TAG,
         )
         publisher.refresh().shouldContainExactly(LaunchDocumentKind.CATALOG_MODELS)
 
@@ -154,4 +149,21 @@ class LaunchDocumentPublisherTest {
         publisher.refresh().shouldContainExactly()
         publisher.published(LaunchDocumentKind.CATALOG_MODELS) shouldNotBe null
     }
+
+    @Test
+    fun `model-catalog - Catalog items without required data are hidden - tags of a rejected document do not count`() {
+        source.set(LaunchDocumentKind.CATALOG_MODELS, MODEL_WITH_TAG)
+        // The tag has the id the model needs, but no name or type, so the tags document itself is rejected.
+        source.set(LaunchDocumentKind.CATALOG_TAGS, """{"tagTypes":[],"tags":[{"id":"44444444-4444-4444-8444-000000000001"}]}""")
+
+        publisher.refresh() shouldBe setOf(LaunchDocumentKind.CATALOG_TAGS, LaunchDocumentKind.CATALOG_MODELS)
+    }
 }
+
+private val MODEL_WITH_TAG =
+    """{"models":[{"id":"55555555-5555-4555-8555-000000000001","name":"A","version":1,"categoryId":"22222222-2222-4222-8222-000000000001",
+              "tagIds":["44444444-4444-4444-8444-000000000001"],"placement":{"surface":"floor"},
+              "dimensions":{"width":1,"height":1,"depth":1},
+              "files":{"android":{"url":"$ASSET_BASE/api/v1/assets/66666666-6666-4666-8666-000000000002","format":"glb","sizeBytes":1,"sha256":"${"a".repeat(
+        64,
+    )}"}}}]}"""
