@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/app/app.dart';
+
+import '../support/launch_app.dart';
+
 import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
@@ -88,6 +91,7 @@ void main() {
                   connectivitySourceProvider.overrideWithValue(
                     FakeConnectivitySource(),
                   ),
+                  ...hermeticLaunchOverrides(),
                 ],
                 child: const RoomPlannerApp(),
               ),
@@ -98,6 +102,9 @@ void main() {
             );
             expect(l10n.localeName, 'en');
             expect(l10n.galleryTitle, 'Designs');
+            // Let the splash and the launch end before the tree goes away.
+            await tester.pump(const Duration(seconds: 3));
+            await tester.pumpWidget(const SizedBox());
           } finally {
             debugDefaultTargetPlatformOverride = null;
           }

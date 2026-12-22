@@ -47,6 +47,20 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'stateErrorTitle',
     'stateErrorMessage',
     'stateRetry',
+    'splashSkip',
+    'launchLoading',
+    'launchErrorMessage',
+    'launchOfflineMessage',
+    'launchContinue',
+    'launchStillOffline',
+    'updateAction',
+    'updateLater',
+    'updateRequiredTitle',
+    'updateRequiredMessage',
+    'updateAvailableTitle',
+    'updateAvailableMessage',
+    'updateStoreCouldNotOpen',
+    'updateInstallFromTestChannel',
   };
 
   @override
@@ -81,6 +95,35 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get stateErrorMessage => pseudo(super.stateErrorMessage);
   @override
   String get stateRetry => pseudo(super.stateRetry);
+  @override
+  String get splashSkip => pseudo(super.splashSkip);
+  @override
+  String get launchLoading => pseudo(super.launchLoading);
+  @override
+  String get launchErrorMessage => pseudo(super.launchErrorMessage);
+  @override
+  String get launchOfflineMessage => pseudo(super.launchOfflineMessage);
+  @override
+  String get launchContinue => pseudo(super.launchContinue);
+  @override
+  String get launchStillOffline => pseudo(super.launchStillOffline);
+  @override
+  String get updateAction => pseudo(super.updateAction);
+  @override
+  String get updateLater => pseudo(super.updateLater);
+  @override
+  String get updateRequiredTitle => pseudo(super.updateRequiredTitle);
+  @override
+  String get updateRequiredMessage => pseudo(super.updateRequiredMessage);
+  @override
+  String get updateAvailableTitle => pseudo(super.updateAvailableTitle);
+  @override
+  String get updateAvailableMessage => pseudo(super.updateAvailableMessage);
+  @override
+  String get updateStoreCouldNotOpen => pseudo(super.updateStoreCouldNotOpen);
+  @override
+  String get updateInstallFromTestChannel =>
+      pseudo(super.updateInstallFromTestChannel);
 }
 
 class PseudoLocalizationsDelegate

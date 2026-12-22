@@ -39,6 +39,7 @@ abstract final class AppElevation {
 class AppExtraColors extends ThemeExtension<AppExtraColors> {
   const AppExtraColors({
     required this.textAccent,
+    required this.textAction,
     required this.textTertiary,
     required this.success,
     required this.glass,
@@ -48,6 +49,11 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
   });
 
   final Color textAccent;
+
+  /// Text of a quiet action (a text button on a dialog or sheet): `textPrimary`
+  /// in Light, where the yellow accent has too little contrast on white, and
+  /// `textAccent` in Dark.
+  final Color textAction;
   final Color textTertiary;
   final Color success;
   final Color glass;
@@ -59,6 +65,7 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
 
   static const light = AppExtraColors(
     textAccent: Color(0xFFE5A700),
+    textAction: Color(0xFF020203),
     textTertiary: Color(0x4D3C3C43),
     success: Color(0xFF75DC64),
     glass: Color(0x33BBBBBB),
@@ -69,6 +76,7 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
 
   static const dark = AppExtraColors(
     textAccent: Color(0xFFF8CC37),
+    textAction: Color(0xFFF8CC37),
     textTertiary: Color(0x4DEBEBF5),
     success: Color(0xFF85BD7C),
     glass: Color(0x33BBBBBB),
@@ -80,6 +88,7 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
   @override
   AppExtraColors copyWith({
     Color? textAccent,
+    Color? textAction,
     Color? textTertiary,
     Color? success,
     Color? glass,
@@ -89,6 +98,7 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
   }) {
     return AppExtraColors(
       textAccent: textAccent ?? this.textAccent,
+      textAction: textAction ?? this.textAction,
       textTertiary: textTertiary ?? this.textTertiary,
       success: success ?? this.success,
       glass: glass ?? this.glass,
@@ -103,6 +113,7 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
     if (other is! AppExtraColors) return this;
     return AppExtraColors(
       textAccent: Color.lerp(textAccent, other.textAccent, t)!,
+      textAction: Color.lerp(textAction, other.textAction, t)!,
       textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,
       success: Color.lerp(success, other.success, t)!,
       glass: Color.lerp(glass, other.glass, t)!,

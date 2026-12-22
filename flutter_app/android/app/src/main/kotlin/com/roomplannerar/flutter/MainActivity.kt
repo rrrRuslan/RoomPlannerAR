@@ -23,6 +23,19 @@ class MainActivity : FlutterActivity() {
         connectivityManager = manager
         val main = Handler(Looper.getMainLooper())
 
+        // System "Back" on the launch screens minimises the app instead of
+        // finishing the activity (spec app-launch, "Android back on launch
+        // screens"): the same state is there after the return.
+        MethodChannel(messenger, "com.roomplannerar.flutter/app")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "moveTaskToBack") {
+                    moveTaskToBack(true)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+
         MethodChannel(messenger, "com.roomplannerar.flutter/connectivity")
             .setMethodCallHandler { call, result ->
                 if (call.method == "current") result.success(hasValidatedInternet(manager))

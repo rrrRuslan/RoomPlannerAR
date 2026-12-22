@@ -41,7 +41,7 @@
 ### Структура
 - Фон на весь екран, під усі системні панелі: `#000000`, однаковий у Light і Dark (тема не впливає на splash). Походження: старий iOS-додаток має чорний фон splash і launch screen (`reference/ios-app`, `LaunchScreen.storyboard`, `SplashViewController`). Чистий чорний (а не `#020203`) обрано, щоб збігтися із системним launch screen iOS.
 - Анімація: Lottie-файл старого застосунку `reference/ios-app/Resources/transition.json` (рішення техліда 2026-12-22), 375×812, 60 кадрів/с, 359 кадрів ≈ 6,0 с, `aspect-fit` по центру, одноразове програвання, без звуку. Послідовність: чорний кадр → контур будинку з лампочкою → назва «PlannerAR» → слоган «Your design assistant!». Назва й слоган — векторні контури всередині файлу, у ресурси рядків вони не потрапляють. Окремого тайм-ауту на splash немає.
-- Статичний запасний екран (анімацію не вдалося відтворити): той самий чорний фон і останній кадр анімації — назва зі слоганом по центру. Не перший кадр: він повністю чорний. Без повідомлень про помилку. Тривалість: 1,5 с, далі автоматично наступний крок. На першому запуску дотиком не пропускається і рахується повним програванням; на повторних пропускається дотиком.
+- Статичний запасний екран (анімацію не вдалося відтворити): той самий чорний фон і останній кадр анімації — назва зі слоганом по центру. Не перший кадр: він повністю чорний. Без повідомлень про помилку. Тривалість: 1,5 с, далі автоматично наступний крок. На повторних запусках пропускається дотиком.
 - Жодного тексту, кнопок і індикаторів завантаження.
 
 ### Системні екрани перед splash
@@ -169,7 +169,7 @@
 - Відступ `sm` (8).
 - Пояснення: `bodyMedium` (15/20), `textSecondary`: «A new version is available. Update now to get the latest improvements.».
 - Відступ `lg` (16).
-- Дії внизу, в одному рядку праворуч: «Later» (Text button, текст `textAction`, `titleMedium`) і «Update» (Primary: `primary`/`onPrimary`, `titleMedium`). Висота 48, радіус `lg`, padding по горизонталі 24, проміжок `sm` (8). Порядок в ряду: «Later», «Update» (Primary крайній праворуч).
+- Дії внизу, в одному рядку праворуч: «Later» (Text button, текст `textAccent`, `titleMedium`) і «Update» (Primary: `primary`/`onPrimary`, `titleMedium`). Висота 48, радіус `lg`, padding по горизонталі 24, проміжок `sm` (8). Порядок в ряду: «Later», «Update» (Primary крайній праворуч).
 - Тексти дій дослівно зі spec: «Update», «Later».
 
 ### Найбільший шрифт і прокрутка
@@ -188,7 +188,7 @@
 ---
 
 ## Компоненти й токени (усі екрани запуску)
-LaunchState (новий, композиція State із `states-error-offline-loading.md`), Button Primary/Secondary/Text, Dialog (Alert), Snackbar, спінер. Токени: `background`, `surfaceElevated`, `surfaceStrong`, `primary`, `onPrimary`, `textPrimary`, `textSecondary`, `textAccent`, `textAction`, `error`, `scrim`, `elevationDialog`; відступи `sm`/`md`/`lg`/`xl`; радіуси `md`/`lg`; типографіка `headlineSmall`, `titleLarge`, `titleMedium`, `bodyMedium`.
+LaunchState (новий, композиція State із `states-error-offline-loading.md`), Button Primary/Secondary/Text, Dialog (Alert), Snackbar, спінер. Токени: `background`, `surfaceElevated`, `surfaceStrong`, `primary`, `onPrimary`, `textPrimary`, `textSecondary`, `textAccent`, `error`, `scrim`, `elevationDialog`; відступи `sm`/`md`/`lg`/`xl`; радіуси `md`/`lg`; типографіка `headlineSmall`, `titleLarge`, `titleMedium`, `bodyMedium`.
 
 ## Аналог у Figma
 Макетів запуску, помилки, офлайну й оновлення немає (читання; MCP на момент опису був недоступний). Найближчі за стилем: діалог з двома кнопками Main List `444:22522`, empty Main List `783:24135` / `783:24147`. Старий iOS: `reference/ios-app/Room planner/Storyboards/Base.lproj/LaunchScreen.storyboard`, `.../SplashViewController.swift`, `Resources/transition.json`.
@@ -207,8 +207,8 @@ LaunchState (новий, композиція State із `states-error-offline-l
 6. Тексти затверджено.
 7. Логотип і анімація — зі старого застосунку.
 8. Блокуючий екран, показаний за кешованою мінімальною версією, закривається (fade 200 мс), якщо свіжа конфігурація в тому самому сеансі оновлення вже не вимагає. Далі запуск продовжується за «Launch routing», без діалогу мʼякого оновлення.
-9. Статичний запасний екран (1,5 с) на першому запуску рахується повним програванням (2026-12-22).
-10. «Later» у світлій темі — кольором `textPrimary`, у темній — `textAccent` (токен `textAction`, 2026-12-22).
 
 ## Відкриті питання до техліда
+- Чи рахується статичний запасний екран (1,5 с) на першому запуску повним програванням. Пропозиція: так, інакше за постійної помилки анімації кожен запуск буде непропускним.
+- Колір «Later» у діалозі мʼякого оновлення: `textAccent` на білому має контраст близько 2,1:1 за потрібних 4,5:1. Пропозиція: `textPrimary` у світлій темі.
 - В анімації написано «PlannerAR» зі слоганом, а застосунок підписаний «RoomPlannerAR». До рішення техліда підпис і мітка для скрінрідера — «RoomPlannerAR».

@@ -60,6 +60,20 @@ BannerInsetData currentBannerInset(Ref ref) {
   return stack.isEmpty ? const BannerInsetData(extent: 0) : stack.last.$2;
 }
 
+/// Bottom edge of the visible connection banner in logical pixels from the top
+/// of the screen (0 while there is none). Published by the overlay so that
+/// full-screen states (launch error, offline, update) can start their content
+/// below the banner (`docs/design/screens/launch.md`, LaunchState).
+@Riverpod(keepAlive: true)
+class BannerBottom extends _$BannerBottom {
+  @override
+  double build() => 0;
+
+  void publish(double value) {
+    if (ref.mounted && state != value) state = value;
+  }
+}
+
 /// A screen wraps itself in this to publish its top-controls height so that
 /// the connection banner moves below them and never covers them.
 class BannerInsetScope extends ConsumerStatefulWidget {

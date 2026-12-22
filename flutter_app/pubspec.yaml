@@ -22,9 +22,12 @@ dependencies:
   intl: ^0.20.3
   json_annotation: ^4.9.0
   ffi: 2.2.0
+  lottie: 3.8.2
   material_ui: ^1.1.0
+  package_info_plus: 10.2.2
   path_provider: 2.1.7
   riverpod_annotation: ^4.0.8
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -38,4 +41,7 @@ dev_dependencies:
   mocktail: ^1.0.5
 flutter:
   uses-material-design: true
+  assets:
+    - assets/animations/transition.json
+    - assets/images/splash_last_frame.png
   generate: true

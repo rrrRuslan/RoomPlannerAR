@@ -30,7 +30,6 @@
 | textSecondary | #3C3C43 @60% (`0x993C3C43`) | #EBEBF5 @60% (`0x99EBEBF5`) | Text-Secondary |
 | textTertiary (неактивне) | #3C3C43 @30% (`0x4D3C3C43`) | #EBEBF5 @30% (`0x4DEBEBF5`) | Text-Tertiary |
 | textAccent | #E5A700 | #F8CC37 | Text-Accent |
-| textAction (текстові кнопки) | #020203 | #F8CC37 | textPrimary (Light), textAccent (Dark): жовтий на білому не проходить контраст |
 | error | #FF3838 | #FF6D6D | Eror |
 | success | #75DC64 | #85BD7C | Success |
 | glass (плашки на фото/AR) | #BBBBBB @20% (`0x33BBBBBB`) | #BBBBBB @20% (`0x33BBBBBB`) | Containers-1 |
@@ -58,7 +57,7 @@
 | scrim | scrim | |
 | inverseSurface / inverseOnSurface | textPrimary / background | |
 
-Поза M3 (`ThemeExtension` у Flutter, `CompositionLocal` у Compose, клас `AppExtraColors`): `textAccent`, `textAction`, `textTertiary`, `success`, `glass`, `onImage`, `selectedTint`.
+Поза M3 (`ThemeExtension` у Flutter, `CompositionLocal` у Compose, клас `AppExtraColors`): `textAccent`, `textTertiary`, `success`, `glass`, `onImage`, `selectedTint`.
 
 ## Відступи (сітка 4)
 `xxs`=2, `xs`=4, `sm`=8, `md`=12, `lg`=16, `xl`=24, `xxl`=32, `xxxl`=48 (dp). У макетах трапляється 10dp (21 раз у gap, ще в padding): відображати на 8, якщо це проміжок між повʼязаними елементами (іконка і підпис, чіпи, рядки в групі), і на 12, якщо це внутрішній відступ контейнера чи проміжок між блоками (картка, рядок списку, секції). Padding 16, 24, 32 лишаються як є. Горизонтальні поля екрана 16.
