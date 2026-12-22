@@ -140,6 +140,16 @@ class LaunchViewModelTest {
     }
 
     @Test
+    fun appLaunch_brandedSplashOnColdStart_interruptedFirstSplashStaysUnskippable() {
+        val first = viewModel()
+        finishSplash(first, fullyPlayed = false) // the first splash was interrupted (for example the app was killed)
+        assertFalse(firstDone)
+        // A new view model (a new process): the first launch again, so no skip action and a tap does nothing.
+        val second = viewModel()
+        assertEquals(LaunchUiState.Splash(firstLaunch = true), second.uiState.value)
+    }
+
+    @Test
     fun appLaunch_brandedSplashOnColdStart_completePlayEndsTheFirstLaunch() {
         val vm = viewModel()
         finishSplash(vm)
@@ -211,6 +221,27 @@ class LaunchViewModelTest {
                 assertEquals(LaunchUiState.Offline(retrying = false), vm.uiState.value)
             }
             coVerify(exactly = 0) { loader.refresh() } // no request, no hang
+        }
+
+    @Test
+    fun appLaunch_launchOfflineStateWithoutCachedCatalog_quickRepeatedRetryKeepsTheFeedbackForItsFullTime() =
+        runTest {
+            val vm = viewModel()
+            snapshot.value = failed(PartFailure.Offline)
+            attemptActive.value = false
+            finishSplash(vm)
+            every { retry.onManualRetry() } returns ManualRetryDecision.StillOffline
+            vm.events.test {
+                vm.onAction(LaunchAction.Retry)
+                assertEquals(LaunchEvent.StillOffline, awaitItem())
+                advanceTimeBy(400)
+                vm.onAction(LaunchAction.Retry)
+                assertEquals(LaunchEvent.StillOffline, awaitItem())
+                advanceTimeBy(300) // 700 ms after the first press, 300 after the second
+                assertEquals(LaunchUiState.Offline(retrying = true), vm.uiState.value)
+                advanceTimeBy(400)
+                assertEquals(LaunchUiState.Offline(retrying = false), vm.uiState.value)
+            }
         }
 
     @Test

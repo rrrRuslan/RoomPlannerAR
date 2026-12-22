@@ -70,6 +70,7 @@ internal class LaunchViewModel
         private val eventChannel = Channel<LaunchEvent>(Channel.BUFFERED)
         private val forcedShown = MutableStateFlow(false)
         private var finishing = false
+        private var stillOfflineJob: Job? = null
 
         // The collectors of the launch steps live only until the launch ends; the view model stays in the activity.
         private val observeJob = SupervisorJob(viewModelScope.coroutineContext[Job])
@@ -179,12 +180,15 @@ internal class LaunchViewModel
         }
 
         private fun showStillOffline() {
-            viewModelScope.launch {
-                retrying.value = true
-                eventChannel.send(LaunchEvent.StillOffline)
-                delay(RETRY_FEEDBACK_MILLIS)
-                retrying.value = false
-            }
+            // A new press restarts the feedback: the earlier timer must not switch it off before its time.
+            stillOfflineJob?.cancel()
+            stillOfflineJob =
+                viewModelScope.launch {
+                    retrying.value = true
+                    eventChannel.send(LaunchEvent.StillOffline)
+                    delay(RETRY_FEEDBACK_MILLIS)
+                    retrying.value = false
+                }
         }
 
         private fun onUpdate() {
