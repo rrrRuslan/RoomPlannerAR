@@ -30,7 +30,7 @@ Future<_Harness> _start(WidgetTester tester, {bool online = false}) async {
 
 void main() {
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_catalogLoadsAfterConnectionReturns',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_catalogLoadsAfterConnectionReturns',
     (tester) async {
       final h = await _start(tester);
       var calls = 0;
@@ -45,7 +45,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_nothingFailedBeforeLossMeansNoRequests',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_nothingFailedBeforeLossMeansNoRequests',
     (tester) async {
       final h = await _start(tester, online: true);
       h.source.set(online: false);
@@ -58,7 +58,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_sameDataOnSeveralScreensIsRequestedOnce',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_sameDataOnSeveralScreensIsRequestedOnce',
     (tester) async {
       final h = await _start(tester);
       var calls = 0;
@@ -73,7 +73,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_eachRestoreRunsOnlyWhatIsPending',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_eachRestoreRunsOnlyWhatIsPending',
     (tester) async {
       final h = await _start(tester);
       final ran = <String>[];
@@ -93,7 +93,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_failedRetryDoesNotLoop',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_failedRetryDoesNotLoop',
     (tester) async {
       final h = await _start(tester);
       var calls = 0;
@@ -116,7 +116,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_dropAgainRegistersForNextRestore',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_dropAgainRegistersForNextRestore',
     (tester) async {
       final h = await _start(tester);
       var calls = 0;
@@ -138,7 +138,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_restoredInBackgroundRetriesOnReturn',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_restoredInBackgroundRetriesOnReturn',
     (tester) async {
       final h = await _start(tester);
       var calls = 0;
@@ -155,7 +155,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_unregisteredLoadIsNotRetried',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_unregisteredLoadIsNotRetried',
     (tester) async {
       final h = await _start(tester);
       var calls = 0;
@@ -169,7 +169,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_registeredAfterRestoreStartsAtOnceOncePerRestore',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_registeredAfterRestoreStartsAtOnceOncePerRestore',
     (tester) async {
       final h = await _start(tester, online: true);
       h.source.set(online: false);
@@ -198,7 +198,7 @@ void main() {
   );
 
   testWidgets(
-    'connectivity_failedLoadsAreRetriedAfterRestore_keyRunningDuringRestoreRunsAfterCurrentAttempt',
+    'connectivity_failedLoadsAreRetriedAfterTheConnectionIsRestored_keyRunningDuringRestoreRunsAfterCurrentAttempt',
     (tester) async {
       final h = await _start(tester);
       final gate = Completer<void>();

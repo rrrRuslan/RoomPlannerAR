@@ -27,21 +27,23 @@ class BannerInsetData {
   int get hashCode => Object.hash(extent, darkBanner);
 }
 
-/// Stack of the screens that published an inset; the topmost wins, and with
-/// no publisher the banner uses extent 0 (safe area top + 8).
+/// Insets published by the mounted screens, with whether the screen's route is
+/// the current (topmost) one. The banner follows the current route, not the
+/// order of publication: a covered screen that is built or rebuilt later must
+/// not take the inset over. With no publisher the banner uses extent 0
+/// (safe area top + 8).
 @Riverpod(keepAlive: true)
 class BannerInsetStack extends _$BannerInsetStack {
   @override
-  List<(Object, BannerInsetData)> build() => const [];
+  List<(Object, BannerInsetData, bool)> build() => const [];
 
-  /// Adds [owner] on top, or updates its entry in place: a covered screen that
-  /// rebuilds must not become the topmost one.
-  void publish(Object owner, BannerInsetData data) {
+  /// Adds [owner], or updates its entry in place.
+  void publish(Object owner, BannerInsetData data, {required bool current}) {
     if (!ref.mounted) return;
     final known = state.any((e) => e.$1 == owner);
     state = [
-      for (final e in state) e.$1 == owner ? (owner, data) : e,
-      if (!known) (owner, data),
+      for (final e in state) e.$1 == owner ? (owner, data, current) : e,
+      if (!known) (owner, data, current),
     ];
   }
 
@@ -57,7 +59,9 @@ class BannerInsetStack extends _$BannerInsetStack {
 @riverpod
 BannerInsetData currentBannerInset(Ref ref) {
   final stack = ref.watch(bannerInsetStackProvider);
-  return stack.isEmpty ? const BannerInsetData(extent: 0) : stack.last.$2;
+  if (stack.isEmpty) return const BannerInsetData(extent: 0);
+  final current = stack.where((e) => e.$3);
+  return (current.isEmpty ? stack.last : current.last).$2;
 }
 
 /// Bottom edge of the visible connection banner in logical pixels from the top
@@ -98,14 +102,32 @@ class _BannerInsetScopeState extends ConsumerState<BannerInsetScope> {
   BannerInsetData get _data =>
       BannerInsetData(extent: widget.extent, darkBanner: widget.darkBanner);
 
+  /// Whether this screen's route is the topmost one (true without a route).
+  bool _current = true;
+
+  void _publishLater() {
+    // Providers must not change while the tree is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _stack.publish(this, _data, current: _current);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    final current = route?.isCurrent ?? true;
+    if (current != _current) {
+      _current = current;
+      _publishLater();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _stack = ref.read(bannerInsetStackProvider.notifier);
-    // Providers must not change while the tree is building.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _stack.publish(this, _data);
-    });
+    _publishLater();
   }
 
   @override
@@ -115,9 +137,7 @@ class _BannerInsetScopeState extends ConsumerState<BannerInsetScope> {
         oldWidget.darkBanner == widget.darkBanner) {
       return;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _stack.publish(this, _data);
-    });
+    _publishLater();
   }
 
   @override

@@ -53,7 +53,11 @@ class MainActivity : FlutterActivity() {
                         }
 
                         override fun onLost(network: Network) {
-                            emit(events, false)
+                            // A late onLost of an old network must not report
+                            // "offline" when a new one is already usable. The
+                            // system may still list the lost network as active,
+                            // so it is not counted.
+                            emit(events, hasValidatedInternet(manager, except = network))
                         }
 
                         private fun emit(target: EventChannel.EventSink, online: Boolean) {
@@ -96,8 +100,12 @@ class MainActivity : FlutterActivity() {
         caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
-    private fun hasValidatedInternet(manager: ConnectivityManager): Boolean {
+    private fun hasValidatedInternet(
+        manager: ConnectivityManager,
+        except: Network? = null,
+    ): Boolean {
         val network = manager.activeNetwork ?: return false
+        if (network == except) return false
         val caps = manager.getNetworkCapabilities(network) ?: return false
         return isValidated(caps)
     }
