@@ -116,16 +116,26 @@ fun MessageState(
                     contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.md),
                     enabled = !actionLoading,
                     colors =
-                        ButtonDefaults.buttonColors(
-                            disabledContainerColor = MaterialTheme.colorScheme.primary,
-                            disabledContentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
+                        if (actionLoading) {
+                            // The button looks active while the retry feedback shows; the default disabled look
+                            // stays for every other use of the component.
+                            ButtonDefaults.buttonColors(
+                                disabledContainerColor = MaterialTheme.colorScheme.primary,
+                                disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
                     modifier = Modifier.widthIn(max = StateMaxWidth).fillMaxWidth().heightIn(min = MinTouchTarget),
                 ) {
                     if (actionLoading) {
+                        val loadingLabel = stringResource(R.string.core_ui_loading)
                         // Visible feedback of a retry that cannot start (still offline), instead of the label.
                         CircularProgressIndicator(
-                            modifier = Modifier.size(ButtonSpinnerSize),
+                            modifier =
+                                Modifier
+                                    .size(ButtonSpinnerSize)
+                                    .semantics { contentDescription = loadingLabel },
                             strokeWidth = ButtonSpinnerStroke,
                             color = MaterialTheme.colorScheme.onPrimary,
                         )

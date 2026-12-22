@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -120,7 +121,9 @@ private fun AnimatedSplash(
         progress = { progress },
         modifier = Modifier.fillMaxSize().testTag(SPLASH_ANIMATION_TAG),
     )
-    LaunchedEffect(composition, progress) { if (composition != null && progress >= 1f) onEnd() }
+    // The condition is read through derivedStateOf: the effect restarts when it changes, not on every frame.
+    val ended by remember(composition) { derivedStateOf { composition != null && progress >= 1f } }
+    LaunchedEffect(ended) { if (ended) onEnd() }
 }
 
 /**
