@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
 import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
+
+import '../../support/fake_connectivity.dart';
 
 class _MockRepo extends Mock implements GalleryRepository {}
 
@@ -16,7 +19,10 @@ DesignSummary _design(int i) =>
 Future<void> _pump(WidgetTester tester, _MockRepo repo) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [galleryRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        galleryRepositoryProvider.overrideWithValue(repo),
+        connectivitySourceProvider.overrideWithValue(FakeConnectivitySource()),
+      ],
       child: MaterialApp(
         locale: const Locale('en'),
         supportedLocales: AppLocalizations.supportedLocales,
