@@ -221,4 +221,25 @@ void main() {
       expect((await c.read(LaunchPart.models))!.body, [7]);
     },
   );
+
+  test('appLaunch_launchDataCache_etagBoundsAre0x20To0x7e', () async {
+    // Same bounds as on Android: space (0x20) and tilde (0x7E) are accepted,
+    // control characters, DEL (0x7F) and anything above are not.
+    for (final (etag, stored) in [
+      (' ', ' '),
+      ('~', '~'),
+      ('"a b~"', '"a b~"'),
+      ('\x1f', null),
+      ('\x7f', null),
+      ('\t', null),
+      ('"\u0080"', null),
+    ]) {
+      await cache().write(LaunchPart.guide, Uint8List(2), etag);
+      expect(
+        (await cache().read(LaunchPart.guide))!.etag,
+        stored,
+        reason: etag.codeUnits.toString(),
+      );
+    }
+  });
 }
