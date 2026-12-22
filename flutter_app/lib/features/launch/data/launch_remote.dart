@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -46,6 +45,10 @@ final class RemoteCancelled extends RemoteResult {
 
 abstract interface class LaunchRemote {
   /// One request. Never throws; never retries or follows redirects.
+  ///
+  /// [cancelToken] is the token of one attempt: the call only listens to it
+  /// for the length of the request, and a new attempt brings a new token, so
+  /// listeners do not pile up on a long-lived token.
   Future<RemoteResult> fetch(
     LaunchPart part, {
     String? etag,
@@ -118,8 +121,6 @@ class DioLaunchRemote implements LaunchRemote {
       return error.type == DioExceptionType.cancel
           ? const RemoteCancelled()
           : const RemoteNetworkError();
-    } on SocketException {
-      return const RemoteNetworkError();
     } on Object {
       return const RemoteNetworkError();
     }
