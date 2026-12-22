@@ -152,25 +152,22 @@ void main() {
     expect(read.etag, isNull);
   });
 
-  test(
-    'appLaunch_launchDataParts_writeOfABodyOverTheLimitIsRejected',
-    () async {
-      await cache().write(LaunchPart.menu, Uint8List.fromList([1]), '"1"');
-      await expectLater(
-        cache().write(LaunchPart.menu, Uint8List(maxPartBytes + 1), '"2"'),
-        throwsArgumentError,
-      );
-      // The old record is intact; a body of exactly the limit is accepted.
-      expect((await cache().read(LaunchPart.menu))!.body, [1]);
-      await cache().write(LaunchPart.menu, Uint8List(maxPartBytes), null);
-      expect(
-        (await cache().read(LaunchPart.menu))!.body,
-        hasLength(maxPartBytes),
-      );
-    },
-  );
+  test('appLaunch_launchDataPartsAreValidatedIndependently_writeOfABodyOverTheLimitIsRejected', () async {
+    await cache().write(LaunchPart.menu, Uint8List.fromList([1]), '"1"');
+    await expectLater(
+      cache().write(LaunchPart.menu, Uint8List(maxPartBytes + 1), '"2"'),
+      throwsArgumentError,
+    );
+    // The old record is intact; a body of exactly the limit is accepted.
+    expect((await cache().read(LaunchPart.menu))!.body, [1]);
+    await cache().write(LaunchPart.menu, Uint8List(maxPartBytes), null);
+    expect(
+      (await cache().read(LaunchPart.menu))!.body,
+      hasLength(maxPartBytes),
+    );
+  });
 
-  test('appLaunch_launchDataParts_fileOfAnAbsurdSizeIsNotRead', () async {
+  test('appLaunch_launchDataPartsAreValidatedIndependently_fileOfAnAbsurdSizeIsNotRead', () async {
     final file = File('${dir.path}/${LaunchPart.tags.fileName}.part');
     final raf = file.openSync(mode: FileMode.write);
     raf.truncateSync(maxPartBytes + FileLaunchCache.maxHeaderBytes + 1);

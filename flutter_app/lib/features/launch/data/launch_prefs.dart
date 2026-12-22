@@ -36,10 +36,7 @@ class FileLaunchPrefs implements LaunchPrefs {
   }
 
   @override
-  Future<void> markFirstLaunchDone() async {
-    await directory.create(recursive: true);
-    await _first.writeAsString('1', flush: true);
-  }
+  Future<void> markFirstLaunchDone() => _writeAtomically(_first, '1');
 
   @override
   Future<LaterRecord?> readLater() async {
@@ -56,16 +53,34 @@ class FileLaunchPrefs implements LaunchPrefs {
   }
 
   @override
-  Future<void> writeLater(LaterRecord record) async {
+  Future<void> writeLater(LaterRecord record) => _writeAtomically(
+    _later,
+    jsonEncode({
+      'version': record.version.normalized,
+      'postponedAt': record.postponedAt.toUtc().toIso8601String(),
+    }),
+  );
+
+  static int _sequence = 0;
+
+  /// Temporary file, flush, rename over the target. The temporary name is
+  /// unique per call, so concurrent writes never share a file; a failed write
+  /// removes its own file and leaves the target as it was.
+  Future<void> _writeAtomically(File target, String content) async {
     await directory.create(recursive: true);
-    final temp = File('${_later.path}.tmp');
-    await temp.writeAsString(
-      jsonEncode({
-        'version': record.version.normalized,
-        'postponedAt': record.postponedAt.toUtc().toIso8601String(),
-      }),
-      flush: true,
+    final temp = File(
+      '${target.path}.${DateTime.now().microsecondsSinceEpoch}.${_sequence++}.tmp',
     );
-    await temp.rename(_later.path);
+    try {
+      await temp.writeAsString(content, flush: true);
+      await temp.rename(target.path);
+    } on Object {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } on Object {
+        // Nothing more to do.
+      }
+      rethrow;
+    }
   }
 }
