@@ -9,8 +9,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.data.gallery.DateGroup
@@ -282,6 +284,16 @@ class GalleryScreenScreenshotTest {
     fun gallery_galleryAccessibility_startingLargestFont() =
         snapshot("gallery_starting_font", testContent, fontScale = 2f, launching = true)
 
+    /**
+     * For the snapshots of the open menu only. They are recorded on macOS and verified on Linux, and there the edges of
+     * grey text and of the menu corners came out up to 3 levels of 255 apart in each colour channel. This distance
+     * covers that and little more; any pixel further off still fails.
+     */
+    private val antialiasingTolerant =
+        RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(imageComparator = SimpleImageComparator(0.025f)),
+        )
+
     /** The menu is a window of its own, so the whole screen is captured. */
     @OptIn(ExperimentalRoborazziApi::class)
     private fun snapshotAddMenu(
@@ -297,7 +309,7 @@ class GalleryScreenScreenshotTest {
         }
         composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
         composeRule.onNodeWithText("Add new scan").assertExists()
-        captureScreenRoboImage("src/test/snapshots/$name.png")
+        captureScreenRoboImage("src/test/snapshots/$name.png", roborazziOptions = antialiasingTolerant)
     }
 
     @Test
