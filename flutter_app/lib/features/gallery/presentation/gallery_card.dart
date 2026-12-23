@@ -1,0 +1,170 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/app_tokens.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
+import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
+
+/// Smallest height of a list card (`gallery.md`, 4.1).
+const double kGalleryCardMinHeight = 153;
+
+/// Height of the fade above the solid scrim; also the least part of the card
+/// above the text.
+const double _fade = 48;
+
+const double _placeholderSize = 48;
+
+/// A list card: the preview under the name and the date of saving.
+class GalleryCard extends StatefulWidget {
+  const GalleryCard({required this.item, required this.date, super.key});
+
+  final GalleryItem item;
+
+  /// The moment of saving, already formatted for the device.
+  final String date;
+
+  @override
+  State<GalleryCard> createState() => _GalleryCardState();
+}
+
+class _GalleryCardState extends State<GalleryCard> {
+  /// The preview file is missing or cannot be decoded.
+  bool _unreadable = false;
+
+  @override
+  void didUpdateWidget(GalleryCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.previewPath != widget.item.previewPath) {
+      _unreadable = false;
+    }
+  }
+
+  void _onUnreadable() {
+    // Reported while building: the placeholder comes with the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_unreadable) setState(() => _unreadable = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.extraColors;
+    final item = widget.item;
+    final path = item.previewPath;
+    final placeholder = path == null || _unreadable;
+    return Semantics(
+      container: true,
+      label: AppLocalizations.of(context)
+          .galleryCardLabel(item.name, widget.date),
+      excludeSemantics: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ColoredBox(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: placeholder ? null : _preview(path),
+              ),
+            ),
+            // The part above the text takes what the text leaves of the
+            // smallest height; the card grows with the text.
+            IntrinsicHeight(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kGalleryCardMinHeight,
+                  minWidth: double.infinity,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _aboveText(context, placeholder)),
+                    ColoredBox(
+                      color: colors.imageScrim,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: colors.onImage,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              widget.date,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onImageSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The fade into the text scrim and, without a preview, the placeholder icon
+  /// in the middle of the free part.
+  Widget _aboveText(BuildContext context, bool placeholder) {
+    final scrim = context.extraColors.imageScrim;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: _fade,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [scrim.withValues(alpha: 0), scrim],
+              ),
+            ),
+          ),
+        ),
+        if (placeholder)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Icon(
+              Icons.image,
+              size: _placeholderSize,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          )
+        else
+          const SizedBox(height: _fade),
+      ],
+    );
+  }
+
+  /// Read when the card is shown and decoded at the width of the card.
+  Widget _preview(String path) => LayoutBuilder(
+    builder: (context, constraints) => Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      cacheWidth:
+          (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
+              .round(),
+      errorBuilder: (context, error, stackTrace) {
+        _onUnreadable();
+        return const SizedBox.shrink();
+      },
+    ),
+  );
+}

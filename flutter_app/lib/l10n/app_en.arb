@@ -11,6 +11,8 @@
   "galleryErrorMessage": "Could not load your designs.",
   "galleryRetry": "Retry",
   "galleryRefreshFailed": "Could not refresh your designs.",
+  "galleryCardLabel": "{name}, {date}",
+  "@galleryCardLabel": {"description": "Screen-reader label of a gallery card.", "placeholders": {"name": {"type": "String"}, "date": {"type": "String"}}},
   "connectionLostBanner": "Internet connection lost",
   "@connectionLostBanner": {"description": "Banner and screen-reader announcement when the connection is lost (spec connectivity). Verbatim."},
   "connectionRestoredBanner": "Internet connection restored",

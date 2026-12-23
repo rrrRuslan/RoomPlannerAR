@@ -46,6 +46,8 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
     required this.onImage,
     required this.selectedTint,
     required this.surfaceElevated,
+    required this.imageScrim,
+    required this.onImageSecondary,
   });
 
   final Color textAccent;
@@ -63,6 +65,12 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
   /// Dialogs, sheets, banners (also `ColorScheme.surfaceContainerHigh`).
   final Color surfaceElevated;
 
+  /// Under text on a photo, so that it reads on any picture.
+  final Color imageScrim;
+
+  /// The second line of text on a photo.
+  final Color onImageSecondary;
+
   static const light = AppExtraColors(
     textAccent: Color(0xFFE5A700),
     textAction: Color(0xFF020203),
@@ -72,6 +80,8 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
     onImage: Color(0xFFFFFFFF),
     selectedTint: Color(0x1AF8CC37),
     surfaceElevated: Color(0xFFFFFFFF),
+    imageScrim: Color(0xB3020203),
+    onImageSecondary: Color(0xCCFFFFFF),
   );
 
   static const dark = AppExtraColors(
@@ -83,6 +93,8 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
     onImage: Color(0xFFFFFFFF),
     selectedTint: Color(0x1AF8CC37),
     surfaceElevated: Color(0xFF1C1C1E),
+    imageScrim: Color(0xB3020203),
+    onImageSecondary: Color(0xCCFFFFFF),
   );
 
   @override
@@ -95,6 +107,8 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
     Color? onImage,
     Color? selectedTint,
     Color? surfaceElevated,
+    Color? imageScrim,
+    Color? onImageSecondary,
   }) {
     return AppExtraColors(
       textAccent: textAccent ?? this.textAccent,
@@ -105,6 +119,8 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
       onImage: onImage ?? this.onImage,
       selectedTint: selectedTint ?? this.selectedTint,
       surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+      imageScrim: imageScrim ?? this.imageScrim,
+      onImageSecondary: onImageSecondary ?? this.onImageSecondary,
     );
   }
 
@@ -120,6 +136,12 @@ class AppExtraColors extends ThemeExtension<AppExtraColors> {
       onImage: Color.lerp(onImage, other.onImage, t)!,
       selectedTint: Color.lerp(selectedTint, other.selectedTint, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      imageScrim: Color.lerp(imageScrim, other.imageScrim, t)!,
+      onImageSecondary: Color.lerp(
+        onImageSecondary,
+        other.onImageSecondary,
+        t,
+      )!,
     );
   }
 }
