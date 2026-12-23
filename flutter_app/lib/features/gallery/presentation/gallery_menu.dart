@@ -1,0 +1,188 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/app_tokens.dart';
+
+/// A row of a gallery menu.
+typedef GalleryMenuItem = ({
+  String label,
+  IconData icon,
+  VoidCallback onSelected,
+});
+
+/// A menu of the gallery (`gallery.md`, 2.1 and 2.2) next to the button that
+/// opens it, right edges aligned. A tap anywhere else or "back" closes it.
+class GalleryMenu extends StatefulWidget {
+  const GalleryMenu({
+    required this.items,
+    required this.builder,
+    required this.width,
+    this.above = false,
+    super.key,
+  });
+
+  final List<GalleryMenuItem> items;
+
+  /// The button; `open` shows the menu.
+  final Widget Function(
+    BuildContext context,
+    VoidCallback open,
+    FocusNode focus,
+  )
+  builder;
+
+  /// The least width; the menu grows with its texts.
+  final double width;
+
+  /// Over the button instead of under it.
+  final bool above;
+
+  @override
+  State<GalleryMenu> createState() => _GalleryMenuState();
+}
+
+class _GalleryMenuState extends State<GalleryMenu> {
+  final _portal = OverlayPortalController();
+  final _link = LayerLink();
+  final _focus = FocusNode();
+
+  /// The menu is in the overlay; "back" must close it first.
+  bool _open = false;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _show() {
+    _portal.show();
+    setState(() => _open = true);
+  }
+
+  void _close() {
+    _portal.hide();
+    setState(() => _open = false);
+    // Back to the button that opened the menu.
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_open,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _open) _close();
+    },
+    child: OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: _menu,
+      child: CompositedTransformTarget(
+        link: _link,
+        child: widget.builder(context, _show, _focus),
+      ),
+    ),
+  );
+
+  Widget _menu(BuildContext context) {
+    final theme = Theme.of(context);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final radius = BorderRadius.circular(AppRadius.md);
+    final above = widget.above;
+    final corner = above ? Alignment.bottomRight : Alignment.topRight;
+
+    Widget row(GalleryMenuItem item) => InkWell(
+      onTap: () {
+        _close();
+        item.onSelected();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(item.label, style: theme.textTheme.bodyLarge),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Icon(item.icon, size: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _close,
+          ),
+        ),
+        CompositedTransformFollower(
+          link: _link,
+          targetAnchor: above ? Alignment.topRight : Alignment.bottomRight,
+          followerAnchor: corner,
+          offset: Offset(0, above ? -AppSpacing.sm : 0),
+          child: Align(
+            alignment: corner,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: Duration(milliseconds: reduced ? 100 : 150),
+              builder: (context, t, child) => Opacity(
+                opacity: t,
+                child: Transform.scale(
+                  scale: reduced ? 1 : 0.95 + 0.05 * t,
+                  alignment: corner,
+                  child: child,
+                ),
+              ),
+              child: Semantics(
+                scopesRoute: true,
+                explicitChildNodes: true,
+                onDismiss: _close,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    boxShadow: AppElevation.dialog,
+                  ),
+                  child: Material(
+                    color: context.extraColors.surfaceElevated,
+                    borderRadius: radius,
+                    clipBehavior: Clip.antiAlias,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: widget.width,
+                        maxWidth:
+                            MediaQuery.sizeOf(context).width -
+                            2 * AppSpacing.lg,
+                      ),
+                      child: IntrinsicWidth(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, item) in widget.items.indexed) ...[
+                                if (i > 0)
+                                  const Divider(height: 1, thickness: 1),
+                                row(item),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
