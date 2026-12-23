@@ -59,8 +59,9 @@ class GalleryCounter extends StatelessWidget {
   }
 }
 
-/// A text a screen reader announces once it stops changing for 500 ms, so
-/// that typing in the search is not talked over.
+/// A text a screen reader always reads as it is shown, and announces on its
+/// own only after it has not changed for 500 ms, so that typing in the search
+/// is not talked over.
 class _Announced extends StatefulWidget {
   const _Announced({required this.text, this.style});
 
@@ -72,17 +73,29 @@ class _Announced extends StatefulWidget {
 }
 
 class _AnnouncedState extends State<_Announced> {
-  late String _said = widget.text;
+  /// The text is a live region only once it stays.
+  bool _settled = false;
   Timer? _pause;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
 
   @override
   void didUpdateWidget(_Announced oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.text == widget.text) return;
+    if (oldWidget.text != widget.text) _wait();
+  }
+
+  void _wait() {
+    _settled = false;
     _pause?.cancel();
-    _pause = Timer(const Duration(milliseconds: 500), () {
-      setState(() => _said = widget.text);
-    });
+    _pause = Timer(
+      const Duration(milliseconds: 500),
+      () => setState(() => _settled = true),
+    );
   }
 
   @override
@@ -93,8 +106,8 @@ class _AnnouncedState extends State<_Announced> {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    label: _said,
+    liveRegion: _settled,
+    label: widget.text,
     excludeSemantics: true,
     child: Text(widget.text, style: widget.style),
   );
