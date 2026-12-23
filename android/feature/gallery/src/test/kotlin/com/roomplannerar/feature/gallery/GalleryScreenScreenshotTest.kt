@@ -3,11 +3,16 @@ package com.roomplannerar.feature.gallery
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.ImmutableSet
@@ -43,6 +48,7 @@ class GalleryScreenScreenshotTest {
         grid: Boolean = false,
         query: String = "",
         selected: ImmutableSet<String>? = null,
+        launching: Boolean = false,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
@@ -58,6 +64,7 @@ class GalleryScreenScreenshotTest {
                         grid = grid,
                         query = query,
                         selected = selected,
+                        launching = launching,
                     )
                 }
             }
@@ -263,4 +270,42 @@ class GalleryScreenScreenshotTest {
         composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed_cancel_font.png")
     }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_starting() = snapshot("gallery_starting", testContent, launching = true)
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_startingDark() =
+        snapshot("gallery_starting_dark", testContent, dark = true, launching = true)
+
+    @Test
+    fun gallery_galleryAccessibility_startingLargestFont() =
+        snapshot("gallery_starting_font", testContent, fontScale = 2f, launching = true)
+
+    /** The menu is a window of its own, so the whole screen is captured. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun snapshotAddMenu(
+        name: String,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.setContent {
+            RoomPlannerTheme(darkTheme = dark) {
+                Surface { GalleryScreen(testContent, onAction = {}, formats = testFormats) }
+            }
+        }
+        composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
+        composeRule.onNodeWithText("Add new scan").assertExists()
+        captureScreenRoboImage("src/test/snapshots/$name.png")
+    }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_addMenu() = snapshotAddMenu("gallery_add_menu")
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_addMenuDark() = snapshotAddMenu("gallery_add_menu_dark", dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_addMenuLargestFont() = snapshotAddMenu("gallery_add_menu_font", fontScale = 2f)
 }

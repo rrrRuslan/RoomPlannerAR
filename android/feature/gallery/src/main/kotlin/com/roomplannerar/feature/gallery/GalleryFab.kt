@@ -41,8 +41,10 @@ internal fun GalleryFab(
     @StringRes busy: Int?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** For previews of the open menu. */
+    initiallyExpanded: Boolean = false,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val description = stringResource(busy ?: R.string.gallery_add)
     Box(modifier) {
         Box(

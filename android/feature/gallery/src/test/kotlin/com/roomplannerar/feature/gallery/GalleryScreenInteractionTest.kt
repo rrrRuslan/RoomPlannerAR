@@ -618,6 +618,21 @@ class GalleryScreenInteractionTest {
     }
 
     @Test
+    fun gallery_contentLoading_refreshMessageCanBeSwipedAwayAgainAfterANewFailure() {
+        show(testContent.copy(refreshFailure = 1))
+        composeRule.onNodeWithText(REFRESH_FAILED).performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+
+        state = testContent // a later read succeeded
+        composeRule.onNodeWithText(REFRESH_FAILED).assertDoesNotExist()
+        state = testContent.copy(refreshFailure = 2)
+        composeRule.onNodeWithText(REFRESH_FAILED).performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+
+        assertEquals(List(2) { GalleryAction.RefreshErrorDismissed }, actions.toList<GalleryAction>())
+    }
+
+    @Test
     @Config(qualifiers = "de-rDE")
     fun localization_LocaleAwareNumberFormatting_galleryCounterFollowsTheRegion() {
         state = testContent.copy(itemCount = 1_000)

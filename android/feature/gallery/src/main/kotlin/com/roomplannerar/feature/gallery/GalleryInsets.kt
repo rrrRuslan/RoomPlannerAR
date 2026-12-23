@@ -42,15 +42,16 @@ internal fun rememberBottomPadding(barHeight: IntState): PaddingValues {
     }
 }
 
-/** Only a bottom padding, computed every time it is asked for. */
+/** The same [side] on the left and the right, no top, and a bottom computed every time it is asked for. */
 internal class BottomPadding(
+    private val side: Dp = 0.dp,
     private val bottom: () -> Dp,
 ) : PaddingValues {
     override fun calculateBottomPadding(): Dp = bottom()
 
     override fun calculateTopPadding(): Dp = 0.dp
 
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = side
 
-    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = side
 }

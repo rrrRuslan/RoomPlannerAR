@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -143,12 +144,9 @@ private fun ItemRows(
         state = state,
         // The last card scrolls above the bottom panel.
         contentPadding =
-            PaddingValues(
-                start = Spacing.lg,
-                end = Spacing.lg,
-                bottom =
-                    bottomPadding.calculateBottomPadding() + Spacing.lg,
-            ),
+            remember(bottomPadding) {
+                BottomPadding(side = Spacing.lg) { bottomPadding.calculateBottomPadding() + Spacing.lg }
+            },
     ) {
         item(key = "counter") { ItemCounter(content.itemCount, formats, matched = content.matched) }
         content.sections.forEachIndexed { index, section ->

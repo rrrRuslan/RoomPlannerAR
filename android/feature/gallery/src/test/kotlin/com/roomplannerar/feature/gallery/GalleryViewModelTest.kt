@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -304,6 +305,34 @@ class GalleryViewModelTest {
                 viewModel.onAction(SelectionAction.End)
                 testScheduler.advanceUntilIdle()
                 assertEquals(null, expectMostRecentItem().selected)
+            }
+        }
+
+    @Test
+    fun gallery_contentLoading_aNewFailureAfterASuccessfulReadIsShownAgain() =
+        runTest {
+            val items = listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH))
+            viewModel.page.test {
+                suspend fun failureAfter(event: suspend () -> Unit): Int? {
+                    event()
+                    testScheduler.advanceUntilIdle()
+                    return (viewModel.page.value.content as GalleryUiState.Loaded).refreshFailure
+                }
+                repository.emit(items)
+                testScheduler.advanceUntilIdle()
+
+                val first = failureAfter { repository.emitError() }
+                assertNull(failureAfter { viewModel.onAction(GalleryAction.RefreshErrorDismissed) })
+                assertNull(
+                    failureAfter {
+                        repository.emit(items)
+                        viewModel.onAction(GalleryAction.ScreenShown)
+                    },
+                )
+                val second = failureAfter { repository.emitError() }
+
+                assertEquals(1 to 2, first to second)
+                cancelAndIgnoreRemainingEvents()
             }
         }
 

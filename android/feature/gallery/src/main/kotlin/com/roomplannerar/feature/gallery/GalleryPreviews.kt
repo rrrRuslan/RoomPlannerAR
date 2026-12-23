@@ -11,7 +11,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 
-private val previewContent =
+internal val previewContent =
     GalleryUiState.Content(
         sections =
             persistentListOf(

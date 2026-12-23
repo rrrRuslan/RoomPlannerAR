@@ -50,7 +50,7 @@ internal fun StorageError(
 ) {
     MessageState(
         modifier = Modifier.padding(bottomPadding),
-        title = stringResource(R.string.gallery_error_title),
+        title = stringResource(CoreUiR.string.core_ui_error_title),
         message = stringResource(texts.error),
         actionLabel = stringResource(R.string.gallery_retry),
         onAction = onRetry,
