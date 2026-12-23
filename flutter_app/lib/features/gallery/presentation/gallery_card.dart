@@ -117,12 +117,13 @@ class _GalleryCardState extends State<GalleryCard> {
   }
 
   /// The fade into the text scrim and, without a preview, the placeholder icon
-  /// in the middle of the free part.
+  /// in the middle of the free part, 8 clear of its top and bottom.
   Widget _aboveText(BuildContext context, bool placeholder) {
     final scrim = context.extraColors.imageScrim;
     return Stack(
-      alignment: Alignment.center,
       children: [
+        // The least height of the part; the icon takes what there is.
+        const SizedBox(height: _fade, width: double.infinity),
         Positioned(
           left: 0,
           right: 0,
@@ -139,16 +140,18 @@ class _GalleryCardState extends State<GalleryCard> {
           ),
         ),
         if (placeholder)
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Icon(
-              Icons.image,
-              size: _placeholderSize,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Positioned.fill(
+            top: AppSpacing.sm,
+            bottom: AppSpacing.sm,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Icon(
+                Icons.image,
+                size: _placeholderSize,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-          )
-        else
-          const SizedBox(height: _fade),
+          ),
       ],
     );
   }
