@@ -90,6 +90,20 @@ void main() {
     expect(columns(tester), 1);
   });
 
+  testWidgets('gallery_galleryAccessibility_viewMenuItemIsButton', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester);
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('View as Grid')),
+      isSemantics(label: 'View as Grid', isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('gallery_listAndGridViews_viewKeptAcrossTabs', (tester) async {
     await pump(tester);
     await choose(tester, 'View as Grid');
