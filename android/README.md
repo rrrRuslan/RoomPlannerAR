@@ -14,7 +14,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | `core/data` | репозиторії й доменні моделі; стартові дані (`launch/`): завантажувач, кеш, рішення про версію, реєстр зайнятості |
 | `core/database` | Room |
 | `core/designsystem` | тема Material 3 (заглушка до KAN-57) |
-| `core/ui` | спільні стани завантаження й помилки; формати чисел і дат за налаштуваннями пристрою (`format/`) |
+| `core/ui` | спільні стани завантаження й помилки; формати чисел і дат за налаштуваннями пристрою (`format/`), безпечні рядки з параметрами й множиною (`text/`) |
 | `core/testing` | `MainDispatcherRule`, фейкові репозиторії |
 | `core/ar` | публічний AR API (заглушка: сесія, трекінг, доступність ARCore), тимчасова `RoomModel` (схема — KAN-51) |
 | `feature/launch` | запуск застосунку: splash, завантаження, помилка, офлайн, примусове й мʼяке оновлення, оверлей примусового оновлення в сеансі; шов `PostLaunchRouter` для онбордингу |
@@ -33,6 +33,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 
 ## Локалізація
 - Числа, дати й час — лише через `rememberDeviceFormats()` (регіон пристрою, 12/24 год, часовий пояс).
+- Рядки з параметрами й множиною — через `safeStringResource` / `safePluralStringResource`; числа передаються вже відформатованим текстом (`%s`). Параметри перекладів перевіряє `TranslationResourcesTest`.
 
 ## Клієнт API
 `core:network` генерує клієнт (openapi-generator `kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) у `core/network/build/generated/`, коли існує `contracts/openapi.yaml`; інакше генерацію пропущено. Інший файл: `-PcontractSpec=<шлях>`. Згенерований код не редагується.

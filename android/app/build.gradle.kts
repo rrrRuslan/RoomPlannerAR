@@ -27,6 +27,15 @@ android {
     }
 }
 
+// The translation check reads the string resources of every module, including locales the app does not package.
+tasks.withType<Test>().configureEach {
+    rootProject.subprojects.forEach { module ->
+        inputs
+            .files(fileTree(module.projectDir.resolve("src")) { include("*/res/values*/*.xml") })
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}
+
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:ui"))
