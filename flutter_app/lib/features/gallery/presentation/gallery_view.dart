@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -7,6 +8,7 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 class GalleryView extends StatelessWidget {
   const GalleryView({
     required this.state,
+    this.formats,
     this.refreshing = false,
     this.onRetry,
     super.key,
@@ -15,6 +17,9 @@ class GalleryView extends StatelessWidget {
   final GalleryState state;
   final bool refreshing;
   final VoidCallback? onRetry;
+
+  /// Device formats; `en-001` when not given.
+  final DeviceFormats? formats;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +38,7 @@ class GalleryView extends StatelessWidget {
         GalleryLoading() => const Center(child: CircularProgressIndicator()),
         GalleryEmpty() => Column(
           children: [
-            _Counter(count: 0),
+            _Counter(count: 0, formats: formats),
             Expanded(
               child: _Message(
                 title: l10n.galleryEmptyTitle,
@@ -49,22 +54,23 @@ class GalleryView extends StatelessWidget {
           onAction: onRetry,
         ),
         GalleryContent(:final items) ||
-        GalleryOffline(:final items) => _Items(items: items),
+        GalleryOffline(:final items) => _Items(items: items, formats: formats),
       },
     );
   }
 }
 
 class _Items extends StatelessWidget {
-  const _Items({required this.items});
+  const _Items({required this.items, this.formats});
 
   final List<DesignSummary> items;
+  final DeviceFormats? formats;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _Counter(count: items.length),
+        _Counter(count: items.length, formats: formats),
         Expanded(
           child: ListView.builder(
             itemCount: items.length,
@@ -77,9 +83,10 @@ class _Items extends StatelessWidget {
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter({required this.count});
+  const _Counter({required this.count, this.formats});
 
   final int count;
+  final DeviceFormats? formats;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +94,12 @@ class _Counter extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Text(AppLocalizations.of(context).galleryItemCount(count)),
+        child: Text(
+          AppLocalizations.of(context).galleryItemCount(
+            count,
+            (formats ?? DeviceFormats()).formatNumber(count),
+          ),
+        ),
       ),
     );
   }

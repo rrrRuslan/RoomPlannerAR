@@ -127,4 +127,16 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
     },
   );
+
+  testWidgets('localization_localeAwareNumberFormatting_itemCounter', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final repo = _MockRepo();
+    when(repo.listDesigns)
+        .thenAnswer((_) async => [for (var i = 0; i < 1000; i++) _design(i)]);
+    await _pump(tester, repo);
+    expect(find.text('1.000 items'), findsOneWidget);
+  });
 }

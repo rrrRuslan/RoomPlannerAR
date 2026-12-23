@@ -1,15 +1,20 @@
 package com.roomplannerar.flutter
 
+import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
 
 class MainActivity : FlutterActivity() {
     private var callback: ConnectivityManager.NetworkCallback? = null
@@ -31,6 +36,20 @@ class MainActivity : FlutterActivity() {
                 if (call.method == "moveTaskToBack") {
                     moveTaskToBack(true)
                     result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(messenger, "com.roomplannerar.flutter/device_settings")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "read") {
+                    result.success(
+                        mapOf(
+                            "region" to systemLocale().country,
+                            "use24HourFormat" to DateFormat.is24HourFormat(this),
+                        ),
+                    )
                 } else {
                     result.notImplemented()
                 }
@@ -81,6 +100,17 @@ class MainActivity : FlutterActivity() {
         stopConnectivity()
         super.cleanUpFlutterEngine(flutterEngine)
     }
+
+    // The device locale, not the per-app language (spec localization). From
+    // Android 13 the system settings can give the app its own language, and
+    // only LocaleManager.getSystemLocales() is documented to ignore it; such
+    // a language ("en" from locales_config) would drop the device region.
+    private fun systemLocale(): Locale =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getSystemService(LocaleManager::class.java).systemLocales[0]
+        } else {
+            Resources.getSystem().configuration.locales[0]
+        }
 
     private fun stopConnectivity() {
         sink = null

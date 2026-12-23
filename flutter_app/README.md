@@ -52,3 +52,9 @@ lib/
 - Design system: `core/ui/app_theme.dart` and `app_tokens.dart` implement the tokens from `docs/design/README.md` (Light and Dark, `AppExtraColors` theme extension).
 - `packages/ar_bridge`: owned by ar-dev; AR plugin stub (platform view, method/event channels, LiDAR check on iOS), linked as a path dependency — see its README.
 - Real connectivity and drift tables: with `add-connectivity` and `add-design-persistence`.
+
+## Формати чисел і дат
+
+`lib/core/formats/device_formats.dart` (вимоги `localization`): дані CLDR локалі `en-<регіон>` пристрою, інакше `en-001`; віджети беруть `deviceFormattingProvider`. Регіон і 12/24 год читає канал `com.roomplannerar.flutter/device_settings` (`MainActivity.kt`, `AppDelegate.swift`).
+
+- Таблиця `cldr_en_data.dart` генерується `tool/GenerateEnFormats.java` з CLDR 42 (JDK 21) і комітиться: `intl` не має `en_001`, `en_DE` тощо.
