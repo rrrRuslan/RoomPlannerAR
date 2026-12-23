@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/app/router.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
+import 'package:room_planner_ar/core/ui/themed_system_bars.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_overlay.dart';
 import 'package:room_planner_ar/features/launch/presentation/update_gate.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -28,8 +29,10 @@ class RoomPlannerApp extends ConsumerWidget {
       // full-screen screens and survive navigation.
       // The update gate is under the banners: the banner still shows on the
       // blocking screen.
-      builder: (context, child) => ConnectivityBannerOverlay(
-        child: UpdateGate(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => ThemedSystemBars(
+        child: ConnectivityBannerOverlay(
+          child: UpdateGate(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }
