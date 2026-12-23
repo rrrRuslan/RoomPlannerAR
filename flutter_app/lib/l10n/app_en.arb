@@ -32,6 +32,9 @@
   "galleryComingSoonTitle": "Not available yet",
   "galleryComingSoonMessage": "This feature is coming in a later version.",
   "galleryGuide": "Open guide",
+  "@galleryGuide": {
+    "description": "Tooltip and screen reader label of the help button at the top of the gallery; it opens the guide."
+  },
   "galleryMore": "More options",
   "galleryViewGrid": "View as Grid",
   "galleryViewList": "View as List",

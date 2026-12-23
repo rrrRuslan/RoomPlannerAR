@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/formats/device_formats.dart';
@@ -9,6 +10,7 @@ import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_selection_bar.dart';
@@ -48,6 +50,7 @@ Widget _app(
   String query = '',
   bool checkingAr = false,
   Set<String>? selected,
+  ScrollController? controller,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -57,6 +60,7 @@ Widget _app(
   home: GalleryView(
     state: state,
     kind: kind,
+    scrollController: controller,
     bottomBar: selected != null
         ? GallerySelectionBar(
             count: selected.length,
@@ -384,5 +388,57 @@ void main() {
         );
       });
     }
+  }
+
+  // The bar is the tightest with the largest font: "Cancel" of a search next to
+  // the title, which iOS centres.
+  for (final (suffix, platform, query) in [
+    ('', TargetPlatform.android, ''),
+    ('_ios', TargetPlatform.iOS, ''),
+    ('_search_ios', TargetPlatform.iOS, 'item'),
+  ]) {
+    testWidgets('gallery_galleryMainScreen_collapsedLargestFont$suffix'
+        'StateGolden', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await _golden(
+        tester,
+        _app(
+          GalleryState.content([
+            for (var i = 0; i < 8; i++)
+              _item('Item $i', DateTime.utc(2026, 12, 12, 15, 5)),
+          ]),
+          query: query,
+          controller: controller,
+        ),
+        'collapsedLargestFont$suffix',
+        textScale: 2,
+        beforeCapture: () async {
+          controller.jumpTo(400);
+          await tester.pumpAndSettle();
+          final header = find.byType(GalleryHeader);
+          final title = tester.getRect(
+            find.descendant(of: header, matching: find.text('Designs')),
+          );
+          // Within the bar, clear of the buttons at both sides.
+          expect(title.top, greaterThanOrEqualTo(0));
+          expect(title.bottom, lessThanOrEqualTo(56));
+          expect(
+            title.right,
+            lessThanOrEqualTo(
+              tester.getRect(find.byTooltip('Open guide')).left,
+            ),
+          );
+          if (query.isNotEmpty) {
+            expect(
+              title.left,
+              greaterThanOrEqualTo(tester.getRect(find.text('Cancel')).right),
+            );
+          }
+        },
+      );
+      debugDefaultTargetPlatformOverride = null;
+    });
   }
 }

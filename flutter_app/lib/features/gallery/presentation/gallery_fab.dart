@@ -34,6 +34,7 @@ class GalleryFab extends StatelessWidget {
     return GalleryMenu(
       above: true,
       width: _menuMinWidth,
+      validFor: (scans, launching, checking),
       items: [
         GalleryMenuItem(
           label: l10n.galleryAddDesign,

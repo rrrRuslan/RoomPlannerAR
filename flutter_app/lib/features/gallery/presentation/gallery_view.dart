@@ -90,9 +90,17 @@ class GalleryView extends StatefulWidget {
 }
 
 class _GalleryViewState extends State<GalleryView> {
-  /// Where the list of the tab is scrolled to.
-  double _offset = 0;
+  /// Where the list of each tab and view is scrolled to: a list comes back
+  /// where it was left, and tells so only after its first frame.
+  final _offsets = <(GalleryItemKind, bool), double>{};
+
+  /// How much of the large title has scrolled away. Only the top part listens,
+  /// so scrolling rebuilds nothing else.
+  final _collapsed = ValueNotifier<double>(0);
   double? _reported;
+
+  /// The items of the tab the search leaves; null without items.
+  List<GalleryItem>? _found;
 
   late final _query = TextEditingController(text: widget.query);
   final _focus = FocusNode();
@@ -109,12 +117,22 @@ class _GalleryViewState extends State<GalleryView> {
     // "Cancel" is there while the field has the focus.
     _focus.addListener(() => setState(() {}));
     _shownQuery[widget.kind] = widget.query;
+    _found = _search();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The large title grows with the system font.
+    _collapse();
   }
 
   @override
   void didUpdateWidget(GalleryView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.query != _query.text) _query.text = widget.query;
+    _found = _search();
+    _collapse();
     _toStartOnNewQuery();
     // The keyboard goes away on entering the selection mode.
     if (widget.selected != null && oldWidget.selected == null) _focus.unfocus();
@@ -140,11 +158,11 @@ class _GalleryViewState extends State<GalleryView> {
   void dispose() {
     _query.dispose();
     _focus.dispose();
+    _collapsed.dispose();
     super.dispose();
   }
 
-  /// The items of the tab the search leaves; null without items.
-  List<GalleryItem>? get _found => switch (widget.state) {
+  List<GalleryItem>? _search() => switch (widget.state) {
     GalleryContent(:final items) || GalleryOffline(:final items) =>
       widget.query.isEmpty ? items : searchByName(items, widget.query),
     _ => null,
@@ -168,16 +186,17 @@ class _GalleryViewState extends State<GalleryView> {
     return true;
   }
 
+  (GalleryItemKind, bool) get _list => (widget.kind, widget.grid);
+
   /// Only a list scrolls the large title away; the other states keep it.
-  double _collapsed(BuildContext context) => (_found?.isEmpty ?? true)
+  void _collapse() => _collapsed.value = (_found?.isEmpty ?? true)
       ? 0
-      : _offset.clamp(0, galleryLargeTitleHeight(context));
+      : (_offsets[_list] ?? 0).clamp(0, galleryLargeTitleHeight(context));
 
   bool _onScroll(ScrollMetrics metrics, int depth) {
-    if (depth == 0 &&
-        metrics.axis == Axis.vertical &&
-        metrics.pixels != _offset) {
-      setState(() => _offset = metrics.pixels);
+    if (depth == 0 && metrics.axis == Axis.vertical) {
+      _offsets[_list] = metrics.pixels;
+      _collapse();
     }
     return false;
   }
@@ -194,8 +213,6 @@ class _GalleryViewState extends State<GalleryView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scans = widget.kind == GalleryItemKind.scan;
-    final collapsed = _collapsed(context);
-    _report(galleryHeaderHeight(context, collapsed: collapsed));
     final selecting = widget.selected != null;
     final searchable = switch (widget.state) {
       GalleryLoading() || GalleryError() => false,
@@ -247,42 +264,51 @@ class _GalleryViewState extends State<GalleryView> {
             right: 0,
             child: _ReadAt(
               order: 0,
-              child: GalleryHeader(
-                title: scans
-                    ? l10n.galleryTitleScans
-                    : l10n.galleryTitleDesigns,
-                collapsed: collapsed,
-                leading:
-                    !selecting && (_focus.hasFocus || widget.query.isNotEmpty)
-                    ? TextButton(
-                        onPressed: _cancel,
-                        child: Text(
-                          l10n.galleryCancel,
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(color: context.extraColors.textAction),
-                        ),
-                      )
-                    : null,
-                search: GallerySearchField(
-                  controller: _query,
-                  focusNode: _focus,
-                  enabled: searchable,
-                  onChanged: _change,
-                ),
-                actions: [
-                  if (selecting)
-                    _done(context)
-                  else ...[
-                    IconButton(
-                      onPressed: widget.onGuide,
-                      tooltip: l10n.galleryGuide,
-                      icon: const Icon(Icons.help_outline, size: 24),
-                      color: context.extraColors.textAction,
+              child: ValueListenableBuilder(
+                valueListenable: _collapsed,
+                builder: (context, collapsed, _) {
+                  _report(galleryHeaderHeight(context, collapsed: collapsed));
+                  return GalleryHeader(
+                    title: scans
+                        ? l10n.galleryTitleScans
+                        : l10n.galleryTitleDesigns,
+                    collapsed: collapsed,
+                    leading:
+                        !selecting &&
+                            (_focus.hasFocus || widget.query.isNotEmpty)
+                        ? TextButton(
+                            onPressed: _cancel,
+                            child: Text(
+                              l10n.galleryCancel,
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: context.extraColors.textAction,
+                                  ),
+                            ),
+                          )
+                        : null,
+                    search: GallerySearchField(
+                      controller: _query,
+                      focusNode: _focus,
+                      enabled: searchable,
+                      onChanged: _change,
                     ),
-                    _more(context),
-                  ],
-                ],
+                    actions: [
+                      if (selecting)
+                        _done(context)
+                      else ...[
+                        IconButton(
+                          onPressed: widget.onGuide,
+                          tooltip: l10n.galleryGuide,
+                          icon: const Icon(Icons.help_outline, size: 24),
+                          color: context.extraColors.textAction,
+                        ),
+                        _more(context),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ),

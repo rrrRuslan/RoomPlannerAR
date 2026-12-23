@@ -32,6 +32,7 @@ class GalleryMenu extends StatefulWidget {
     required this.builder,
     required this.width,
     this.above = false,
+    this.validFor,
     super.key,
   });
 
@@ -51,6 +52,9 @@ class GalleryMenu extends StatefulWidget {
   /// Over the button instead of under it.
   final bool above;
 
+  /// What the items were offered for; an open menu closes when it changes.
+  final Object? validFor;
+
   @override
   State<GalleryMenu> createState() => _GalleryMenuState();
 }
@@ -62,6 +66,16 @@ class _GalleryMenuState extends State<GalleryMenu> {
 
   /// The menu is in the overlay; "back" must close it first.
   bool _open = false;
+
+  @override
+  void didUpdateWidget(GalleryMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_open || widget.validFor == oldWidget.validFor) return;
+    // The overlay cannot be hidden during a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _open) _close();
+    });
+  }
 
   @override
   void dispose() {
