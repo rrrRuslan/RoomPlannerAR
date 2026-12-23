@@ -11,6 +11,7 @@ import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar
 import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_selection_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -46,6 +47,7 @@ Widget _app(
   bool grid = false,
   String query = '',
   bool checkingAr = false,
+  Set<String>? selected,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -55,7 +57,13 @@ Widget _app(
   home: GalleryView(
     state: state,
     kind: kind,
-    bottomBar: tabs
+    bottomBar: selected != null
+        ? GallerySelectionBar(
+            count: selected.length,
+            formats: DeviceFormats(region: 'US'),
+            onDelete: () {},
+          )
+        : tabs
         ? GalleryBottomBar(
             selected: scans ? kind : null,
             action: GalleryFab(
@@ -75,6 +83,8 @@ Widget _app(
     onToggleView: () {},
     query: query,
     checkingAr: checkingAr,
+    selected: selected,
+    onDone: () {},
   ),
 );
 
@@ -348,5 +358,31 @@ void main() {
         );
       },
     );
+  }
+
+  for (final (name, grid, count) in [
+    ('selection', false, 2),
+    ('selectionNone', false, 0),
+    ('selectionGrid', true, 2),
+  ]) {
+    for (final (suffix, dark, scale) in [
+      ('', false, 1.0),
+      ('_dark', true, 1.0),
+      ('_largestFont', false, 2.0),
+    ]) {
+      testWidgets('gallery_selectionMode_$name${suffix}Golden', (tester) async {
+        await _golden(
+          tester,
+          _app(
+            GalleryState.content(_items),
+            dark: dark,
+            grid: grid,
+            selected: {for (final item in _items.take(count)) item.id},
+          ),
+          '$name$suffix',
+          textScale: scale,
+        );
+      });
+    }
   }
 }

@@ -11,6 +11,8 @@ import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_search_query.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_selection.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_selection_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -121,6 +123,13 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     }
   }
 
+  /// Picked items that are still there: a re-read may have taken some away.
+  int _picked(GalleryState? state, Set<String> selected) => switch (state) {
+    GalleryContent(:final items) || GalleryOffline(:final items) =>
+      items.where((item) => selected.contains(item.id)).length,
+    _ => 0,
+  };
+
   void _showFailure(GalleryItemKind kind, GalleryState? state) {
     final messenger = _messenger.currentState;
     if (messenger == null) return;
@@ -154,6 +163,10 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
 
   void _onState(GalleryItemKind kind, AsyncValue<GalleryState> next) {
     if (kind != _kind) return;
+    // Nothing left to select.
+    if (next.value is GalleryEmpty) {
+      ref.read(gallerySelectionProvider.notifier).stop();
+    }
     switch (next.value) {
       // The message stays while a read runs.
       case GalleryContent(refreshing: true) || GalleryEmpty(refreshing: true):
@@ -170,25 +183,26 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   @override
   Widget build(BuildContext context) {
     final scans = ref.watch(scansAvailableProvider).value ?? false;
-    final selected = ref.watch(galleryTabProvider);
+    final tab = ref.watch(galleryTabProvider);
     final checkingAr = ref.watch(arSupportCheckProvider).isLoading;
-    final kind = scans ? selected : GalleryItemKind.design;
+    final kind = scans ? tab : GalleryItemKind.design;
     // Both tabs stay read, so switching shows no loading again.
-    for (final tab in [
+    for (final each in [
       GalleryItemKind.design,
       if (scans) GalleryItemKind.scan,
     ]) {
       ref
         ..listen(
-          galleryControllerProvider(tab),
-          (_, next) => _onState(tab, next),
+          galleryControllerProvider(each),
+          (_, next) => _onState(each, next),
         )
-        ..watch(galleryControllerProvider(tab));
+        ..watch(galleryControllerProvider(each));
     }
     ref.listen(appLifecycleProvider, (_, next) {
       if (next == AppLifecycleState.resumed && _visible) _readAgain();
     });
     final state = ref.watch(galleryControllerProvider(kind));
+    final selected = ref.watch(gallerySelectionProvider);
     // A retry after the error shows loading again; the value of the error is
     // kept by the provider meanwhile.
     final value = state.isLoading && state.value is GalleryError
@@ -221,17 +235,27 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
           formats: ref.watch(deviceFormattingProvider),
           scrollController: _scroll[kind],
           onOpen: _launching ? null : (_) => _open(),
-          bottomBar: GalleryBottomBar(
-            selected: scans ? kind : null,
-            onSelect: _select,
-            action: GalleryFab(
-              scans: scans,
-              launching: _launching,
-              checking: checkingAr,
-              onAddDesign: _open,
-              onAddScan: _open,
-            ),
-          ),
+          selected: selected,
+          onSelectItems: ref.read(gallerySelectionProvider.notifier).start,
+          onDone: ref.read(gallerySelectionProvider.notifier).stop,
+          onToggleItem: (item) =>
+              ref.read(gallerySelectionProvider.notifier).toggle(item.id),
+          bottomBar: selected != null
+              ? GallerySelectionBar(
+                  count: _picked(value, selected),
+                  formats: ref.watch(deviceFormattingProvider),
+                )
+              : GalleryBottomBar(
+                  selected: scans ? kind : null,
+                  onSelect: _select,
+                  action: GalleryFab(
+                    scans: scans,
+                    launching: _launching,
+                    checking: checkingAr,
+                    onAddDesign: _open,
+                    onAddScan: _open,
+                  ),
+                ),
         ),
       ),
     );
