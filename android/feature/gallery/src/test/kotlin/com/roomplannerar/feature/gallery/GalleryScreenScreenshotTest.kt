@@ -308,4 +308,49 @@ class GalleryScreenScreenshotTest {
 
     @Test
     fun gallery_galleryAccessibility_addMenuLargestFont() = snapshotAddMenu("gallery_add_menu_font", fontScale = 2f)
+
+    /** A dialog is a window of its own over the gallery. The clock is stopped: the spinner never comes to rest. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun snapshotDeletion(
+        name: String,
+        deletion: DeletionState,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            RoomPlannerTheme(darkTheme = dark) {
+                Surface { GalleryScreen(testContent, onAction = {}, formats = testFormats, deletion = deletion) }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        captureScreenRoboImage("src/test/snapshots/$name.png")
+    }
+
+    private val deleteAll =
+        DeletionState(DeleteConfirmation(persistentSetOf("1", "2"), DeleteScope.All, GalleryTab.Designs))
+
+    @Test
+    fun gallery_deleteConfirmation_deleteAll() = snapshotDeletion("gallery_delete_all", deleteAll)
+
+    @Test
+    fun gallery_deleteConfirmation_deleteAllDark() =
+        snapshotDeletion("gallery_delete_all_dark", deleteAll, dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_deleteAllLargestFont() =
+        snapshotDeletion("gallery_delete_all_font", deleteAll, fontScale = 2f)
+
+    @Test
+    fun gallery_galleryUpdatesAfterDeletion_spinner() =
+        snapshotDeletion("gallery_deleting", DeletionState(blocking = true))
+
+    @Test
+    fun gallery_galleryUpdatesAfterDeletion_spinnerDark() =
+        snapshotDeletion("gallery_deleting_dark", DeletionState(blocking = true), dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_spinnerLargestFont() =
+        snapshotDeletion("gallery_deleting_font", DeletionState(blocking = true), fontScale = 2f)
 }

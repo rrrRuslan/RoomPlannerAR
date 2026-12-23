@@ -40,7 +40,7 @@ internal fun GalleryDeletionHost(
 }
 
 @Composable
-private fun GalleryProgress() {
+internal fun GalleryProgress() {
     val loading = stringResource(R.string.gallery_deleting)
     CircularProgressIndicator(
         modifier = Modifier.size(ProgressSize).semantics { contentDescription = loading },

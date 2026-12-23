@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 
-// The launch and the "+" menu; the states of the content are in GalleryPreviews.kt.
+// The launch, the "+" menu and the deletion spinner; the states of the content are in GalleryPreviews.kt.
 
 @Preview(showBackground = true, name = "Starting, Light")
 @Preview(showBackground = true, name = "Starting, Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -29,4 +29,12 @@ private fun GalleryAddMenuPreview() {
             GalleryFab(busy = null, onOpen = {}, initiallyExpanded = true)
         }
     }
+}
+
+@Preview(showBackground = true, name = "Deleting, Light")
+@Preview(showBackground = true, name = "Deleting, Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, name = "Deleting, largest font", fontScale = 2f)
+@Composable
+private fun GalleryDeletingPreview() {
+    RoomPlannerTheme { GalleryProgress() }
 }

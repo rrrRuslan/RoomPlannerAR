@@ -2,6 +2,7 @@ package com.roomplannerar.feature.gallery
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import app.cash.turbine.turbineScope
 import com.roomplannerar.core.ar.capability.ArSupport
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
@@ -194,16 +195,26 @@ class GalleryViewModelTest {
     @Test
     fun gallery_createActionsOnTheMainScreen_onlyOneLaunchUntilTheScreenIsShownAgain() =
         runTest {
-            viewModel.openScreen.test {
+            turbineScope {
+                val page = viewModel.page.testIn(backgroundScope)
+                val screens = viewModel.openScreen.testIn(backgroundScope)
+                repository.emit(emptyList())
+                testScheduler.advanceUntilIdle()
+                assertFalse(page.expectMostRecentItem().launching)
+
                 viewModel.onAction(GalleryAction.Open)
                 viewModel.onAction(GalleryAction.Open)
                 viewModel.onAction(GalleryAction.OpenGuide)
-                awaitItem()
-                expectNoEvents()
+                testScheduler.advanceUntilIdle()
+                assertTrue(page.expectMostRecentItem().launching)
+                screens.awaitItem()
+                screens.expectNoEvents()
 
                 viewModel.onAction(GalleryAction.ScreenShown)
+                testScheduler.advanceUntilIdle()
+                assertFalse(page.expectMostRecentItem().launching)
                 viewModel.onAction(GalleryAction.Open)
-                awaitItem()
+                screens.awaitItem()
             }
         }
 
