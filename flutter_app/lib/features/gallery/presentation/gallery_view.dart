@@ -30,6 +30,10 @@ class GalleryView extends StatefulWidget {
     this.query = '',
     this.onQueryChanged,
     this.checkingAr = false,
+    this.selected,
+    this.onSelectItems,
+    this.onDone,
+    this.onToggleItem,
     super.key,
   });
 
@@ -66,6 +70,12 @@ class GalleryView extends StatefulWidget {
   /// The AR support of the device is still being checked.
   final bool checkingAr;
 
+  /// The selection mode: the picked ids, null outside it.
+  final Set<String>? selected;
+  final VoidCallback? onSelectItems;
+  final VoidCallback? onDone;
+  final ValueChanged<GalleryItem>? onToggleItem;
+
   @override
   State<GalleryView> createState() => _GalleryViewState();
 }
@@ -97,6 +107,8 @@ class _GalleryViewState extends State<GalleryView> {
     super.didUpdateWidget(oldWidget);
     if (widget.query != _query.text) _query.text = widget.query;
     _toStartOnNewQuery();
+    // The keyboard goes away on entering the selection mode.
+    if (widget.selected != null && oldWidget.selected == null) _focus.unfocus();
   }
 
   /// A tab shown with another non-empty query starts at its start, so that the
@@ -175,9 +187,10 @@ class _GalleryViewState extends State<GalleryView> {
     final scans = widget.kind == GalleryItemKind.scan;
     final collapsed = _collapsed(context);
     _report(galleryHeaderHeight(context, collapsed: collapsed));
+    final selecting = widget.selected != null;
     final searchable = switch (widget.state) {
       GalleryLoading() || GalleryError() => false,
-      _ => true,
+      _ => !selecting,
     };
     final scaffold = Scaffold(
       extendBody: true,
@@ -217,7 +230,8 @@ class _GalleryViewState extends State<GalleryView> {
             child: GalleryHeader(
               title: scans ? l10n.galleryTitleScans : l10n.galleryTitleDesigns,
               collapsed: collapsed,
-              leading: _focus.hasFocus || widget.query.isNotEmpty
+              leading:
+                  !selecting && (_focus.hasFocus || widget.query.isNotEmpty)
                   ? TextButton(
                       onPressed: _cancel,
                       child: Text(
@@ -235,13 +249,17 @@ class _GalleryViewState extends State<GalleryView> {
                 onChanged: _change,
               ),
               actions: [
-                IconButton(
-                  onPressed: widget.onGuide,
-                  tooltip: l10n.galleryGuide,
-                  icon: const Icon(Icons.help_outline, size: 24),
-                  color: context.extraColors.textAction,
-                ),
-                _more(context),
+                if (selecting)
+                  _done(context)
+                else ...[
+                  IconButton(
+                    onPressed: widget.onGuide,
+                    tooltip: l10n.galleryGuide,
+                    icon: const Icon(Icons.help_outline, size: 24),
+                    color: context.extraColors.textAction,
+                  ),
+                  _more(context),
+                ],
               ],
             ),
           ),
@@ -253,11 +271,13 @@ class _GalleryViewState extends State<GalleryView> {
     return NotificationListener<GalleryMenuNotification>(
       onNotification: _onMenu,
       child: PopScope(
-        canPop: widget.query.isEmpty && !keyboard,
+        canPop: widget.query.isEmpty && !keyboard && !selecting,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop || _menuOpen) return;
-          // With the keyboard open "back" only puts it away.
-          if (keyboard) {
+          if (selecting) {
+            widget.onDone?.call();
+          } else if (keyboard) {
+            // With the keyboard open "back" only puts it away.
             _focus.unfocus();
           } else {
             _cancel();
@@ -267,6 +287,24 @@ class _GalleryViewState extends State<GalleryView> {
       ),
     );
   }
+
+  /// Leaves the selection mode.
+  Widget _done(BuildContext context) => TextButton(
+    onPressed: widget.onDone,
+    style: TextButton.styleFrom(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      minimumSize: const Size.square(kMinTouchTarget),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+    ),
+    child: Text(
+      AppLocalizations.of(context).galleryDone,
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(color: context.extraColors.textAction),
+    ),
+  );
 
   /// "More"; nothing to do while loading and after a failed read.
   Widget _more(BuildContext context) {
@@ -279,10 +317,17 @@ class _GalleryViewState extends State<GalleryView> {
     return GalleryMenu(
       width: 250,
       items: [
-        (
+        GalleryMenuItem(
           label: widget.grid ? l10n.galleryViewList : l10n.galleryViewGrid,
           icon: widget.grid ? Icons.view_list : Icons.grid_view,
           onSelected: () => widget.onToggleView?.call(),
+        ),
+        GalleryMenuItem(
+          label: l10n.gallerySelectItems,
+          icon: Icons.check_box,
+          // Nothing to select in an empty tab or without matches.
+          enabled: _found?.isNotEmpty ?? false,
+          onSelected: () => widget.onSelectItems?.call(),
         ),
       ],
       builder: (context, open, focus) => IconButton(
@@ -301,6 +346,7 @@ class _GalleryViewState extends State<GalleryView> {
     final kind = widget.kind;
     final formats = widget.formats;
     final scans = kind == GalleryItemKind.scan;
+    final selecting = widget.selected != null;
     return switch (widget.state) {
       GalleryLoading() => GallerySkeleton(grid: widget.grid),
       GalleryEmpty() => _BelowTop(
@@ -359,7 +405,8 @@ class _GalleryViewState extends State<GalleryView> {
         key: PageStorageKey((kind, widget.grid)),
         grid: widget.grid,
         controller: widget.scrollController,
-        onOpen: widget.onOpen,
+        onOpen: selecting ? widget.onToggleItem : widget.onOpen,
+        selected: widget.selected,
         items: _found!,
         total: widget.query.isEmpty ? null : items.length,
         checkingAr: widget.checkingAr,

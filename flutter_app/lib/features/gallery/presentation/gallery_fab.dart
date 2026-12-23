@@ -35,12 +35,12 @@ class GalleryFab extends StatelessWidget {
       above: true,
       width: _menuMinWidth,
       items: [
-        (
+        GalleryMenuItem(
           label: l10n.galleryAddDesign,
           icon: Icons.weekend,
           onSelected: onAddDesign,
         ),
-        (
+        GalleryMenuItem(
           label: l10n.galleryAddScan,
           icon: Icons.view_in_ar,
           onSelected: onAddScan,

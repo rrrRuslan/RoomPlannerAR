@@ -2,11 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 
 /// A row of a gallery menu.
-typedef GalleryMenuItem = ({
-  String label,
-  IconData icon,
-  VoidCallback onSelected,
-});
+class GalleryMenuItem {
+  const GalleryMenuItem({
+    required this.label,
+    required this.icon,
+    required this.onSelected,
+    this.enabled = true,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onSelected;
+  final bool enabled;
+}
 
 /// Told up the tree when a gallery menu opens or closes.
 class GalleryMenuNotification extends Notification {
@@ -97,13 +105,18 @@ class _GalleryMenuState extends State<GalleryMenu> {
     final above = widget.above;
     final corner = above ? Alignment.bottomRight : Alignment.topRight;
 
+    final disabled = context.extraColors.textTertiary;
+
     Widget row(GalleryMenuItem item) => Semantics(
       button: true,
+      enabled: item.enabled,
       child: InkWell(
-        onTap: () {
-          _close();
-          item.onSelected();
-        },
+        onTap: item.enabled
+            ? () {
+                _close();
+                item.onSelected();
+              }
+            : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: kMinTouchTarget),
           child: Padding(
@@ -114,10 +127,19 @@ class _GalleryMenuState extends State<GalleryMenu> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(item.label, style: theme.textTheme.bodyLarge),
+                  child: Text(
+                    item.label,
+                    style: item.enabled
+                        ? theme.textTheme.bodyLarge
+                        : theme.textTheme.bodyLarge?.copyWith(color: disabled),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Icon(item.icon, size: 24),
+                Icon(
+                  item.icon,
+                  size: 24,
+                  color: item.enabled ? null : disabled,
+                ),
               ],
             ),
           ),

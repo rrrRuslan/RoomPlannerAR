@@ -113,6 +113,7 @@ class GalleryList extends StatelessWidget {
     this.grid = false,
     this.total,
     this.checkingAr = false,
+    this.selected,
     super.key,
   });
 
@@ -128,6 +129,9 @@ class GalleryList extends StatelessWidget {
 
   /// Designs cannot be opened until the AR support is checked.
   final bool checkingAr;
+
+  /// The selection mode: the picked ids, null outside it.
+  final Set<String>? selected;
 
   @override
   Widget build(BuildContext context) {
@@ -233,6 +237,7 @@ class GalleryList extends StatelessWidget {
     date: formats.formatDateTime(item.savedAt),
     grid: grid,
     checking: checkingAr && item.kind == GalleryItemKind.design,
+    selected: selected?.contains(item.id),
     onTap: onOpen == null ? null : () => onOpen!(item),
   );
 }
