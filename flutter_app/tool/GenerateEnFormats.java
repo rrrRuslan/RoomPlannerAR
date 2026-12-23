@@ -79,7 +79,7 @@ public class GenerateEnFormats {
     System.out.println("// dart format off");
     System.out.println();
     System.out.println("/// date, 24h time, 12h time, AM, PM,");
-    System.out.println("/// decimal separator, grouping separator, number pattern,\\n"
+    System.out.println("/// decimal separator, grouping separator, number pattern,\n"
         + "/// full date ({1}) joined with a time ({0}).");
     System.out.println("const cldrEnProfiles = [");
     for (String profile : profiles) System.out.println("  (" + profile + "),");
