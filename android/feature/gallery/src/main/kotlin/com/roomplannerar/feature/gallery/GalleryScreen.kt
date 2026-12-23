@@ -22,20 +22,15 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.roomplannerar.core.data.gallery.DateGroup
-import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 @Composable
 fun GalleryRoute(
@@ -135,37 +130,18 @@ fun GalleryScreen(
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
             CompositionLocalProvider(LocalSpokenMatches provides spoken) {
-                when (uiState) {
-                    GalleryUiState.Loading -> {
-                        GallerySkeleton(asGrid = grid)
-                    }
-
-                    is GalleryUiState.Empty -> {
-                        EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
-                    }
-
-                    is GalleryUiState.Content -> {
-                        if (uiState.matched == 0) {
-                            NoResults(tab.texts, uiState.itemCount, formats, barPadding)
-                            return@CompositionLocalProvider
-                        }
-                        GalleryList(
-                            uiState,
-                            formats,
-                            scroll.list,
-                            barPadding,
-                            asGrid = grid,
-                            modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
-                            onOpen = open.takeUnless { launching },
-                            // A design opens in AR; a scan opens as a plan of the room.
-                            checkingAr = checkingAr && tab == GalleryTab.Designs,
-                        )
-                    }
-
-                    GalleryUiState.Error -> {
-                        StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
-                    }
-                }
+                GalleryBody(
+                    uiState,
+                    tab,
+                    formats,
+                    scroll.list,
+                    barPadding,
+                    grid = grid,
+                    launching = launching,
+                    checkingAr = checkingAr,
+                    listModifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
+                    onAction = onAction,
+                )
             }
         }
         GalleryBottomBar(
@@ -201,51 +177,4 @@ private fun RefreshFailedMessage(
     LaunchedEffect(failure, message) {
         if (failure != null) currentOnAction(snackbar.showRetry(message, retry))
     }
-}
-
-private val previewContent =
-    GalleryUiState.Content(
-        sections =
-            persistentListOf(
-                GallerySectionUi(
-                    DateGroup.Previous7Days,
-                    persistentListOf(GalleryItemUi("1", "Living room", Instant.parse("2026-12-12T15:05:00Z"))),
-                ),
-            ),
-        itemCount = 1,
-    )
-
-@Composable
-private fun PreviewScreen(uiState: GalleryUiState) {
-    RoomPlannerTheme { GalleryScreen(uiState, onAction = {}) }
-}
-
-@Preview(showBackground = true, name = "Loading")
-@Composable
-private fun GalleryLoadingPreview() = PreviewScreen(GalleryUiState.Loading)
-
-@Preview(showBackground = true, name = "Empty")
-@Composable
-private fun GalleryEmptyPreview() = PreviewScreen(GalleryUiState.Empty())
-
-@Preview(showBackground = true, name = "Content")
-@Composable
-private fun GalleryContentPreview() = PreviewScreen(previewContent)
-
-@Preview(showBackground = true, name = "Content, refresh failed")
-@Composable
-private fun GalleryRefreshFailedPreview() = PreviewScreen(previewContent.copy(refreshFailure = 1))
-
-@Preview(showBackground = true, name = "Search, no results")
-@Composable
-private fun GalleryNoResultsPreview() = PreviewScreen(previewContent.copy(sections = persistentListOf(), matched = 0))
-
-@Preview(showBackground = true, name = "Error")
-@Composable
-private fun GalleryErrorPreview() = PreviewScreen(GalleryUiState.Error)
-
-@Preview(showBackground = true, name = "Scans, empty")
-@Composable
-private fun GalleryScansPreview() {
-    RoomPlannerTheme { GalleryScreen(GalleryUiState.Empty(), onAction = {}, tab = GalleryTab.Scans) }
 }
