@@ -1,7 +1,7 @@
 package com.roomplannerar.feature.gallery
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,13 +21,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -74,14 +76,14 @@ internal fun ScrimDialog(
                 isAppearanceLightNavigationBars = false
             }
         }
+        val dismiss by rememberUpdatedState(onDismiss)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // A tap outside of the content; a node of its own, so the screen reader does not meet it.
+            // A tap outside of the content. No click semantics: the screen reader must not meet the whole screen.
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.scrim)
-                    .clickable(interactionSource = null, indication = null) { onDismiss?.invoke() }
-                    .clearAndSetSemantics {},
+                    .pointerInput(Unit) { detectTapGestures { dismiss?.invoke() } },
             )
             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) { content() }
         }
@@ -106,8 +108,6 @@ internal fun GalleryDeleteDialogContent(
                 .padding(horizontal = Spacing.xxl)
                 .fillMaxWidth()
                 .heightIn(max = DialogMaxHeight)
-                // A tap on the dialog itself is not a tap outside of it.
-                .clickable(interactionSource = null, indication = null) {}
                 .semantics { paneTitle = title },
         shape = MaterialTheme.shapes.large,
         color = AppTheme.extraColors.surfaceElevated,
