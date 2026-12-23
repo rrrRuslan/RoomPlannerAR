@@ -84,7 +84,10 @@ class GalleryDeletionViewModelTest {
             assertEquals(listOf(setOf("Kitchen")), deleted)
             assertEquals(2, after.itemCount)
             assertNull(after.selected)
-            assertEquals(DeletionState(), after.deletion)
+            assertEquals(DeletionState(finished = true), after.deletion)
+
+            viewModel.onAction(DeletionAction.CounterFocused)
+            assertEquals(DeletionState(), latest(pages).deletion)
         }
 
     @Test

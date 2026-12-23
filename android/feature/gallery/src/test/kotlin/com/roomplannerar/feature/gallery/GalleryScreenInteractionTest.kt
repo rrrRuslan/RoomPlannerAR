@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +22,9 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -39,6 +43,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -77,6 +82,7 @@ class GalleryScreenInteractionTest {
 
     private var grid by mutableStateOf(false)
     private var selected by mutableStateOf<ImmutableSet<String>?>(null)
+    private var deletion by mutableStateOf(DeletionState())
     private var back: OnBackPressedDispatcher? = null
     private var view: View? = null
 
@@ -95,6 +101,7 @@ class GalleryScreenInteractionTest {
                     checkingAr = checkingAr,
                     grid = grid,
                     selected = selected,
+                    deletion = deletion,
                 )
             }
         }
@@ -519,6 +526,49 @@ class GalleryScreenInteractionTest {
         composeRule.runOnUiThread { back!!.onBackPressed() }
 
         assertEquals(listOf<GalleryAction>(SelectionAction.End, SelectionAction.End), actions)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_counterTakesTheFocusAfterADeletion() {
+        show(testContent)
+
+        deletion = DeletionState(finished = true)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("2 items").assertIsFocused()
+        assertEquals(listOf<GalleryAction>(DeletionAction.CounterFocused), actions)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_bottomBarIsReadLast() {
+        show(testContent)
+
+        composeRule
+            .onNode(
+                SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 1f) and
+                    hasAnyDescendant(hasText("Scans")),
+            ).assertExists()
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_touchTargets() {
+        show(testContent)
+
+        listOf("Open guide", "More options", "Add new design or scan").forEach {
+            composeRule.onNodeWithContentDescription(it).assertTouchHeightIsEqualOrMore()
+        }
+        composeRule.onNodeWithText("Scans").assertTouchHeightIsEqualOrMore()
+        composeRule.onNode(hasSetTextAction()).performTextInput("kit")
+        composeRule.onNodeWithText("Cancel").assertTouchHeightIsEqualOrMore()
+        composeRule.onNodeWithContentDescription("Clear search").assertTouchHeightIsEqualOrMore()
+
+        selected = persistentSetOf()
+        composeRule.onNodeWithText("Done").assertTouchHeightIsEqualOrMore()
+        composeRule.onNodeWithText("Delete All").assertTouchHeightIsEqualOrMore()
+    }
+
+    private fun SemanticsNodeInteraction.assertTouchHeightIsEqualOrMore() {
+        assertTouchHeightIsEqualTo(maxOf(48.dp, getUnclippedBoundsInRoot().height))
     }
 
     @Test

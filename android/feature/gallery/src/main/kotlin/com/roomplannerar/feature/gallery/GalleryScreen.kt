@@ -24,6 +24,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -110,9 +113,10 @@ fun GalleryScreen(
     // The bar stays under the keyboard; what scrolls ends above whichever is higher.
     val barPadding = max(with(LocalDensity.current) { barHeight.toDp() }, keyboardHeight())
     HideKeyboardOnDrag(scroll.list)
+    val counterFocus = rememberCounterFocus(deletion.finished, scroll.list, onAction)
     val spoken = rememberSpokenMatches((uiState as? GalleryUiState.Content)?.matched)
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
             GalleryTopBar(
                 title = stringResource(texts.title),
                 state = scroll.bar,
@@ -144,7 +148,7 @@ fun GalleryScreen(
                 },
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
-            CompositionLocalProvider(LocalSpokenMatches provides spoken) {
+            CompositionLocalProvider(LocalSpokenMatches provides spoken, LocalCounterFocus provides counterFocus) {
                 GalleryBody(
                     uiState,
                     tab,
@@ -160,7 +164,15 @@ fun GalleryScreen(
                 )
             }
         }
-        val bottom = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }
+        // Last for the screen reader, although it lies over the list.
+        val bottom =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { barHeight = it.height }
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 1f
+                }
         if (selected != null) {
             val delete = { onAction(DeletionAction.Request) }
             GallerySelectionBar(selected.size, formats, onDelete = delete, modifier = bottom)

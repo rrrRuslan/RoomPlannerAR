@@ -35,7 +35,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.MinTouchTarget
@@ -69,10 +71,19 @@ internal fun GalleryTopBar(
         derivedStateOf { collapsible && state.heightOffsetLimit < 0 && state.heightOffset <= state.heightOffsetLimit }
     }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = TopBarHeight), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = TopBarHeight).semantics { isTraversalGroup = true },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             leading()
             // The title takes what "Cancel" and the buttons leave.
-            Box(Modifier.weight(1f)) { CollapsedTitle(title, collapsed, reduceMotion) }
+            // Read after the buttons on both sides of it.
+            Box(
+                Modifier.weight(1f).semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 1f
+                },
+            ) { CollapsedTitle(title, collapsed, reduceMotion) }
             Row(
                 modifier = Modifier.padding(end = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),

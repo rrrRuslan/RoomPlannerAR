@@ -130,6 +130,8 @@ class GalleryViewModel
                 DeletionAction.Confirm -> if (deletion.confirm()) selection.onAction(SelectionAction.End)
 
                 DeletionAction.FailureShown -> deletion.failureShown()
+
+                DeletionAction.CounterFocused -> deletion.counterFocused()
             }
         }
 

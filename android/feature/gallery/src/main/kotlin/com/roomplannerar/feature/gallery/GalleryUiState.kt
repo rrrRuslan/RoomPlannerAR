@@ -116,4 +116,7 @@ sealed interface DeletionAction : GalleryAction {
 
     /** The message about items that could not be deleted is gone. */
     data object FailureShown : DeletionAction
+
+    /** The counter was given the focus after a deletion. */
+    data object CounterFocused : DeletionAction
 }

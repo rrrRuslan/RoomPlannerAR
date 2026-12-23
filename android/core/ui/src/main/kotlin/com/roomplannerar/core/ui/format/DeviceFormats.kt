@@ -61,7 +61,8 @@ data class DeviceFormats(
     fun dateTime(instant: Instant): String = dateTimeFormat.format(Date.from(instant))
 
     /** The date pattern of the region joined with its time pattern of the 12/24-hour setting. */
-    internal fun dateTimePattern(): String = "${data.date} 'at' ${if (is24Hour) data.time24 else data.time12}"
+    internal fun dateTimePattern(): String =
+        data.dateTimeJoin.replace("{1}", data.date).replace("{0}", if (is24Hour) data.time24 else data.time12)
 
     private fun numberFormat() =
         DecimalFormat(

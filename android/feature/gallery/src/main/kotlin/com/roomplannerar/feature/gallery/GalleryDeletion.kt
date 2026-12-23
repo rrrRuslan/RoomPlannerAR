@@ -45,6 +45,8 @@ data class DeletionState(
     /** The deletion takes long: a spinner covers the screen. */
     val blocking: Boolean = false,
     val failure: DeleteFailure? = null,
+    /** A deletion is over and the counter has not taken the focus yet. */
+    val finished: Boolean = false,
 )
 
 private const val BLOCK_AFTER_MILLIS = 300L
@@ -100,9 +102,13 @@ internal class GalleryDeletion(
             slow.cancel()
             deleting = false
             val failure = DeleteFailure(++failures, failed.size, request.tab).takeIf { failed.isNotEmpty() }
-            mutableState.update { it.copy(blocking = false, failure = failure) }
+            mutableState.update { it.copy(blocking = false, failure = failure, finished = true) }
         }
         return true
+    }
+
+    fun counterFocused() {
+        mutableState.update { it.copy(finished = false) }
     }
 
     fun failureShown() {

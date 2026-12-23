@@ -251,4 +251,16 @@ class GalleryScreenScreenshotTest {
     @Test
     fun gallery_galleryAccessibility_selectionGridLargestFont() =
         snapshot("gallery_selection_grid_font", gridContent, fontScale = 2f, grid = true, selected = persistentSetOf())
+
+    @Test
+    fun gallery_galleryAccessibility_collapsedWithCancelLargestFont() {
+        val items = List(8) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+        val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
+        RuntimeEnvironment.setFontScale(2f)
+        composeRule.setContent {
+            RoomPlannerTheme { Surface { GalleryScreen(long, onAction = {}, formats = testFormats, query = "room") } }
+        }
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed_cancel_font.png")
+    }
 }

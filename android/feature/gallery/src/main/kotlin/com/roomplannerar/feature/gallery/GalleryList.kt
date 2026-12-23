@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -67,13 +69,15 @@ internal fun ItemCounter(
     matched: Int? = null,
 ) {
     val text = counterText(count, matched, formats)
+    val focus = LocalCounterFocus.current
+    val focusable = if (focus == null) Modifier else Modifier.focusRequester(focus).focusable()
     val spoken = counterText(count, LocalSpokenMatches.current, formats)
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
-            modifier.padding(top = Spacing.lg).semantics {
+            modifier.then(focusable).padding(top = Spacing.lg).semantics {
                 if (matched != null) {
                     liveRegion = LiveRegionMode.Polite
                     contentDescription = spoken
