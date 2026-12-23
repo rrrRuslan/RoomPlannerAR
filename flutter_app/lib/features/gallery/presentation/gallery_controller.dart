@@ -21,8 +21,6 @@ class GalleryController extends _$GalleryController {
   /// While re-reading, it is kept with `refreshing` set, so the
   /// screen can show progress and a repeated failure is a new state change
   /// (it notifies listeners again).
-  // TODO: also re-read whenever the main screen becomes visible again
-  // ("Gallery content loading"); implemented in the `add-gallery` change.
   Future<void> reload() => _reload(_shownItems());
 
   /// The message about a failed refresh was closed by the user; it comes back
