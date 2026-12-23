@@ -30,8 +30,8 @@
 
 - [ ] 3.1 Головний екран і вкладки: на iPhone без LiDAR без вкладок і з прямим запуском нового дизайну, на Android і iPhone з LiDAR — вибір «Add new design» / «Add new scan». Перевірка: widget-тести вимог «Gallery main screen», «Designs and Scans tabs», «Create actions on the main screen» з підробленим профілем пристрою.
 - [ ] 3.2 Читання сховища, стани екрана, картки. Перевірка: unit- і widget-тести вимог «Gallery content loading» і «Gallery item card».
-- [ ] 3.3 Групування й сортування. Перевірка: unit-тести вимоги «Grouping by date», як у 2.3.
-- [ ] 3.4 Пошук, лічильник, «немає результатів», список і сітка. Перевірка: widget- і golden-тести вимог «Search by name», «Empty tab state», «List and grid views».
+- [x] 3.3 Групування й сортування. Перевірка: unit-тести вимоги «Grouping by date», як у 2.3. Виконано в KAN-79: чисті функції `groupByDate` і `calendarAgeInDays`, unit-тести в `gallery_grouping_test.dart`; показ груп на екрані входить у верстку 3.4.
+- [ ] 3.4 Пошук, лічильник, «немає результатів», список і сітка. Перевірка: widget- і golden-тести вимог «Search by name», «Empty tab state», «List and grid views». Стан (KAN-79): є лише пошук за назвою (`searchByName`) з unit-тестами; лічильник пошуку, «немає результатів», список і сітка, widget- і golden-тести чекають на макет.
 - [ ] 3.5 Відкриття дизайну й скану з повідомленням про помилку. Перевірка: integration_test вимог «Open a saved design» і «Open a saved scan» на iOS-симуляторі й Android-емуляторі.
 - [ ] 3.6 Режим вибору, діалог видалення (iOS: закриття без вибору нічого не видаляє; Android: «Назад»), повне видалення. Перевірка: widget- і integration-тести вимог «Selection mode», «Delete confirmation», «Deleted items are removed completely», «Gallery updates after deletion».
 - [ ] 3.7 Доступність: VoiceOver і TalkBack, найбільший шрифт. Перевірка: widget-тести семантики вимоги «Gallery accessibility» і ручний прогін VoiceOver на iPhone (звіт у PR).
