@@ -112,6 +112,7 @@ class GalleryList extends StatelessWidget {
     this.onOpen,
     this.grid = false,
     this.total,
+    this.checkingAr = false,
     super.key,
   });
 
@@ -124,6 +125,9 @@ class GalleryList extends StatelessWidget {
 
   /// All items of the tab while [items] are the matches of a search.
   final int? total;
+
+  /// Designs cannot be opened until the AR support is checked.
+  final bool checkingAr;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +232,7 @@ class GalleryList extends StatelessWidget {
     item: item,
     date: formats.formatDateTime(item.savedAt),
     grid: grid,
+    checking: checkingAr && item.kind == GalleryItemKind.design,
     onTap: onOpen == null ? null : () => onOpen!(item),
   );
 }

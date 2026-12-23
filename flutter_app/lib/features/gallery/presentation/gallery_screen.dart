@@ -171,6 +171,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   Widget build(BuildContext context) {
     final scans = ref.watch(scansAvailableProvider).value ?? false;
     final selected = ref.watch(galleryTabProvider);
+    final checkingAr = ref.watch(arSupportCheckProvider).isLoading;
     final kind = scans ? selected : GalleryItemKind.design;
     // Both tabs stay read, so switching shows no loading again.
     for (final tab in [
@@ -211,6 +212,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
           onRetry: _controller(kind).reload,
           onGuide: _launching ? null : _open,
           onTopExtent: (extent) => _topExtent.value = extent,
+          checkingAr: checkingAr,
           grid: ref.watch(galleryGridViewProvider),
           onToggleView: _toggleView,
           query: ref.watch(gallerySearchProvider),
@@ -225,6 +227,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
             action: GalleryFab(
               scans: scans,
               launching: _launching,
+              checking: checkingAr,
               onAddDesign: _open,
               onAddScan: _open,
             ),

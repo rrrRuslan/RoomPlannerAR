@@ -23,3 +23,15 @@ FutureOr<bool> scansAvailable(Ref ref) {
         // The next look at the screen asks again (`ref.invalidate`).
       );
 }
+
+/// The check of the AR support of the device (`gallery.md`, 2.1); loading
+/// while it runs. Android only: the profile call answers once ARCore has. How
+/// it ends does not matter here: the states of `device-support` are shown on
+/// entering AR.
+@Riverpod(keepAlive: true)
+Future<void> arSupportCheck(Ref ref) async {
+  if (ref.watch(appPlatformProvider) != AppPlatform.android) return;
+  try {
+    await ref.watch(arBridgeProvider).readCapabilityProfile();
+  } on CapabilityProfileException catch (_) {}
+}

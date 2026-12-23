@@ -24,6 +24,7 @@ class GalleryCard extends StatefulWidget {
     required this.date,
     this.onTap,
     this.grid = false,
+    this.checking = false,
     super.key,
   });
 
@@ -37,6 +38,9 @@ class GalleryCard extends StatefulWidget {
 
   /// The tile of the grid instead of the card of the list.
   final bool grid;
+
+  /// The AR support is still being checked, and the card opens AR.
+  final bool checking;
 
   @override
   State<GalleryCard> createState() => _GalleryCardState();
@@ -74,7 +78,7 @@ class _GalleryCardState extends State<GalleryCard> {
           .galleryCardLabel(item.name, widget.date),
       excludeSemantics: true,
       button: true,
-      onTap: widget.onTap,
+      onTap: _onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(
           widget.grid ? AppRadius.md : AppRadius.lg,
@@ -130,6 +134,7 @@ class _GalleryCardState extends State<GalleryCard> {
                       ),
                     ),
                   ),
+                  if (widget.checking) _checking(context),
                   Positioned.fill(child: _press(context)),
                 ],
               ),
@@ -198,10 +203,32 @@ class _GalleryCardState extends State<GalleryCard> {
             ),
           ),
         ),
+        if (widget.checking) _checking(context),
         Positioned.fill(child: _press(context)),
       ],
     );
   }
+
+  /// Progress in the top right corner of the preview.
+  Widget _checking(BuildContext context) => Positioned(
+    top: AppSpacing.sm,
+    right: AppSpacing.sm,
+    child: Container(
+      width: 40,
+      height: 40,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Theme.of(context).colorScheme.scrim,
+      ),
+      child: CircularProgressIndicator.adaptive(
+        strokeWidth: 2,
+        valueColor: AlwaysStoppedAnimation(context.extraColors.onImage),
+      ),
+    ),
+  );
+
+  VoidCallback? get _onTap => widget.checking ? null : widget.onTap;
 
   /// Android answers a press with a ripple, iOS with a flat overlay.
   Widget _press(BuildContext context) {
@@ -215,7 +242,7 @@ class _GalleryCardState extends State<GalleryCard> {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: widget.onTap,
+        onTap: _onTap,
         excludeFromSemantics: true,
         splashFactory: ios ? NoSplash.splashFactory : null,
         splashColor: overlay,

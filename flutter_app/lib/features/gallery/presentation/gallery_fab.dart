@@ -8,18 +8,23 @@ const double _menuMinWidth = 220;
 
 /// The "+" button (`gallery.md`, 2.1). With scans it offers "Add new design"
 /// and "Add new scan" in a menu; without them it starts a design at once.
-/// While something is being opened it shows progress and ignores taps.
+/// While something is being opened, and while the AR support is being checked,
+/// it shows progress and ignores taps.
 class GalleryFab extends StatelessWidget {
   const GalleryFab({
     required this.scans,
     required this.launching,
     required this.onAddDesign,
     required this.onAddScan,
+    this.checking = false,
     super.key,
   });
 
   final bool scans;
   final bool launching;
+
+  /// The AR support of the device is still being checked.
+  final bool checking;
   final VoidCallback onAddDesign;
   final VoidCallback onAddScan;
 
@@ -48,7 +53,8 @@ class GalleryFab extends StatelessWidget {
   Widget _button(BuildContext context, VoidCallback open, FocusNode focus) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final onTap = launching
+    final busy = launching || checking;
+    final onTap = busy
         ? null
         : scans
         ? open
@@ -56,9 +62,11 @@ class GalleryFab extends StatelessWidget {
     return Semantics(
       button: true,
       container: true,
-      enabled: !launching,
+      enabled: !busy,
       label: launching
           ? l10n.galleryStarting
+          : checking
+          ? l10n.galleryCheckingAr
           : scans
           ? l10n.galleryAdd
           : l10n.galleryAddDesign,
@@ -79,7 +87,7 @@ class GalleryFab extends StatelessWidget {
             child: SizedBox.square(
               dimension: _fabSize,
               child: Center(
-                child: launching
+                child: busy
                     ? SizedBox.square(
                         dimension: 24,
                         child: CircularProgressIndicator.adaptive(

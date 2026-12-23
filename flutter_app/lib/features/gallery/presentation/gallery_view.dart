@@ -29,6 +29,7 @@ class GalleryView extends StatefulWidget {
     this.onToggleView,
     this.query = '',
     this.onQueryChanged,
+    this.checkingAr = false,
     super.key,
   });
 
@@ -61,6 +62,9 @@ class GalleryView extends StatefulWidget {
   /// The search text.
   final String query;
   final ValueChanged<String>? onQueryChanged;
+
+  /// The AR support of the device is still being checked.
+  final bool checkingAr;
 
   @override
   State<GalleryView> createState() => _GalleryViewState();
@@ -358,6 +362,7 @@ class _GalleryViewState extends State<GalleryView> {
         onOpen: widget.onOpen,
         items: _found!,
         total: widget.query.isEmpty ? null : items.length,
+        checkingAr: widget.checkingAr,
         formats: formats,
         now: widget.now,
       ),

@@ -45,6 +45,7 @@ Widget _app(
   bool scans = true,
   bool grid = false,
   String query = '',
+  bool checkingAr = false,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -60,6 +61,7 @@ Widget _app(
             action: GalleryFab(
               scans: scans,
               launching: false,
+              checking: checkingAr,
               onAddDesign: () {},
               onAddScan: () {},
             ),
@@ -72,6 +74,7 @@ Widget _app(
     grid: grid,
     onToggleView: () {},
     query: query,
+    checkingAr: checkingAr,
   ),
 );
 
@@ -320,5 +323,30 @@ void main() {
         );
       });
     }
+  }
+
+  for (final (suffix, dark, scale, grid) in [
+    ('', false, 1.0, false),
+    ('_dark', true, 1.0, false),
+    ('_largestFont', false, 2.0, false),
+    ('_grid', false, 1.0, true),
+  ]) {
+    testWidgets(
+      'deviceSupport_onDeviceArSupportDetection_checking${suffix}Golden',
+      (tester) async {
+        await _golden(
+          tester,
+          _app(
+            GalleryState.content(_items),
+            dark: dark,
+            grid: grid,
+            tabs: true,
+            checkingAr: true,
+          ),
+          'checkingAr$suffix',
+          textScale: scale,
+        );
+      },
+    );
   }
 }

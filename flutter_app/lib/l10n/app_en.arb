@@ -43,6 +43,7 @@
   "galleryNoResultsHint": "Please enter another search query",
   "gallerySearchCount": "{total, plural, one{{matched}/{totalText} item matched your search} other{{matched}/{totalText} items matched your search}}",
   "@gallerySearchCount": {"description": "`matched` and `totalText` are numbers in the format of the device region.", "placeholders": {"total": {"type": "int"}, "matched": {"type": "String"}, "totalText": {"type": "String"}}},
+  "galleryCheckingAr": "Checking AR support",
   "connectionLostBanner": "Internet connection lost",
   "@connectionLostBanner": {"description": "Banner and screen-reader announcement when the connection is lost (spec connectivity). Verbatim."},
   "connectionRestoredBanner": "Internet connection restored",

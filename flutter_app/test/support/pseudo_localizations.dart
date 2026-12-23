@@ -69,6 +69,7 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'galleryNoResultsScans',
     'galleryNoResultsHint',
     'gallerySearchCount',
+    'galleryCheckingAr',
     'connectionLostBanner',
     'connectionRestoredBanner',
     'stateOfflineTitle',
@@ -173,6 +174,8 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String gallerySearchCount(int total, String matched, String totalText) =>
       pseudo(super.gallerySearchCount(total, matched, totalText));
+  @override
+  String get galleryCheckingAr => pseudo(super.galleryCheckingAr);
   @override
   String get connectionLostBanner => pseudo(super.connectionLostBanner);
   @override
