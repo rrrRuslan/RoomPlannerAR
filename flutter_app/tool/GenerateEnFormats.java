@@ -6,6 +6,8 @@ import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.TreeMap;
 
@@ -25,7 +27,10 @@ public class GenerateEnFormats {
     }
     var profiles = new ArrayList<String>();
     var regions = new TreeMap<String, Integer>();
-    for (Locale locale : Locale.getAvailableLocales()) {
+    // Sorted, so that the order of the profiles does not depend on the JDK.
+    Locale[] locales = Locale.getAvailableLocales();
+    Arrays.sort(locales, Comparator.comparing(Locale::toLanguageTag));
+    for (Locale locale : locales) {
       if (!locale.getLanguage().equals("en") || locale.getCountry().isEmpty()
           || !locale.getScript().isEmpty() || !locale.getVariant().isEmpty()
           || locale.hasExtensions()) {

@@ -33,7 +33,10 @@ class DeviceSettingsSource {
       final map = await channel.invokeMapMethod<String, Object?>('read');
       if (map != null) {
         return (
-          region: map['region'] as String?,
+          region: switch (map['region']) {
+            final String region => region,
+            _ => null,
+          },
           use24HourFormat: map['use24HourFormat'] == true,
         );
       }

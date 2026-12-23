@@ -12,6 +12,9 @@ void main() {
       tester,
     ) async {
       debugDefaultTargetPlatformOverride = platform;
+      // Flutter reports another region than the native side: the latter wins.
+      tester.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       var region = 'US';
       var use24 = false;
       final messenger = tester.binding.defaultBinaryMessenger;
@@ -50,7 +53,7 @@ void main() {
     });
   }
 
-  testWidgets('${name}_regionFromDeviceLocaleNotResources', (tester) async {
+  testWidgets('${name}_withoutNativeSideUsesTheFlutterSettings', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('uk', 'DE')];
     tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
