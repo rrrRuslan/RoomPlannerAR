@@ -36,6 +36,21 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+// The demo gallery storage lives in core:data/src/debug only. R8's mapping lists the original names of the
+// classes in the release build, so it proves that the demo data is not there.
+val verifyReleaseHasNoDemoData =
+    tasks.register("verifyReleaseHasNoDemoData") {
+        val mapping = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
+        inputs.file(mapping)
+        dependsOn("mergeReleaseComposeMapping") // the last task that writes the mapping
+        doLast {
+            val classes = mapping.get().asFile.readText()
+            check("DemoGalleryRepository" !in classes) { "Demo gallery data is in the release build" }
+            check("LocalGalleryRepository" in classes) { "The real gallery storage is not in the release build" }
+        }
+    }
+tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(verifyReleaseHasNoDemoData) }
+
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:ui"))

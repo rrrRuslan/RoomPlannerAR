@@ -35,6 +35,9 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 - Числа, дати й час — лише через `rememberDeviceFormats()` (регіон пристрою, 12/24 год, часовий пояс).
 - Рядки з параметрами й множиною — через `safeStringResource` / `safePluralStringResource`; числа передаються вже відформатованим текстом (`%s`). Параметри перекладів перевіряє `TranslationResourcesTest`.
 
+## Демо-дані галереї
+Debug-збірка показує демо-дизайни й скани з памʼяті (`core/data/src/debug`), частину з превʼю у `cacheDir/demo-previews`; release читає справжнє сховище. `assembleRelease` перевіряє за R8 mapping, що демо-даних у ньому немає (`verifyReleaseHasNoDemoData`).
+
 ## Клієнт API
 `core:network` генерує клієнт (openapi-generator `kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) у `core/network/build/generated/`, коли існує `contracts/openapi.yaml`; інакше генерацію пропущено. Інший файл: `-PcontractSpec=<шлях>`. Згенерований код не редагується.
 

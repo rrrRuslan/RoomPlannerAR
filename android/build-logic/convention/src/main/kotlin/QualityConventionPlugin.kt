@@ -27,7 +27,9 @@ class QualityConventionPlugin : Plugin<Project> {
             extensions.configure<DetektExtension> {
                 buildUponDefaultConfig.set(true)
                 config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-                source.setFrom("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")
+                source.setFrom(
+                    listOf("main", "debug", "release", "test", "testDebug", "androidTest").map { "src/$it/kotlin" },
+                )
                 parallel.set(true)
             }
 

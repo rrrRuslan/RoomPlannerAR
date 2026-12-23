@@ -14,4 +14,7 @@ interface DesignDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(design: DesignEntity)
+
+    @Query("DELETE FROM designs WHERE id = :id")
+    suspend fun delete(id: String)
 }

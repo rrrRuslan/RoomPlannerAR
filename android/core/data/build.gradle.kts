@@ -12,4 +12,5 @@ dependencies {
     implementation(project(":core:network"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.lifecycle.process)
+    testImplementation(libs.robolectric) // real preview files of the debug demo storage
 }

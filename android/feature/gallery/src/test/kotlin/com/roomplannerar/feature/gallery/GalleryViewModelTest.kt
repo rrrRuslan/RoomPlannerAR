@@ -83,4 +83,24 @@ class GalleryViewModelTest {
                 assertEquals(content, awaitItem())
             }
         }
+
+    @Test
+    fun gallery_contentLoading_readsAgainWhenTheScreenIsShown() =
+        runTest {
+            val items = listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH))
+            viewModel.uiState.test {
+                assertEquals(GalleryUiState.Loading, awaitItem())
+                repository.emit(emptyList())
+                assertEquals(GalleryUiState.Empty, awaitItem())
+
+                repository.failNext()
+                viewModel.onAction(GalleryAction.ScreenShown)
+                assertEquals(GalleryUiState.Error, awaitItem())
+
+                repository.emit(items)
+                viewModel.onAction(GalleryAction.ScreenShown)
+                testScheduler.advanceUntilIdle()
+                assertEquals(1, (expectMostRecentItem() as GalleryUiState.Content).items.size)
+            }
+        }
 }

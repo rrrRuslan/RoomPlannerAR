@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.designsystem.theme.TopBarHeight
@@ -44,6 +45,10 @@ fun GalleryRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // The gallery header stands for the top bar: the connection banner sits below it.
     PublishTopBannerInset(inset = TopBarHeight)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onAction(GalleryAction.ScreenShown)
+        onPauseOrDispose {}
+    }
     GalleryScreen(uiState = uiState, onAction = viewModel::onAction, modifier = modifier)
 }
 
