@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/formats/device_formats.dart';
-import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -63,7 +63,7 @@ class GalleryView extends StatelessWidget {
 class _Items extends StatelessWidget {
   const _Items({required this.items, this.formats});
 
-  final List<DesignSummary> items;
+  final List<GalleryItem> items;
   final DeviceFormats? formats;
 
   @override

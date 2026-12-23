@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/device_settings.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -12,8 +13,9 @@ class GalleryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(galleryControllerProvider.notifier);
-    ref.listen(galleryControllerProvider, (_, next) {
+    final provider = galleryControllerProvider(GalleryItemKind.design);
+    final controller = ref.read(provider.notifier);
+    ref.listen(provider, (_, next) {
       if (next.value case GalleryContent(refreshing: true)) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
       } else if (next.value case GalleryContent(refreshFailed: true)) {
@@ -31,7 +33,7 @@ class GalleryScreen extends ConsumerWidget {
           );
       }
     });
-    final state = ref.watch(galleryControllerProvider);
+    final state = ref.watch(provider);
     // Items stay on screen while a refresh runs (value is kept on loading).
     final value = state.value;
     // The app bar is 56dp: the connection banner sits below it.

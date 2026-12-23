@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
-import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -13,8 +13,12 @@ import '../../support/fake_connectivity.dart';
 
 class _MockRepo extends Mock implements GalleryRepository {}
 
-DesignSummary _design(int i) =>
-    DesignSummary(id: '$i', name: 'Design $i', updatedAt: DateTime.utc(2026));
+GalleryItem _design(int i) => GalleryItem(
+  id: '$i',
+  name: 'Design $i',
+  kind: GalleryItemKind.design,
+  savedAt: DateTime.utc(2026),
+);
 
 Future<void> _pump(WidgetTester tester, _MockRepo repo) async {
   await tester.pumpWidget(
@@ -37,21 +41,23 @@ Future<void> _pump(WidgetTester tester, _MockRepo repo) async {
 void main() {
   testWidgets('gallery_galleryMainScreen_oneItemCounter', (tester) async {
     final repo = _MockRepo();
-    when(repo.listDesigns).thenAnswer((_) async => [_design(1)]);
+    when(() => repo.list(GalleryItemKind.design))
+        .thenAnswer((_) async => [_design(1)]);
     await _pump(tester, repo);
     expect(find.text('1 item'), findsOneWidget);
   });
 
   testWidgets('gallery_galleryMainScreen_twoItemsCounter', (tester) async {
     final repo = _MockRepo();
-    when(repo.listDesigns).thenAnswer((_) async => [_design(1), _design(2)]);
+    when(() => repo.list(GalleryItemKind.design))
+        .thenAnswer((_) async => [_design(1), _design(2)]);
     await _pump(tester, repo);
     expect(find.text('2 items'), findsOneWidget);
   });
 
   testWidgets('gallery_emptyTabState_counterShowsZero', (tester) async {
     final repo = _MockRepo();
-    when(repo.listDesigns).thenAnswer((_) async => []);
+    when(() => repo.list(GalleryItemKind.design)).thenAnswer((_) async => []);
     await _pump(tester, repo);
     expect(find.text('0 items'), findsOneWidget);
   });
@@ -60,30 +66,35 @@ void main() {
     tester,
   ) async {
     final repo = _MockRepo();
-    when(repo.listDesigns).thenThrow(Exception('boom'));
+    when(() => repo.list(GalleryItemKind.design)).thenThrow(Exception('boom'));
     await _pump(tester, repo);
     expect(find.text('Retry'), findsOneWidget);
 
-    when(repo.listDesigns).thenAnswer((_) async => [_design(1)]);
+    when(() => repo.list(GalleryItemKind.design))
+        .thenAnswer((_) async => [_design(1)]);
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
     expect(find.text('Design 1'), findsOneWidget);
-    verify(repo.listDesigns).called(2);
+    verify(() => repo.list(GalleryItemKind.design)).called(2);
   });
 
   testWidgets(
     'gallery_galleryContentLoading_refreshFailsShowsSnackbarWithRetry',
     (tester) async {
       final repo = _MockRepo();
-      when(repo.listDesigns).thenAnswer((_) async => [_design(1)]);
+      when(() => repo.list(GalleryItemKind.design))
+          .thenAnswer((_) async => [_design(1)]);
       await _pump(tester, repo);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(GalleryScreen)),
       );
 
-      when(repo.listDesigns).thenThrow(Exception('boom'));
-      await container.read(galleryControllerProvider.notifier).reload();
+      when(() => repo.list(GalleryItemKind.design))
+          .thenThrow(Exception('boom'));
+      await container
+          .read(galleryControllerProvider(GalleryItemKind.design).notifier)
+          .reload();
       await tester.pumpAndSettle();
 
       expect(find.text('Design 1'), findsOneWidget);
@@ -96,13 +107,17 @@ void main() {
     'gallery_galleryContentLoading_secondRefreshFailureShowsSnackbarAgain',
     (tester) async {
       final repo = _MockRepo();
-      when(repo.listDesigns).thenAnswer((_) async => [_design(1)]);
+      when(() => repo.list(GalleryItemKind.design))
+          .thenAnswer((_) async => [_design(1)]);
       await _pump(tester, repo);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(GalleryScreen)),
       );
-      when(repo.listDesigns).thenThrow(Exception('boom'));
-      await container.read(galleryControllerProvider.notifier).reload();
+      when(() => repo.list(GalleryItemKind.design))
+          .thenThrow(Exception('boom'));
+      await container
+          .read(galleryControllerProvider(GalleryItemKind.design).notifier)
+          .reload();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Retry'));
@@ -111,7 +126,7 @@ void main() {
 
       expect(find.text('Design 1'), findsOneWidget);
       expect(find.text('Could not refresh your designs.'), findsOneWidget);
-      verify(repo.listDesigns).called(3);
+      verify(() => repo.list(GalleryItemKind.design)).called(3);
     },
   );
 
@@ -119,9 +134,11 @@ void main() {
     'gallery_galleryContentLoading_readErrorThrownAsErrorGivesErrorState',
     (tester) async {
       final repo = _MockRepo();
-      when(repo.listDesigns).thenThrow(Exception('boom'));
+      when(() => repo.list(GalleryItemKind.design))
+          .thenThrow(Exception('boom'));
       await _pump(tester, repo);
-      when(repo.listDesigns).thenThrow(StateError('bug'));
+      when(() => repo.list(GalleryItemKind.design))
+          .thenThrow(StateError('bug'));
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Retry'), findsOneWidget);
@@ -134,7 +151,7 @@ void main() {
     tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final repo = _MockRepo();
-    when(repo.listDesigns)
+    when(() => repo.list(GalleryItemKind.design))
         .thenAnswer((_) async => [for (var i = 0; i < 1000; i++) _design(i)]);
     await _pump(tester, repo);
     expect(find.text('1.000 items'), findsOneWidget);

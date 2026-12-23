@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
-import 'package:room_planner_ar/features/gallery/domain/design_summary.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -14,10 +14,11 @@ void main() {
     final screens = <String, Widget Function(BuildContext)>{
       'galleryContent': (_) => GalleryView(
         state: GalleryState.content([
-          DesignSummary(
+          GalleryItem(
             id: '1',
             name: 'Living room',
-            updatedAt: DateTime.utc(2026),
+            kind: GalleryItemKind.design,
+            savedAt: DateTime.utc(2026),
           ),
         ]),
       ),

@@ -59,3 +59,7 @@ lib/
 
 - Таблиця `cldr_en_data.dart` генерується `tool/GenerateEnFormats.java` з CLDR 42 (JDK 21) і комітиться: `intl` не має `en_001`, `en_DE` тощо.
 - Переклади ARB перевіряє `test/l10n/arb_check_test.dart`; `dart run tool/arb_check.dart --strip` прибирає рядки з невідповідними параметрами.
+
+## Дані галереї
+
+Debug-збірки й тести мають демо-елементи в памʼяті (`DemoGalleryRepository`, тестовий вхід за ADR-011); release і profile використовують порожній `EmptyGalleryRepository`, доки немає справжнього сховища.
