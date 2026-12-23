@@ -2,9 +2,9 @@ package com.roomplannerar.core.ui.format
 
 import android.content.Context
 import android.content.res.Configuration
-import android.icu.text.DateFormat
-import android.icu.text.DateTimePatternGenerator
-import android.icu.text.NumberFormat
+import android.icu.text.DateFormatSymbols
+import android.icu.text.DecimalFormat
+import android.icu.text.DecimalFormatSymbols
 import android.icu.text.SimpleDateFormat
 import android.icu.util.TimeZone
 import android.icu.util.ULocale
@@ -20,7 +20,8 @@ import android.text.format.DateFormat as AndroidDateFormat
 /**
  * Numbers, dates and time as the device settings ask (`localization`). The language is always English: only the
  * [region] of the device locale, the 12/24-hour setting and the time [zone] come from the device.
- * The ICU formatters are created once per instance and are not thread-safe: use an instance on the main thread.
+ * The data is CLDR 42 ([cldrEnRegions]); ICU only applies it.
+ * The formatters are created once per instance and are not thread-safe: use an instance on the main thread.
  */
 @Immutable
 data class DeviceFormats(
@@ -28,12 +29,16 @@ data class DeviceFormats(
     val is24Hour: Boolean,
     val zone: ZoneId,
 ) {
-    private val integerFormat by lazy { NumberFormat.getInstance(formattingLocale(region)) }
+    private val data: CldrEnProfile
+        get() = cldrEnRegions.getValue(formattingLocale(region).country)
 
-    private val decimalFormat by lazy { NumberFormat.getInstance(formattingLocale(region)) }
+    private val integerFormat by lazy { numberFormat() }
+
+    private val decimalFormat by lazy { numberFormat() }
 
     private val dateTimeFormat by lazy {
-        SimpleDateFormat(dateTimePattern(), formattingLocale(region)).also {
+        SimpleDateFormat(dateTimePattern(), englishNames).also {
+            it.dateFormatSymbols = DateFormatSymbols(englishNames).apply { amPmStrings = arrayOf(data.am, data.pm) }
             it.timeZone = TimeZone.getTimeZone(zone.id)
         }
     }
@@ -55,29 +60,28 @@ data class DeviceFormats(
     /** Full date and short time, like `Saturday, December 12, 2026 at 3:05 PM`. */
     fun dateTime(instant: Instant): String = dateTimeFormat.format(Date.from(instant))
 
-    /** The CLDR pattern of the locale, with the time part replaced to follow the 12/24-hour setting. */
-    internal fun dateTimePattern(): String {
-        val locale = formattingLocale(region)
-        val full = DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT, locale) as SimpleDateFormat
-        val localeTime = (DateFormat.getTimeInstance(DateFormat.SHORT, locale) as SimpleDateFormat).toPattern()
-        val skeleton = if (is24Hour) "Hm" else "hm"
-        val deviceTime = DateTimePatternGenerator.getInstance(locale).getBestPattern(skeleton)
-        return full.toPattern().replace(localeTime, deviceTime)
-    }
+    /** The date pattern of the region joined with its time pattern of the 12/24-hour setting. */
+    internal fun dateTimePattern(): String = "${data.date} 'at' ${if (is24Hour) data.time24 else data.time12}"
+
+    private fun numberFormat() =
+        DecimalFormat(
+            data.numberPattern,
+            DecimalFormatSymbols(englishNames).apply {
+                decimalSeparator = data.decimalSeparator
+                groupingSeparator = data.groupingSeparator
+            },
+        )
 }
+
+private val englishNames = ULocale.US
 
 private val fallbackLocale = ULocale("en", "001")
 
-internal val englishRegions: Set<String> by lazy {
-    ULocale
-        .getAvailableLocales()
-        .filter { it.language == "en" && it.script.isEmpty() && it.variant.isEmpty() }
-        .mapTo(mutableSetOf()) { it.country }
-}
+internal val englishRegions: Set<String> get() = cldrEnRegions.keys
 
-/** CLDR `en-<region>`, or `en-001` when there is no such data or no region. */
+/** CLDR `en-<region>`, or `en-001` when the frozen CLDR 42 list has no such region or there is no region. */
 fun formattingLocale(region: String): ULocale =
-    if (region.isNotEmpty() && region in englishRegions) ULocale("en", region) else fallbackLocale
+    if (region in englishRegions) ULocale("en", region) else fallbackLocale
 
 /** Current device settings. The region is taken from the system locale, not from the locale of the resources. */
 fun Context.deviceFormats(): DeviceFormats {
