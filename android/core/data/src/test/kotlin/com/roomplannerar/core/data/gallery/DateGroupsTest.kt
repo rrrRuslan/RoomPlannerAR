@@ -1,7 +1,5 @@
-package com.roomplannerar.core.data
+package com.roomplannerar.core.data.gallery
 
-import com.roomplannerar.core.data.gallery.DateGroup
-import com.roomplannerar.core.data.gallery.groupByDate
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
 import org.junit.Assert.assertEquals
