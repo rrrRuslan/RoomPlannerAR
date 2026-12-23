@@ -6,12 +6,19 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.toImmutableSet
@@ -83,6 +90,22 @@ class GalleryDeleteDialogTest {
         composeRule.onNodeWithText("Delete").performClick()
 
         assertEquals(listOf<GalleryAction>(DeletionAction.Dismiss, DeletionAction.Confirm), actions)
+    }
+
+    @Test
+    fun gallery_deleteConfirmation_onlyATapOutsideTheDialogDismisses() {
+        deletion = DeletionState(confirmation(2, DeleteScope.Selected))
+        show()
+        // The scrim and the card are not elements for the screen reader: only the two actions can be activated.
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+
+        composeRule.onNodeWithText("Delete 2 designs?").performTouchInput { click() }
+        composeRule.waitForIdle()
+        assertEquals(emptyList<GalleryAction>(), actions)
+
+        composeRule.onNode(isRoot() and hasAnyDescendant(isDialog())).performTouchInput { click(Offset(1f, 1f)) }
+        composeRule.waitForIdle()
+        assertEquals(listOf<GalleryAction>(DeletionAction.Dismiss), actions)
     }
 
     @Test
