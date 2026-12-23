@@ -58,3 +58,4 @@ lib/
 `lib/core/formats/device_formats.dart` (вимоги `localization`): дані CLDR локалі `en-<регіон>` пристрою, інакше `en-001`; віджети беруть `deviceFormattingProvider`. Регіон і 12/24 год читає канал `com.roomplannerar.flutter/device_settings` (`MainActivity.kt`, `AppDelegate.swift`).
 
 - Таблиця `cldr_en_data.dart` генерується `tool/GenerateEnFormats.java` з CLDR 42 (JDK 21) і комітиться: `intl` не має `en_001`, `en_DE` тощо.
+- Переклади ARB перевіряє `test/l10n/arb_check_test.dart`; `dart run tool/arb_check.dart --strip` прибирає рядки з невідповідними параметрами.
