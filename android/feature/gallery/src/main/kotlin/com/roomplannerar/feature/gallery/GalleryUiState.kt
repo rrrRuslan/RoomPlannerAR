@@ -28,6 +28,8 @@ enum class GalleryTab {
 data class GalleryPage(
     val tab: GalleryTab = GalleryTab.Designs,
     val content: GalleryUiState = GalleryUiState.Loading,
+    /** Something is being opened: further taps must not open a second screen. */
+    val launching: Boolean = false,
 )
 
 sealed interface GalleryUiState {
@@ -62,6 +64,9 @@ sealed interface GalleryAction {
     ) : GalleryAction
 
     data object Retry : GalleryAction
+
+    /** A card or an item of the "+" menu was chosen. */
+    data object Open : GalleryAction
 
     /** The screen became visible: the storage is read again, and dates are grouped by the current day. */
     data object ScreenShown : GalleryAction

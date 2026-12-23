@@ -40,7 +40,7 @@ private val PillMinHeight = 56.dp
 private val TabIconSize = 24.dp
 
 // `elevationFloating` of the design.
-private val FloatingShadow =
+internal val FloatingShadow =
     Shadow(radius = 12.dp, color = Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 4.dp))
 
 /** The texts and the icon that differ between the tabs. */
@@ -82,11 +82,13 @@ internal val GalleryTab.texts: TabTexts
             }
         }
 
-/** The floating tab pill over a fade of the background; touches beside the pill reach the list. */
+/** The floating tab pill and the "+" button over a fade of the background; touches beside the pill reach the list. */
 @Composable
 internal fun GalleryBottomBar(
     selected: GalleryTab,
     onSelect: (GalleryTab) -> Unit,
+    launching: Boolean,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val background = MaterialTheme.colorScheme.background
@@ -97,6 +99,8 @@ internal fun GalleryBottomBar(
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = GRADIENT_ALPHA))))
                 .padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier =
@@ -113,6 +117,7 @@ internal fun GalleryBottomBar(
                 Tab(tab.texts, tab == selected, { onSelect(tab) }, Modifier.weight(1f))
             }
         }
+        GalleryFab(launching, onOpen)
     }
 }
 

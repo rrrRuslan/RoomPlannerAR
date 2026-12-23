@@ -23,4 +23,11 @@
   <string name="gallery_empty_scans_hint">Press the + button and create your new scan</string>
   <string name="gallery_error_scans">Could not load your scans.</string>
   <string name="gallery_refresh_failed_scans">Could not refresh your scans.</string>
+  <string name="gallery_add">Add new design or scan</string>
+  <string name="gallery_add_design">Add new design</string>
+  <string name="gallery_add_scan">Add new scan</string>
+  <string name="gallery_starting">Starting</string>
+  <string name="gallery_back">Back</string>
+  <string name="gallery_coming_soon_title">Not available yet</string>
+  <string name="gallery_coming_soon_message">This feature is coming in a later version.</string>
 </resources>

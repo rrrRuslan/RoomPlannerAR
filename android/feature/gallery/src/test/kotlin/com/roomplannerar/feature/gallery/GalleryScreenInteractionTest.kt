@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -44,10 +45,14 @@ class GalleryScreenInteractionTest {
 
     private var tab by mutableStateOf(GalleryTab.Designs)
 
+    private var launching by mutableStateOf(false)
+
     private fun show(initial: GalleryUiState) {
         state = initial
         composeRule.setContent {
-            RoomPlannerTheme { GalleryScreen(state, onAction = actions::add, formats = testFormats, tab = tab) }
+            RoomPlannerTheme {
+                GalleryScreen(state, onAction = actions::add, formats = testFormats, tab = tab, launching = launching)
+            }
         }
     }
 
@@ -171,6 +176,30 @@ class GalleryScreenInteractionTest {
 
         composeRule.onNode(hasText("Designs") and isSelectable()).performClick()
         composeRule.onNodeWithText("30 items").assertIsDisplayed()
+    }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_menuOffersDesignAndScan() {
+        show(testContent)
+
+        listOf("Add new design", "Add new scan").forEach { item ->
+            composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
+            composeRule.onNodeWithText(item).performClick()
+        }
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).performClick()
+
+        assertEquals(List(3) { GalleryAction.Open }, actions)
+        composeRule.onNodeWithText("Add new design").assertDoesNotExist()
+    }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_nothingReactsWhileStarting() {
+        composeRule.mainClock.autoAdvance = false // the spinner never stops
+        launching = true
+        show(testContent)
+
+        composeRule.onNodeWithContentDescription("Starting").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertIsNotEnabled()
     }
 
     @Test

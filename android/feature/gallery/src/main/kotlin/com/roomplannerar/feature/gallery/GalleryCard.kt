@@ -2,6 +2,7 @@ package com.roomplannerar.feature.gallery
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -28,8 +30,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -54,6 +60,7 @@ internal fun GalleryCard(
     previewPath: String?,
     savedAt: Instant,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(
         modifier =
@@ -61,8 +68,23 @@ internal fun GalleryCard(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clickable(
+                    enabled = onClick != null,
+                    interactionSource = null,
+                    indication = ripple(color = AppTheme.extraColors.onImage),
+                ) { onClick?.invoke() }
                 // One node for the screen reader.
-                .clearAndSetSemantics { contentDescription = description },
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    if (onClick == null) disabled()
+                    onClick?.let { open ->
+                        onClick {
+                            open()
+                            true
+                        }
+                    }
+                },
     ) {
         val preview = rememberPreview(previewPath, savedAt, constraints.maxWidth)
         preview?.image?.let {

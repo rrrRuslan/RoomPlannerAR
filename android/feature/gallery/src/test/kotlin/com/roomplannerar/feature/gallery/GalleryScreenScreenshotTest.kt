@@ -124,4 +124,25 @@ class GalleryScreenScreenshotTest {
     @Test
     fun gallery_galleryAccessibility_noScansLargestFont() =
         snapshot("gallery_scans_empty_font", GalleryUiState.Empty(), fontScale = 2f, tab = GalleryTab.Scans)
+
+    private fun comingSoon(
+        name: String,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.setContent {
+            RoomPlannerTheme(darkTheme = dark) { Surface { ComingSoonScreen(onBack = {}) } }
+        }
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png")
+    }
+
+    @Test
+    fun gallery_openASavedDesign_comingSoon() = comingSoon("coming_soon")
+
+    @Test
+    fun gallery_openASavedDesign_comingSoonDark() = comingSoon("coming_soon_dark", dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_comingSoonLargestFont() = comingSoon("coming_soon_font", fontScale = 2f)
 }

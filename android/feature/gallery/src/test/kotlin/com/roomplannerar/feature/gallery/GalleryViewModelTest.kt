@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Clock
@@ -180,6 +182,24 @@ class GalleryViewModelTest {
                     }
                 assertEquals(GalleryTab.Scans, page.tab)
                 assertEquals(1, (page.content as GalleryUiState.Content).itemCount)
+            }
+        }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_onlyOneLaunchUntilTheScreenIsShownAgain() =
+        runTest {
+            viewModel.page.test {
+                skipItems(1)
+                repository.emit(emptyList())
+                awaitItem()
+
+                assertTrue(viewModel.startLaunch())
+                assertFalse(viewModel.startLaunch())
+                assertTrue(awaitItem().launching)
+
+                viewModel.onAction(GalleryAction.ScreenShown)
+                testScheduler.advanceUntilIdle()
+                assertFalse(expectMostRecentItem().launching)
             }
         }
 

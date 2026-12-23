@@ -43,6 +43,7 @@ import java.time.Instant
 
 @Composable
 fun GalleryRoute(
+    onOpenComingSoon: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
@@ -53,7 +54,14 @@ fun GalleryRoute(
         viewModel.onAction(GalleryAction.ScreenShown)
         onPauseOrDispose {}
     }
-    GalleryScreen(page.content, viewModel::onAction, modifier, tab = page.tab)
+    val onAction = { action: GalleryAction ->
+        if (action != GalleryAction.Open) {
+            viewModel.onAction(action)
+        } else if (viewModel.startLaunch()) {
+            onOpenComingSoon()
+        }
+    }
+    GalleryScreen(page.content, onAction, modifier, tab = page.tab, launching = page.launching)
 }
 
 @Composable
@@ -63,7 +71,9 @@ fun GalleryScreen(
     modifier: Modifier = Modifier,
     formats: DeviceFormats = rememberDeviceFormats(),
     tab: GalleryTab = GalleryTab.Designs,
+    launching: Boolean = false,
 ) {
+    val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
     val texts = tab.texts
     RefreshFailedMessage((uiState as? GalleryUiState.Loaded)?.refreshFailure, texts, snackbar, onAction)
@@ -84,10 +94,27 @@ fun GalleryScreen(
             )
             HorizontalDivider(color = AppTheme.extraColors.separatorTranslucent)
             when (uiState) {
-                GalleryUiState.Loading -> GallerySkeleton()
-                is GalleryUiState.Empty -> EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
-                is GalleryUiState.Content -> GalleryList(uiState, formats, list, barPadding)
-                GalleryUiState.Error -> StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
+                GalleryUiState.Loading -> {
+                    GallerySkeleton()
+                }
+
+                is GalleryUiState.Empty -> {
+                    EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
+                }
+
+                is GalleryUiState.Content -> {
+                    GalleryList(
+                        uiState,
+                        formats,
+                        list,
+                        barPadding,
+                        onOpen = open.takeUnless { launching },
+                    )
+                }
+
+                GalleryUiState.Error -> {
+                    StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
+                }
             }
         }
         GalleryBottomBar(
@@ -100,6 +127,8 @@ fun GalleryScreen(
                     scope.launch { if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0) }
                 }
             },
+            launching = launching,
+            onOpen = open,
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
         )
         GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding))
