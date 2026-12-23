@@ -8,6 +8,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +23,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,7 +98,10 @@ fun GalleryScreen(
     var headerHeight by remember { mutableIntStateOf(0) }
     // The connection banner sits below the upper part as it is now.
     PublishTopBannerInset(inset = with(LocalDensity.current) { headerHeight.toDp() })
-    val barPadding = with(LocalDensity.current) { barHeight.toDp() }
+    // The bar stays under the keyboard; what scrolls ends above whichever is higher.
+    val barPadding = max(with(LocalDensity.current) { barHeight.toDp() }, keyboardHeight())
+    HideKeyboardOnDrag(scroll.list)
+    val spoken = rememberSpokenMatches((uiState as? GalleryUiState.Content)?.matched)
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GalleryTopBar(
@@ -124,35 +129,37 @@ fun GalleryScreen(
                 },
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
-            when (uiState) {
-                GalleryUiState.Loading -> {
-                    GallerySkeleton(asGrid = grid)
-                }
-
-                is GalleryUiState.Empty -> {
-                    EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
-                }
-
-                is GalleryUiState.Content -> {
-                    if (uiState.matched == 0) {
-                        NoResults(tab.texts, uiState.itemCount, formats, barPadding)
-                        return@Column
+            CompositionLocalProvider(LocalSpokenMatches provides spoken) {
+                when (uiState) {
+                    GalleryUiState.Loading -> {
+                        GallerySkeleton(asGrid = grid)
                     }
-                    GalleryList(
-                        uiState,
-                        formats,
-                        scroll.list,
-                        barPadding,
-                        asGrid = grid,
-                        modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
-                        onOpen = open.takeUnless { launching },
-                        // A design opens in AR; a scan opens as a plan of the room.
-                        checkingAr = checkingAr && tab == GalleryTab.Designs,
-                    )
-                }
 
-                GalleryUiState.Error -> {
-                    StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
+                    is GalleryUiState.Empty -> {
+                        EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
+                    }
+
+                    is GalleryUiState.Content -> {
+                        if (uiState.matched == 0) {
+                            NoResults(tab.texts, uiState.itemCount, formats, barPadding)
+                            return@CompositionLocalProvider
+                        }
+                        GalleryList(
+                            uiState,
+                            formats,
+                            scroll.list,
+                            barPadding,
+                            asGrid = grid,
+                            modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
+                            onOpen = open.takeUnless { launching },
+                            // A design opens in AR; a scan opens as a plan of the room.
+                            checkingAr = checkingAr && tab == GalleryTab.Designs,
+                        )
+                    }
+
+                    GalleryUiState.Error -> {
+                        StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
+                    }
                 }
             }
         }

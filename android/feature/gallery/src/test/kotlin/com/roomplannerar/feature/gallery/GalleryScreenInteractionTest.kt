@@ -1,5 +1,7 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,7 +12,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -60,10 +64,12 @@ class GalleryScreenInteractionTest {
     private var checkingAr by mutableStateOf(false)
 
     private var grid by mutableStateOf(false)
+    private var back: OnBackPressedDispatcher? = null
 
     private fun show(initial: GalleryUiState) {
         state = initial
         composeRule.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             RoomPlannerTheme {
                 GalleryScreen(
                     state,
@@ -358,6 +364,32 @@ class GalleryScreenInteractionTest {
         show(GalleryUiState.Error)
 
         composeRule.onNodeWithText("Search").assertIsNotEnabled()
+    }
+
+    @Test
+    fun gallery_searchByName_listDragHidesTheKeyboardAndBackClearsTheQuery() {
+        show(testContent)
+        composeRule.onNode(hasSetTextAction()).performTextInput("kit")
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
+
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNode(hasSetTextAction()).assertIsNotFocused()
+        composeRule.onNodeWithText("Cancel").assertExists()
+
+        composeRule.runOnUiThread { back!!.onBackPressed() }
+        composeRule.waitForIdle()
+        assertEquals(GalleryAction.SetQuery(""), actions.last())
+        composeRule.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_searchCounterIsReadOutAfterAPause() {
+        show(testContent.copy(itemCount = 3, matched = 2))
+        composeRule.mainClock.advanceTimeBy(600)
+
+        composeRule
+            .onNodeWithContentDescription("2/3 items matched your search")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
     }
 
     @Test

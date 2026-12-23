@@ -32,9 +32,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,11 +66,18 @@ internal fun ItemCounter(
     matched: Int? = null,
 ) {
     val text = counterText(count, matched, formats)
+    val spoken = counterText(count, LocalSpokenMatches.current, formats)
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(top = Spacing.lg),
+        modifier =
+            modifier.padding(top = Spacing.lg).semantics {
+                if (matched != null) {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = spoken
+                }
+            },
     )
 }
 

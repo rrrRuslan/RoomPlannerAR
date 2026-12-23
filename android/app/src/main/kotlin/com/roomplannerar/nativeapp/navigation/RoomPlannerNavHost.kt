@@ -1,7 +1,11 @@
 package com.roomplannerar.nativeapp.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -16,7 +20,11 @@ fun RoomPlannerNavHost(modifier: Modifier = Modifier) {
     NavHost(
         navController = navController,
         startDestination = GalleryDestination,
-        modifier = modifier.fillMaxSize().safeDrawingPadding(),
+        // Not the keyboard: a screen with a text field decides itself what moves above it.
+        modifier =
+            modifier.fillMaxSize().windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout),
+            ),
     ) {
         composable<GalleryDestination> {
             GalleryRoute(onOpenComingSoon = { navController.navigate(ComingSoonDestination) })
