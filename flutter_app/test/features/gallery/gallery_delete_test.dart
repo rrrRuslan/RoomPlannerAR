@@ -126,6 +126,35 @@ void main() {
     expect(find.text('Done'), findsNothing);
   });
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('gallery_deleteConfirmation_androidMarginsAtScale_$scale', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await pump(tester);
+      await select(tester);
+      await tap(tester, find.text('Delete All'));
+
+      final dialog = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final title = tester.getRect(inDialog('Delete all 3 designs?'));
+      final message = tester.getRect(inDialog(_permanent));
+      expect(title.top - dialog.top, 16);
+      for (final text in [title, message]) {
+        expect(text.left - dialog.left, 16);
+        expect(dialog.right - text.right, 16);
+      }
+      expect(message.top - title.bottom, 16);
+    });
+  }
+
   testWidgets('gallery_deleteConfirmation_all', (tester) async {
     await pump(tester);
     await select(tester);

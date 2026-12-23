@@ -117,21 +117,29 @@ Future<DeletionAnswer> confirmDeletion(
         backgroundColor: colors.surfaceElevated,
         surfaceTintColor: Colors.transparent,
         insetPadding: const EdgeInsets.all(AppSpacing.xxl),
-        titlePadding: const EdgeInsets.all(AppSpacing.lg),
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        // `AlertDialog` shrinks these two with a larger font, to a third; the
+        // margins of 16 are inside the title and the text instead.
+        titlePadding: EdgeInsets.zero,
+        contentPadding: EdgeInsets.zero,
         actionsPadding: const EdgeInsets.all(AppSpacing.lg),
         buttonPadding: EdgeInsets.zero,
         // The text scrolls, the actions stay; when they do not fit in a row,
         // the delete action is on top.
         scrollable: true,
         actionsOverflowDirection: VerticalDirection.up,
-        title: Text(title, style: theme.textTheme.headlineSmall),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Text(
-            message,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+        title: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Text(title, style: theme.textTheme.headlineSmall),
+        ),
+        content: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: Text(
+              message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
