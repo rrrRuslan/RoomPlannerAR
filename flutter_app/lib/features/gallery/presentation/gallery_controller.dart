@@ -25,6 +25,19 @@ class GalleryController extends _$GalleryController {
   // ("Gallery content loading"); implemented in the `add-gallery` change.
   Future<void> reload() => _reload(_shownItems());
 
+  /// The message about a failed refresh was closed by the user; it comes back
+  /// only with the next failure.
+  void dismissRefreshFailure() {
+    switch (state.value) {
+      case GalleryContent(:final items, refreshFailed: true):
+        state = AsyncData(GalleryState.content(items));
+      case GalleryEmpty(refreshFailed: true):
+        state = const AsyncData(GalleryState.empty());
+      default:
+        break;
+    }
+  }
+
   /// Removes the items and re-reads the storage, so that only what is really
   /// left is shown. Returns the ids that could not be removed.
   Future<Set<String>> delete(Set<String> ids) async {
