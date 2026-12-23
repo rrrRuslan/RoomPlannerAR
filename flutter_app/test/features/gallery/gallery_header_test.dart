@@ -79,21 +79,26 @@ void main() {
     ) async {
       debugDefaultTargetPlatformOverride = platform;
       await pump(tester);
-      expect(height(tester), 113);
+      expect(height(tester), 161);
       expect(title(tester).style?.fontSize, 34);
-      expect(bannerExtent(tester), 113);
+      expect(bannerExtent(tester), 161);
 
       // Pixel for pixel with the list.
-      final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
+      );
       scroll.position.jumpTo(20);
       await tester.pumpAndSettle();
-      expect(height(tester), 93);
+      expect(height(tester), 141);
 
       scroll.position.jumpTo(300);
       await tester.pumpAndSettle();
-      expect(height(tester), 65);
+      expect(height(tester), 113);
       expect(title(tester).style?.fontSize, 17);
-      expect(bannerExtent(tester), 65);
+      expect(bannerExtent(tester), 113);
       final left = tester
           .getTopLeft(
             find.descendant(
@@ -107,10 +112,10 @@ void main() {
       // Opens again only at the start of the list.
       scroll.position.jumpTo(100);
       await tester.pumpAndSettle();
-      expect(height(tester), 65);
+      expect(height(tester), 113);
       scroll.position.jumpTo(0);
       await tester.pumpAndSettle();
-      expect(height(tester), 113);
+      expect(height(tester), 161);
       debugDefaultTargetPlatformOverride = null;
     });
   }
@@ -124,10 +129,10 @@ void main() {
 
   testWidgets('gallery_emptyTabState_topStaysOpen', (tester) async {
     await pump(tester, items: 0);
-    expect(height(tester), 113);
+    expect(height(tester), 161);
     expect(
       tester.getTopLeft(find.text('0 items')).dy,
-      greaterThanOrEqualTo(113),
+      greaterThanOrEqualTo(161),
     );
   });
 }

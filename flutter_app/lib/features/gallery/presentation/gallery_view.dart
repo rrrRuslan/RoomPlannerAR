@@ -3,10 +3,12 @@ import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_query.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_menu.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_search_field.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_skeleton.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -25,6 +27,8 @@ class GalleryView extends StatefulWidget {
     this.onTopExtent,
     this.grid = false,
     this.onToggleView,
+    this.query = '',
+    this.onQueryChanged,
     super.key,
   });
 
@@ -54,6 +58,10 @@ class GalleryView extends StatefulWidget {
   final bool grid;
   final VoidCallback? onToggleView;
 
+  /// The search text.
+  final String query;
+  final ValueChanged<String>? onQueryChanged;
+
   @override
   State<GalleryView> createState() => _GalleryViewState();
 }
@@ -63,12 +71,61 @@ class _GalleryViewState extends State<GalleryView> {
   double _offset = 0;
   double? _reported;
 
-  /// Only a list scrolls the large title away; the other states keep it.
-  double _collapsed(BuildContext context) => switch (widget.state) {
-    GalleryContent() ||
-    GalleryOffline() => _offset.clamp(0, galleryLargeTitleHeight(context)),
-    _ => 0,
+  late final _query = TextEditingController(text: widget.query);
+  final _focus = FocusNode();
+
+  /// "Back" closes an open menu first.
+  bool _menuOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // "Cancel" is there while the field has the focus.
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(GalleryView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.query != _query.text) _query.text = widget.query;
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// The items of the tab the search leaves; null without items.
+  List<GalleryItem>? get _found => switch (widget.state) {
+    GalleryContent(:final items) || GalleryOffline(:final items) =>
+      widget.query.isEmpty ? items : searchByName(items, widget.query),
+    _ => null,
   };
+
+  void _change(String query) => widget.onQueryChanged?.call(query);
+
+  void _cancel() {
+    _query.clear();
+    _focus.unfocus();
+    _change('');
+  }
+
+  bool _onMenu(GalleryMenuNotification menu) {
+    if (menu.open) {
+      _menuOpen = true;
+    } else {
+      // The same "back" that closed it must still see it as open.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _menuOpen = false);
+    }
+    return true;
+  }
+
+  /// Only a list scrolls the large title away; the other states keep it.
+  double _collapsed(BuildContext context) => (_found?.isEmpty ?? true)
+      ? 0
+      : _offset.clamp(0, galleryLargeTitleHeight(context));
 
   bool _onScroll(ScrollMetrics metrics, int depth) {
     if (depth == 0 &&
@@ -93,7 +150,11 @@ class _GalleryViewState extends State<GalleryView> {
     final scans = widget.kind == GalleryItemKind.scan;
     final collapsed = _collapsed(context);
     _report(galleryHeaderHeight(context, collapsed: collapsed));
-    return Scaffold(
+    final searchable = switch (widget.state) {
+      GalleryLoading() || GalleryError() => false,
+      _ => true,
+    };
+    final scaffold = Scaffold(
       extendBody: true,
       bottomNavigationBar: widget.bottomBar,
       body: Stack(
@@ -102,7 +163,11 @@ class _GalleryViewState extends State<GalleryView> {
             child: NotificationListener<ScrollMetricsNotification>(
               onNotification: (n) => _onScroll(n.metrics, n.depth),
               child: NotificationListener<ScrollUpdateNotification>(
-                onNotification: (n) => _onScroll(n.metrics, n.depth),
+                onNotification: (n) {
+                  // Scrolling the list puts the keyboard away.
+                  if (n.dragDetails != null && n.depth == 0) _focus.unfocus();
+                  return _onScroll(n.metrics, n.depth);
+                },
                 child: Builder(
                   builder: (context) {
                     // The content scrolls under the top part.
@@ -127,6 +192,23 @@ class _GalleryViewState extends State<GalleryView> {
             child: GalleryHeader(
               title: scans ? l10n.galleryTitleScans : l10n.galleryTitleDesigns,
               collapsed: collapsed,
+              leading: _focus.hasFocus || widget.query.isNotEmpty
+                  ? TextButton(
+                      onPressed: _cancel,
+                      child: Text(
+                        l10n.galleryCancel,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: context.extraColors.textAction),
+                      ),
+                    )
+                  : null,
+              search: GallerySearchField(
+                controller: _query,
+                focusNode: _focus,
+                enabled: searchable,
+                onChanged: _change,
+              ),
               actions: [
                 IconButton(
                   onPressed: widget.onGuide,
@@ -139,6 +221,16 @@ class _GalleryViewState extends State<GalleryView> {
             ),
           ),
         ],
+      ),
+    );
+    return NotificationListener<GalleryMenuNotification>(
+      onNotification: _onMenu,
+      child: PopScope(
+        canPop: widget.query.isEmpty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !_menuOpen) _cancel();
+        },
+        child: scaffold,
       ),
     );
   }
@@ -209,12 +301,34 @@ class _GalleryViewState extends State<GalleryView> {
         ),
       ),
       GalleryContent(:final items) ||
+      GalleryOffline(:final items) when _found!.isEmpty => _BelowTop(
+        child: Column(
+          children: [
+            GalleryCounter(count: 0, total: items.length, formats: formats),
+            Expanded(
+              child: _AboveBar(
+                child: StateView(
+                  icon: Icons.search_off,
+                  iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                  title: scans
+                      ? l10n.galleryNoResultsScans
+                      : l10n.galleryNoResultsDesigns,
+                  message: l10n.galleryNoResultsHint,
+                  topAligned: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      GalleryContent(:final items) ||
       GalleryOffline(:final items) => GalleryList(
         key: PageStorageKey((kind, widget.grid)),
         grid: widget.grid,
         controller: widget.scrollController,
         onOpen: widget.onOpen,
-        items: items,
+        items: _found!,
+        total: widget.query.isEmpty ? null : items.length,
         formats: formats,
         now: widget.now,
       ),

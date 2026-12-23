@@ -58,7 +58,14 @@ void main() {
     for (var i = 1; i < order.length; i++) {
       expect(top(order[i]), greaterThan(top(order[i - 1])));
     }
-    await tester.scrollUntilVisible(find.text('March'), 100);
+    await tester.scrollUntilVisible(
+      find.text('March'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
     expect(find.text('Older'), findsOneWidget);
   });
 

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_search_field.dart';
 
 const double _barHeight = 56;
 const double _largeTitleHeight = 48;
@@ -17,7 +18,12 @@ double galleryLargeTitleHeight(BuildContext context) => max(
 /// Height of the whole top part, below the safe area, with [collapsed] of the
 /// large title scrolled away.
 double galleryHeaderHeight(BuildContext context, {double collapsed = 0}) =>
-    _barHeight + galleryLargeTitleHeight(context) - collapsed + _bottomGap + 1;
+    _barHeight +
+    galleryLargeTitleHeight(context) -
+    collapsed +
+    gallerySearchHeight(context) +
+    _bottomGap +
+    1;
 
 /// The pinned top of the gallery: the actions, the large title that scrolls
 /// away with the content, and the line under them. Once the large title is
@@ -27,6 +33,8 @@ class GalleryHeader extends StatelessWidget {
     required this.title,
     required this.collapsed,
     required this.actions,
+    required this.search,
+    this.leading,
     super.key,
   });
 
@@ -37,6 +45,12 @@ class GalleryHeader extends StatelessWidget {
 
   /// The buttons at the right of the bar.
   final List<Widget> actions;
+
+  /// The search field, always in sight.
+  final Widget search;
+
+  /// At the left of the bar.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +71,7 @@ class GalleryHeader extends StatelessWidget {
               child: NavigationToolbar(
                 centerMiddle: centred,
                 middleSpacing: AppSpacing.lg,
+                leading: leading,
                 middle: AnimatedSwitcher(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
@@ -113,6 +128,7 @@ class GalleryHeader extends StatelessWidget {
                 ),
               ),
             ),
+            search,
             const SizedBox(height: _bottomGap),
             Divider(height: 1, thickness: 1, color: theme.colorScheme.outline),
           ],

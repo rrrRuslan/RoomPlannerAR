@@ -44,6 +44,7 @@ Widget _app(
   bool tabs = false,
   bool scans = true,
   bool grid = false,
+  String query = '',
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -70,6 +71,7 @@ Widget _app(
     onGuide: () {},
     grid: grid,
     onToggleView: () {},
+    query: query,
   ),
 );
 
@@ -297,4 +299,26 @@ void main() {
       },
     );
   });
+
+  for (final (name, query) in [('search', 'kit'), ('noResults', 'garage')]) {
+    for (final (suffix, dark, scale) in [
+      ('', false, 1.0),
+      ('_dark', true, 1.0),
+      ('_largestFont', false, 2.0),
+    ]) {
+      testWidgets('gallery_searchByName_$name${suffix}Golden', (tester) async {
+        await _golden(
+          tester,
+          _app(
+            GalleryState.content(_items),
+            dark: dark,
+            query: query,
+            tabs: true,
+          ),
+          '$name$suffix',
+          textScale: scale,
+        );
+      });
+    }
+  }
 }

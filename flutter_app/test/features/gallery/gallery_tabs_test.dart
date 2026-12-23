@@ -85,8 +85,15 @@ void main() {
     matching: find.text(text),
   );
 
-  double offset(WidgetTester tester) =>
-      tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+  double offset(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .position
+      .pixels;
 
   testWidgets('gallery_designsAndScansTabs_switchToScans', (tester) async {
     await pump(tester);

@@ -10,6 +10,7 @@ import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_search_query.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -212,6 +213,8 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
           onTopExtent: (extent) => _topExtent.value = extent,
           grid: ref.watch(galleryGridViewProvider),
           onToggleView: _toggleView,
+          query: ref.watch(gallerySearchProvider),
+          onQueryChanged: ref.read(gallerySearchProvider.notifier).change,
           now: ref.watch(wallClockProvider)(),
           formats: ref.watch(deviceFormattingProvider),
           scrollController: _scroll[kind],
