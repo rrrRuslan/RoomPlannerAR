@@ -18,6 +18,7 @@ import javax.inject.Inject
 import javax.inject.Provider
 
 private const val TAB_KEY = "gallery.tab"
+private const val GRID_KEY = "gallery.grid"
 
 @HiltViewModel
 class GalleryViewModel
@@ -31,6 +32,7 @@ class GalleryViewModel
         private val designs = GalleryTabReader(GalleryItemKind.Design, repository, clock)
         private val scans = GalleryTabReader(GalleryItemKind.Scan, repository, clock)
         private val tab = savedState.getStateFlow(TAB_KEY, GalleryTab.Designs)
+        private val grid = savedState.getStateFlow(GRID_KEY, false)
 
         private val launching = MutableStateFlow(false)
 
@@ -46,13 +48,13 @@ class GalleryViewModel
 
         val page: StateFlow<GalleryPage> =
             combine(
-                tab,
+                combine(tab, grid, ::Pair),
                 designs.state,
                 scans.state,
                 launching,
                 checkingAr,
-            ) { tab, designs, scans, launching, checking ->
-                GalleryPage(tab, if (tab == GalleryTab.Designs) designs else scans, launching, checking)
+            ) { (tab, grid), designs, scans, launching, checking ->
+                GalleryPage(tab, if (tab == GalleryTab.Designs) designs else scans, launching, checking, grid)
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -69,6 +71,10 @@ class GalleryViewModel
             when (action) {
                 is GalleryAction.SelectTab -> {
                     savedState[TAB_KEY] = action.tab
+                }
+
+                GalleryAction.ToggleView -> {
+                    savedState[GRID_KEY] = !grid.value
                 }
 
                 GalleryAction.Retry -> {

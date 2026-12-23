@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
@@ -54,6 +56,8 @@ class GalleryScreenInteractionTest {
 
     private var checkingAr by mutableStateOf(false)
 
+    private var grid by mutableStateOf(false)
+
     private fun show(initial: GalleryUiState) {
         state = initial
         composeRule.setContent {
@@ -65,6 +69,7 @@ class GalleryScreenInteractionTest {
                     tab = tab,
                     launching = launching,
                     checkingAr = checkingAr,
+                    grid = grid,
                 )
             }
         }
@@ -277,6 +282,27 @@ class GalleryScreenInteractionTest {
         composeRule.onNodeWithContentDescription("Open guide").performClick()
 
         assertEquals(listOf<GalleryAction>(GalleryAction.Open), actions)
+    }
+
+    @Test
+    fun gallery_listAndGridViews_moreMenuSwitchesTheView() {
+        show(testContent)
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("View as Grid").performClick()
+        assertEquals(listOf<GalleryAction>(GalleryAction.ToggleView), actions)
+
+        grid = true
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertHeightIsAtLeast(211.dp)
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("View as List").assertExists()
+    }
+
+    @Test
+    fun gallery_listAndGridViews_moreIsInactiveWithoutData() {
+        show(GalleryUiState.Error)
+
+        composeRule.onNodeWithContentDescription("More options").assertIsNotEnabled()
     }
 
     @Test

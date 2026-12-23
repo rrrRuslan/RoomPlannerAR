@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +60,7 @@ fun GalleryRoute(
         tab = page.tab,
         launching = page.launching,
         checkingAr = page.checkingAr,
+        grid = page.grid,
     )
 }
 
@@ -82,15 +81,12 @@ fun GalleryScreen(
     val texts = tab.texts
     RefreshFailedMessage((uiState as? GalleryUiState.Loaded)?.refreshFailure, texts, snackbar, onAction)
     // Every tab keeps its own scroll position, also after a visit to another screen.
-    val designsList = rememberLazyListState()
-    val scansList = rememberLazyListState()
-    val list = if (tab == GalleryTab.Designs) designsList else scansList
-    val designsBar = rememberTopAppBarState()
-    val scansBar = rememberTopAppBarState()
-    val bar = if (tab == GalleryTab.Designs) designsBar else scansBar
+    val designsScroll = rememberGalleryTabScroll()
+    val scansScroll = rememberGalleryTabScroll()
+    val scroll = if (tab == GalleryTab.Designs) designsScroll else scansScroll
     // Only a list moves the upper part; the other states always show it whole.
     val collapsible = uiState is GalleryUiState.Content
-    val collapse = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(bar)
+    val collapse = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scroll.bar)
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
     var barHeight by remember { mutableIntStateOf(0) }
@@ -102,9 +98,19 @@ fun GalleryScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GalleryTopBar(
                 title = stringResource(texts.title),
-                state = bar,
+                state = scroll.bar,
                 collapsible = collapsible,
                 onGuide = open,
+                more = {
+                    GalleryMore(enabled = uiState is GalleryUiState.Loaded, grid = grid) {
+                        onAction(GalleryAction.ToggleView)
+                        // The other view starts from the top.
+                        scope.launch {
+                            designsScroll.toStart(animate = false)
+                            scansScroll.toStart(animate = false)
+                        }
+                    }
+                },
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
             when (uiState) {
@@ -120,7 +126,7 @@ fun GalleryScreen(
                     GalleryList(
                         uiState,
                         formats,
-                        list,
+                        scroll.list,
                         barPadding,
                         asGrid = grid,
                         modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
@@ -142,10 +148,7 @@ fun GalleryScreen(
                     onAction(GalleryAction.SelectTab(chosen))
                 } else {
                     // A tap on the selected tab goes back to the start of its list.
-                    scope.launch {
-                        if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0)
-                        bar.heightOffset = 0f
-                    }
+                    scope.launch { scroll.toStart(animate = !reduceMotion) }
                 }
             },
             busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },

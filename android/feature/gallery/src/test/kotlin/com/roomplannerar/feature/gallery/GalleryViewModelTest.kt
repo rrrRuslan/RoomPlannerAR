@@ -228,6 +228,20 @@ class GalleryViewModelTest {
         }
 
     @Test
+    fun gallery_listAndGridViews_oneChoiceForBothTabs() =
+        runTest {
+            viewModel.page.test {
+                skipItems(1)
+                repository.emit(emptyList())
+                viewModel.onAction(GalleryAction.ToggleView)
+                viewModel.onAction(GalleryAction.SelectTab(GalleryTab.Scans))
+                testScheduler.advanceUntilIdle()
+
+                assertTrue(expectMostRecentItem().grid)
+            }
+        }
+
+    @Test
     fun gallery_groupingByDate_groupsFollowTheDayWhenTheScreenIsShownAgain() =
         runTest {
             viewModel.uiState.test {

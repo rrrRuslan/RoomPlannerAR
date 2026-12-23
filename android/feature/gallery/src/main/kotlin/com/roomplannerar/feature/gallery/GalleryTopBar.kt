@@ -54,6 +54,7 @@ internal fun GalleryTopBar(
     state: TopAppBarState,
     collapsible: Boolean,
     onGuide: () -> Unit,
+    more: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
@@ -74,6 +75,7 @@ internal fun GalleryTopBar(
                         tint = AppTheme.extraColors.textAction,
                     )
                 }
+                more()
             }
         }
         LargeTitle(title, state, collapsible, hidden = collapsed)

@@ -32,6 +32,8 @@ data class GalleryPage(
     val launching: Boolean = false,
     /** AR support is not known yet: everything that enters AR shows that it is loading. */
     val checkingAr: Boolean = false,
+    /** Grid instead of list; one choice for both tabs. */
+    val grid: Boolean = false,
 )
 
 sealed interface GalleryUiState {
@@ -66,6 +68,9 @@ sealed interface GalleryAction {
     ) : GalleryAction
 
     data object Retry : GalleryAction
+
+    /** "View as Grid" or "View as List". */
+    data object ToggleView : GalleryAction
 
     /** A card or an item of the "+" menu was chosen. */
     data object Open : GalleryAction
