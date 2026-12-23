@@ -14,7 +14,6 @@ class GalleryView extends StatelessWidget {
     required this.now,
     this.kind = GalleryItemKind.design,
     required this.formats,
-    this.refreshing = false,
     this.onRetry,
     super.key,
   });
@@ -26,7 +25,6 @@ class GalleryView extends StatelessWidget {
 
   /// The current moment: the date groups are relative to it.
   final DateTime now;
-  final bool refreshing;
   final VoidCallback? onRetry;
 
   /// Device formats, from `deviceFormattingProvider`.
@@ -37,15 +35,7 @@ class GalleryView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scans = kind == GalleryItemKind.scan;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.galleryTitle),
-        bottom: refreshing
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(4),
-                child: LinearProgressIndicator(),
-              )
-            : null,
-      ),
+      appBar: AppBar(title: Text(l10n.galleryTitle)),
       body: switch (state) {
         GalleryLoading() => const GallerySkeleton(),
         GalleryEmpty() => Column(

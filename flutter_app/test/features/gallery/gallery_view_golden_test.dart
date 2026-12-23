@@ -7,6 +7,8 @@ import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -57,6 +59,7 @@ Future<void> _golden(
   Widget app,
   String name, {
   double textScale = 1,
+  Future<void> Function()? beforeCapture,
 }) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
@@ -75,6 +78,7 @@ Future<void> _golden(
   );
   await tester.pumpWidget(app);
   await tester.pump();
+  await beforeCapture?.call();
 
   expect(tester.takeException(), isNull);
   await expectLater(
@@ -155,4 +159,34 @@ void main() {
       'emptyScans',
     );
   });
+
+  for (final (suffix, dark, scale) in [
+    ('', false, 1.0),
+    ('_dark', true, 1.0),
+    ('_largestFont', false, 2.0),
+  ]) {
+    testWidgets('gallery_galleryContentLoading_refreshFailed${suffix}Golden', (
+      tester,
+    ) async {
+      final app = _app(GalleryState.content(_items), dark: dark);
+      await _golden(
+        tester,
+        app,
+        'refreshFailed$suffix',
+        textScale: scale,
+        beforeCapture: () async {
+          final context = tester.element(find.byType(GalleryList));
+          ScaffoldMessenger.of(context).showSnackBar(
+            gallerySnackBar(
+              context,
+              message: 'Could not refresh your designs.',
+              actionLabel: 'Retry',
+              onAction: () {},
+            ),
+          );
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+  }
 }

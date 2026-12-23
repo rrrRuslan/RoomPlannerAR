@@ -61,6 +61,18 @@ void main() {
     );
   });
 
+  testWidgets('gallery_galleryItemCard_previewShown', (tester) async {
+    await _pump(tester, [
+      _item('Kitchen', kitchen.savedAt, preview: '/previews/kitchen.png'),
+    ]);
+    final image = tester.widget<Image>(find.byType(Image)).image;
+    expect(
+      ((image as ResizeImage).imageProvider as FileImage).file.path,
+      '/previews/kitchen.png',
+    );
+    expect(image.width, (390 - 32) * 2);
+  });
+
   testWidgets('gallery_galleryItemCard_missingPreview', (tester) async {
     // The missing file fails on the real event loop.
     await tester.runAsync(() async {
