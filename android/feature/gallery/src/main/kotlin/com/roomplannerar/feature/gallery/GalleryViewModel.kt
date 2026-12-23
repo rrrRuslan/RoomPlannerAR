@@ -42,6 +42,7 @@ class GalleryViewModel
         private val grid = savedState.getStateFlow(GRID_KEY, false)
 
         private val selection = GallerySelection()
+        private val deletion = GalleryDeletion(repository, viewModelScope)
 
         private val launching = MutableStateFlow(false)
 
@@ -57,14 +58,14 @@ class GalleryViewModel
 
         val page: StateFlow<GalleryPage> =
             combine(
-                combine(tab, grid, selection.ids, ::Triple),
+                combine(tab, grid, selection.ids, deletion.state, ::Choices),
                 designs.state,
                 scans.state,
                 launching,
                 checkingAr,
-            ) { (tab, grid, ids), designs, scans, launching, checking ->
+            ) { (tab, grid, ids, deletion), designs, scans, launching, checking ->
                 val content = if (tab == GalleryTab.Designs) designs else scans
-                GalleryPage(tab, content, launching, checking, grid, ids.shownIn(content))
+                GalleryPage(tab, content, launching, checking, grid, ids.shownIn(content), deletion)
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -81,6 +82,10 @@ class GalleryViewModel
             when (action) {
                 is SelectionAction -> {
                     selection.onAction(action)
+                }
+
+                is DeletionAction -> {
+                    onDeletion(action)
                 }
 
                 is GalleryAction.SelectTab -> {
@@ -114,6 +119,26 @@ class GalleryViewModel
                 }
             }
         }
+
+        private fun onDeletion(action: DeletionAction) {
+            when (action) {
+                DeletionAction.Request -> deletion.request(page.value)
+
+                DeletionAction.Dismiss -> deletion.dismiss()
+
+                // Selection mode is over as soon as the deletion is confirmed.
+                DeletionAction.Confirm -> if (deletion.confirm()) selection.onAction(SelectionAction.End)
+
+                DeletionAction.FailureShown -> deletion.failureShown()
+            }
+        }
+
+        private data class Choices(
+            val tab: GalleryTab,
+            val grid: Boolean,
+            val selected: Set<String>?,
+            val deletion: DeletionState,
+        )
 
         private companion object {
             const val STOP_TIMEOUT_MILLIS = 5_000L

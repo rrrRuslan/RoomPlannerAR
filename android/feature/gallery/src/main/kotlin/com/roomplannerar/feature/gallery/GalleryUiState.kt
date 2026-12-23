@@ -37,6 +37,7 @@ data class GalleryPage(
     val grid: Boolean = false,
     /** The chosen items of selection mode; null outside of it. */
     val selected: ImmutableSet<String>? = null,
+    val deletion: DeletionState = DeletionState(),
 )
 
 sealed interface GalleryUiState {
@@ -102,4 +103,17 @@ sealed interface SelectionAction : GalleryAction {
     data class Toggle(
         val id: String,
     ) : SelectionAction
+}
+
+sealed interface DeletionAction : GalleryAction {
+    /** "Delete" or "Delete All": opens the dialog. */
+    data object Request : DeletionAction
+
+    /** "Cancel", "Back" or a tap outside the dialog. */
+    data object Dismiss : DeletionAction
+
+    data object Confirm : DeletionAction
+
+    /** The message about items that could not be deleted is gone. */
+    data object FailureShown : DeletionAction
 }
