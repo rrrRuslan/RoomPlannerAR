@@ -1,20 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path_provider/path_provider.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 
 /// In-memory demo items for debug builds and tests only: every date group,
 /// long names, items with and without a preview. The previews are files, like
-/// those of saved items, in the temporary directory; they are written on the
-/// first use, without blocking the UI thread.
+/// those of saved items, in the temporary directory of the app; they are
+/// written on the first use. An item whose preview cannot be written is listed
+/// without one, and the next call tries again.
 class DemoGalleryRepository implements GalleryRepository {
   DemoGalleryRepository({
     required DateTime Function() now,
-    Directory? previewDirectory,
-  }) : _directory =
-           previewDirectory ??
-           Directory('${Directory.systemTemp.path}/demo_gallery_previews') {
+    this._temporaryDirectory = getTemporaryDirectory,
+  }) {
     final today = now().toUtc();
     for (final (kind, name, daysAgo, hasPreview) in [
       (GalleryItemKind.design, 'Kitchen', 0, true),
@@ -44,35 +44,52 @@ class DemoGalleryRepository implements GalleryRepository {
           kind: kind,
           name: name,
           savedAt: today.subtract(Duration(days: daysAgo)),
-          previewPath: hasPreview ? '${_directory.path}/$id.png' : null,
         ),
       );
+      if (hasPreview) _withoutPreview.add(id);
     }
   }
 
-  final Directory _directory;
+  final Future<Directory> Function() _temporaryDirectory;
   final _items = <GalleryItem>[];
 
-  Future<void>? _previews;
+  /// Items whose preview is still to be written.
+  final _withoutPreview = <String>{};
 
-  /// Writes the previews once; after a failure the next call tries again.
-  Future<void> _ensurePreviews() => _previews ??= _writePreviews().onError((
-    Object error,
-    StackTrace stackTrace,
-  ) {
-    _previews = null;
-    Error.throwWithStackTrace(error, stackTrace);
-  });
+  Future<void>? _writing;
+
+  /// Callers at the same time share one attempt.
+  Future<void> _ensurePreviews() =>
+      _writing ??= _writePreviews().whenComplete(() => _writing = null);
 
   Future<void> _writePreviews() async {
+    if (_withoutPreview.isEmpty) return;
     // A single grey pixel.
     final preview = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAA'
       'ggCBd81ytgAAAABJRU5ErkJggg==',
     );
-    await _directory.create(recursive: true);
-    for (final path in _items.map((item) => item.previewPath).nonNulls) {
-      await File(path).writeAsBytes(preview);
+    final Directory directory;
+    try {
+      final temporary = await _temporaryDirectory();
+      directory = Directory('${temporary.path}/demo_gallery_previews');
+      await directory.create(recursive: true);
+    } on Exception {
+      return;
+    }
+    for (final id in [..._withoutPreview]) {
+      final path = '${directory.path}/$id.png';
+      try {
+        await File(path).writeAsBytes(preview);
+      } on FileSystemException {
+        continue;
+      }
+      // Looked up again: the item may have been deleted meanwhile.
+      final index = _items.indexWhere((item) => item.id == id);
+      if (index >= 0) {
+        _items[index] = _items[index].copyWith(previewPath: path);
+      }
+      _withoutPreview.remove(id);
     }
   }
 
