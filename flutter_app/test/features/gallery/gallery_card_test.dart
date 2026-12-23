@@ -47,6 +47,16 @@ Future<void> _pump(
   await tester.pump();
 }
 
+/// Waits on the real event loop until the failed reads of the previews have
+/// put [count] placeholders on screen; gives up after 5 seconds.
+Future<void> _placeholders(WidgetTester tester, int count) async {
+  for (var i = 0; i < 500; i++) {
+    await tester.pump();
+    if (find.byIcon(Icons.image).evaluate().length == count) return;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   final kitchen = _item('Kitchen', DateTime.utc(2026, 12, 12, 15, 5));
 
@@ -68,7 +78,7 @@ void main() {
         kitchen,
         _item('Gone', kitchen.savedAt, preview: '/nowhere/preview.png'),
       ]);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await _placeholders(tester, 2);
     });
     await tester.pump();
     await tester.pump();
@@ -86,7 +96,7 @@ void main() {
       await _pump(tester, [
         _item('Broken', kitchen.savedAt, preview: file.path),
       ]);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await _placeholders(tester, 1);
     });
     await tester.pump();
     await tester.pump();
