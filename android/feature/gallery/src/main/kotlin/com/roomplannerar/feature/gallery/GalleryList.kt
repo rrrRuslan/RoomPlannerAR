@@ -74,12 +74,13 @@ internal fun ItemCounter(
     val focusable = if (focus == null) Modifier else Modifier.focusRequester(focus).focusable()
     // Until then the node has only its visible text and is not a live region: typing is not read out.
     val announce = matched != null && LocalCounterSettled.current
+    // The margin comes before the focus: the frame of the screen reader goes around the text only.
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
-            modifier.then(focusable).padding(top = Spacing.lg).semantics {
+            modifier.padding(top = Spacing.lg).then(focusable).semantics {
                 if (announce) {
                     liveRegion = LiveRegionMode.Polite
                     contentDescription = text

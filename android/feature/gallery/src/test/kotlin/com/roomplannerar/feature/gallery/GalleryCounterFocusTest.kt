@@ -7,25 +7,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35]) // Espresso input injection breaks on SDK 36+
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real text height
 class GalleryCounterFocusTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -66,6 +72,20 @@ class GalleryCounterFocusTest {
 
         composeRule.onNodeWithText("20 items").assertIsDisplayed().assertIsFocused()
         assertEquals(listOf<GalleryAction>(DeletionAction.CounterFocused), actions)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_counterFocusFrameIsAsHighAsItsText() {
+        composeRule.setContent {
+            RoomPlannerTheme {
+                GalleryScreen(testContent, onAction = {}, formats = testFormats)
+            }
+        }
+
+        // One line of bodySmall; the margin above it would add 16dp.
+        val bounds = composeRule.onNodeWithText("2 items").getUnclippedBoundsInRoot()
+
+        assertTrue("height ${bounds.height}", bounds.height < 24.dp)
     }
 
     @Test
