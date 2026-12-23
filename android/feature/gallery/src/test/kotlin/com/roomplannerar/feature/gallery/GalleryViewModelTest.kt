@@ -6,9 +6,7 @@ import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
 import com.roomplannerar.core.testing.FakeGalleryRepository
 import com.roomplannerar.core.testing.MainDispatcherRule
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -116,8 +114,7 @@ class GalleryViewModelTest {
             val items = listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH))
             listOf(items, emptyList()).forEach { stored ->
                 // The second read stays unanswered, so a "Loading" state would be seen.
-                val slow = mockk<GalleryRepository>()
-                every { slow.observeItems(any()) } returnsMany listOf(flowOf(stored), MutableSharedFlow())
+                val slow = ScriptedRepository(flowOf(stored), MutableSharedFlow())
                 val viewModel = GalleryViewModel(slow)
                 viewModel.uiState.test {
                     skipItems(1)
@@ -128,15 +125,14 @@ class GalleryViewModelTest {
 
                     expectNoEvents()
                 }
-                verify(exactly = 2) { slow.observeItems(any()) }
+                assertEquals(2, slow.reads)
             }
         }
 
     @Test
     fun gallery_contentLoading_firstShowDoesNotReadTwice() =
         runTest {
-            val slow = mockk<GalleryRepository>()
-            every { slow.observeItems(any()) } returns MutableSharedFlow()
+            val slow = ScriptedRepository(MutableSharedFlow())
             val viewModel = GalleryViewModel(slow)
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
@@ -144,6 +140,19 @@ class GalleryViewModelTest {
                 viewModel.onAction(GalleryAction.ScreenShown)
                 testScheduler.advanceUntilIdle()
             }
-            verify(exactly = 1) { slow.observeItems(any()) }
+            assertEquals(1, slow.reads)
         }
+}
+
+/** Answers the n-th read with the n-th flow (the last one repeats) and counts the reads. */
+private class ScriptedRepository(
+    private vararg val answers: Flow<List<GalleryItem>>,
+) : GalleryRepository {
+    var reads = 0
+        private set
+
+    override fun observeItems(kind: GalleryItemKind): Flow<List<GalleryItem>> =
+        answers[minOf(reads++, answers.lastIndex)]
+
+    override suspend fun delete(ids: Set<String>): Set<String> = emptySet()
 }
