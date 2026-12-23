@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Test language with one/few/many/other forms, partly broken on purpose. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingQuantity,StringFormatCount,StringFormatMatches,UnusedQuantity">
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingQuantity,StringFormatCount,StringFormatInvalid,StringFormatMatches,UnusedQuantity">
   <plurals name="testing_rooms">
     <item quantity="one">one:%s</item>
     <item quantity="few">few:%s</item>
@@ -11,6 +11,10 @@
     <item quantity="one">one:%s</item>
     <item quantity="other">other:%s</item>
   </plurals>
+  <plurals name="testing_doors">
+    <item quantity="few">few:%s</item>
+  </plurals>
+  <string name="testing_done">%1$s, 100%</string>
   <string name="testing_move">%2$s отримує %1$s</string>
   <string name="testing_size">%1$d на %2$s</string>
 </resources>

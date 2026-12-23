@@ -1,6 +1,5 @@
-package com.roomplannerar.core.data
+package com.roomplannerar.core.data.gallery
 
-import com.roomplannerar.core.data.gallery.searchByName
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
 import org.junit.Assert.assertEquals
@@ -22,9 +21,13 @@ class NameSearchTest {
     }
 
     @Test
-    fun gallery_searchByName_noResultsAndEmptyQuery() {
+    fun gallery_searchByName_noResults() {
         assertEquals(emptyList<String>(), found("garage"))
-        assertEquals(4, found("").size)
+    }
+
+    @Test
+    fun gallery_searchByName_emptyQueryMatchesAll() {
+        assertEquals(items, searchByName(items, ""))
     }
 
     @Test

@@ -9,6 +9,11 @@
     <item quantity="one">%s wall</item>
     <item quantity="other">%s walls</item>
   </plurals>
+  <plurals name="testing_doors">
+    <item quantity="one">%s door</item>
+    <item quantity="other">%s doors</item>
+  </plurals>
+  <string name="testing_done">%s done</string>
   <string name="testing_move">Move %1$s to %2$s</string>
   <string name="testing_size">%1$s by %2$s</string>
 </resources>
