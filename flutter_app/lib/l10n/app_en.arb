@@ -31,6 +31,7 @@
   "galleryBack": "Back",
   "galleryComingSoonTitle": "Not available yet",
   "galleryComingSoonMessage": "This feature is coming in a later version.",
+  "galleryGuide": "Open guide",
   "connectionLostBanner": "Internet connection lost",
   "@connectionLostBanner": {"description": "Banner and screen-reader announcement when the connection is lost (spec connectivity). Verbatim."},
   "connectionRestoredBanner": "Internet connection restored",

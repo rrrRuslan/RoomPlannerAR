@@ -66,6 +66,7 @@ Widget _app(
     now: _now,
     formats: DeviceFormats(region: 'US', toLocal: (time) => time),
     onRetry: () {},
+    onGuide: () {},
   ),
 );
 

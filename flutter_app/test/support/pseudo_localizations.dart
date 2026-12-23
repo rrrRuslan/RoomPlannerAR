@@ -58,6 +58,7 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'galleryBack',
     'galleryComingSoonTitle',
     'galleryComingSoonMessage',
+    'galleryGuide',
     'connectionLostBanner',
     'connectionRestoredBanner',
     'stateOfflineTitle',
@@ -139,6 +140,8 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get galleryComingSoonTitle => pseudo(super.galleryComingSoonTitle);
   @override
   String get galleryComingSoonMessage => pseudo(super.galleryComingSoonMessage);
+  @override
+  String get galleryGuide => pseudo(super.galleryGuide);
   @override
   String get connectionLostBanner => pseudo(super.connectionLostBanner);
   @override

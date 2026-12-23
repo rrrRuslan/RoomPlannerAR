@@ -11,6 +11,7 @@ import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -79,8 +80,10 @@ void main() {
     matching: find.text(label),
   );
 
-  Finder title(String text) =>
-      find.descendant(of: find.byType(AppBar), matching: find.text(text));
+  Finder title(String text) => find.descendant(
+    of: find.byType(GalleryHeader),
+    matching: find.text(text),
+  );
 
   double offset(WidgetTester tester) =>
       tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;

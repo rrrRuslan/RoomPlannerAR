@@ -58,7 +58,11 @@ class _GallerySkeletonState extends State<GallerySkeleton>
         opacity: _opacity,
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(context).top,
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+          ),
           children: [
             Align(
               alignment: AlignmentDirectional.centerStart,

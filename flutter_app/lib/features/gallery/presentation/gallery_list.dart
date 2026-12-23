@@ -70,6 +70,7 @@ class GalleryList extends StatelessWidget {
     return ListView.builder(
       controller: controller,
       padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top,
         bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
       ),
       itemCount: entries.length + 1,

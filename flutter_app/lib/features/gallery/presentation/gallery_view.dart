@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/formats/device_formats.dart';
+import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_skeleton.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// Pure rendering of a [GalleryState]; no providers, no logic.
-class GalleryView extends StatelessWidget {
+class GalleryView extends StatefulWidget {
   const GalleryView({
     required this.state,
     required this.now,
@@ -18,6 +20,8 @@ class GalleryView extends StatelessWidget {
     this.bottomBar,
     this.scrollController,
     this.onOpen,
+    this.onGuide,
+    this.onTopExtent,
     super.key,
   });
 
@@ -38,19 +42,108 @@ class GalleryView extends StatelessWidget {
   /// Device formats, from `deviceFormattingProvider`.
   final DeviceFormats formats;
 
+  final VoidCallback? onGuide;
+
+  /// Told how tall the top part is now, below the safe area.
+  final ValueChanged<double>? onTopExtent;
+
+  @override
+  State<GalleryView> createState() => _GalleryViewState();
+}
+
+class _GalleryViewState extends State<GalleryView> {
+  /// Where the list of the tab is scrolled to.
+  double _offset = 0;
+  double? _reported;
+
+  /// Only a list scrolls the large title away; the other states keep it.
+  double _collapsed(BuildContext context) => switch (widget.state) {
+    GalleryContent() ||
+    GalleryOffline() => _offset.clamp(0, galleryLargeTitleHeight(context)),
+    _ => 0,
+  };
+
+  bool _onScroll(ScrollMetrics metrics, int depth) {
+    if (depth == 0 &&
+        metrics.axis == Axis.vertical &&
+        metrics.pixels != _offset) {
+      setState(() => _offset = metrics.pixels);
+    }
+    return false;
+  }
+
+  void _report(double extent) {
+    if (extent == _reported) return;
+    _reported = extent;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTopExtent?.call(extent);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scans = kind == GalleryItemKind.scan;
+    final scans = widget.kind == GalleryItemKind.scan;
+    final collapsed = _collapsed(context);
+    _report(galleryHeaderHeight(context, collapsed: collapsed));
     return Scaffold(
-      appBar: AppBar(
-        title: Text(scans ? l10n.galleryTitleScans : l10n.galleryTitleDesigns),
-      ),
       extendBody: true,
-      bottomNavigationBar: bottomBar,
-      body: switch (state) {
-        GalleryLoading() => const GallerySkeleton(),
-        GalleryEmpty() => Column(
+      bottomNavigationBar: widget.bottomBar,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (n) => _onScroll(n.metrics, n.depth),
+              child: NotificationListener<ScrollUpdateNotification>(
+                onNotification: (n) => _onScroll(n.metrics, n.depth),
+                child: Builder(
+                  builder: (context) {
+                    // The content scrolls under the top part.
+                    final media = MediaQuery.of(context);
+                    return MediaQuery(
+                      data: media.copyWith(
+                        padding: media.padding.copyWith(
+                          top: media.padding.top + galleryHeaderHeight(context),
+                        ),
+                      ),
+                      child: _content(context),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: GalleryHeader(
+              title: scans ? l10n.galleryTitleScans : l10n.galleryTitleDesigns,
+              collapsed: collapsed,
+              actions: [
+                IconButton(
+                  onPressed: widget.onGuide,
+                  tooltip: l10n.galleryGuide,
+                  icon: const Icon(Icons.help_outline, size: 24),
+                  color: context.extraColors.textAction,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final kind = widget.kind;
+    final formats = widget.formats;
+    final scans = kind == GalleryItemKind.scan;
+    return switch (widget.state) {
+      GalleryLoading() => const GallerySkeleton(),
+      GalleryEmpty() => _BelowTop(
+        child: Column(
           children: [
             GalleryCounter(count: 0, formats: formats),
             Expanded(
@@ -69,24 +162,26 @@ class GalleryView extends StatelessWidget {
             ),
           ],
         ),
-        GalleryError() => _AboveBar(
+      ),
+      GalleryError() => _BelowTop(
+        child: _AboveBar(
           child: StateView.error(
             context,
             message: scans ? l10n.galleryErrorScans : l10n.galleryErrorDesigns,
-            onRetry: () => onRetry?.call(),
+            onRetry: () => widget.onRetry?.call(),
           ),
         ),
-        GalleryContent(:final items) ||
-        GalleryOffline(:final items) => GalleryList(
-          key: PageStorageKey(kind),
-          controller: scrollController,
-          onOpen: onOpen,
-          items: items,
-          formats: formats,
-          now: now,
-        ),
-      },
-    );
+      ),
+      GalleryContent(:final items) ||
+      GalleryOffline(:final items) => GalleryList(
+        key: PageStorageKey(kind),
+        controller: widget.scrollController,
+        onOpen: widget.onOpen,
+        items: items,
+        formats: formats,
+        now: widget.now,
+      ),
+    };
   }
 }
 
@@ -99,6 +194,19 @@ class _AboveBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+    child: child,
+  );
+}
+
+/// For a state that does not scroll under the top part.
+class _BelowTop extends StatelessWidget {
+  const _BelowTop({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
     child: child,
   );
 }

@@ -38,6 +38,10 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   /// No other route covers the screen.
   bool _visible = true;
 
+  /// Height of the top part below the safe area: the connection banner sits
+  /// under it.
+  final _topExtent = ValueNotifier<double>(kToolbarHeight);
+
   /// Something is being opened: further taps must not open a second screen.
   bool _launching = false;
 
@@ -58,6 +62,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     for (final controller in _scroll.values) {
       controller.dispose();
     }
+    _topExtent.dispose();
     super.dispose();
   }
 
@@ -178,9 +183,10 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     final value = state.isLoading && state.value is GalleryError
         ? null
         : state.value;
-    // The app bar is 56dp: the connection banner sits below it.
-    return BannerInsetScope(
-      extent: kToolbarHeight,
+    return ValueListenableBuilder(
+      valueListenable: _topExtent,
+      builder: (context, extent, child) =>
+          BannerInsetScope(extent: extent, child: child!),
       child: GalleryMessenger(
         messengerKey: _messenger,
         child: GalleryView(
@@ -193,6 +199,8 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                   : const GalleryState.error()),
           kind: kind,
           onRetry: _controller(kind).reload,
+          onGuide: _launching ? null : _open,
+          onTopExtent: (extent) => _topExtent.value = extent,
           now: ref.watch(wallClockProvider)(),
           formats: ref.watch(deviceFormattingProvider),
           scrollController: _scroll[kind],
