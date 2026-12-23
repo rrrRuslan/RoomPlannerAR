@@ -17,7 +17,8 @@ void main() {
     final screens = <String, Widget Function(BuildContext)>{
       'galleryContent': (_) => GalleryView(
         now: DateTime.utc(2026),
-        formats: DeviceFormats(),
+        // The card shows the time: the same in every time zone.
+        formats: DeviceFormats(toLocal: (time) => time),
         state: GalleryState.content([
           GalleryItem(
             id: '1',

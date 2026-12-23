@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
+import 'package:room_planner_ar/core/platform/device_settings.dart';
 import 'package:room_planner_ar/core/platform/wall_clock.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
@@ -35,6 +37,16 @@ class _Repo extends Fake implements GalleryRepository {
       slow ? Completer<Set<String>>().future : Future.value(ids);
 }
 
+/// The same dates in every time zone: the goldens were recorded two hours
+/// ahead of UTC.
+class _Formatting extends DeviceFormatting {
+  @override
+  DeviceFormats build() => DeviceFormats(
+    region: 'US',
+    toLocal: (time) => time.add(const Duration(hours: 2)),
+  );
+}
+
 void main() {
   Future<void> open(
     WidgetTester tester, {
@@ -53,6 +65,7 @@ void main() {
         overrides: [
           galleryRepositoryProvider.overrideWithValue(_Repo(slow: slow)),
           wallClockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 14)),
+          deviceFormattingProvider.overrideWith(_Formatting.new),
           connectivitySourceProvider.overrideWithValue(
             FakeConnectivitySource(),
           ),
