@@ -51,8 +51,6 @@
   "gallerySelectItems": "Select Items",
   "galleryDelete": "Delete",
   "galleryDeleteAll": "Delete All",
-  "gallerySelected": "Selected",
-  "galleryNotSelected": "Not selected",
   "gallerySelectedCount": "{count, plural, one{{number} item selected} other{{number} items selected}}",
   "@gallerySelectedCount": {"description": "`number` is `count` in the format of the device region.", "placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},
   "galleryDeleteSelectedDesigns": "{count, plural, one{Delete {number} design?} other{Delete {number} designs?}}",

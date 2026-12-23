@@ -74,8 +74,6 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'gallerySelectItems',
     'galleryDelete',
     'galleryDeleteAll',
-    'gallerySelected',
-    'galleryNotSelected',
     'gallerySelectedCount',
     'galleryDeleteSelectedDesigns',
     'galleryDeleteAllDesigns',
@@ -201,10 +199,6 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get galleryDelete => pseudo(super.galleryDelete);
   @override
   String get galleryDeleteAll => pseudo(super.galleryDeleteAll);
-  @override
-  String get gallerySelected => pseudo(super.gallerySelected);
-  @override
-  String get galleryNotSelected => pseudo(super.galleryNotSelected);
   @override
   String gallerySelectedCount(int count, String number) =>
       pseudo(super.gallerySelectedCount(count, number));

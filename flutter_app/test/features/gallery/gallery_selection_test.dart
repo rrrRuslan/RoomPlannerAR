@@ -150,16 +150,19 @@ void main() {
   testWidgets('gallery_galleryAccessibility_cardInSelection', (tester) async {
     final semantics = tester.ensureSemantics();
     await pump(tester, names: ['Kitchen']);
-    await select(tester);
     final card = find.bySemanticsLabel(RegExp('^Kitchen, '));
+    final label = tester.getSemantics(card).label;
+    await select(tester);
+    // The system reads the state of a checkbox itself: no text of it here.
     expect(
       tester.getSemantics(card),
       isSemantics(
+        label: label,
+        value: '',
         hasCheckedState: true,
         isChecked: false,
         hasEnabledState: true,
         isEnabled: true,
-        value: 'Not selected',
         hasTapAction: true,
       ),
     );
@@ -167,12 +170,15 @@ void main() {
     expect(
       tester.getSemantics(card),
       isSemantics(
+        label: label,
+        value: '',
+        hasCheckedState: true,
         isChecked: true,
         hasEnabledState: true,
         isEnabled: true,
-        value: 'Selected',
       ),
     );
+
     semantics.dispose();
   });
 }

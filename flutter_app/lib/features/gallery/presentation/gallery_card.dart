@@ -88,11 +88,6 @@ class _GalleryCardState extends State<GalleryCard> {
       // Without it iOS reads an item with a checked state as disabled. Outside
       // the selection a card does not open while AR is being checked.
       enabled: selected != null || !widget.checking,
-      value: switch (selected) {
-        null => null,
-        true => l10n.gallerySelected,
-        false => l10n.galleryNotSelected,
-      },
       onTap: _onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(
