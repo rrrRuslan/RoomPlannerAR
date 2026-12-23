@@ -34,6 +34,7 @@ class GalleryView extends StatefulWidget {
     this.onSelectItems,
     this.onDone,
     this.onToggleItem,
+    this.busy = false,
     super.key,
   });
 
@@ -75,6 +76,9 @@ class GalleryView extends StatefulWidget {
   final VoidCallback? onSelectItems;
   final VoidCallback? onDone;
   final ValueChanged<GalleryItem>? onToggleItem;
+
+  /// Items are being deleted: "back" does nothing.
+  final bool busy;
 
   @override
   State<GalleryView> createState() => _GalleryViewState();
@@ -273,7 +277,7 @@ class _GalleryViewState extends State<GalleryView> {
       child: PopScope(
         canPop: widget.query.isEmpty && !keyboard && !selecting,
         onPopInvokedWithResult: (didPop, _) {
-          if (didPop || _menuOpen) return;
+          if (didPop || _menuOpen || widget.busy) return;
           if (selecting) {
             widget.onDone?.call();
           } else if (keyboard) {
