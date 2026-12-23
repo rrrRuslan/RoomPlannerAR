@@ -53,7 +53,9 @@ void main() {
     });
   }
 
-  testWidgets('${name}_withoutNativeSideUsesTheFlutterSettings', (tester) async {
+  testWidgets('${name}_withoutNativeSideUsesTheFlutterSettings', (
+    tester,
+  ) async {
     tester.platformDispatcher.localesTestValue = const [Locale('uk', 'DE')];
     tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
