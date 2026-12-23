@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,7 +103,9 @@ void main() {
       final icon = tester.getRect(find.byIcon(Icons.image));
       final card = tester.getRect(find.byType(GalleryCard));
       final textTop = tester.getTopLeft(find.text('Kitchen')).dy - 16;
-      expect(icon.bottom, lessThanOrEqualTo(textTop));
+      expect(icon.top, greaterThanOrEqualTo(card.top + 8));
+      expect(icon.bottom, lessThanOrEqualTo(textTop - 8));
+      expect(icon.height, closeTo(min(48, textTop - card.top - 16), 0.5));
       expect(icon.center.dy, closeTo((card.top + textTop) / 2, 0.5));
       expect(tester.takeException(), isNull);
     });
