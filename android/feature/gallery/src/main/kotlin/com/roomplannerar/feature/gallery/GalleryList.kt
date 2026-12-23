@@ -61,13 +61,30 @@ internal fun ItemCounter(
     count: Int,
     formats: DeviceFormats,
     modifier: Modifier = Modifier,
+    matched: Int? = null,
 ) {
+    val text = counterText(count, matched, formats)
     Text(
-        text = safePluralStringResource(R.plurals.gallery_item_count, count, formats.number(count.toLong())),
+        text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(top = Spacing.lg),
     )
+}
+
+/** The plural form of the search counter follows the total: "1/1 item matched your search". */
+@Composable
+private fun counterText(
+    count: Int,
+    matched: Int?,
+    formats: DeviceFormats,
+): String {
+    val total = formats.number(count.toLong())
+    return if (matched == null) {
+        safePluralStringResource(R.plurals.gallery_item_count, count, total)
+    } else {
+        safePluralStringResource(R.plurals.gallery_search_count, count, formats.number(matched.toLong()), total)
+    }
 }
 
 /** Saved items in date groups, as a list or a grid; the group headers scroll with them. */
@@ -109,7 +126,7 @@ private fun ItemRows(
         // The last card scrolls above the bottom panel.
         contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomPadding + Spacing.lg),
     ) {
-        item(key = "counter") { ItemCounter(content.itemCount, formats) }
+        item(key = "counter") { ItemCounter(content.itemCount, formats, matched = content.matched) }
         content.sections.forEachIndexed { index, section ->
             item(key = section.group) {
                 Text(

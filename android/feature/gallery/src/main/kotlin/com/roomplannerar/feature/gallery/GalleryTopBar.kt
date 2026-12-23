@@ -55,6 +55,8 @@ internal fun GalleryTopBar(
     collapsible: Boolean,
     onGuide: () -> Unit,
     more: @Composable () -> Unit,
+    leading: @Composable () -> Unit,
+    search: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
@@ -62,10 +64,12 @@ internal fun GalleryTopBar(
         derivedStateOf { collapsible && state.heightOffsetLimit < 0 && state.heightOffset <= state.heightOffsetLimit }
     }
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().heightIn(min = TopBarHeight), contentAlignment = Alignment.CenterStart) {
-            CollapsedTitle(title, collapsed, reduceMotion)
+        Row(Modifier.fillMaxWidth().heightIn(min = TopBarHeight), verticalAlignment = Alignment.CenterVertically) {
+            leading()
+            // The title takes what "Cancel" and the buttons leave.
+            Box(Modifier.weight(1f)) { CollapsedTitle(title, collapsed, reduceMotion) }
             Row(
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.sm),
+                modifier = Modifier.padding(end = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 IconButton(onClick = onGuide) {
@@ -79,6 +83,7 @@ internal fun GalleryTopBar(
             }
         }
         LargeTitle(title, state, collapsible, hidden = collapsed)
+        search()
         Box(Modifier.fillMaxWidth().height(Spacing.sm), contentAlignment = Alignment.BottomCenter) {
             HorizontalDivider(color = AppTheme.extraColors.separatorTranslucent)
         }
@@ -98,8 +103,7 @@ private fun CollapsedTitle(
             style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            // The buttons stay on the right.
-            modifier = Modifier.padding(start = Spacing.lg, end = MinTouchTarget * 2).semantics { heading() },
+            modifier = Modifier.padding(start = Spacing.lg).semantics { heading() },
         )
     }
 }

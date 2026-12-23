@@ -61,6 +61,7 @@ fun GalleryRoute(
         launching = page.launching,
         checkingAr = page.checkingAr,
         grid = page.grid,
+        query = viewModel.savedQuery,
     )
 }
 
@@ -75,7 +76,9 @@ fun GalleryScreen(
     launching: Boolean = false,
     checkingAr: Boolean = false,
     grid: Boolean = false,
+    query: String = "",
 ) {
+    val search = rememberGallerySearch(query, onAction)
     val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
     val texts = tab.texts
@@ -85,7 +88,7 @@ fun GalleryScreen(
     val scansScroll = rememberGalleryTabScroll()
     val scroll = if (tab == GalleryTab.Designs) designsScroll else scansScroll
     // Only a list moves the upper part; the other states always show it whole.
-    val collapsible = uiState is GalleryUiState.Content
+    val collapsible = uiState is GalleryUiState.Content && uiState.matched != 0
     val collapse = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scroll.bar)
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
@@ -111,6 +114,14 @@ fun GalleryScreen(
                         }
                     }
                 },
+                leading = { CancelSearch(search) },
+                search = {
+                    GallerySearchField(
+                        field = search.input,
+                        enabled = uiState is GalleryUiState.Loaded,
+                        onFocusChange = { search.focused = it },
+                    )
+                },
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
             when (uiState) {
@@ -123,6 +134,10 @@ fun GalleryScreen(
                 }
 
                 is GalleryUiState.Content -> {
+                    if (uiState.matched == 0) {
+                        NoResults(tab.texts, uiState.itemCount, formats, barPadding)
+                        return@Column
+                    }
                     GalleryList(
                         uiState,
                         formats,
@@ -208,6 +223,10 @@ private fun GalleryContentPreview() = PreviewScreen(previewContent)
 @Preview(showBackground = true, name = "Content, refresh failed")
 @Composable
 private fun GalleryRefreshFailedPreview() = PreviewScreen(previewContent.copy(refreshFailure = 1))
+
+@Preview(showBackground = true, name = "Search, no results")
+@Composable
+private fun GalleryNoResultsPreview() = PreviewScreen(previewContent.copy(sections = persistentListOf(), matched = 0))
 
 @Preview(showBackground = true, name = "Error")
 @Composable

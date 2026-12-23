@@ -51,6 +51,7 @@ internal class TabTexts(
     @StringRes val emptyHint: Int,
     @StringRes val error: Int,
     @StringRes val refreshFailed: Int,
+    @StringRes val noResults: Int,
     @DrawableRes val icon: Int,
 )
 
@@ -65,6 +66,7 @@ internal val GalleryTab.texts: TabTexts
                     emptyHint = R.string.gallery_empty_designs_hint,
                     error = R.string.gallery_error_designs,
                     refreshFailed = R.string.gallery_refresh_failed_designs,
+                    noResults = R.string.gallery_no_results_designs,
                     icon = R.drawable.ic_weekend,
                 )
             }
@@ -77,6 +79,7 @@ internal val GalleryTab.texts: TabTexts
                     emptyHint = R.string.gallery_empty_scans_hint,
                     error = R.string.gallery_error_scans,
                     refreshFailed = R.string.gallery_refresh_failed_scans,
+                    noResults = R.string.gallery_no_results_scans,
                     icon = R.drawable.ic_view_in_ar,
                 )
             }

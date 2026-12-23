@@ -35,4 +35,14 @@
   <string name="gallery_more">More options</string>
   <string name="gallery_view_grid">View as Grid</string>
   <string name="gallery_view_list">View as List</string>
+  <string name="gallery_search">Search</string>
+  <string name="gallery_cancel">Cancel</string>
+  <string name="gallery_clear_search">Clear search</string>
+  <plurals name="gallery_search_count">
+    <item quantity="one">%1$s/%2$s item matched your search</item>
+    <item quantity="other">%1$s/%2$s items matched your search</item>
+  </plurals>
+  <string name="gallery_no_results_designs">No designs found</string>
+  <string name="gallery_no_results_scans">No scans found</string>
+  <string name="gallery_no_results_hint">Please enter another search query</string>
 </resources>

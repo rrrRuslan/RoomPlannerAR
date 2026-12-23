@@ -1,7 +1,7 @@
 package com.roomplannerar.feature.gallery
 
 import androidx.compose.material3.Surface
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -39,6 +39,7 @@ class GalleryScreenScreenshotTest {
         tab: GalleryTab = GalleryTab.Designs,
         checkingAr: Boolean = false,
         grid: Boolean = false,
+        query: String = "",
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
@@ -52,6 +53,7 @@ class GalleryScreenScreenshotTest {
                         tab = tab,
                         checkingAr = checkingAr,
                         grid = grid,
+                        query = query,
                     )
                 }
             }
@@ -182,7 +184,7 @@ class GalleryScreenScreenshotTest {
         composeRule.setContent {
             RoomPlannerTheme { Surface { GalleryScreen(long, onAction = {}, formats = testFormats) } }
         }
-        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed.png")
     }
 
@@ -198,4 +200,22 @@ class GalleryScreenScreenshotTest {
 
     @Test
     fun gallery_contentLoading_gridLoading() = snapshot("gallery_grid_loading", GalleryUiState.Loading, grid = true)
+
+    private val noResults = testContent.copy(sections = persistentListOf(), matched = 0)
+
+    @Test
+    fun gallery_searchByName_noResultsScreen() = snapshot("gallery_no_results", noResults, query = "garage")
+
+    @Test
+    fun gallery_searchByName_noResultsDark() =
+        snapshot(
+            "gallery_no_results_dark",
+            noResults,
+            dark = true,
+            query = "garage",
+        )
+
+    @Test
+    fun gallery_galleryAccessibility_noResultsLargestFont() =
+        snapshot("gallery_no_results_font", noResults, fontScale = 2f, query = "garage")
 }

@@ -13,15 +13,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
@@ -96,6 +99,7 @@ class GalleryScreenInteractionTest {
                 .items
                 .single()
                 .name
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(name, substring = true))
         composeRule.onNodeWithContentDescription(name, substring = true).assertExists()
     }
 
@@ -120,7 +124,7 @@ class GalleryScreenInteractionTest {
         show(GalleryUiState.Error)
 
         composeRule.onNodeWithText("Could not load your designs.").assertExists()
-        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.onNodeWithText("Retry").performScrollTo().performClick()
 
         assertEquals(listOf<GalleryAction>(GalleryAction.Retry), actions)
     }
@@ -185,7 +189,10 @@ class GalleryScreenInteractionTest {
         val items = List(30) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
         val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
         show(long)
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Room 20, ", substring = true))
+        composeRule
+            .onNode(
+                hasScrollToIndexAction(),
+            ).performScrollToNode(hasContentDescription("Room 20, ", substring = true))
 
         tab = GalleryTab.Scans
         composeRule.onNodeWithText("30 items").assertIsDisplayed()
@@ -263,16 +270,16 @@ class GalleryScreenInteractionTest {
             }
         }
         composeRule.waitForIdle()
-        assertEquals(112f, inset.inset.value, 1f) // action bar, large title, spacing under it
+        assertEquals(160f, inset.inset.value, 1f) // action bar, large title, search, spacing under it
 
-        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
         composeRule.waitForIdle()
 
-        assertEquals(64f, inset.inset.value, 1f)
+        assertEquals(112f, inset.inset.value, 1f)
         composeRule.onNode(hasText("Designs") and !isSelectable()).assertIsDisplayed()
         composeRule.onNode(hasText("Designs") and isSelectable()).performClick()
         composeRule.waitForIdle()
-        assertEquals(112f, inset.inset.value, 1f)
+        assertEquals(160f, inset.inset.value, 1f)
     }
 
     @Test
@@ -303,6 +310,54 @@ class GalleryScreenInteractionTest {
         show(GalleryUiState.Error)
 
         composeRule.onNodeWithContentDescription("More options").assertIsNotEnabled()
+    }
+
+    @Test
+    fun gallery_searchByName_typingClearingAndCancel() {
+        show(testContent)
+        composeRule.onNodeWithText("Cancel").assertDoesNotExist()
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("kit")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Clear search").performClick()
+        composeRule.onNode(hasSetTextAction()).performTextInput("a")
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("kit", "", "a", "").map(GalleryAction::SetQuery), actions)
+        composeRule.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    fun gallery_searchByName_matchingItemsCounter() {
+        show(testContent.copy(itemCount = 3, matched = 2))
+
+        composeRule.onNodeWithText("2/3 items matched your search").assertExists()
+    }
+
+    @Test
+    fun gallery_searchByName_singleItemInTheTab() {
+        show(testContent.copy(itemCount = 1, matched = 1))
+
+        composeRule.onNodeWithText("1/1 item matched your search").assertExists()
+    }
+
+    @Test
+    fun gallery_searchByName_noResults() {
+        show(testContent.copy(sections = persistentListOf(), matched = 0))
+        composeRule.onNodeWithText("No designs found").assertExists()
+        composeRule.onNodeWithText("0/2 items matched your search").assertExists()
+
+        tab = GalleryTab.Scans
+        composeRule.onNodeWithText("No scans found").assertExists()
+        composeRule.onNodeWithText("Please enter another search query").assertExists()
+    }
+
+    @Test
+    fun gallery_searchByName_searchIsInactiveWithoutData() {
+        show(GalleryUiState.Error)
+
+        composeRule.onNodeWithText("Search").assertIsNotEnabled()
     }
 
     @Test
