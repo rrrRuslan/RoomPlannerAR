@@ -109,6 +109,24 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('gallery_galleryMainScreen_guideOpensOnceWithoutStarting', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.byTooltip('Open guide'));
+    await tester.tap(find.byTooltip('Open guide'));
+    await tester.pump();
+    // The button stays as it is: nothing is being started.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+
+    await back(tester);
+    await tester.tap(find.byTooltip('Open guide'));
+    await tester.pumpAndSettle();
+    expect(opened, 2);
+  });
+
   for (final item in ['Add new design', 'Add new scan']) {
     testWidgets('gallery_createActions_menuItemOpensStub_$item', (
       tester,
