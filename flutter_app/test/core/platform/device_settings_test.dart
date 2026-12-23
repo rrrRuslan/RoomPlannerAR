@@ -53,6 +53,46 @@ void main() {
     });
   }
 
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    for (final (scenario, region) in [
+      ('regionWithoutEnglishData', 'UA'),
+      ('unknownRegion', ''),
+    ]) {
+      testWidgets('${name}_${scenario}_${platform.name}', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        // The native region wins over the one Flutter reports.
+        tester.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
+        addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(
+          DeviceSettingsSource.channel,
+          (_) async => {'region': region, 'use24HourFormat': false},
+        );
+        addTearDown(
+          () => messenger.setMockMethodCallHandler(
+            DeviceSettingsSource.channel,
+            null,
+          ),
+        );
+        try {
+          final container = ProviderContainer();
+          addTearDown(container.dispose);
+          container.listen(deviceFormattingProvider, (_, _) {});
+          await tester.pump();
+          final formats = container.read(deviceFormattingProvider);
+          expect(formats.localeName, 'en_001');
+          expect(formats.formatNumber(3.25), '3.25');
+          expect(
+            formats.formatTime(DateTime(2026, 12, 12, 15, 5)),
+            contains('pm'),
+          );
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+    }
+  }
+
   testWidgets('${name}_withoutNativeSideUsesTheFlutterSettings', (
     tester,
   ) async {
