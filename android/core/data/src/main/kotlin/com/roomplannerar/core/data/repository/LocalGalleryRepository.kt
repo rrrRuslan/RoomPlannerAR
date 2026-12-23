@@ -1,6 +1,7 @@
 package com.roomplannerar.core.data.repository
 
 import com.roomplannerar.core.data.model.GalleryItem
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.database.dao.DesignDao
 import com.roomplannerar.core.database.model.DesignEntity
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,7 @@ class LocalGalleryRepository
 internal fun DesignEntity.asItem() =
     GalleryItem(
         id = id,
+        kind = GalleryItemKind.Design,
         name = name,
-        updatedAt = Instant.ofEpochMilli(updatedAtEpochMillis),
+        savedAt = Instant.ofEpochMilli(updatedAtEpochMillis),
     )

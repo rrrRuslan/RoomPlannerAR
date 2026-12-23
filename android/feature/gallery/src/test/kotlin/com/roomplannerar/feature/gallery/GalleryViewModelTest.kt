@@ -2,6 +2,7 @@ package com.roomplannerar.feature.gallery
 
 import app.cash.turbine.test
 import com.roomplannerar.core.data.model.GalleryItem
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.testing.FakeGalleryRepository
 import com.roomplannerar.core.testing.MainDispatcherRule
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -44,7 +45,7 @@ class GalleryViewModelTest {
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
-                repository.emit(listOf(GalleryItem("1", "Living room", Instant.EPOCH)))
+                repository.emit(listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH)))
                 val content = awaitItem() as GalleryUiState.Content
                 assertEquals(listOf(GalleryItemUi("1", "Living room")), content.items)
             }
@@ -68,7 +69,7 @@ class GalleryViewModelTest {
     @Test
     fun gallery_contentLoading_refreshFailsAfterContentWasShown() =
         runTest {
-            val items = listOf(GalleryItem("1", "Living room", Instant.EPOCH))
+            val items = listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH))
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
                 repository.emit(items)

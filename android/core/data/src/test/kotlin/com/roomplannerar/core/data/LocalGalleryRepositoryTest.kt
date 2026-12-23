@@ -23,7 +23,7 @@ class LocalGalleryRepositoryTest {
             LocalGalleryRepository(dao).observeItems().test {
                 val item = awaitItem().single()
                 assertEquals("Living room", item.name)
-                assertEquals(Instant.ofEpochMilli(1_000), item.updatedAt)
+                assertEquals(Instant.ofEpochMilli(1_000), item.savedAt)
                 awaitComplete()
             }
         }
