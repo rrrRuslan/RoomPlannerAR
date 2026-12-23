@@ -15,8 +15,13 @@ Directory _directory() {
   return directory;
 }
 
-DemoGalleryRepository _demo() =>
-    DemoGalleryRepository(now: () => _now, previewDirectory: _directory());
+DemoGalleryRepository _demo([Directory? temporary]) {
+  final directory = temporary ?? _directory();
+  return DemoGalleryRepository(
+    now: () => _now,
+    temporaryDirectory: () async => directory,
+  );
+}
 
 void main() {
   test('gallery_galleryContentLoading_demoItemsCoverEveryCase', () async {
@@ -65,21 +70,47 @@ void main() {
     },
   );
 
-  test('gallery_galleryContentLoading_retryAfterFailedRead', () async {
-    // A file where the preview directory has to be: the first write fails.
-    final path = '${_directory().path}/previews';
-    final blocker = File(path)..createSync();
+  test('gallery_galleryItemCard_demoPreviewsInTheTemporaryDirectory', () async {
+    final temporary = _directory();
+    final items = await _demo(temporary).list(GalleryItemKind.design);
+    final paths = items.map((i) => i.previewPath).nonNulls;
+    expect(paths, isNotEmpty);
+    expect(paths, everyElement(startsWith('${temporary.path}/')));
+  });
+
+  test('gallery_galleryItemCard_failedPreviewGivesPlaceholder', () async {
+    final temporary = _directory();
+    // A directory where the first preview file has to be: its write fails.
+    final blocker = Directory(
+      '${temporary.path}/demo_gallery_previews/demo-item-0.png',
+    )..createSync(recursive: true);
+    final repository = _demo(temporary);
+
+    var items = await repository.list(GalleryItemKind.design);
+    expect(items.first.previewPath, isNull);
+    expect(items.skip(1).map((i) => i.previewPath).nonNulls, isNotEmpty);
+
+    // The next read writes what was missing.
+    blocker.deleteSync();
+    items = await repository.list(GalleryItemKind.design);
+    expect(File(items.first.previewPath!).existsSync(), isTrue);
+  });
+
+  test('gallery_galleryContentLoading_noTemporaryDirectory', () async {
+    var fails = true;
+    final temporary = _directory();
     final repository = DemoGalleryRepository(
       now: () => _now,
-      previewDirectory: Directory(path),
+      temporaryDirectory: () async =>
+          fails ? throw const FileSystemException('no directory') : temporary,
     );
-    await expectLater(
-      repository.list(GalleryItemKind.design),
-      throwsA(isA<FileSystemException>()),
-    );
+    var items = await repository.list(GalleryItemKind.design);
+    expect(items, isNotEmpty);
+    expect(items.map((i) => i.previewPath), everyElement(isNull));
 
-    blocker.deleteSync();
-    expect(await repository.list(GalleryItemKind.design), isNotEmpty);
+    fails = false;
+    items = await repository.list(GalleryItemKind.design);
+    expect(items.map((i) => i.previewPath).nonNulls, isNotEmpty);
   });
 
   // Creating the repository writes nothing: previews appear on the first use.
