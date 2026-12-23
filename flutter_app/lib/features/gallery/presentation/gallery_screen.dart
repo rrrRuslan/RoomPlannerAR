@@ -47,6 +47,9 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   /// Something is being opened: further taps must not open a second screen.
   bool _launching = false;
 
+  /// The guide was asked for. It starts no AR, so nothing shows progress.
+  bool _openingGuide = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -54,7 +57,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     final back = visible && !_visible;
     _visible = visible;
     // The rebuild of this change already shows the button as usual.
-    if (back) _launching = false;
+    if (back) _launching = _openingGuide = false;
     // Providers must not change while the tree is being built.
     if (back) Future.microtask(_readAgain);
   }
@@ -86,7 +89,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   }
 
   void _open() {
-    if (_launching) return;
+    if (_launching || _openingGuide) return;
     setState(() => _launching = true);
     widget.onOpenComingSoon?.call();
   }
@@ -97,6 +100,12 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       if (scroll.hasClients) scroll.jumpTo(0);
     }
     ref.read(galleryGridViewProvider.notifier).toggle();
+  }
+
+  void _openGuide() {
+    if (_launching || _openingGuide) return;
+    _openingGuide = true;
+    widget.onOpenComingSoon?.call();
   }
 
   void _select(GalleryItemKind kind) {
@@ -209,7 +218,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                   : const GalleryState.error()),
           kind: kind,
           onRetry: _controller(kind).reload,
-          onGuide: _launching ? null : _open,
+          onGuide: _launching ? null : _openGuide,
           onTopExtent: (extent) => _topExtent.value = extent,
           grid: ref.watch(galleryGridViewProvider),
           onToggleView: _toggleView,
