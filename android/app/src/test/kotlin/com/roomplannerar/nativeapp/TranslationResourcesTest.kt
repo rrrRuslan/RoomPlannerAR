@@ -18,7 +18,7 @@ class TranslationResourcesTest {
     private val resourceDirs =
         android
             .walkTopDown()
-            .onEnter { it.name != "build" && it != File(android, "core/testing") }
+            .onEnter { it.name != "build" && !it.name.startsWith(".") && it != File(android, "core/testing") }
             .filter { it.isDirectory && it.name == "res" }
             .toList()
 

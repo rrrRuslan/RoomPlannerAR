@@ -6,6 +6,7 @@ import android.content.res.Resources
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import java.util.IllegalFormatException
@@ -14,36 +15,55 @@ import java.util.Locale
 // Parameterized and plural strings that survive a broken translation: when a translated pattern does not take the
 // same parameters as the English original (or a plural form is missing), the English string is shown (`localization`).
 // Numbers go in as text formatted by DeviceFormats (%s), so that they follow the device region.
+// Every translated plural form must take all the parameters of the English "other" form, "one" included.
 
 private val placeholder = Regex("""%(?:(\d+)\$)?[-#+0,(<]*\d*(?:\.\d+)?([a-zA-Z%])""")
 
 /** The parameters a format string takes, as "position:type"; the order in the text does not matter. */
 fun formatParameters(pattern: String): Set<String> {
     var next = 1
+    var previous = "1"
     return placeholder
         .findAll(pattern)
         .filterNot { it.groupValues[2] == "%" || it.groupValues[2] == "n" }
-        .map { match -> "${match.groupValues[1].ifEmpty { (next++).toString() }}:${match.groupValues[2]}" }
-        .toSet()
+        .map { match ->
+            // "%<s" takes the previous argument again.
+            val position =
+                match.groupValues[1].ifEmpty { if ('<' in match.value) previous else (next++).toString() }
+            previous = position
+            "$position:${match.groupValues[2]}"
+        }.toSet()
 }
 
 fun Context.safeString(
     @StringRes id: Int,
     vararg args: Any,
-): String {
-    val english = english().getString(id)
-    return formatOrNull(resources.getString(id), english, args) ?: english.formatEnglish(args)
-}
+): String = resources.safeString(english(), id, args)
 
 fun Context.safeQuantityString(
     @PluralsRes id: Int,
     quantity: Int,
     vararg args: Any,
+): String = resources.safeQuantityString(english(), id, quantity, args)
+
+private fun Resources.safeString(
+    english: Resources,
+    id: Int,
+    args: Array<out Any>,
 ): String {
-    val english = english()
+    val original = english.getString(id)
+    return formatOrNull(getString(id), original, args) ?: original.formatEnglish(args)
+}
+
+private fun Resources.safeQuantityString(
+    english: Resources,
+    id: Int,
+    quantity: Int,
+    args: Array<out Any>,
+): String {
     val translated =
         try {
-            resources.getQuantityString(id, quantity)
+            getQuantityString(id, quantity)
         } catch (_: Resources.NotFoundException) {
             null // neither the needed form nor "other" is translated
         }
@@ -56,19 +76,21 @@ fun Context.safeQuantityString(
 fun safeStringResource(
     @StringRes id: Int,
     vararg args: Any,
-): String {
-    LocalConfiguration.current // read again after a configuration change
-    return LocalContext.current.safeString(id, *args)
-}
+): String = LocalContext.current.resources.safeString(rememberEnglishResources(), id, args)
 
 @Composable
 fun safePluralStringResource(
     @PluralsRes id: Int,
     quantity: Int,
     vararg args: Any,
-): String {
-    LocalConfiguration.current
-    return LocalContext.current.safeQuantityString(id, quantity, *args)
+): String = LocalContext.current.resources.safeQuantityString(rememberEnglishResources(), id, quantity, args)
+
+/** Creating a configuration context is costly: once per context and configuration, not on every recomposition. */
+@Composable
+private fun rememberEnglishResources(): Resources {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current // read again after a configuration change
+    return remember(context, configuration) { context.english() }
 }
 
 private fun Context.english(): Resources {
