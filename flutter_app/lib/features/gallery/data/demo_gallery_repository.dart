@@ -53,7 +53,16 @@ class DemoGalleryRepository implements GalleryRepository {
   final Directory _directory;
   final _items = <GalleryItem>[];
 
-  late final Future<void> _previews = _writePreviews();
+  Future<void>? _previews;
+
+  /// Writes the previews once; after a failure the next call tries again.
+  Future<void> _ensurePreviews() => _previews ??= _writePreviews().onError((
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    _previews = null;
+    Error.throwWithStackTrace(error, stackTrace);
+  });
 
   Future<void> _writePreviews() async {
     // A single grey pixel.
@@ -69,7 +78,7 @@ class DemoGalleryRepository implements GalleryRepository {
 
   @override
   Future<List<GalleryItem>> list(GalleryItemKind kind) async {
-    await _previews;
+    await _ensurePreviews();
     return [
       for (final item in _items)
         if (item.kind == kind) item,
@@ -78,7 +87,7 @@ class DemoGalleryRepository implements GalleryRepository {
 
   @override
   Future<Set<String>> delete(GalleryItemKind kind, Set<String> ids) async {
-    await _previews;
+    await _ensurePreviews();
     final failed = <String>{};
     for (final item in [..._items]) {
       if (item.kind != kind || !ids.contains(item.id)) continue;
