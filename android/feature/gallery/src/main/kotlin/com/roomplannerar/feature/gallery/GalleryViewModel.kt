@@ -2,6 +2,7 @@ package com.roomplannerar.feature.gallery
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.roomplannerar.core.data.gallery.groupByDate
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
@@ -15,13 +16,16 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import java.time.Clock
 import javax.inject.Inject
+import javax.inject.Provider
 
 @HiltViewModel
 class GalleryViewModel
     @Inject
     constructor(
         private val repository: GalleryRepository,
+        private val clock: Provider<Clock>,
     ) : ViewModel() {
         private val loadAttempt = MutableStateFlow(0)
 
@@ -54,14 +58,17 @@ class GalleryViewModel
             }
         }
 
+        private fun List<GalleryItem>.toUiState(): GalleryUiState {
+            if (isEmpty()) return GalleryUiState.Empty
+            val sections =
+                groupByDate(this, clock.get()).map { section ->
+                    val cards = section.items.map { GalleryItemUi(it.id, it.name, it.savedAt, it.previewPath) }
+                    GallerySectionUi(section.group, cards.toImmutableList())
+                }
+            return GalleryUiState.Content(sections.toImmutableList(), itemCount = size)
+        }
+
         private companion object {
             const val STOP_TIMEOUT_MILLIS = 5_000L
         }
-    }
-
-private fun List<GalleryItem>.toUiState(): GalleryUiState =
-    if (isEmpty()) {
-        GalleryUiState.Empty
-    } else {
-        GalleryUiState.Content(map { GalleryItemUi(id = it.id, name = it.name) }.toImmutableList())
     }

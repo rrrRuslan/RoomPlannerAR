@@ -1,6 +1,7 @@
 package com.roomplannerar.feature.gallery
 
 import app.cash.turbine.test
+import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
@@ -14,20 +15,24 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 
 class GalleryViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository = FakeGalleryRepository()
+    private var clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
 
     // Created inside the test, after the rule has replaced Main: a view model created with the test class gets a scope
     // without a dispatcher and runs on real background threads, so the order of the states depended on timing.
-    private val viewModel by lazy { GalleryViewModel(repository) }
+    private val viewModel by lazy { GalleryViewModel(repository, { clock }) }
 
     @Test
-    fun skeleton_gallerySample_startsWithLoading() =
+    fun gallery_contentLoading_startsWithLoading() =
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
@@ -35,7 +40,7 @@ class GalleryViewModelTest {
         }
 
     @Test
-    fun skeleton_gallerySample_emptyStorageShowsEmptyState() =
+    fun gallery_emptyTabState_emptyStorage() =
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
@@ -45,13 +50,13 @@ class GalleryViewModelTest {
         }
 
     @Test
-    fun skeleton_gallerySample_savedDesignsShowAsContent() =
+    fun gallery_contentLoading_savedDesignsShowAsContent() =
         runTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
                 repository.emit(listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH)))
                 val content = awaitItem() as GalleryUiState.Content
-                assertEquals(listOf(GalleryItemUi("1", "Living room")), content.items)
+                assertEquals(listOf(GalleryItemUi("1", "Living room", Instant.EPOCH)), content.sections.single().items)
             }
         }
 
@@ -104,7 +109,7 @@ class GalleryViewModelTest {
                 repository.emit(items)
                 viewModel.onAction(GalleryAction.ScreenShown)
                 testScheduler.advanceUntilIdle()
-                assertEquals(1, (expectMostRecentItem() as GalleryUiState.Content).items.size)
+                assertEquals(1, (expectMostRecentItem() as GalleryUiState.Content).itemCount)
             }
         }
 
@@ -115,7 +120,7 @@ class GalleryViewModelTest {
             listOf(items, emptyList()).forEach { stored ->
                 // The second read stays unanswered, so a "Loading" state would be seen.
                 val slow = ScriptedRepository(flowOf(stored), MutableSharedFlow())
-                val viewModel = GalleryViewModel(slow)
+                val viewModel = GalleryViewModel(slow, { clock })
                 viewModel.uiState.test {
                     skipItems(1)
                     awaitItem()
@@ -133,7 +138,7 @@ class GalleryViewModelTest {
     fun gallery_contentLoading_firstShowDoesNotReadTwice() =
         runTest {
             val slow = ScriptedRepository(MutableSharedFlow())
-            val viewModel = GalleryViewModel(slow)
+            val viewModel = GalleryViewModel(slow, { clock })
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
 
@@ -141,6 +146,21 @@ class GalleryViewModelTest {
                 testScheduler.advanceUntilIdle()
             }
             assertEquals(1, slow.reads)
+        }
+
+    @Test
+    fun gallery_groupingByDate_groupsFollowTheDayWhenTheScreenIsShownAgain() =
+        runTest {
+            viewModel.uiState.test {
+                skipItems(1)
+                repository.emit(listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH)))
+                assertEquals(DateGroup.Previous7Days, (awaitItem() as GalleryUiState.Content).sections.single().group)
+
+                clock = Clock.offset(clock, Duration.ofDays(8))
+                viewModel.onAction(GalleryAction.ScreenShown)
+
+                assertEquals(DateGroup.Previous30Days, (awaitItem() as GalleryUiState.Content).sections.single().group)
+            }
         }
 }
 

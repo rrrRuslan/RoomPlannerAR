@@ -1,0 +1,136 @@
+package com.roomplannerar.feature.gallery
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.roomplannerar.core.data.gallery.DateGroup
+import com.roomplannerar.core.designsystem.theme.Spacing
+import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import com.roomplannerar.core.ui.format.DeviceFormats
+import com.roomplannerar.core.ui.text.safePluralStringResource
+import com.roomplannerar.core.ui.text.safeStringResource
+import com.roomplannerar.core.ui.R as CoreUiR
+
+private val SkeletonHeaderWidth = 141.dp
+private val SkeletonHeaderHeight = 24.dp
+private const val SKELETON_TILES = 3
+private const val PULSE_HALF_MILLIS = 600
+
+@Composable
+internal fun ItemCounter(
+    count: Int,
+    formats: DeviceFormats,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = safePluralStringResource(R.plurals.gallery_item_count, count, formats.number(count.toLong())),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(top = Spacing.lg),
+    )
+}
+
+/** Saved items in date groups; the group headers scroll with the list. */
+@Composable
+internal fun GalleryList(
+    content: GalleryUiState.Content,
+    formats: DeviceFormats,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+    ) {
+        item(key = "counter") { ItemCounter(content.itemCount, formats) }
+        content.sections.forEachIndexed { index, section ->
+            item(key = section.group) {
+                Text(
+                    text = stringResource(section.group.title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier =
+                        Modifier
+                            .padding(top = if (index == 0) Spacing.lg else Spacing.xxl, bottom = Spacing.lg)
+                            .semantics { heading() },
+                )
+            }
+            itemsIndexed(section.items, key = { _, item -> item.id }) { position, item ->
+                val date = formats.dateTime(item.savedAt)
+                GalleryCard(
+                    name = item.name,
+                    date = date,
+                    description = safeStringResource(R.string.gallery_item_description, item.name, date),
+                    previewPath = item.previewPath,
+                    savedAt = item.savedAt,
+                    modifier = Modifier.padding(top = if (position == 0) 0.dp else Spacing.lg),
+                )
+            }
+        }
+    }
+}
+
+private val DateGroup.title: Int
+    get() =
+        when (this) {
+            DateGroup.Previous7Days -> R.string.gallery_group_7
+            DateGroup.Previous30Days -> R.string.gallery_group_30
+            DateGroup.Older -> R.string.gallery_group_older
+        }
+
+/** Placeholder of the first read. It pulses unless the system animations are off. */
+@Composable
+internal fun GallerySkeleton(reduceMotion: Boolean = rememberReduceMotion()) {
+    val description = stringResource(CoreUiR.string.core_ui_loading)
+    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
+        initialValue = 1f,
+        targetValue = if (reduceMotion) 1f else 0.5f,
+        animationSpec = infiniteRepeatable(tween(PULSE_HALF_MILLIS), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    val color = MaterialTheme.colorScheme.surfaceVariant
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .clearAndSetSemantics { contentDescription = description }
+                .alpha(pulse)
+                .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+        Box(Modifier.size(SkeletonHeaderWidth, SkeletonHeaderHeight).background(color))
+        repeat(SKELETON_TILES) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(CardMinHeight)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(color),
+            )
+        }
+    }
+}

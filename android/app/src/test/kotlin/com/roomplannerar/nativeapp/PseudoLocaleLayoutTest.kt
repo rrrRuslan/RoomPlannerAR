@@ -10,14 +10,17 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.OfflineState
 import com.roomplannerar.core.ui.banner.BannerKind
 import com.roomplannerar.core.ui.banner.ConnectionBannerHost
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
+import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.feature.gallery.GalleryItemUi
 import com.roomplannerar.feature.gallery.GalleryScreen
+import com.roomplannerar.feature.gallery.GallerySectionUi
 import com.roomplannerar.feature.gallery.GalleryUiState
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
@@ -26,6 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.time.ZoneOffset
 
 /**
  * Longer-text check on the narrowest supported width (320dp) with the accented pseudo-locale (en-XA, about 30% longer).
@@ -57,9 +62,18 @@ class PseudoLocaleLayoutTest {
             GalleryScreen(
                 uiState =
                     GalleryUiState.Content(
-                        persistentListOf(GalleryItemUi("1", "Living room"), GalleryItemUi("2", "Bedroom")),
+                        sections =
+                            persistentListOf(
+                                GallerySectionUi(
+                                    DateGroup.Previous7Days,
+                                    persistentListOf(GalleryItemUi("1", "Living room", Instant.EPOCH)),
+                                ),
+                            ),
+                        itemCount = 1,
                     ),
                 onAction = {},
+                // A fixed zone: the date must not depend on the machine that records the snapshot.
+                formats = DeviceFormats(region = "US", is24Hour = false, zone = ZoneOffset.UTC),
             )
         }
 

@@ -1,12 +1,22 @@
 package com.roomplannerar.feature.gallery
 
 import androidx.compose.runtime.Immutable
+import com.roomplannerar.core.data.gallery.DateGroup
 import kotlinx.collections.immutable.ImmutableList
+import java.time.Instant
 
 @Immutable
 data class GalleryItemUi(
     val id: String,
     val name: String,
+    val savedAt: Instant,
+    val previewPath: String? = null,
+)
+
+@Immutable
+data class GallerySectionUi(
+    val group: DateGroup,
+    val items: ImmutableList<GalleryItemUi>,
 )
 
 sealed interface GalleryUiState {
@@ -17,7 +27,8 @@ sealed interface GalleryUiState {
 
     /** [refreshFailed]: the last refresh failed; the content stays and a retry message is shown above it. */
     data class Content(
-        val items: ImmutableList<GalleryItemUi>,
+        val sections: ImmutableList<GallerySectionUi>,
+        val itemCount: Int,
         val refreshFailed: Boolean = false,
     ) : GalleryUiState
 
@@ -28,6 +39,6 @@ sealed interface GalleryUiState {
 sealed interface GalleryAction {
     data object Retry : GalleryAction
 
-    /** The screen became visible: the storage is read again. */
+    /** The screen became visible: the storage is read again, and dates are grouped by the current day. */
     data object ScreenShown : GalleryAction
 }
