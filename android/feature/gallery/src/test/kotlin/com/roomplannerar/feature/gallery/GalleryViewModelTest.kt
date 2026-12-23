@@ -268,6 +268,32 @@ class GalleryViewModelTest {
         }
 
     @Test
+    fun gallery_selectionMode_onlyFoundItemsStaySelectedAndDoneDropsTheChoice() =
+        runTest {
+            viewModel.page.test {
+                val items =
+                    listOf(
+                        "Kitchen",
+                        "Bedroom",
+                    ).map { GalleryItem(it, GalleryItemKind.Design, it, Instant.EPOCH) }
+                repository.emit(items)
+                viewModel.onAction(SelectionAction.Start)
+                viewModel.onAction(SelectionAction.Toggle("Kitchen"))
+                viewModel.onAction(SelectionAction.Toggle("Bedroom"))
+                testScheduler.advanceUntilIdle()
+                assertEquals(setOf("Kitchen", "Bedroom"), expectMostRecentItem().selected)
+
+                viewModel.onAction(GalleryAction.SetQuery("kitch"))
+                testScheduler.advanceUntilIdle()
+                assertEquals(setOf("Kitchen"), expectMostRecentItem().selected)
+
+                viewModel.onAction(SelectionAction.End)
+                testScheduler.advanceUntilIdle()
+                assertEquals(null, expectMostRecentItem().selected)
+            }
+        }
+
+    @Test
     fun gallery_groupingByDate_groupsFollowTheDayWhenTheScreenIsShownAgain() =
         runTest {
             viewModel.uiState.test {

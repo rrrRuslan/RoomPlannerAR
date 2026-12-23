@@ -10,7 +10,9 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +42,7 @@ class GalleryScreenScreenshotTest {
         checkingAr: Boolean = false,
         grid: Boolean = false,
         query: String = "",
+        selected: ImmutableSet<String>? = null,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
@@ -54,6 +57,7 @@ class GalleryScreenScreenshotTest {
                         checkingAr = checkingAr,
                         grid = grid,
                         query = query,
+                        selected = selected,
                     )
                 }
             }
@@ -218,4 +222,33 @@ class GalleryScreenScreenshotTest {
     @Test
     fun gallery_galleryAccessibility_noResultsLargestFont() =
         snapshot("gallery_no_results_font", noResults, fontScale = 2f, query = "garage")
+
+    private val chosen = persistentSetOf("1")
+
+    @Test
+    fun gallery_selectionMode_list() = snapshot("gallery_selection", testContent, selected = chosen)
+
+    @Test
+    fun gallery_selectionMode_listDark() =
+        snapshot(
+            "gallery_selection_dark",
+            testContent,
+            dark = true,
+            selected = chosen,
+        )
+
+    @Test
+    fun gallery_galleryAccessibility_selectionLargestFont() =
+        snapshot("gallery_selection_font", testContent, fontScale = 2f, selected = chosen)
+
+    @Test
+    fun gallery_selectionMode_grid() = snapshot("gallery_selection_grid", gridContent, grid = true, selected = chosen)
+
+    @Test
+    fun gallery_selectionMode_gridDark() =
+        snapshot("gallery_selection_grid_dark", gridContent, dark = true, grid = true, selected = chosen)
+
+    @Test
+    fun gallery_galleryAccessibility_selectionGridLargestFont() =
+        snapshot("gallery_selection_grid_font", gridContent, fontScale = 2f, grid = true, selected = persistentSetOf())
 }

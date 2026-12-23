@@ -3,6 +3,7 @@ package com.roomplannerar.feature.gallery
 import androidx.compose.runtime.Immutable
 import com.roomplannerar.core.data.gallery.DateGroup
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import java.time.Instant
 
 @Immutable
@@ -34,6 +35,8 @@ data class GalleryPage(
     val checkingAr: Boolean = false,
     /** Grid instead of list; one choice for both tabs. */
     val grid: Boolean = false,
+    /** The chosen items of selection mode; null outside of it. */
+    val selected: ImmutableSet<String>? = null,
 )
 
 sealed interface GalleryUiState {
@@ -87,4 +90,16 @@ sealed interface GalleryAction {
 
     /** The message about a failed refresh was swiped away. */
     data object RefreshErrorDismissed : GalleryAction
+}
+
+sealed interface SelectionAction : GalleryAction {
+    /** "Select Items". */
+    data object Start : SelectionAction
+
+    /** "Done" or "Back": the choice is dropped. */
+    data object End : SelectionAction
+
+    data class Toggle(
+        val id: String,
+    ) : SelectionAction
 }

@@ -73,9 +73,9 @@ internal fun GalleryFab(
                 expanded = false
                 onOpen()
             }
-            GalleryMenuRow(R.string.gallery_add_design, R.drawable.ic_weekend, choose)
+            GalleryMenuRow(R.string.gallery_add_design, R.drawable.ic_weekend, onClick = choose)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            GalleryMenuRow(R.string.gallery_add_scan, R.drawable.ic_view_in_ar, choose)
+            GalleryMenuRow(R.string.gallery_add_scan, R.drawable.ic_view_in_ar, onClick = choose)
         }
     }
 }

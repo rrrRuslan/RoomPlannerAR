@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.roomplannerar.core.ui.format.DeviceFormats
+import kotlinx.collections.immutable.ImmutableSet
 
 /** What is under the upper part: the items or the state that replaces them. */
 @Composable
@@ -20,6 +21,7 @@ internal fun GalleryBody(
     grid: Boolean,
     launching: Boolean,
     checkingAr: Boolean,
+    selected: ImmutableSet<String>?,
     listModifier: Modifier,
     onAction: (GalleryAction) -> Unit,
 ) {
@@ -44,6 +46,10 @@ internal fun GalleryBody(
                 list,
                 barPadding,
                 asGrid = grid,
+                selection =
+                    selected?.let { ids ->
+                        CardSelection(ids) { onAction(SelectionAction.Toggle(it)) }
+                    },
                 modifier = listModifier,
                 onOpen = { onAction(GalleryAction.Open) }.takeUnless { launching },
                 // A design opens in AR; a scan opens as a plan of the room.

@@ -18,6 +18,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -44,7 +46,9 @@ import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,6 +76,7 @@ class GalleryScreenInteractionTest {
     private var checkingAr by mutableStateOf(false)
 
     private var grid by mutableStateOf(false)
+    private var selected by mutableStateOf<ImmutableSet<String>?>(null)
     private var back: OnBackPressedDispatcher? = null
     private var view: View? = null
 
@@ -89,6 +94,7 @@ class GalleryScreenInteractionTest {
                     launching = launching,
                     checkingAr = checkingAr,
                     grid = grid,
+                    selected = selected,
                 )
             }
         }
@@ -471,6 +477,48 @@ class GalleryScreenInteractionTest {
         composeRule
             .onNodeWithContentDescription("2/3 items matched your search")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun gallery_selectionMode_selectItemsFromTheMenu() {
+        show(testContent)
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Select Items").performClick()
+
+        assertEquals(listOf<GalleryAction>(SelectionAction.Start), actions)
+    }
+
+    @Test
+    fun gallery_selectionMode_cardsToggleAndTheRestIsUnavailable() {
+        selected = persistentSetOf()
+        show(testContent)
+        composeRule.onNodeWithText("Delete All").assertExists()
+        composeRule.onNodeWithText("Designs", useUnmergedTree = true).assertExists() // the title only
+        composeRule.onNodeWithText("Scans").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add new design or scan").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Open guide").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
+        composeRule.onNodeWithText("Search").assertIsNotEnabled()
+
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertIsOff().performClick()
+        assertEquals(listOf<GalleryAction>(SelectionAction.Toggle("1")), actions)
+
+        selected = persistentSetOf("1")
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertIsOn()
+        composeRule.onNodeWithText("1 item selected").assertExists()
+        composeRule.onNodeWithText("Delete").assertExists()
+    }
+
+    @Test
+    fun gallery_selectionMode_doneAndBackLeave() {
+        selected = persistentSetOf("1")
+        show(testContent)
+
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.runOnUiThread { back!!.onBackPressed() }
+
+        assertEquals(listOf<GalleryAction>(SelectionAction.End, SelectionAction.End), actions)
     }
 
     @Test

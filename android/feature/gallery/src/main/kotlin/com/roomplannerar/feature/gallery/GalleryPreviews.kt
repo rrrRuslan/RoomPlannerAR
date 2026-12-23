@@ -7,6 +7,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 
 private val previewContent =
@@ -45,6 +46,12 @@ private fun GalleryRefreshFailedPreview() = PreviewScreen(previewContent.copy(re
 @Preview(showBackground = true, name = "Search, no results")
 @Composable
 private fun GalleryNoResultsPreview() = PreviewScreen(previewContent.copy(sections = persistentListOf(), matched = 0))
+
+@Preview(showBackground = true, name = "Selection mode")
+@Composable
+private fun GallerySelectionPreview() {
+    RoomPlannerTheme { GalleryScreen(previewContent, onAction = {}, selected = persistentSetOf("1")) }
+}
 
 @Preview(showBackground = true, name = "Error")
 @Composable

@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,6 +32,7 @@ import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.launch
 
 @Composable
@@ -58,6 +61,7 @@ fun GalleryRoute(
         launching = page.launching,
         checkingAr = page.checkingAr,
         grid = page.grid,
+        selected = page.selected,
         query = viewModel.savedQuery,
     )
 }
@@ -74,7 +78,10 @@ fun GalleryScreen(
     checkingAr: Boolean = false,
     grid: Boolean = false,
     query: String = "",
+    selected: ImmutableSet<String>? = null,
 ) {
+    val selecting = selected != null
+    EndSelectionOnBack(selecting, onAction)
     val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
     val texts = tab.texts
@@ -110,7 +117,12 @@ fun GalleryScreen(
                 collapsible = collapsible,
                 onGuide = open,
                 more = {
-                    GalleryMore(enabled = uiState is GalleryUiState.Loaded, grid = grid) {
+                    GalleryMore(
+                        enabled = uiState is GalleryUiState.Loaded,
+                        grid = grid,
+                        canSelect = uiState is GalleryUiState.Content && uiState.matched != 0,
+                        onSelectItems = { onAction(SelectionAction.Start) },
+                    ) {
                         onAction(GalleryAction.ToggleView)
                         // The other view starts from the top.
                         scope.launch {
@@ -119,11 +131,12 @@ fun GalleryScreen(
                         }
                     }
                 },
-                leading = { CancelSearch(search) },
+                leading = { if (!selecting) CancelSearch(search) },
+                onDone = { onAction(SelectionAction.End) }.takeIf { selecting },
                 search = {
                     GallerySearchField(
                         field = search.input,
-                        enabled = uiState is GalleryUiState.Loaded,
+                        enabled = uiState is GalleryUiState.Loaded && !selecting,
                         onFocusChange = { search.focused = it },
                     )
                 },
@@ -139,27 +152,45 @@ fun GalleryScreen(
                     grid = grid,
                     launching = launching,
                     checkingAr = checkingAr,
+                    selected = selected,
                     listModifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
                     onAction = onAction,
                 )
             }
         }
-        GalleryBottomBar(
-            selected = tab,
-            onSelect = { chosen ->
-                if (chosen != tab) {
-                    onAction(GalleryAction.SelectTab(chosen))
-                } else {
-                    // A tap on the selected tab goes back to the start of its list.
-                    scope.launch { scroll.toStart(animate = !reduceMotion) }
-                }
-            },
-            busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },
-            onOpen = open,
-            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
-        )
+        val bottom = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }
+        if (selected != null) {
+            // Deletion comes with its dialog.
+            GallerySelectionBar(selected.size, formats, onDelete = {}, modifier = bottom)
+        } else {
+            GalleryBottomBar(
+                selected = tab,
+                onSelect = { chosen ->
+                    if (chosen != tab) {
+                        onAction(GalleryAction.SelectTab(chosen))
+                    } else {
+                        // A tap on the selected tab goes back to the start of its list.
+                        scope.launch { scroll.toStart(animate = !reduceMotion) }
+                    }
+                },
+                busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },
+                onOpen = open,
+                modifier = bottom,
+            )
+        }
         GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding))
     }
+}
+
+/** "Back" leaves selection mode; choosing needs no keyboard. */
+@Composable
+private fun EndSelectionOnBack(
+    selecting: Boolean,
+    onAction: (GalleryAction) -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    LaunchedEffect(selecting) { if (selecting) focus.clearFocus() }
+    BackHandler(enabled = selecting) { onAction(SelectionAction.End) }
 }
 
 /** Stays until "Retry", a swipe, or a successful read. */

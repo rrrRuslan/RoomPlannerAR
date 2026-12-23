@@ -41,6 +41,8 @@ class GalleryViewModel
         private val tab = savedState.getStateFlow(TAB_KEY, GalleryTab.Designs)
         private val grid = savedState.getStateFlow(GRID_KEY, false)
 
+        private val selection = GallerySelection()
+
         private val launching = MutableStateFlow(false)
 
         private val checkingAr = MutableStateFlow(true)
@@ -55,13 +57,14 @@ class GalleryViewModel
 
         val page: StateFlow<GalleryPage> =
             combine(
-                combine(tab, grid, ::Pair),
+                combine(tab, grid, selection.ids, ::Triple),
                 designs.state,
                 scans.state,
                 launching,
                 checkingAr,
-            ) { (tab, grid), designs, scans, launching, checking ->
-                GalleryPage(tab, if (tab == GalleryTab.Designs) designs else scans, launching, checking, grid)
+            ) { (tab, grid, ids), designs, scans, launching, checking ->
+                val content = if (tab == GalleryTab.Designs) designs else scans
+                GalleryPage(tab, content, launching, checking, grid, ids.shownIn(content))
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -76,6 +79,10 @@ class GalleryViewModel
 
         fun onAction(action: GalleryAction) {
             when (action) {
+                is SelectionAction -> {
+                    selection.onAction(action)
+                }
+
                 is GalleryAction.SelectTab -> {
                     savedState[TAB_KEY] = action.tab
                 }

@@ -45,6 +45,14 @@
   <string name="gallery_no_results_designs">No designs found</string>
   <string name="gallery_no_results_scans">No scans found</string>
   <string name="gallery_no_results_hint">Please enter another search query</string>
+  <string name="gallery_select_items">Select Items</string>
+  <string name="gallery_done">Done</string>
+  <string name="gallery_delete">Delete</string>
+  <string name="gallery_delete_all">Delete All</string>
+  <plurals name="gallery_selected_count">
+    <item quantity="one">%1$s item selected</item>
+    <item quantity="other">%1$s items selected</item>
+  </plurals>
   <string name="gallery_selected">Selected</string>
   <string name="gallery_not_selected">Not selected</string>
 </resources>
