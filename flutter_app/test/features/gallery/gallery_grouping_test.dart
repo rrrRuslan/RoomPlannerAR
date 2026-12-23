@@ -29,7 +29,7 @@ void main() {
   }) => [
     for (final section in groupByDate(items, now: at ?? now, toLocal: _utc))
       (section.group, [for (final item in section.items) item.id]),
-  ].toList();
+  ];
 
   void expectGroups(
     List<GalleryItem> items,

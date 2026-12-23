@@ -37,6 +37,23 @@ void main() {
     });
   });
 
+  test('gallery_deleteConfirmation_deleteSelected', () {
+    expect(idsToDelete(visible: _items, selected: {'Kitchen', 'Bedroom'}), {
+      'Kitchen',
+      'Bedroom',
+    });
+  });
+
+  test('gallery_deleteConfirmation_hiddenSelectionIsNotDeleteAll', () {
+    expect(
+      idsToDelete(
+        visible: searchByName(_items, 'kitchen'),
+        selected: {'Bedroom'},
+      ),
+      isEmpty,
+    );
+  });
+
   test('gallery_deleteConfirmation_deleteSelectedVisibleOnly', () {
     expect(
       idsToDelete(
