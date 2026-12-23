@@ -67,6 +67,7 @@ internal fun GalleryList(
     state: LazyListState,
     bottomPadding: Dp,
     onOpen: (() -> Unit)?,
+    checkingAr: Boolean,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -94,7 +95,8 @@ internal fun GalleryList(
                     description = safeStringResource(R.string.gallery_item_description, item.name, date),
                     previewPath = item.previewPath,
                     savedAt = item.savedAt,
-                    onClick = onOpen,
+                    onClick = onOpen.takeUnless { checkingAr },
+                    checkingAr = checkingAr,
                     modifier = Modifier.padding(top = if (position == 0) 0.dp else Spacing.lg),
                 )
             }

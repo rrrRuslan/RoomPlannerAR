@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,12 +32,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -47,6 +51,8 @@ import kotlin.math.max
 internal val CardMinHeight = 153.dp
 private val ScrimFadeHeight = 48.dp
 private val PlaceholderIconSize = 48.dp
+private val SpinnerBackSize = 40.dp
+private val SpinnerSize = 24.dp
 
 /**
  * A list card: the preview fills it, the name and the date lie on a shade at the bottom.
@@ -61,7 +67,9 @@ internal fun GalleryCard(
     savedAt: Instant,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    checkingAr: Boolean = false,
 ) {
+    val checking = stringResource(R.string.gallery_checking_ar)
     BoxWithConstraints(
         modifier =
             modifier
@@ -78,6 +86,7 @@ internal fun GalleryCard(
                     contentDescription = description
                     role = Role.Button
                     if (onClick == null) disabled()
+                    if (checkingAr) stateDescription = checking
                     onClick?.let { open ->
                         onClick {
                             open()
@@ -91,6 +100,26 @@ internal fun GalleryCard(
             Image(it, contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
         CardBody(name, date, placeholder = preview != null && preview.image == null)
+        if (checkingAr) CheckingSpinner(Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** Top right corner of the preview: the design cannot be opened until AR support is known. */
+@Composable
+private fun CheckingSpinner(modifier: Modifier) {
+    Box(
+        modifier =
+            modifier
+                .padding(Spacing.sm)
+                .size(SpinnerBackSize)
+                .background(MaterialTheme.colorScheme.scrim, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(SpinnerSize),
+            color = AppTheme.extraColors.onImage,
+            strokeWidth = Spacing.xxs,
+        )
     }
 }
 

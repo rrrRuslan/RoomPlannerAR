@@ -61,7 +61,14 @@ fun GalleryRoute(
             onOpenComingSoon()
         }
     }
-    GalleryScreen(page.content, onAction, modifier, tab = page.tab, launching = page.launching)
+    GalleryScreen(
+        page.content,
+        onAction,
+        modifier,
+        tab = page.tab,
+        launching = page.launching,
+        checkingAr = page.checkingAr,
+    )
 }
 
 @Composable
@@ -72,6 +79,7 @@ fun GalleryScreen(
     formats: DeviceFormats = rememberDeviceFormats(),
     tab: GalleryTab = GalleryTab.Designs,
     launching: Boolean = false,
+    checkingAr: Boolean = false,
 ) {
     val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
@@ -109,6 +117,8 @@ fun GalleryScreen(
                         list,
                         barPadding,
                         onOpen = open.takeUnless { launching },
+                        // A design opens in AR; a scan opens as a plan of the room.
+                        checkingAr = checkingAr && tab == GalleryTab.Designs,
                     )
                 }
 
@@ -127,7 +137,7 @@ fun GalleryScreen(
                     scope.launch { if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0) }
                 }
             },
-            launching = launching,
+            busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },
             onOpen = open,
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
         )

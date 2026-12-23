@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -37,15 +38,18 @@ private val FabIconSize = 24.dp
 private val MenuMinWidth = 220.dp
 private val MenuElevation = 8.dp
 
-/** The "+" button with "Add new design" and "Add new scan"; a spinner while something is being opened. */
+/**
+ * The "+" button with "Add new design" and "Add new scan". While [busy] is set it shows a spinner, does nothing and
+ * is read as that text.
+ */
 @Composable
 internal fun GalleryFab(
-    launching: Boolean,
+    @StringRes busy: Int?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val description = stringResource(if (launching) R.string.gallery_starting else R.string.gallery_add)
+    val description = stringResource(busy ?: R.string.gallery_add)
     Box(modifier) {
         Box(
             modifier =
@@ -54,19 +58,19 @@ internal fun GalleryFab(
                     .dropShadow(CircleShape, FloatingShadow)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(enabled = !launching, role = Role.Button) { expanded = true }
+                    .clickable(enabled = busy == null, role = Role.Button) { expanded = true }
                     .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
             val tint = MaterialTheme.colorScheme.onPrimary
-            if (launching) {
+            if (busy != null) {
                 CircularProgressIndicator(Modifier.size(FabIconSize), color = tint, strokeWidth = Spacing.xxs)
             } else {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = tint)
             }
         }
         DropdownMenu(
-            expanded = expanded && !launching,
+            expanded = expanded && busy == null,
             onDismissRequest = { expanded = false },
             modifier = Modifier.widthIn(min = MenuMinWidth),
             offset = DpOffset(0.dp, -Spacing.sm),

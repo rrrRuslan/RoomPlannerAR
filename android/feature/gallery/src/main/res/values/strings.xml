@@ -30,4 +30,5 @@
   <string name="gallery_back">Back</string>
   <string name="gallery_coming_soon_title">Not available yet</string>
   <string name="gallery_coming_soon_message">This feature is coming in a later version.</string>
+  <string name="gallery_checking_ar">Checking AR support</string>
 </resources>

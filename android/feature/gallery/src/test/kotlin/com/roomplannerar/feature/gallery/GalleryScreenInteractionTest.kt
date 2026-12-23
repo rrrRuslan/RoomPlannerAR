@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -47,11 +48,20 @@ class GalleryScreenInteractionTest {
 
     private var launching by mutableStateOf(false)
 
+    private var checkingAr by mutableStateOf(false)
+
     private fun show(initial: GalleryUiState) {
         state = initial
         composeRule.setContent {
             RoomPlannerTheme {
-                GalleryScreen(state, onAction = actions::add, formats = testFormats, tab = tab, launching = launching)
+                GalleryScreen(
+                    state,
+                    onAction = actions::add,
+                    formats = testFormats,
+                    tab = tab,
+                    launching = launching,
+                    checkingAr = checkingAr,
+                )
             }
         }
     }
@@ -200,6 +210,37 @@ class GalleryScreenInteractionTest {
 
         composeRule.onNodeWithContentDescription("Starting").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertIsNotEnabled()
+    }
+
+    @Test
+    fun deviceSupport_onDeviceArSupportDetection_arActionsAreLoading() {
+        composeRule.mainClock.autoAdvance = false // the spinners never stop
+        checkingAr = true
+        show(testContent)
+
+        composeRule.onNodeWithContentDescription("Checking AR support").assertIsNotEnabled()
+        composeRule
+            .onNodeWithContentDescription("Kitchen, ", substring = true)
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Checking AR support"))
+    }
+
+    /** What the screen shows does not depend on Depth API or the AR services: the profile is not passed to it. */
+    @Test
+    fun deviceSupport_scansModeAvailability_androidPhoneShowsBothTabs() {
+        show(testContent)
+
+        composeRule.onNode(hasText("Designs") and isSelectable()).assertIsDisplayed()
+        composeRule.onNode(hasText("Scans") and isSelectable()).assertIsDisplayed()
+    }
+
+    @Test
+    fun deviceSupport_designsModeOnEverySupportedDevice_designsTabAndCreateAction() {
+        show(GalleryUiState.Empty())
+
+        composeRule.onNode(hasText("Designs") and isSelectable()).assertIsSelected()
+        composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
+        composeRule.onNodeWithText("Add new design").assertIsDisplayed()
     }
 
     @Test

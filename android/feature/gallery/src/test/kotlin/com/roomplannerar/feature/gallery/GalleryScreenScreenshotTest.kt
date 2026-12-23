@@ -31,12 +31,21 @@ class GalleryScreenScreenshotTest {
         dark: Boolean = false,
         fontScale: Float = 1f,
         tab: GalleryTab = GalleryTab.Designs,
+        checkingAr: Boolean = false,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
         composeRule.setContent {
             RoomPlannerTheme(darkTheme = dark) {
-                Surface { GalleryScreen(state, onAction = {}, formats = testFormats, tab = tab) }
+                Surface {
+                    GalleryScreen(
+                        state,
+                        onAction = {},
+                        formats = testFormats,
+                        tab = tab,
+                        checkingAr = checkingAr,
+                    )
+                }
             }
         }
         composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS) // preview decoding and the snackbar entrance
@@ -145,4 +154,16 @@ class GalleryScreenScreenshotTest {
 
     @Test
     fun gallery_galleryAccessibility_comingSoonLargestFont() = comingSoon("coming_soon_font", fontScale = 2f)
+
+    @Test
+    fun deviceSupport_onDeviceArSupportDetection_checking() =
+        snapshot("gallery_checking_ar", testContent, checkingAr = true)
+
+    @Test
+    fun deviceSupport_onDeviceArSupportDetection_checkingDark() =
+        snapshot("gallery_checking_ar_dark", testContent, dark = true, checkingAr = true)
+
+    @Test
+    fun gallery_galleryAccessibility_checkingArLargestFont() =
+        snapshot("gallery_checking_ar_font", testContent, fontScale = 2f, checkingAr = true)
 }

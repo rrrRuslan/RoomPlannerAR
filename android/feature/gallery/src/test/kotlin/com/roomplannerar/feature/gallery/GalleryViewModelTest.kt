@@ -2,12 +2,16 @@ package com.roomplannerar.feature.gallery
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.roomplannerar.core.ar.capability.ArSupport
+import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
+import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
 import com.roomplannerar.core.testing.FakeGalleryRepository
 import com.roomplannerar.core.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,10 +35,11 @@ class GalleryViewModelTest {
 
     private val repository = FakeGalleryRepository()
     private var clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
+    private var capabilities = DeviceCapabilityChecker { DeviceCapabilityProfile(ArSupport.SUPPORTED) }
 
     // Created inside the test, after the rule has replaced Main: a view model created with the test class gets a scope
     // without a dispatcher and runs on real background threads, so the order of the states depended on timing.
-    private val viewModel by lazy { GalleryViewModel(repository, { clock }, SavedStateHandle()) }
+    private val viewModel by lazy { GalleryViewModel(repository, { clock }, SavedStateHandle(), capabilities) }
 
     @Test
     fun gallery_contentLoading_startsWithLoading() =
@@ -130,7 +135,7 @@ class GalleryViewModelTest {
             listOf(items, emptyList()).forEach { stored ->
                 // The second read stays unanswered, so a "Loading" state would be seen.
                 val slow = ScriptedRepository(flowOf(stored), MutableSharedFlow())
-                val viewModel = GalleryViewModel(slow, { clock }, SavedStateHandle())
+                val viewModel = GalleryViewModel(slow, { clock }, SavedStateHandle(), capabilities)
                 viewModel.uiState.test {
                     skipItems(1)
                     awaitItem()
@@ -148,7 +153,7 @@ class GalleryViewModelTest {
     fun gallery_contentLoading_firstShowDoesNotReadTwice() =
         runTest {
             val slow = ScriptedRepository(MutableSharedFlow())
-            val viewModel = GalleryViewModel(slow, { clock }, SavedStateHandle())
+            val viewModel = GalleryViewModel(slow, { clock }, SavedStateHandle(), capabilities)
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
 
@@ -163,7 +168,7 @@ class GalleryViewModelTest {
         runTest {
             val scan = GalleryItem("2", GalleryItemKind.Scan, "Hall", Instant.EPOCH)
             viewModel.page.test {
-                assertEquals(GalleryPage(), awaitItem())
+                assertEquals(GalleryPage(checkingAr = true), awaitItem())
                 repository.emit(listOf(scan))
                 assertEquals(
                     GalleryPage(GalleryTab.Designs, GalleryUiState.Empty()),
@@ -191,7 +196,8 @@ class GalleryViewModelTest {
             viewModel.page.test {
                 skipItems(1)
                 repository.emit(emptyList())
-                awaitItem()
+                testScheduler.advanceUntilIdle()
+                expectMostRecentItem()
 
                 assertTrue(viewModel.startLaunch())
                 assertFalse(viewModel.startLaunch())
@@ -200,6 +206,24 @@ class GalleryViewModelTest {
                 viewModel.onAction(GalleryAction.ScreenShown)
                 testScheduler.advanceUntilIdle()
                 assertFalse(expectMostRecentItem().launching)
+            }
+        }
+
+    @Test
+    fun deviceSupport_onDeviceArSupportDetection_checkIsStillInProgress() =
+        runTest {
+            val unanswered = CompletableDeferred<DeviceCapabilityProfile>()
+            capabilities = DeviceCapabilityChecker { unanswered.await() }
+            viewModel.page.test {
+                skipItems(1)
+                repository.emit(listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH)))
+                val checking = awaitItem()
+                assertTrue(checking.checkingAr)
+                assertTrue(checking.content is GalleryUiState.Content) // saved items are shown meanwhile
+
+                unanswered.complete(DeviceCapabilityProfile(ArSupport.UNDETERMINED_ERROR))
+
+                assertFalse(awaitItem().checkingAr)
             }
         }
 

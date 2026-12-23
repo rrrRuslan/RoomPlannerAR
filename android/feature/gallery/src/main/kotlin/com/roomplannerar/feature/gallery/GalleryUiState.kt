@@ -30,6 +30,8 @@ data class GalleryPage(
     val content: GalleryUiState = GalleryUiState.Loading,
     /** Something is being opened: further taps must not open a second screen. */
     val launching: Boolean = false,
+    /** AR support is not known yet: everything that enters AR shows that it is loading. */
+    val checkingAr: Boolean = false,
 )
 
 sealed interface GalleryUiState {

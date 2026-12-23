@@ -87,7 +87,7 @@ internal val GalleryTab.texts: TabTexts
 internal fun GalleryBottomBar(
     selected: GalleryTab,
     onSelect: (GalleryTab) -> Unit,
-    launching: Boolean,
+    @StringRes busy: Int?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -117,7 +117,7 @@ internal fun GalleryBottomBar(
                 Tab(tab.texts, tab == selected, { onSelect(tab) }, Modifier.weight(1f))
             }
         }
-        GalleryFab(launching, onOpen)
+        GalleryFab(busy, onOpen)
     }
 }
 

@@ -3,6 +3,7 @@ package com.roomplannerar.feature.gallery
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Provider
@@ -24,6 +26,7 @@ class GalleryViewModel
         repository: GalleryRepository,
         clock: Provider<Clock>,
         private val savedState: SavedStateHandle,
+        capabilities: DeviceCapabilityChecker,
     ) : ViewModel() {
         private val designs = GalleryTabReader(GalleryItemKind.Design, repository, clock)
         private val scans = GalleryTabReader(GalleryItemKind.Scan, repository, clock)
@@ -31,10 +34,30 @@ class GalleryViewModel
 
         private val launching = MutableStateFlow(false)
 
+        private val checkingAr = MutableStateFlow(true)
+
+        init {
+            // Only "is the check over" matters here. An unsupported device gets its own screens (device-support).
+            viewModelScope.launch {
+                capabilities.check()
+                checkingAr.value = false
+            }
+        }
+
         val page: StateFlow<GalleryPage> =
-            combine(tab, designs.state, scans.state, launching) { tab, designsState, scansState, launching ->
-                GalleryPage(tab, if (tab == GalleryTab.Designs) designsState else scansState, launching)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GalleryPage())
+            combine(
+                tab,
+                designs.state,
+                scans.state,
+                launching,
+                checkingAr,
+            ) { tab, designs, scans, launching, checking ->
+                GalleryPage(tab, if (tab == GalleryTab.Designs) designs else scans, launching, checking)
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                GalleryPage(checkingAr = true),
+            )
 
         private val selected: GalleryTabReader
             get() = if (tab.value == GalleryTab.Designs) designs else scans

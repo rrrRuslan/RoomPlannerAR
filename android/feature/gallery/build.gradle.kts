@@ -5,3 +5,8 @@ plugins {
 android {
     namespace = "com.roomplannerar.feature.gallery"
 }
+
+dependencies {
+    // Read only: the check of AR support (device-support).
+    implementation(project(":core:ar"))
+}
