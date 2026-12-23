@@ -22,3 +22,21 @@ internal val testContent =
             ),
         itemCount = 2,
     )
+
+/** One group of four items: a full row of the grid and a started one. */
+internal val gridContent =
+    GalleryUiState.Content(
+        sections =
+            persistentListOf(
+                GallerySectionUi(
+                    DateGroup.Previous7Days,
+                    persistentListOf(
+                        GalleryItemUi("1", "Kitchen", testSavedAt),
+                        GalleryItemUi("2", LONG_NAME, testSavedAt),
+                        GalleryItemUi("3", "Hall", testSavedAt),
+                        GalleryItemUi("4", "Bedroom", testSavedAt),
+                    ),
+                ),
+            ),
+        itemCount = 4,
+    )

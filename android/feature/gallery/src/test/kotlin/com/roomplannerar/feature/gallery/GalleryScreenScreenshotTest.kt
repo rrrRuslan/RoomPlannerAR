@@ -38,6 +38,7 @@ class GalleryScreenScreenshotTest {
         fontScale: Float = 1f,
         tab: GalleryTab = GalleryTab.Designs,
         checkingAr: Boolean = false,
+        grid: Boolean = false,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
@@ -50,6 +51,7 @@ class GalleryScreenScreenshotTest {
                         formats = testFormats,
                         tab = tab,
                         checkingAr = checkingAr,
+                        grid = grid,
                     )
                 }
             }
@@ -183,4 +185,17 @@ class GalleryScreenScreenshotTest {
         composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed.png")
     }
+
+    @Test
+    fun gallery_listAndGridViews_grid() = snapshot("gallery_grid", gridContent, grid = true)
+
+    @Test
+    fun gallery_listAndGridViews_gridDark() = snapshot("gallery_grid_dark", gridContent, dark = true, grid = true)
+
+    @Test
+    fun gallery_galleryAccessibility_gridLargestFont() =
+        snapshot("gallery_grid_font", gridContent, fontScale = 2f, grid = true)
+
+    @Test
+    fun gallery_contentLoading_gridLoading() = snapshot("gallery_grid_loading", GalleryUiState.Loading, grid = true)
 }

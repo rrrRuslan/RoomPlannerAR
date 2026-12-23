@@ -75,6 +75,7 @@ fun GalleryScreen(
     tab: GalleryTab = GalleryTab.Designs,
     launching: Boolean = false,
     checkingAr: Boolean = false,
+    grid: Boolean = false,
 ) {
     val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
@@ -108,7 +109,7 @@ fun GalleryScreen(
             )
             when (uiState) {
                 GalleryUiState.Loading -> {
-                    GallerySkeleton()
+                    GallerySkeleton(asGrid = grid)
                 }
 
                 is GalleryUiState.Empty -> {
@@ -121,6 +122,7 @@ fun GalleryScreen(
                         formats,
                         list,
                         barPadding,
+                        asGrid = grid,
                         modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
                         onOpen = open.takeUnless { launching },
                         // A design opens in AR; a scan opens as a plan of the room.

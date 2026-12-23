@@ -50,7 +50,7 @@ import kotlin.math.max
 
 internal val CardMinHeight = 153.dp
 private val ScrimFadeHeight = 48.dp
-private val PlaceholderIconSize = 48.dp
+internal val PlaceholderIconSize = 48.dp
 private val SpinnerBackSize = 40.dp
 private val SpinnerSize = 24.dp
 
@@ -69,31 +69,13 @@ internal fun GalleryCard(
     onClick: (() -> Unit)? = null,
     checkingAr: Boolean = false,
 ) {
-    val checking = stringResource(R.string.gallery_checking_ar)
     BoxWithConstraints(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(
-                    enabled = onClick != null,
-                    interactionSource = null,
-                    indication = ripple(color = AppTheme.extraColors.onImage),
-                ) { onClick?.invoke() }
-                // One node for the screen reader.
-                .clearAndSetSemantics {
-                    contentDescription = description
-                    role = Role.Button
-                    if (onClick == null) disabled()
-                    if (checkingAr) stateDescription = checking
-                    onClick?.let { open ->
-                        onClick {
-                            open()
-                            true
-                        }
-                    }
-                },
+                .galleryItem(description, onClick, checkingAr, AppTheme.extraColors.onImage),
     ) {
         val preview = rememberPreview(previewPath, savedAt, constraints.maxWidth)
         preview?.image?.let {
@@ -104,9 +86,34 @@ internal fun GalleryCard(
     }
 }
 
+/** A card of the list or the grid as one node for touch and the screen reader. */
+@Composable
+internal fun Modifier.galleryItem(
+    description: String,
+    onClick: (() -> Unit)?,
+    checkingAr: Boolean,
+    pressColor: Color,
+): Modifier {
+    val checking = stringResource(R.string.gallery_checking_ar)
+    return clickable(enabled = onClick != null, interactionSource = null, indication = ripple(color = pressColor)) {
+        onClick?.invoke()
+    }.clearAndSetSemantics {
+        contentDescription = description
+        role = Role.Button
+        if (onClick == null) disabled()
+        if (checkingAr) stateDescription = checking
+        onClick?.let { open ->
+            onClick {
+                open()
+                true
+            }
+        }
+    }
+}
+
 /** Top right corner of the preview: the design cannot be opened until AR support is known. */
 @Composable
-private fun CheckingSpinner(modifier: Modifier) {
+internal fun CheckingSpinner(modifier: Modifier) {
     Box(
         modifier =
             modifier
@@ -124,13 +131,13 @@ private fun CheckingSpinner(modifier: Modifier) {
 }
 
 /** [image] is null when there is no picture to show. */
-private class Preview(
+internal class Preview(
     val image: ImageBitmap?,
 )
 
 /** Null while the file is being read. */
 @Composable
-private fun rememberPreview(
+internal fun rememberPreview(
     path: String?,
     savedAt: Instant,
     widthPx: Int,
