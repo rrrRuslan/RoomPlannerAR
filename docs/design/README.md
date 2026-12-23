@@ -36,6 +36,10 @@
 | glass (плашки на фото/AR) | #BBBBBB @20% (`0x33BBBBBB`) | #BBBBBB @20% (`0x33BBBBBB`) | Containers-1 |
 | onImage | #FFFFFF | #FFFFFF | On-Pictures |
 | scrim | #020203 @50% (`0x80020203`) | #020203 @50% (`0x80020203`) | Container-6 (Dark) |
+| imageScrim (під текстом на фото) | #020203 @70% (`0xB3020203`), вище градієнт до прозорого | те саме | новий (KAN-77) |
+| onImageSecondary (другий рядок на фото) | #FFFFFF @80% (`0xCCFFFFFF`) | #FFFFFF @80% (`0xCCFFFFFF`) | новий (KAN-77) |
+
+`imageScrim` і `onImageSecondary` (рішення ui-designer, KAN-77): назва й дата лежать на довільному фото картки галереї. `textSecondary` макета там не читається. Найгірший випадок (біле фото під 70% затемнення): `onImage` 8,3:1, `onImageSecondary` 6,0:1.
 
 Додатково з макетів: selected-row tint = primary @10% (`0x1AF8CC37`); overlay нижньої панелі = background @75%.
 
@@ -58,7 +62,7 @@
 | scrim | scrim | |
 | inverseSurface / inverseOnSurface | textPrimary / background | |
 
-Поза M3 (`ThemeExtension` у Flutter, `CompositionLocal` у Compose, клас `AppExtraColors`): `textAccent`, `textAction`, `textTertiary`, `success`, `glass`, `onImage`, `selectedTint`.
+Поза M3 (`ThemeExtension` у Flutter, `CompositionLocal` у Compose, клас `AppExtraColors`): `textAccent`, `textAction`, `textTertiary`, `success`, `glass`, `onImage`, `onImageSecondary`, `imageScrim`, `selectedTint`.
 
 ## Відступи (сітка 4)
 `xxs`=2, `xs`=4, `sm`=8, `md`=12, `lg`=16, `xl`=24, `xxl`=32, `xxxl`=48 (dp). У макетах трапляється 10dp (21 раз у gap, ще в padding): відображати на 8, якщо це проміжок між повʼязаними елементами (іконка і підпис, чіпи, рядки в групі), і на 12, якщо це внутрішній відступ контейнера чи проміжок між блоками (картка, рядок списку, секції). Padding 16, 24, 32 лишаються як є. Горизонтальні поля екрана 16.
@@ -103,7 +107,7 @@ Letter spacing 0. Шрифт: `FontFamily.Default` (Compose), без `fontFamily
 | Dialog | Alert (Delete Session / Delete All Sessions), Input (Name of scan) | `444:22522`, `444:22623` (Main List), `3883:20861` (Scans) |
 | Banner (connectivity) | Offline / Restored | у макетах немає; див. `screens/connectivity-banners.md` |
 | Empty / Error / Loading | Empty («There are no sessions here!»), Loading-плитки каталогу | Main List `783:24135`, `783:24147`; Menu: loading `924:17309`, empty `1207:24690` |
-| Gallery card | Дизайн/скан; сітка 2–3 колонки і список; вибір; Delete | Main List `116:11315`, `116:15080`; Scans `3674:21301` |
+| Gallery card | Дизайн/скан; список і сітка (3 колонки, 2 на великому шрифті); заглушка, pressed, відкриття, вибір. Опис: [`screens/gallery.md`](screens/gallery.md), розд. 4 | Main List `116:11315`, `116:15080`; Scans `3674:21301` |
 | Top app bar | Large title, Back/Cancel/Done, іконки Guide і More | Main List `116:11315`; Menu `87:11259` |
 | Tab + FAB | Designs/Scans, меню «Add new design / Add new scan» | bottom app bar `3670:18290` (`3666:18186`, `3744:23355`) |
 | Chip (тег-фільтр) | «Room: Kitchen ×», горизонтальний скрол | рядок чіпів вгорі екрана «Chairs» у Menu `489:13434` і Filter `489:13755` |
@@ -114,5 +118,5 @@ Letter spacing 0. Шрифт: `FontFamily.Default` (Compose), без `fontFamily
 
 ## Екрани
 Нові або доповнені екрани описані у `docs/design/screens/`. Наявність в макетах Design:
-- Є: gallery (Designs/Scans, пошук, сітка/список, вибір, видалення, empty), каталог і фільтри, AR-редактор (New session), Saved session, скан і Scan report.
+- Є: gallery (Designs/Scans, пошук, сітка/список, вибір, видалення, empty; повний опис і відсутні в макетах стани: [`screens/gallery.md`](screens/gallery.md)), каталог і фільтри, AR-редактор (New session), Saved session, скан і Scan report.
 - Немає або частково: запуск і оновлення застосунку (`launch.md`), онбординг і згода, налаштування й гайд, банери зʼєднання, стани error/offline/loading, вирівнювання за кутами, план скану з Designs. Файли в `screens/`.

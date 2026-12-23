@@ -18,7 +18,7 @@
 | Offline | wifi-off | «No internet connection» | «Internet connection is required to load this.» | «Retry» |
 
 ## Екрани
-- **Головний екран (gallery)**: loading (плитки-плейсхолдери під заголовком), content, empty («There are no sessions here!» + «Press the + button and create your new session»; для Scans «There are no scans here!», як у макетах), empty пошуку («There are no sessions here! Please enter another search query»), error читання сховища зі «Retry» без заміни вже показаного вмісту: тоді toast/Snackbar з дією повтору. Offline не застосовується (локальні дані).
+- **Головний екран (gallery)**: усі стани й тексти в [`gallery.md`](gallery.md). Offline не застосовується (локальні дані).
 - **Каталог**: loading (плитки «Loading» зі спінерами, є в макеті), content, empty («There are no items here!» + «Remove selected filters to view all items in the category» для фільтрів; валідний порожній каталог: «No models yet»), offline зі «Retry» (і авто-повтор після відновлення), error зі «Retry», «coming soon» для недоступних кімнат (є в макеті). Збережений каталог показується офлайн як content.
 - **Картка моделі**: стани не завантажена (іконка download), завантажується (прогрес), готова, помилка з повтором (іконка retry на картці), нестача місця. Офлайн вибір не завантаженої моделі: Snackbar «Internet connection is required to download this model».
 - **Деталі моделі** (шторка Aurora 2D/3D у макеті): loading прев’ю, error прев’ю («Retry»), кнопка «Place in AR» неактивна, доки файл не готовий; офлайн без файлу: той самий Snackbar.
@@ -34,4 +34,4 @@ Empty Main List `783:24135` (Dark), `783:24147` (Light); no results `1239:20918`
 ## Відкриті питання
 1. Затвердити тексти error/offline (пропозиції вище; у специфікаціях зафіксовані лише «Retry», «Continue»).
 2. Чи потрібен окремий вигляд «Retry» на картці моделі (іконка) чи тап по всій картці (рекомендація: тап по картці + іконка).
-3. Skeleton чи спінер для галереї (рекомендація: skeleton, як у макеті каталогу).
+3. Для галереї обрано skeleton (рішення ui-designer, KAN-77, [`gallery.md`](gallery.md)).
