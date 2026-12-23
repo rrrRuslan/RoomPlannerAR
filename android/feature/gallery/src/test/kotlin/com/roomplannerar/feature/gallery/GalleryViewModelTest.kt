@@ -193,17 +193,31 @@ class GalleryViewModelTest {
     @Test
     fun gallery_createActionsOnTheMainScreen_onlyOneLaunchUntilTheScreenIsShownAgain() =
         runTest {
-            viewModel.page.test {
-                skipItems(1)
-                repository.emit(emptyList())
-                testScheduler.advanceUntilIdle()
-                expectMostRecentItem()
-
-                assertTrue(viewModel.startLaunch())
-                assertFalse(viewModel.startLaunch())
-                assertTrue(awaitItem().launching)
+            viewModel.openScreen.test {
+                viewModel.onAction(GalleryAction.Open)
+                viewModel.onAction(GalleryAction.Open)
+                viewModel.onAction(GalleryAction.OpenGuide)
+                awaitItem()
+                expectNoEvents()
 
                 viewModel.onAction(GalleryAction.ScreenShown)
+                viewModel.onAction(GalleryAction.Open)
+                awaitItem()
+            }
+        }
+
+    @Test
+    fun gallery_galleryMainScreen_guideOpensOnceWithoutTheStartingState() =
+        runTest {
+            viewModel.page.test {
+                repository.emit(emptyList())
+                viewModel.openScreen.test {
+                    viewModel.onAction(GalleryAction.OpenGuide)
+                    viewModel.onAction(GalleryAction.OpenGuide)
+                    viewModel.onAction(GalleryAction.Open)
+                    awaitItem()
+                    expectNoEvents()
+                }
                 testScheduler.advanceUntilIdle()
                 assertFalse(expectMostRecentItem().launching)
             }

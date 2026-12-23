@@ -71,16 +71,17 @@ internal fun ItemCounter(
     val text = counterText(count, matched, formats)
     val focus = LocalCounterFocus.current
     val focusable = if (focus == null) Modifier else Modifier.focusRequester(focus).focusable()
-    val spoken = counterText(count, LocalSpokenMatches.current, formats)
+    // Until then the node has only its visible text and is not a live region: typing is not read out.
+    val announce = matched != null && LocalCounterSettled.current
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
             modifier.then(focusable).padding(top = Spacing.lg).semantics {
-                if (matched != null) {
+                if (announce) {
                     liveRegion = LiveRegionMode.Polite
-                    contentDescription = spoken
+                    contentDescription = text
                 }
             },
     )
@@ -107,7 +108,7 @@ internal fun GalleryList(
     content: GalleryUiState.Content,
     formats: DeviceFormats,
     state: LazyListState,
-    bottomPadding: Dp,
+    bottomPadding: PaddingValues,
     onOpen: (() -> Unit)?,
     checkingAr: Boolean,
     modifier: Modifier = Modifier,
@@ -129,7 +130,7 @@ private fun ItemRows(
     content: GalleryUiState.Content,
     formats: DeviceFormats,
     state: LazyListState,
-    bottomPadding: Dp,
+    bottomPadding: PaddingValues,
     onOpen: (() -> Unit)?,
     checkingAr: Boolean,
     selection: CardSelection?,
@@ -141,7 +142,13 @@ private fun ItemRows(
         modifier = Modifier.fillMaxSize(),
         state = state,
         // The last card scrolls above the bottom panel.
-        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomPadding + Spacing.lg),
+        contentPadding =
+            PaddingValues(
+                start = Spacing.lg,
+                end = Spacing.lg,
+                bottom =
+                    bottomPadding.calculateBottomPadding() + Spacing.lg,
+            ),
     ) {
         item(key = "counter") { ItemCounter(content.itemCount, formats, matched = content.matched) }
         content.sections.forEachIndexed { index, section ->

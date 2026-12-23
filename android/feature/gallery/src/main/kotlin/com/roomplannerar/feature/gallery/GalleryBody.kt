@@ -1,12 +1,12 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import com.roomplannerar.core.ui.format.DeviceFormats
 import kotlinx.collections.immutable.ImmutableSet
 
@@ -17,7 +17,7 @@ internal fun GalleryBody(
     tab: GalleryTab,
     formats: DeviceFormats,
     list: LazyListState,
-    barPadding: Dp,
+    barPadding: PaddingValues,
     grid: Boolean,
     launching: Boolean,
     checkingAr: Boolean,
@@ -32,7 +32,7 @@ internal fun GalleryBody(
         }
 
         is GalleryUiState.Empty -> {
-            EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
+            EmptyTab(texts, formats, Modifier.padding(barPadding))
         }
 
         is GalleryUiState.Content -> {

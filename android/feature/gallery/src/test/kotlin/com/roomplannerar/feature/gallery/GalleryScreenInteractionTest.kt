@@ -5,8 +5,11 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -50,6 +53,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
+import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -317,7 +321,7 @@ class GalleryScreenInteractionTest {
 
         composeRule.onNodeWithContentDescription("Open guide").performClick()
 
-        assertEquals(listOf<GalleryAction>(GalleryAction.Open), actions)
+        assertEquals(listOf<GalleryAction>(GalleryAction.OpenGuide), actions)
     }
 
     @Test
@@ -478,12 +482,40 @@ class GalleryScreenInteractionTest {
 
     @Test
     fun gallery_galleryAccessibility_searchCounterIsReadOutAfterAPause() {
+        composeRule.mainClock.autoAdvance = false
         show(testContent.copy(itemCount = 3, matched = 2))
-        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.mainClock.advanceTimeByFrame()
+        // Before the pause: the visible text only, and nothing is announced.
+        assertCounterNotAnnounced("2/3 items matched your search")
 
+        composeRule.mainClock.advanceTimeBy(600)
         composeRule
             .onNodeWithContentDescription("2/3 items matched your search")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+
+        change(testContent.copy(itemCount = 3)) // the query is cleared
+        assertCounterNotAnnounced("3 items")
+        change(testContent.copy(itemCount = 3, matched = 1))
+        assertCounterNotAnnounced("1/3 items matched your search")
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onNodeWithContentDescription("1/3 items matched your search").assertExists()
+    }
+
+    /** Shows another state while the test clock is stopped. */
+    private fun change(next: GalleryUiState) {
+        composeRule.runOnUiThread {
+            state = next
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        composeRule.waitForIdle()
+    }
+
+    private fun assertCounterNotAnnounced(visible: String) {
+        composeRule
+            .onNodeWithText(visible)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
     }
 
     @Test
@@ -569,6 +601,20 @@ class GalleryScreenInteractionTest {
 
     private fun SemanticsNodeInteraction.assertTouchHeightIsEqualOrMore() {
         assertTouchHeightIsEqualTo(maxOf(48.dp, getUnclippedBoundsInRoot().height))
+    }
+
+    @Test
+    fun gallery_galleryMainScreen_bannerInsetIsNotZeroBeforeTheUpperPartIsMeasured() {
+        val inset = TopBannerInsetState()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalTopBannerInset provides inset) {
+                PublishTopBannerInset(56.dp)
+                HeaderBannerInset(remember { mutableIntStateOf(0) })
+            }
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(56.dp, inset.inset)
     }
 
     @Test

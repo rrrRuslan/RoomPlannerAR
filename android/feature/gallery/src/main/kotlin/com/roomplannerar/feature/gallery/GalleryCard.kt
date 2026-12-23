@@ -20,9 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,12 +163,13 @@ internal fun rememberPreview(
     widthPx: Int,
 ): Preview? {
     val loader = LocalPreviewLoader.current
-    val initial =
-        remember(path, savedAt, widthPx) {
-            if (path == null) Preview(null) else loader.cached(path, widthPx)?.let(::Preview)
+    // New keys start a new state: the picture of another file must not stay on the card.
+    var preview by
+        remember(path, savedAt, widthPx, loader) {
+            mutableStateOf(if (path == null) Preview(null) else loader.cached(path, widthPx)?.let(::Preview))
         }
-    val preview by produceState(initial, path, savedAt, widthPx) {
-        value = Preview(path?.let { loader.load(it, widthPx) })
+    LaunchedEffect(path, savedAt, widthPx, loader) {
+        preview = Preview(path?.let { loader.load(it, widthPx) })
     }
     return preview
 }

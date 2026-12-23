@@ -86,6 +86,9 @@ sealed interface GalleryAction {
     /** A card or an item of the "+" menu was chosen. */
     data object Open : GalleryAction
 
+    /** The guide button: it opens a screen, but nothing starts in AR. */
+    data object OpenGuide : GalleryAction
+
     /** The screen became visible: the storage is read again, and dates are grouped by the current day. */
     data object ScreenShown : GalleryAction
 

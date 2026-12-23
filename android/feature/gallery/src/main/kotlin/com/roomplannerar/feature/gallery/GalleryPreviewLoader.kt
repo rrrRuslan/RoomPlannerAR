@@ -38,15 +38,19 @@ internal class FilePreviewLoader(
     private data class Key(
         val path: String,
         val widthPx: Int,
+    )
+
+    private class Entry(
         val modified: Long,
+        val bitmap: Bitmap,
     )
 
     private val cache =
-        object : LruCache<Key, Bitmap>(cacheBytes) {
+        object : LruCache<Key, Entry>(cacheBytes) {
             override fun sizeOf(
                 key: Key,
-                value: Bitmap,
-            ): Int = value.allocationByteCount
+                value: Entry,
+            ): Int = value.bitmap.allocationByteCount
         }
 
     override suspend fun load(
@@ -54,21 +58,19 @@ internal class FilePreviewLoader(
         widthPx: Int,
     ): ImageBitmap? =
         withContext(io) {
-            val key = key(path, widthPx)
-            val bitmap = cache.get(key) ?: decodeScaled(path, widthPx)?.also { cache.put(key, it) }
+            val key = Key(path, widthPx)
+            val modified = File(path).lastModified()
+            val kept = cache.get(key)?.takeIf { it.modified == modified }?.bitmap
+            val bitmap = kept ?: decodeScaled(path, widthPx)?.also { cache.put(key, Entry(modified, it)) }
+            if (bitmap == null) cache.remove(key)
             bitmap?.asImageBitmap()
         }
 
-    // Only asks the file system for the modification time, so it is called during composition.
+    // Memory only, as it is called during composition. [load] then checks whether the file was written again.
     override fun cached(
         path: String,
         widthPx: Int,
-    ): ImageBitmap? = cache.get(key(path, widthPx))?.asImageBitmap()
-
-    private fun key(
-        path: String,
-        widthPx: Int,
-    ) = Key(path, widthPx, File(path).lastModified())
+    ): ImageBitmap? = cache.get(Key(path, widthPx))?.bitmap?.asImageBitmap()
 
     /** A picture that does not fit into memory is shown as the placeholder, like a damaged file. */
     private fun decodeScaled(

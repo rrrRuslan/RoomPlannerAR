@@ -16,22 +16,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.unit.max
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
@@ -49,16 +45,11 @@ fun GalleryRoute(
         viewModel.onAction(GalleryAction.ScreenShown)
         onPauseOrDispose {}
     }
-    val onAction = { action: GalleryAction ->
-        if (action != GalleryAction.Open) {
-            viewModel.onAction(action)
-        } else if (viewModel.startLaunch()) {
-            onOpenComingSoon()
-        }
-    }
+    val openScreen by rememberUpdatedState(onOpenComingSoon)
+    LaunchedEffect(viewModel) { viewModel.openScreen.collect { openScreen() } }
     GalleryScreen(
         page.content,
-        onAction,
+        viewModel::onAction,
         modifier,
         tab = page.tab,
         launching = page.launching,
@@ -106,22 +97,21 @@ fun GalleryScreen(
     val collapse = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scroll.bar)
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
-    var barHeight by remember { mutableIntStateOf(0) }
-    var headerHeight by remember { mutableIntStateOf(0) }
+    val barHeight = remember { mutableIntStateOf(0) }
+    val headerHeight = remember { mutableIntStateOf(0) }
     // The connection banner sits below the upper part as it is now.
-    PublishTopBannerInset(inset = with(LocalDensity.current) { headerHeight.toDp() })
-    // The bar stays under the keyboard; what scrolls ends above whichever is higher.
-    val barPadding = max(with(LocalDensity.current) { barHeight.toDp() }, keyboardHeight())
+    HeaderBannerInset(headerHeight)
+    val barPadding = rememberBottomPadding(barHeight)
     HideKeyboardOnDrag(scroll.list)
     val counterFocus = rememberCounterFocus(deletion.finished, scroll.list, onAction)
-    val spoken = rememberSpokenMatches((uiState as? GalleryUiState.Content)?.matched)
+    val counterSettled = rememberCounterSettled((uiState as? GalleryUiState.Content)?.matched)
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
             GalleryTopBar(
                 title = stringResource(texts.title),
                 state = scroll.bar,
                 collapsible = collapsible,
-                onGuide = open,
+                onGuide = { onAction(GalleryAction.OpenGuide) },
                 more = {
                     GalleryMore(
                         enabled = uiState is GalleryUiState.Loaded,
@@ -146,9 +136,12 @@ fun GalleryScreen(
                         onFocusChange = { search.focused = it },
                     )
                 },
-                modifier = Modifier.onSizeChanged { headerHeight = it.height },
+                modifier = Modifier.onSizeChanged { headerHeight.intValue = it.height },
             )
-            CompositionLocalProvider(LocalSpokenMatches provides spoken, LocalCounterFocus provides counterFocus) {
+            CompositionLocalProvider(
+                LocalCounterSettled provides counterSettled,
+                LocalCounterFocus provides counterFocus,
+            ) {
                 GalleryBody(
                     uiState,
                     tab,
@@ -168,7 +161,7 @@ fun GalleryScreen(
         val bottom =
             Modifier
                 .align(Alignment.BottomCenter)
-                .onSizeChanged { barHeight = it.height }
+                .onSizeChanged { barHeight.intValue = it.height }
                 .semantics {
                     isTraversalGroup = true
                     traversalIndex = 1f
@@ -193,7 +186,7 @@ fun GalleryScreen(
             )
         }
         GalleryDeletionHost(deletion, formats, snackbar, onAction)
-        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding))
+        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(barPadding))
     }
 }
 

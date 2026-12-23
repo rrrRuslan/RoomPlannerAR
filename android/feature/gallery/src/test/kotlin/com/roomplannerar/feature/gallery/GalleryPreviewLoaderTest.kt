@@ -60,8 +60,10 @@ class GalleryPreviewLoaderTest {
             assertNull(loader.cached(file.path, widthPx = 300))
             writePicture(file, width = 120)
             file.setLastModified(file.lastModified() + 5_000)
-            assertNull(loader.cached(file.path, widthPx = 200))
+            // The memory is not checked against the file: reading is.
+            assertEquals(100, loader.cached(file.path, widthPx = 200)?.width)
             assertEquals(120, loader.load(file.path, widthPx = 200)?.width)
+            assertEquals(120, loader.cached(file.path, widthPx = 200)?.width)
         }
 
     @Test

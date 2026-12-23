@@ -7,10 +7,13 @@ import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -46,6 +49,12 @@ class GalleryViewModel
 
         private val launching = MutableStateFlow(false)
 
+        private var guideOpened = false
+        private val screens = Channel<Unit>(Channel.BUFFERED)
+
+        /** One element for every screen to open: further taps give none until the gallery is shown again. */
+        val openScreen: Flow<Unit> = screens.receiveAsFlow()
+
         private val checkingAr = MutableStateFlow(true)
 
         init {
@@ -75,9 +84,6 @@ class GalleryViewModel
         private val selected: GalleryTabReader
             get() = if (tab.value == GalleryTab.Designs) designs else scans
 
-        /** True for one caller only until the gallery is shown again: it may open the next screen. */
-        fun startLaunch(): Boolean = launching.compareAndSet(expect = false, update = true)
-
         fun onAction(action: GalleryAction) {
             when (action) {
                 is SelectionAction -> {
@@ -105,11 +111,16 @@ class GalleryViewModel
                 }
 
                 GalleryAction.Open -> {
-                    startLaunch()
+                    open()
+                }
+
+                GalleryAction.OpenGuide -> {
+                    openGuide()
                 }
 
                 GalleryAction.ScreenShown -> {
                     launching.value = false
+                    guideOpened = false
                     designs.readAgain()
                     scans.readAgain()
                 }
@@ -118,6 +129,18 @@ class GalleryViewModel
                     selected.dismissRefreshFailure()
                 }
             }
+        }
+
+        /** A card or "+": the launch shows its "Starting" state until the gallery is back. */
+        private fun open() {
+            if (!guideOpened && launching.compareAndSet(expect = false, update = true)) screens.trySend(Unit)
+        }
+
+        /** Nothing starts in AR, so there is no "Starting" state; still one screen only. */
+        private fun openGuide() {
+            if (guideOpened || launching.value) return
+            guideOpened = true
+            screens.trySend(Unit)
         }
 
         private fun onDeletion(action: DeletionAction) {
