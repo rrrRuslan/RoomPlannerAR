@@ -93,6 +93,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('gallery_galleryAccessibility_createMenuItemsAreButtons', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester);
+    await tester.tap(find.byType(GalleryFab));
+    await tester.pumpAndSettle();
+    for (final item in ['Add new design', 'Add new scan']) {
+      expect(
+        tester.getSemantics(find.text(item)),
+        isSemantics(label: item, isButton: true, hasTapAction: true),
+      );
+    }
+    semantics.dispose();
+  });
+
   for (final item in ['Add new design', 'Add new scan']) {
     testWidgets('gallery_createActions_menuItemOpensStub_$item', (
       tester,

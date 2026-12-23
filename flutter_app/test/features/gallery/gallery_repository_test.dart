@@ -65,6 +65,23 @@ void main() {
     },
   );
 
+  test('gallery_galleryContentLoading_retryAfterFailedRead', () async {
+    // A file where the preview directory has to be: the first write fails.
+    final path = '${_directory().path}/previews';
+    final blocker = File(path)..createSync();
+    final repository = DemoGalleryRepository(
+      now: () => _now,
+      previewDirectory: Directory(path),
+    );
+    await expectLater(
+      repository.list(GalleryItemKind.design),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    blocker.deleteSync();
+    expect(await repository.list(GalleryItemKind.design), isNotEmpty);
+  });
+
   // Creating the repository writes nothing: previews appear on the first use.
   test('gallery_galleryContentLoading_debugBuildUsesDemoItems', () {
     final container = ProviderContainer();
