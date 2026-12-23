@@ -3,23 +3,23 @@
 // dart format off
 
 /// date, 24h time, 12h time, AM, PM,
-/// decimal separator, grouping separator, number pattern.
+/// decimal separator, grouping separator, number pattern,\n/// full date ({1}) joined with a time ({0}).
 const cldrEnProfiles = [
-  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###'),
-  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'AM', 'PM', '.', ',', '#,##0.###'),
-  ('EEEE, MMMM d, y', 'HH:mm', 'h:mm\u{202F}a', 'AM', 'PM', '.', ',', '#,##0.###'),
-  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', ',', '.', '#,##0.###'),
-  ('EEEE, dd MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###'),
-  ('EEEE, MMMM d, y', 'HH:mm', 'h:mm\u{202F}a', 'a.m.', 'p.m.', '.', ',', '#,##0.###'),
-  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', '\u{2019}', '#,##0.###'),
-  ('EEEE, d MMMM y', 'HH.mm', 'h.mm\u{202F}a', 'am', 'pm', ',', '.', '#,##0.###'),
-  ('EEEE, d MMMM y', 'H.mm', 'h.mm\u{202F}a', 'am', 'pm', ',', '\u{00A0}', '#,##0.###'),
-  ('EEEE d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'a.m.', 'p.m.', '.', ',', '#,##0.###'),
-  ('EEEE, d MMMM y', 'H:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###'),
-  ('EEEE, d MMMM, y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##,##0.###'),
-  ('EEEE d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###'),
-  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', ',', '\u{00A0}', '#,##0.###'),
-  ('EEEE, dd MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', ',', '\u{00A0}', '#,##0.###'),
+  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'AM', 'PM', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, MMMM d, y', 'HH:mm', 'h:mm\u{202F}a', 'AM', 'PM', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', ',', '.', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, dd MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, MMMM d, y', 'HH:mm', 'h:mm\u{202F}a', 'a.m.', 'p.m.', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', '\u{2019}', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'HH.mm', 'h.mm\u{202F}a', 'am', 'pm', ',', '.', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'H.mm', 'h.mm\u{202F}a', 'am', 'pm', ',', '\u{00A0}', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'a.m.', 'p.m.', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'H:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM, y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##,##0.###', '{1} \'at\' {0}'),
+  ('EEEE d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', '.', ',', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, d MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', ',', '\u{00A0}', '#,##0.###', '{1} \'at\' {0}'),
+  ('EEEE, dd MMMM y', 'HH:mm', 'h:mm\u{202F}a', 'am', 'pm', ',', '\u{00A0}', '#,##0.###', '{1} \'at\' {0}'),
 ];
 
 /// Region of each `en_<region>` locale to its profile.
