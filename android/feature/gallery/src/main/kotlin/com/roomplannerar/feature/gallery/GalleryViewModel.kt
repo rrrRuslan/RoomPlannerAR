@@ -19,6 +19,7 @@ import javax.inject.Provider
 
 private const val TAB_KEY = "gallery.tab"
 private const val GRID_KEY = "gallery.grid"
+private const val QUERY_KEY = "gallery.query"
 
 @HiltViewModel
 class GalleryViewModel
@@ -29,8 +30,14 @@ class GalleryViewModel
         private val savedState: SavedStateHandle,
         capabilities: DeviceCapabilityChecker,
     ) : ViewModel() {
-        private val designs = GalleryTabReader(GalleryItemKind.Design, repository, clock)
-        private val scans = GalleryTabReader(GalleryItemKind.Scan, repository, clock)
+        /** One query for both tabs; the screen owns the text field and reports its changes. */
+        private val query = savedState.getStateFlow(QUERY_KEY, "")
+
+        /** The text the search field starts with. */
+        val savedQuery: String get() = query.value
+
+        private val designs = GalleryTabReader(GalleryItemKind.Design, repository, clock, query)
+        private val scans = GalleryTabReader(GalleryItemKind.Scan, repository, clock, query)
         private val tab = savedState.getStateFlow(TAB_KEY, GalleryTab.Designs)
         private val grid = savedState.getStateFlow(GRID_KEY, false)
 
@@ -71,6 +78,10 @@ class GalleryViewModel
             when (action) {
                 is GalleryAction.SelectTab -> {
                     savedState[TAB_KEY] = action.tab
+                }
+
+                is GalleryAction.SetQuery -> {
+                    savedState[QUERY_KEY] = action.query
                 }
 
                 GalleryAction.ToggleView -> {

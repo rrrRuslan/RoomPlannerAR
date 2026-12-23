@@ -242,6 +242,32 @@ class GalleryViewModelTest {
         }
 
     @Test
+    fun gallery_searchByName_queryIsKeptAcrossTabsAndAnEmptyTabStaysEmpty() =
+        runTest {
+            fun item(
+                id: String,
+                name: String,
+            ) = GalleryItem(id, GalleryItemKind.Design, name, Instant.EPOCH)
+            viewModel.page.test {
+                repository.emit(listOf(item("1", "Kitchen"), item("2", "Old kitchen"), item("3", "Bedroom")))
+                viewModel.onAction(GalleryAction.SetQuery("KITCH"))
+                testScheduler.advanceUntilIdle()
+                val found = expectMostRecentItem().content as GalleryUiState.Content
+                assertEquals(2 to 3, found.matched to found.itemCount)
+
+                viewModel.onAction(GalleryAction.SetQuery("garage"))
+                testScheduler.advanceUntilIdle()
+                val none = expectMostRecentItem().content as GalleryUiState.Content
+                assertEquals(0 to 0, none.matched to none.sections.size)
+
+                viewModel.onAction(GalleryAction.SelectTab(GalleryTab.Scans))
+                testScheduler.advanceUntilIdle()
+                assertEquals(GalleryUiState.Empty(), expectMostRecentItem().content)
+                assertEquals("garage", viewModel.savedQuery)
+            }
+        }
+
+    @Test
     fun gallery_groupingByDate_groupsFollowTheDayWhenTheScreenIsShownAgain() =
         runTest {
             viewModel.uiState.test {

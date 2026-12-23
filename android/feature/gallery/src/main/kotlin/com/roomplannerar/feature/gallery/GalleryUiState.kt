@@ -56,6 +56,8 @@ sealed interface GalleryUiState {
         val sections: ImmutableList<GallerySectionUi>,
         val itemCount: Int,
         override val refreshFailure: Int? = null,
+        /** How many of [itemCount] match the search; null without a query. Zero leaves [sections] empty. */
+        val matched: Int? = null,
     ) : Loaded
 
     /** Storage could not be read and there is nothing to show yet; the screen offers "Retry". */
@@ -71,6 +73,11 @@ sealed interface GalleryAction {
 
     /** "View as Grid" or "View as List". */
     data object ToggleView : GalleryAction
+
+    /** The text of the search field changed. */
+    data class SetQuery(
+        val query: String,
+    ) : GalleryAction
 
     /** A card or an item of the "+" menu was chosen. */
     data object Open : GalleryAction
