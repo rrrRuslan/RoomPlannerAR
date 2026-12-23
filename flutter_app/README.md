@@ -63,3 +63,11 @@ lib/
 ## Дані галереї
 
 Debug-збірки й тести мають демо-елементи в памʼяті (`DemoGalleryRepository`, тестовий вхід за ADR-011); release і profile використовують порожній `EmptyGalleryRepository`, доки немає справжнього сховища.
+
+Відсутність демо-даних у release перевіряється на збірці (тест цього не бачить: `kDebugMode` у тестах завжди `true`). Перша команда має вивести `0`, друга (контрольна, рядок є в кожній збірці) не `0`:
+
+```sh
+flutter build apk --release
+unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c 'demo-item-'
+unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c 'com.roomplannerar.flutter/device_settings'
+```

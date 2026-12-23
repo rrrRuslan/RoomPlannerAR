@@ -12,7 +12,8 @@ abstract interface class GalleryRepository {
   Future<List<GalleryItem>> list(GalleryItemKind kind);
 
   /// Removes all data of the items, previews included. Returns the ids that
-  /// could not be removed; those stay in [list].
+  /// could not be removed; those stay in [list]. Ids that are not stored for
+  /// [kind] count as removed: they are not in the result.
   Future<Set<String>> delete(GalleryItemKind kind, Set<String> ids);
 }
 

@@ -6,22 +6,16 @@ import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 
 /// In-memory demo items for debug builds and tests only: every date group,
 /// long names, items with and without a preview. The previews are files, like
-/// those of saved items, in the temporary directory.
+/// those of saved items, in the temporary directory; they are written on the
+/// first use, without blocking the UI thread.
 class DemoGalleryRepository implements GalleryRepository {
   DemoGalleryRepository({
     required DateTime Function() now,
     Directory? previewDirectory,
-  }) {
-    final directory =
-        previewDirectory ??
-        Directory('${Directory.systemTemp.path}/demo_gallery_previews');
-    directory.createSync(recursive: true);
+  }) : _directory =
+           previewDirectory ??
+           Directory('${Directory.systemTemp.path}/demo_gallery_previews') {
     final today = now().toUtc();
-    // A single grey pixel.
-    final preview = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAA'
-      'ggCBd81ytgAAAABJRU5ErkJggg==',
-    );
     for (final (kind, name, daysAgo, hasPreview) in [
       (GalleryItemKind.design, 'Kitchen', 0, true),
       (GalleryItemKind.design, 'Bedroom', 3, false),
@@ -44,42 +38,60 @@ class DemoGalleryRepository implements GalleryRepository {
       ),
     ]) {
       final id = 'demo-item-${_items.length}';
-      final file = File('${directory.path}/$id.png');
-      if (hasPreview) file.writeAsBytesSync(preview);
       _items.add(
         GalleryItem(
           id: id,
           kind: kind,
           name: name,
           savedAt: today.subtract(Duration(days: daysAgo)),
-          previewPath: hasPreview ? file.path : null,
+          previewPath: hasPreview ? '${_directory.path}/$id.png' : null,
         ),
       );
     }
   }
 
+  final Directory _directory;
   final _items = <GalleryItem>[];
 
+  late final Future<void> _previews = _writePreviews();
+
+  Future<void> _writePreviews() async {
+    // A single grey pixel.
+    final preview = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAA'
+      'ggCBd81ytgAAAABJRU5ErkJggg==',
+    );
+    await _directory.create(recursive: true);
+    for (final path in _items.map((item) => item.previewPath).nonNulls) {
+      await File(path).writeAsBytes(preview);
+    }
+  }
+
   @override
-  Future<List<GalleryItem>> list(GalleryItemKind kind) async => [
-    for (final item in _items)
-      if (item.kind == kind) item,
-  ];
+  Future<List<GalleryItem>> list(GalleryItemKind kind) async {
+    await _previews;
+    return [
+      for (final item in _items)
+        if (item.kind == kind) item,
+    ];
+  }
 
   @override
   Future<Set<String>> delete(GalleryItemKind kind, Set<String> ids) async {
+    await _previews;
     final failed = <String>{};
-    _items.removeWhere((item) {
-      if (item.kind != kind || !ids.contains(item.id)) return false;
+    for (final item in [..._items]) {
+      if (item.kind != kind || !ids.contains(item.id)) continue;
       try {
         final path = item.previewPath;
-        if (path != null && File(path).existsSync()) File(path).deleteSync();
-        return true;
+        if (path != null && await File(path).exists()) {
+          await File(path).delete();
+        }
+        _items.remove(item);
       } on FileSystemException {
         failed.add(item.id);
-        return false;
       }
-    });
+    }
     return failed;
   }
 }

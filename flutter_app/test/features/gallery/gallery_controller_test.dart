@@ -86,6 +86,21 @@ void main() {
     );
   });
 
+  test('gallery_emptyTabState_noScansGivesEmptyState', () async {
+    final repo = _MockRepo();
+    final scans = galleryControllerProvider(GalleryItemKind.scan);
+    when(() => repo.list(GalleryItemKind.scan)).thenAnswer((_) async => []);
+    when(() => repo.delete(GalleryItemKind.scan, {'1'}))
+        .thenAnswer((_) async => {});
+    final container = _container(repo)..listen(scans, (_, _) {});
+
+    expect(await container.read(scans.future), const GalleryState.empty());
+    await container.read(scans.notifier).delete({'1'});
+
+    verify(() => repo.delete(GalleryItemKind.scan, {'1'})).called(1);
+    verifyNever(() => repo.list(GalleryItemKind.design));
+  });
+
   group('after a deletion', () {
     final items = [
       for (final id in ['1', '2', '3']) _item.copyWith(id: id),

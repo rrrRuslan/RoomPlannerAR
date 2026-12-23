@@ -58,6 +58,14 @@ void main() {
     expect(File(withPreview.last.previewPath!).existsSync(), isTrue);
   });
 
+  test(
+    'gallery_deletedItemsAreRemovedCompletely_unknownIdCountsAsRemoved',
+    () async {
+      expect(await _demo().delete(GalleryItemKind.design, {'nope'}), isEmpty);
+    },
+  );
+
+  // Creating the repository writes nothing: previews appear on the first use.
   test('gallery_galleryContentLoading_debugBuildUsesDemoItems', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -72,26 +80,5 @@ void main() {
     for (final kind in GalleryItemKind.values) {
       expect(await repository.list(kind), isEmpty);
     }
-  });
-
-  test('gallery_emptyTabState_demoItemsOnlyBehindDebugMode', () {
-    // Release builds drop the class only while its one use is the branch of
-    // the compile-time constant.
-    final uses = [
-      for (final file in Directory(
-        'lib',
-      ).listSync(recursive: true).whereType<File>())
-        if (file.path.endsWith('.dart') && !file.path.endsWith('.g.dart'))
-          for (final line in file.readAsLinesSync())
-            if (line.contains('DemoGalleryRepository(') &&
-                !line.contains('DemoGalleryRepository({'))
-              line.trim(),
-    ];
-    expect(uses, ['? DemoGalleryRepository(now: DateTime.now)']);
-    expect(
-      File('lib/features/gallery/data/gallery_repository.dart')
-          .readAsStringSync(),
-      contains('=> kDebugMode\n    ? DemoGalleryRepository('),
-    );
   });
 }
