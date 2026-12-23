@@ -31,4 +31,5 @@
   <string name="gallery_coming_soon_title">Not available yet</string>
   <string name="gallery_coming_soon_message">This feature is coming in a later version.</string>
   <string name="gallery_checking_ar">Checking AR support</string>
+  <string name="gallery_open_guide">Open guide</string>
 </resources>

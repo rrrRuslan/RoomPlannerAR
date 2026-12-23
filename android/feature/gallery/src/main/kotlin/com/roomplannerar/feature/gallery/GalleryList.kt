@@ -68,9 +68,10 @@ internal fun GalleryList(
     bottomPadding: Dp,
     onOpen: (() -> Unit)?,
     checkingAr: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         state = state,
         // The last card scrolls above the bottom panel.
         contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomPadding + Spacing.lg),

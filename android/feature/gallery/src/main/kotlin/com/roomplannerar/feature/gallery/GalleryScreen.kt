@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,20 +19,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomplannerar.core.data.gallery.DateGroup
-import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
-import com.roomplannerar.core.designsystem.theme.Spacing
-import com.roomplannerar.core.designsystem.theme.TopBarHeight
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
@@ -48,8 +44,6 @@ fun GalleryRoute(
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val page by viewModel.page.collectAsStateWithLifecycle()
-    // The gallery header stands for the top bar: the connection banner sits below it.
-    PublishTopBannerInset(inset = TopBarHeight)
     LifecycleResumeEffect(viewModel) {
         viewModel.onAction(GalleryAction.ScreenShown)
         onPauseOrDispose {}
@@ -71,6 +65,7 @@ fun GalleryRoute(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GalleryScreen(
     uiState: GalleryUiState,
@@ -89,18 +84,28 @@ fun GalleryScreen(
     val designsList = rememberLazyListState()
     val scansList = rememberLazyListState()
     val list = if (tab == GalleryTab.Designs) designsList else scansList
+    val designsBar = rememberTopAppBarState()
+    val scansBar = rememberTopAppBarState()
+    val bar = if (tab == GalleryTab.Designs) designsBar else scansBar
+    // Only a list moves the upper part; the other states always show it whole.
+    val collapsible = uiState is GalleryUiState.Content
+    val collapse = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(bar)
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
     var barHeight by remember { mutableIntStateOf(0) }
+    var headerHeight by remember { mutableIntStateOf(0) }
+    // The connection banner sits below the upper part as it is now.
+    PublishTopBannerInset(inset = with(LocalDensity.current) { headerHeight.toDp() })
     val barPadding = with(LocalDensity.current) { barHeight.toDp() }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Text(
-                text = stringResource(texts.title),
-                style = MaterialTheme.typography.displayMedium,
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).semantics { heading() },
+            GalleryTopBar(
+                title = stringResource(texts.title),
+                state = bar,
+                collapsible = collapsible,
+                onGuide = open,
+                modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
-            HorizontalDivider(color = AppTheme.extraColors.separatorTranslucent)
             when (uiState) {
                 GalleryUiState.Loading -> {
                     GallerySkeleton()
@@ -116,6 +121,7 @@ fun GalleryScreen(
                         formats,
                         list,
                         barPadding,
+                        modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
                         onOpen = open.takeUnless { launching },
                         // A design opens in AR; a scan opens as a plan of the room.
                         checkingAr = checkingAr && tab == GalleryTab.Designs,
@@ -134,7 +140,10 @@ fun GalleryScreen(
                     onAction(GalleryAction.SelectTab(chosen))
                 } else {
                     // A tap on the selected tab goes back to the start of its list.
-                    scope.launch { if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0) }
+                    scope.launch {
+                        if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0)
+                        bar.heightOffset = 0f
+                    }
                 }
             },
             busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },

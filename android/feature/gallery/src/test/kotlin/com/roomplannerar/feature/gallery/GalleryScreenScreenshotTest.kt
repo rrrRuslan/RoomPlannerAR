@@ -1,11 +1,17 @@
 package com.roomplannerar.feature.gallery
 
 import androidx.compose.material3.Surface
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -166,4 +172,15 @@ class GalleryScreenScreenshotTest {
     @Test
     fun gallery_galleryAccessibility_checkingArLargestFont() =
         snapshot("gallery_checking_ar_font", testContent, fontScale = 2f, checkingAr = true)
+
+    @Test
+    fun gallery_galleryMainScreen_collapsed() {
+        val items = List(8) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+        val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
+        composeRule.setContent {
+            RoomPlannerTheme { Surface { GalleryScreen(long, onAction = {}, formats = testFormats) } }
+        }
+        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed.png")
+    }
 }

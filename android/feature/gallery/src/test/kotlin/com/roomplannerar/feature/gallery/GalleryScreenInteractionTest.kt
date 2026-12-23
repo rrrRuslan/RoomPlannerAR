@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,8 +23,11 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import com.roomplannerar.core.ui.banner.LocalTopBannerInset
+import com.roomplannerar.core.ui.banner.TopBannerInsetState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
@@ -241,6 +245,38 @@ class GalleryScreenInteractionTest {
         composeRule.onNode(hasText("Designs") and isSelectable()).assertIsSelected()
         composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
         composeRule.onNodeWithText("Add new design").assertIsDisplayed()
+    }
+
+    @Test
+    fun gallery_galleryMainScreen_upperPartCollapsesWithTheListAndTheBannerFollows() {
+        val inset = TopBannerInsetState()
+        val items = List(30) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+        val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalTopBannerInset provides inset) {
+                RoomPlannerTheme { GalleryScreen(long, onAction = actions::add, formats = testFormats) }
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(112f, inset.inset.value, 1f) // action bar, large title, spacing under it
+
+        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+
+        assertEquals(64f, inset.inset.value, 1f)
+        composeRule.onNode(hasText("Designs") and !isSelectable()).assertIsDisplayed()
+        composeRule.onNode(hasText("Designs") and isSelectable()).performClick()
+        composeRule.waitForIdle()
+        assertEquals(112f, inset.inset.value, 1f)
+    }
+
+    @Test
+    fun gallery_galleryMainScreen_guideButton() {
+        show(GalleryUiState.Empty())
+
+        composeRule.onNodeWithContentDescription("Open guide").performClick()
+
+        assertEquals(listOf<GalleryAction>(GalleryAction.Open), actions)
     }
 
     @Test
