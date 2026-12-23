@@ -86,6 +86,12 @@ void main() {
     await tester.pump();
     expect(find.text('Add new design'), findsNothing);
     expect(opened, 0);
+    // The card says that it cannot be opened.
+    final card = find.bySemanticsLabel(RegExp('^My design, '));
+    expect(
+      tester.getSemantics(card),
+      isSemantics(hasEnabledState: true, isEnabled: false),
+    );
     semantics.dispose();
   });
 

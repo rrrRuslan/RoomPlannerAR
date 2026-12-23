@@ -82,6 +82,15 @@ void main() {
     expect(find.text('Cancel'), findsOneWidget);
   });
 
+  testWidgets('gallery_searchByName_queryNotChangedByKeyboard', (tester) async {
+    await pump(tester);
+    await tester.pumpAndSettle();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.autocorrect, isFalse);
+    expect(field.smartDashesType, SmartDashesType.disabled);
+    expect(field.smartQuotesType, SmartQuotesType.disabled);
+  });
+
   testWidgets('gallery_searchByName_oneItemCounter', (tester) async {
     await pump(tester);
     await tester.pumpAndSettle();

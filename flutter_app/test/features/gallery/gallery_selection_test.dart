@@ -157,6 +157,8 @@ void main() {
       isSemantics(
         hasCheckedState: true,
         isChecked: false,
+        hasEnabledState: true,
+        isEnabled: true,
         value: 'Not selected',
         hasTapAction: true,
       ),
@@ -164,7 +166,12 @@ void main() {
     await tap(tester, 'Kitchen');
     expect(
       tester.getSemantics(card),
-      isSemantics(isChecked: true, value: 'Selected'),
+      isSemantics(
+        isChecked: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        value: 'Selected',
+      ),
     );
     semantics.dispose();
   });

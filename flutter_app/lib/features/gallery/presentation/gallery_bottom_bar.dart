@@ -157,6 +157,7 @@ class _Tab extends StatelessWidget {
       role: SemanticsRole.tab,
       container: true,
       selected: selected,
+      enabled: true,
       label: label,
       hint: position,
       onTap: onTap,

@@ -85,6 +85,9 @@ class _GalleryCardState extends State<GalleryCard> {
       excludeSemantics: true,
       button: selected == null,
       checked: selected,
+      // Without it iOS reads an item with a checked state as disabled. Outside
+      // the selection a card does not open while AR is being checked.
+      enabled: selected != null || !widget.checking,
       value: switch (selected) {
         null => null,
         true => l10n.gallerySelected,
