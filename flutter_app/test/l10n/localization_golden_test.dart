@@ -17,7 +17,11 @@ void main() {
     final screens = <String, Widget Function(BuildContext)>{
       'galleryContent': (_) => GalleryView(
         now: DateTime.utc(2026),
-        formats: DeviceFormats(),
+        // The card shows the time of saving, and the golden was recorded two
+        // hours ahead of UTC: the same picture in every time zone.
+        formats: DeviceFormats(
+          toLocal: (time) => time.add(const Duration(hours: 2)),
+        ),
         state: GalleryState.content([
           GalleryItem(
             id: '1',
