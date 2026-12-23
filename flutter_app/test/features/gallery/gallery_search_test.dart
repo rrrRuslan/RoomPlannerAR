@@ -212,13 +212,23 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pump(tester);
     await tester.pumpAndSettle();
-    await type(tester, 'bed');
-    expect(find.bySemanticsLabel('3 items'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(
-      find.bySemanticsLabel('1/3 items matched your search'),
-      findsOneWidget,
-    );
+    await tester.enterText(find.byType(TextField), 'bed');
+    await tester.pump();
+
+    const counter = '1/3 items matched your search';
+    bool announced() => tester
+        .getSemantics(find.bySemanticsLabel(counter))
+        .flagsCollection
+        .isLiveRegion;
+    // The spoken text is the shown one at once; the old one is gone.
+    expect(find.text(counter), findsOneWidget);
+    expect(find.bySemanticsLabel(counter), findsOneWidget);
+    expect(find.bySemanticsLabel('3 items'), findsNothing);
+    expect(announced(), isFalse);
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(announced(), isFalse);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(announced(), isTrue);
     semantics.dispose();
   });
 
