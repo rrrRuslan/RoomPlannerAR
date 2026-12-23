@@ -9,9 +9,13 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 /// tab, or all that the search found.
 enum DeleteScope { selected, all, found }
 
+/// The answer of the delete dialog: whether the delete action was taken, and
+/// when the dialog has left the screen.
+typedef DeletionAnswer = ({bool confirmed, Future<void> closed});
+
 /// Asks before deleting [count] items (`gallery.md`, 3.9): a Material dialog
-/// on Android, the system look on iOS. True only for the delete action.
-Future<bool> confirmDeletion(
+/// on Android, the system look on iOS.
+Future<DeletionAnswer> confirmDeletion(
   BuildContext context, {
   required GalleryItemKind kind,
   required DeleteScope scope,
@@ -22,6 +26,9 @@ Future<bool> confirmDeletion(
   final theme = Theme.of(context);
   final scans = kind == GalleryItemKind.scan;
   final number = formats.formatNumber(count);
+  // With reduced motion the dialog only fades, in 100 ms.
+  final reduced = MediaQuery.disableAnimationsOf(context);
+  const fade = Duration(milliseconds: 100);
   final title = switch (scope) {
     DeleteScope.selected =>
       scans
@@ -44,38 +51,58 @@ Future<bool> confirmDeletion(
       : l10n.galleryDeleteAll;
 
   if (theme.platform == TargetPlatform.iOS) {
-    // A tap beside it does nothing.
-    final confirmed = await showCupertinoDialog<bool>(
-      context: context,
+    Widget dialog(BuildContext context) => CupertinoTheme(
       // The system blue, not the accent of the app.
-      builder: (context) => CupertinoTheme(
-        data: CupertinoTheme.of(context)
-            .copyWith(primaryColor: CupertinoColors.systemBlue),
-        child: CupertinoAlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.galleryCancel),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(action),
-            ),
-          ],
-        ),
+      data: CupertinoTheme.of(context)
+          .copyWith(primaryColor: CupertinoColors.systemBlue),
+      child: CupertinoAlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.galleryCancel),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(action),
+          ),
+        ],
       ),
     );
-    return confirmed ?? false;
+    // A tap beside it does nothing.
+    return _ask(
+      context,
+      reduced
+          // The system transition scales, on a spring of its own.
+          ? RawDialogRoute<bool>(
+              pageBuilder: (context, _, _) => dialog(context),
+              barrierDismissible: false,
+              barrierColor: CupertinoDynamicColor.resolve(
+                kCupertinoModalBarrierColor,
+                context,
+              ),
+              transitionDuration: fade,
+              transitionBuilder: (context, animation, _, child) =>
+                  FadeTransition(opacity: animation, child: child),
+            )
+          : CupertinoDialogRoute<bool>(
+              context: context,
+              builder: dialog,
+              barrierDismissible: false,
+            ),
+    );
   }
 
   final colors = context.extraColors;
-  final confirmed = await showDialog<bool>(
+  final route = DialogRoute<bool>(
     context: context,
     barrierColor: theme.colorScheme.scrim,
+    animationStyle: reduced
+        ? const AnimationStyle(duration: fade, reverseDuration: fade)
+        : null,
     builder: (context) {
       Widget button(String text, Color color, {required bool result}) =>
           TextButton(
@@ -116,5 +143,13 @@ Future<bool> confirmDeletion(
       );
     },
   );
-  return confirmed ?? false;
+  return _ask(context, route);
+}
+
+Future<DeletionAnswer> _ask(
+  BuildContext context,
+  ModalRoute<bool> route,
+) async {
+  final answer = await Navigator.of(context, rootNavigator: true).push(route);
+  return (confirmed: answer ?? false, closed: route.completed);
 }

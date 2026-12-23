@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 
@@ -78,8 +79,15 @@ class _GalleryMenuState extends State<GalleryMenu> {
     _portal.hide();
     setState(() => _open = false);
     const GalleryMenuNotification(open: false).dispatch(context);
-    // Back to the button that opened the menu.
+    // Back to the button that opened the menu, for the keyboard and, once the
+    // menu is gone, for a screen reader.
     _focus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focus.context?.findRenderObject()?.sendSemanticsEvent(
+        const FocusSemanticEvent(),
+      );
+    });
   }
 
   @override

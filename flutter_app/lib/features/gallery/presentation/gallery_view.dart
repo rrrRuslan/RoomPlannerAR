@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
@@ -35,6 +36,7 @@ class GalleryView extends StatefulWidget {
     this.onDone,
     this.onToggleItem,
     this.busy = false,
+    this.counterKey,
     super.key,
   });
 
@@ -79,6 +81,9 @@ class GalleryView extends StatefulWidget {
 
   /// Items are being deleted: "back" does nothing.
   final bool busy;
+
+  /// On the text of the counter, to move a screen reader to it.
+  final Key? counterKey;
 
   @override
   State<GalleryView> createState() => _GalleryViewState();
@@ -198,31 +203,40 @@ class _GalleryViewState extends State<GalleryView> {
     };
     final scaffold = Scaffold(
       extendBody: true,
-      bottomNavigationBar: widget.bottomBar,
+      // Read last, though it lies over the list (`gallery.md`, 7.1).
+      bottomNavigationBar: switch (widget.bottomBar) {
+        null => null,
+        final bar => _ReadAt(order: 2, child: bar),
+      },
       body: Stack(
         children: [
           Positioned.fill(
-            child: NotificationListener<ScrollMetricsNotification>(
-              onNotification: (n) => _onScroll(n.metrics, n.depth),
-              child: NotificationListener<ScrollUpdateNotification>(
-                onNotification: (n) {
-                  // Scrolling the list puts the keyboard away.
-                  if (n.dragDetails != null && n.depth == 0) _focus.unfocus();
-                  return _onScroll(n.metrics, n.depth);
-                },
-                child: Builder(
-                  builder: (context) {
-                    // The content scrolls under the top part.
-                    final media = MediaQuery.of(context);
-                    return MediaQuery(
-                      data: media.copyWith(
-                        padding: media.padding.copyWith(
-                          top: media.padding.top + galleryHeaderHeight(context),
-                        ),
-                      ),
-                      child: _content(context),
-                    );
+            child: _ReadAt(
+              order: 1,
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: (n) => _onScroll(n.metrics, n.depth),
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (n) {
+                    // Scrolling the list puts the keyboard away.
+                    if (n.dragDetails != null && n.depth == 0) _focus.unfocus();
+                    return _onScroll(n.metrics, n.depth);
                   },
+                  child: Builder(
+                    builder: (context) {
+                      // The content scrolls under the top part.
+                      final media = MediaQuery.of(context);
+                      return MediaQuery(
+                        data: media.copyWith(
+                          padding: media.padding.copyWith(
+                            top:
+                                media.padding.top +
+                                galleryHeaderHeight(context),
+                          ),
+                        ),
+                        child: _content(context),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -231,40 +245,45 @@ class _GalleryViewState extends State<GalleryView> {
             top: 0,
             left: 0,
             right: 0,
-            child: GalleryHeader(
-              title: scans ? l10n.galleryTitleScans : l10n.galleryTitleDesigns,
-              collapsed: collapsed,
-              leading:
-                  !selecting && (_focus.hasFocus || widget.query.isNotEmpty)
-                  ? TextButton(
-                      onPressed: _cancel,
-                      child: Text(
-                        l10n.galleryCancel,
-                        maxLines: 1,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(color: context.extraColors.textAction),
-                      ),
-                    )
-                  : null,
-              search: GallerySearchField(
-                controller: _query,
-                focusNode: _focus,
-                enabled: searchable,
-                onChanged: _change,
-              ),
-              actions: [
-                if (selecting)
-                  _done(context)
-                else ...[
-                  IconButton(
-                    onPressed: widget.onGuide,
-                    tooltip: l10n.galleryGuide,
-                    icon: const Icon(Icons.help_outline, size: 24),
-                    color: context.extraColors.textAction,
-                  ),
-                  _more(context),
+            child: _ReadAt(
+              order: 0,
+              child: GalleryHeader(
+                title: scans
+                    ? l10n.galleryTitleScans
+                    : l10n.galleryTitleDesigns,
+                collapsed: collapsed,
+                leading:
+                    !selecting && (_focus.hasFocus || widget.query.isNotEmpty)
+                    ? TextButton(
+                        onPressed: _cancel,
+                        child: Text(
+                          l10n.galleryCancel,
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(color: context.extraColors.textAction),
+                        ),
+                      )
+                    : null,
+                search: GallerySearchField(
+                  controller: _query,
+                  focusNode: _focus,
+                  enabled: searchable,
+                  onChanged: _change,
+                ),
+                actions: [
+                  if (selecting)
+                    _done(context)
+                  else ...[
+                    IconButton(
+                      onPressed: widget.onGuide,
+                      tooltip: l10n.galleryGuide,
+                      icon: const Icon(Icons.help_outline, size: 24),
+                      color: context.extraColors.textAction,
+                    ),
+                    _more(context),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
@@ -356,7 +375,11 @@ class _GalleryViewState extends State<GalleryView> {
       GalleryEmpty() => _BelowTop(
         child: Column(
           children: [
-            GalleryCounter(count: 0, formats: formats),
+            GalleryCounter(
+              count: 0,
+              formats: formats,
+              textKey: widget.counterKey,
+            ),
             Expanded(
               child: _AboveBar(
                 child: StateView(
@@ -387,7 +410,12 @@ class _GalleryViewState extends State<GalleryView> {
       GalleryOffline(:final items) when _found!.isEmpty => _BelowTop(
         child: Column(
           children: [
-            GalleryCounter(count: 0, total: items.length, formats: formats),
+            GalleryCounter(
+              count: 0,
+              total: items.length,
+              formats: formats,
+              textKey: widget.counterKey,
+            ),
             Expanded(
               child: _AboveBar(
                 child: StateView(
@@ -413,12 +441,30 @@ class _GalleryViewState extends State<GalleryView> {
         selected: widget.selected,
         items: _found!,
         total: widget.query.isEmpty ? null : items.length,
+        counterKey: widget.counterKey,
         checkingAr: widget.checkingAr,
         formats: formats,
         now: widget.now,
       ),
     };
   }
+}
+
+/// A part of the screen at its place in the order of a screen reader, which
+/// would otherwise mix the parts that lie over each other.
+class _ReadAt extends StatelessWidget {
+  const _ReadAt({required this.order, required this.child});
+
+  final double order;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    sortKey: OrdinalSortKey(order),
+    child: child,
+  );
 }
 
 /// Centres a state in the area above the bottom bar.

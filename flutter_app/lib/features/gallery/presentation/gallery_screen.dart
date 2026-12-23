@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/app_lifecycle.dart';
@@ -48,6 +51,10 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   /// Height of the top part below the safe area: the connection banner sits
   /// under it.
   final _topExtent = ValueNotifier<double>(kToolbarHeight);
+
+  /// Where a screen reader goes after the delete dialog.
+  final _deleteKey = GlobalKey();
+  final _counterKey = GlobalKey();
 
   /// The message on screen is about a failed refresh, which a successful read
   /// takes away; the one about a deletion stays for its time.
@@ -149,6 +156,18 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     _ => 0,
   };
 
+  /// Moves a screen reader to [key] once the screen shows it.
+  void _readFrom(GlobalKey key) {
+    if (!mounted) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        key.currentContext?.findRenderObject()?.sendSemanticsEvent(
+          const FocusSemanticEvent(),
+        );
+      })
+      ..scheduleFrame();
+  }
+
   /// Asks, deletes and tells what could not be deleted.
   Future<void> _delete(GalleryItemKind kind) async {
     final items = switch (ref.read(galleryControllerProvider(kind)).value) {
@@ -165,7 +184,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     // Fixed now: what the dialog says is what is deleted.
     final ids = idsToDelete(visible: visible, selected: picked);
     if (ids.isEmpty) return;
-    final confirmed = await confirmDeletion(
+    final answer = await confirmDeletion(
       context,
       kind: kind,
       scope: picked.isNotEmpty
@@ -176,7 +195,13 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       count: ids.length,
       formats: ref.read(deviceFormattingProvider),
     );
-    if (!confirmed || !mounted) return;
+    if (!mounted) return;
+    if (!answer.confirmed) {
+      // Only then is the screen back for a screen reader.
+      await answer.closed;
+      _readFrom(_deleteKey);
+      return;
+    }
     ref.read(gallerySelectionProvider.notifier).stop();
     setState(() => _deleting = true);
     var failed = const <String>{};
@@ -185,6 +210,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
+    unawaited(answer.closed.then((_) => _readFrom(_counterKey)));
     final messenger = _messenger.currentState;
     if (failed.isEmpty || !mounted || messenger == null) return;
     final l10n = AppLocalizations.of(context);
@@ -296,6 +322,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
               messengerKey: _messenger,
               child: GalleryView(
                 busy: _deleting,
+                counterKey: _counterKey,
                 state:
                     value ??
                     (state.isLoading
@@ -328,6 +355,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                         count: _picked(value, selected),
                         formats: ref.watch(deviceFormattingProvider),
                         onDelete: () => _delete(kind),
+                        deleteKey: _deleteKey,
                       )
                     : GalleryBottomBar(
                         selected: scans ? kind : null,

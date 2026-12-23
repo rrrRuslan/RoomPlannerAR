@@ -10,6 +10,7 @@ class GallerySelectionBar extends StatelessWidget {
     required this.count,
     required this.formats,
     this.onDelete,
+    this.deleteKey,
     super.key,
   });
 
@@ -17,6 +18,9 @@ class GallerySelectionBar extends StatelessWidget {
   final int count;
   final DeviceFormats formats;
   final VoidCallback? onDelete;
+
+  /// On the delete action, to move a screen reader to it.
+  final Key? deleteKey;
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +36,16 @@ class GallerySelectionBar extends StatelessWidget {
     final selected = count == 0
         ? null
         : l10n.gallerySelectedCount(count, formats.formatNumber(count));
-    final action = TextButton(
-      onPressed: onDelete,
-      style: TextButton.styleFrom(
-        minimumSize: const Size.square(kMinTouchTarget),
-        foregroundColor: theme.colorScheme.onSurface,
+    final action = MergeSemantics(
+      key: deleteKey,
+      child: TextButton(
+        onPressed: onDelete,
+        style: TextButton.styleFrom(
+          minimumSize: const Size.square(kMinTouchTarget),
+          foregroundColor: theme.colorScheme.onSurface,
+        ),
+        child: Text(label, style: actionStyle),
       ),
-      child: Text(label, style: actionStyle),
     );
 
     double width(String text, TextStyle? style) {
