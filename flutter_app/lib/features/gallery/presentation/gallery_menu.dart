@@ -88,26 +88,29 @@ class _GalleryMenuState extends State<GalleryMenu> {
     final above = widget.above;
     final corner = above ? Alignment.bottomRight : Alignment.topRight;
 
-    Widget row(GalleryMenuItem item) => InkWell(
-      onTap: () {
-        _close();
-        item.onSelected();
-      },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: kMinTouchTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(item.label, style: theme.textTheme.bodyLarge),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Icon(item.icon, size: 24),
-            ],
+    Widget row(GalleryMenuItem item) => Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () {
+          _close();
+          item.onSelected();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(item.label, style: theme.textTheme.bodyLarge),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Icon(item.icon, size: 24),
+              ],
+            ),
           ),
         ),
       ),
