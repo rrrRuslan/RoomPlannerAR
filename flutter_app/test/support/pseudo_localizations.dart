@@ -62,6 +62,13 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'galleryMore',
     'galleryViewGrid',
     'galleryViewList',
+    'gallerySearch',
+    'galleryCancel',
+    'galleryClearSearch',
+    'galleryNoResultsDesigns',
+    'galleryNoResultsScans',
+    'galleryNoResultsHint',
+    'gallerySearchCount',
     'connectionLostBanner',
     'connectionRestoredBanner',
     'stateOfflineTitle',
@@ -151,6 +158,21 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get galleryViewGrid => pseudo(super.galleryViewGrid);
   @override
   String get galleryViewList => pseudo(super.galleryViewList);
+  @override
+  String get gallerySearch => pseudo(super.gallerySearch);
+  @override
+  String get galleryCancel => pseudo(super.galleryCancel);
+  @override
+  String get galleryClearSearch => pseudo(super.galleryClearSearch);
+  @override
+  String get galleryNoResultsDesigns => pseudo(super.galleryNoResultsDesigns);
+  @override
+  String get galleryNoResultsScans => pseudo(super.galleryNoResultsScans);
+  @override
+  String get galleryNoResultsHint => pseudo(super.galleryNoResultsHint);
+  @override
+  String gallerySearchCount(int total, String matched, String totalText) =>
+      pseudo(super.gallerySearchCount(total, matched, totalText));
   @override
   String get connectionLostBanner => pseudo(super.connectionLostBanner);
   @override

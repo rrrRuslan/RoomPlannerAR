@@ -8,6 +8,13 @@ typedef GalleryMenuItem = ({
   VoidCallback onSelected,
 });
 
+/// Told up the tree when a gallery menu opens or closes.
+class GalleryMenuNotification extends Notification {
+  const GalleryMenuNotification({required this.open});
+
+  final bool open;
+}
+
 /// A menu of the gallery (`gallery.md`, 2.1 and 2.2) next to the button that
 /// opens it, right edges aligned. A tap anywhere else or "back" closes it.
 class GalleryMenu extends StatefulWidget {
@@ -56,11 +63,13 @@ class _GalleryMenuState extends State<GalleryMenu> {
   void _show() {
     _portal.show();
     setState(() => _open = true);
+    const GalleryMenuNotification(open: true).dispatch(context);
   }
 
   void _close() {
     _portal.hide();
     setState(() => _open = false);
+    const GalleryMenuNotification(open: false).dispatch(context);
     // Back to the button that opened the menu.
     _focus.requestFocus();
   }

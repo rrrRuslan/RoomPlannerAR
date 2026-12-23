@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +11,18 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// The line above the list: how many items the tab has.
 class GalleryCounter extends StatelessWidget {
-  const GalleryCounter({required this.count, required this.formats, super.key});
+  const GalleryCounter({
+    required this.count,
+    required this.formats,
+    this.total,
+    super.key,
+  });
 
+  /// Shown items; with a search, the matching ones.
   final int count;
+
+  /// All items of the tab while searching, else null.
+  final int? total;
   final DeviceFormats formats;
 
   @override
@@ -27,9 +37,8 @@ class GalleryCounter extends StatelessWidget {
       ),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          AppLocalizations.of(context)
-              .galleryItemCount(count, formats.formatNumber(count)),
+        child: _Announced(
+          text: _text(AppLocalizations.of(context)),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -37,6 +46,58 @@ class GalleryCounter extends StatelessWidget {
       ),
     );
   }
+
+  String _text(AppLocalizations l10n) {
+    final total = this.total;
+    return total == null
+        ? l10n.galleryItemCount(count, formats.formatNumber(count))
+        : l10n.gallerySearchCount(
+            total,
+            formats.formatNumber(count),
+            formats.formatNumber(total),
+          );
+  }
+}
+
+/// A text a screen reader announces once it stops changing for 500 ms, so
+/// that typing in the search is not talked over.
+class _Announced extends StatefulWidget {
+  const _Announced({required this.text, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  State<_Announced> createState() => _AnnouncedState();
+}
+
+class _AnnouncedState extends State<_Announced> {
+  late String _said = widget.text;
+  Timer? _pause;
+
+  @override
+  void didUpdateWidget(_Announced oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text == widget.text) return;
+    _pause?.cancel();
+    _pause = Timer(const Duration(milliseconds: 500), () {
+      setState(() => _said = widget.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label: _said,
+    excludeSemantics: true,
+    child: Text(widget.text, style: widget.style),
+  );
 }
 
 /// The content of a tab: the counter, then the date groups with their cards.
@@ -49,6 +110,7 @@ class GalleryList extends StatelessWidget {
     this.controller,
     this.onOpen,
     this.grid = false,
+    this.total,
     super.key,
   });
 
@@ -58,6 +120,9 @@ class GalleryList extends StatelessWidget {
   final ScrollController? controller;
   final ValueChanged<GalleryItem>? onOpen;
   final bool grid;
+
+  /// All items of the tab while [items] are the matches of a search.
+  final int? total;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +154,11 @@ class GalleryList extends StatelessWidget {
       itemCount: entries.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return GalleryCounter(count: items.length, formats: formats);
+          return GalleryCounter(
+            count: items.length,
+            total: total,
+            formats: formats,
+          );
         }
         final entry = entries[index - 1];
         final top = entry is GalleryGroup && index > 1
