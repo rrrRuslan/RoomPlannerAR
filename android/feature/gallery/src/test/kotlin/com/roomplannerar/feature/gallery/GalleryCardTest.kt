@@ -1,7 +1,13 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -53,5 +59,21 @@ class GalleryCardTest {
 
         composeRule.onNodeWithContentDescription("Garage, today").assertExists()
         assertEquals(listOf("broken"), loadedPaths)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_selectedCardTellsItsState() {
+        composeRule.setContent {
+            RoomPlannerTheme {
+                Column {
+                    GalleryCard("Kitchen", "today", "Kitchen, today", null, Instant.EPOCH, selected = true)
+                    GalleryGridCard("Hall", "today", "Hall, today", null, Instant.EPOCH, 100, selected = false)
+                }
+            }
+        }
+
+        fun state(value: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
+        composeRule.onNodeWithContentDescription("Kitchen, today").assertIsOn().assert(state("Selected"))
+        composeRule.onNodeWithContentDescription("Hall, today").assertIsOff().assert(state("Not selected"))
     }
 }

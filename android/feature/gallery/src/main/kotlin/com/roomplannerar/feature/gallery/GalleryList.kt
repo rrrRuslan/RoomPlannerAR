@@ -46,6 +46,7 @@ import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.text.safePluralStringResource
 import com.roomplannerar.core.ui.text.safeStringResource
+import kotlinx.collections.immutable.ImmutableSet
 import com.roomplannerar.core.ui.R as CoreUiR
 
 private val SkeletonHeaderWidth = 141.dp
@@ -107,13 +108,15 @@ internal fun GalleryList(
     checkingAr: Boolean,
     modifier: Modifier = Modifier,
     asGrid: Boolean = false,
+    /** Selection mode: a tap toggles the mark instead of opening. */
+    selection: CardSelection? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val columns = if (asGrid) gridColumns(maxWidth) else 1
         val gap = if (asGrid) Spacing.sm else Spacing.lg
         val tileWidth = (maxWidth - Spacing.lg * 2 - gap * (columns - 1)) / columns
         val grid = Grid(columns, with(LocalDensity.current) { tileWidth.roundToPx() }).takeIf { asGrid }
-        ItemRows(content, formats, state, bottomPadding, onOpen, checkingAr, columns, gap, grid)
+        ItemRows(content, formats, state, bottomPadding, onOpen, checkingAr, selection, columns, gap, grid)
     }
 }
 
@@ -125,6 +128,7 @@ private fun ItemRows(
     bottomPadding: Dp,
     onOpen: (() -> Unit)?,
     checkingAr: Boolean,
+    selection: CardSelection?,
     columns: Int,
     gap: Dp,
     grid: Grid?,
@@ -159,8 +163,9 @@ private fun ItemRows(
                         previewPath = item.previewPath,
                         savedAt = item.savedAt,
                         modifier = Modifier.padding(top = top(index)),
-                        onClick = onOpen.takeUnless { checkingAr },
+                        onClick = selection.tap(item.id, onOpen.takeUnless { checkingAr }),
                         checkingAr = checkingAr,
+                        selected = selection?.let { item.id in it.ids },
                     )
                 } else {
                     // Tiles of one row have the height of the tallest one.
@@ -178,8 +183,9 @@ private fun ItemRows(
                                 savedAt = item.savedAt,
                                 previewWidthPx = grid.tileWidthPx,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                                onClick = onOpen.takeUnless { checkingAr },
+                                onClick = selection.tap(item.id, onOpen.takeUnless { checkingAr }),
                                 checkingAr = checkingAr,
+                                selected = selection?.let { item.id in it.ids },
                             )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -189,6 +195,21 @@ private fun ItemRows(
         }
     }
 }
+
+internal class CardSelection(
+    val ids: ImmutableSet<String>,
+    val onToggle: (String) -> Unit,
+)
+
+private fun CardSelection?.tap(
+    id: String,
+    open: (() -> Unit)?,
+): (() -> Unit)? =
+    if (this == null) {
+        open
+    } else {
+        { onToggle(id) }
+    }
 
 /** Columns of the grid and the width of a tile. */
 private class Grid(

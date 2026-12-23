@@ -45,4 +45,6 @@
   <string name="gallery_no_results_designs">No designs found</string>
   <string name="gallery_no_results_scans">No scans found</string>
   <string name="gallery_no_results_hint">Please enter another search query</string>
+  <string name="gallery_selected">Selected</string>
+  <string name="gallery_not_selected">Not selected</string>
 </resources>
