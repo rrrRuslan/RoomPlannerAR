@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.Spacing
@@ -62,10 +64,14 @@ internal fun ItemCounter(
 internal fun GalleryList(
     content: GalleryUiState.Content,
     formats: DeviceFormats,
+    state: LazyListState,
+    bottomPadding: Dp,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+        state = state,
+        // The last card scrolls above the bottom panel.
+        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomPadding + Spacing.lg),
     ) {
         item(key = "counter") { ItemCounter(content.itemCount, formats) }
         content.sections.forEachIndexed { index, section ->

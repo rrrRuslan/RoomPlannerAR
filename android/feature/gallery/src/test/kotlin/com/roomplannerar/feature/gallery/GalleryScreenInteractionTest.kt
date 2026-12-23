@@ -6,14 +6,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,10 +42,12 @@ class GalleryScreenInteractionTest {
     private val actions = mutableListOf<GalleryAction>()
     private var state by mutableStateOf<GalleryUiState>(testContent)
 
+    private var tab by mutableStateOf(GalleryTab.Designs)
+
     private fun show(initial: GalleryUiState) {
         state = initial
         composeRule.setContent {
-            RoomPlannerTheme { GalleryScreen(state, onAction = actions::add, formats = testFormats) }
+            RoomPlannerTheme { GalleryScreen(state, onAction = actions::add, formats = testFormats, tab = tab) }
         }
     }
 
@@ -128,6 +140,37 @@ class GalleryScreenInteractionTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf<GalleryAction>(GalleryAction.RefreshErrorDismissed), actions)
+    }
+
+    @Test
+    fun gallery_designsAndScansTabs_switchingTabs() {
+        show(testContent)
+        composeRule.onNode(hasText("Designs") and isSelectable()).assertIsSelected()
+
+        composeRule.onNode(hasText("Scans") and isSelectable()).performClick()
+        assertEquals(listOf<GalleryAction>(GalleryAction.SelectTab(GalleryTab.Scans)), actions)
+
+        tab = GalleryTab.Scans
+        state = GalleryUiState.Empty()
+        composeRule.onNode(hasText("Scans") and isSelectable()).assertIsSelected()
+        composeRule.onNodeWithText("There are no scans here!").assertExists()
+    }
+
+    @Test
+    fun gallery_designsAndScansTabs_everyTabKeepsItsScrollPosition() {
+        val items = List(30) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+        val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
+        show(long)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Room 20, ", substring = true))
+
+        tab = GalleryTab.Scans
+        composeRule.onNodeWithText("30 items").assertIsDisplayed()
+
+        tab = GalleryTab.Designs
+        composeRule.onNodeWithContentDescription("Room 20, ", substring = true).assertIsDisplayed()
+
+        composeRule.onNode(hasText("Designs") and isSelectable()).performClick()
+        composeRule.onNodeWithText("30 items").assertIsDisplayed()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.data.model.GalleryItem
@@ -9,7 +10,9 @@ import com.roomplannerar.core.testing.FakeGalleryRepository
 import com.roomplannerar.core.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -29,7 +32,7 @@ class GalleryViewModelTest {
 
     // Created inside the test, after the rule has replaced Main: a view model created with the test class gets a scope
     // without a dispatcher and runs on real background threads, so the order of the states depended on timing.
-    private val viewModel by lazy { GalleryViewModel(repository, { clock }) }
+    private val viewModel by lazy { GalleryViewModel(repository, { clock }, SavedStateHandle()) }
 
     @Test
     fun gallery_contentLoading_startsWithLoading() =
@@ -125,7 +128,7 @@ class GalleryViewModelTest {
             listOf(items, emptyList()).forEach { stored ->
                 // The second read stays unanswered, so a "Loading" state would be seen.
                 val slow = ScriptedRepository(flowOf(stored), MutableSharedFlow())
-                val viewModel = GalleryViewModel(slow, { clock })
+                val viewModel = GalleryViewModel(slow, { clock }, SavedStateHandle())
                 viewModel.uiState.test {
                     skipItems(1)
                     awaitItem()
@@ -143,7 +146,7 @@ class GalleryViewModelTest {
     fun gallery_contentLoading_firstShowDoesNotReadTwice() =
         runTest {
             val slow = ScriptedRepository(MutableSharedFlow())
-            val viewModel = GalleryViewModel(slow, { clock })
+            val viewModel = GalleryViewModel(slow, { clock }, SavedStateHandle())
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
 
@@ -151,6 +154,33 @@ class GalleryViewModelTest {
                 testScheduler.advanceUntilIdle()
             }
             assertEquals(1, slow.reads)
+        }
+
+    @Test
+    fun gallery_designsAndScansTabs_everyTabShowsItsOwnItems() =
+        runTest {
+            val scan = GalleryItem("2", GalleryItemKind.Scan, "Hall", Instant.EPOCH)
+            viewModel.page.test {
+                assertEquals(GalleryPage(), awaitItem())
+                repository.emit(listOf(scan))
+                assertEquals(
+                    GalleryPage(GalleryTab.Designs, GalleryUiState.Empty()),
+                    run {
+                        testScheduler.advanceUntilIdle()
+                        expectMostRecentItem()
+                    },
+                )
+
+                viewModel.onAction(GalleryAction.SelectTab(GalleryTab.Scans))
+
+                val page =
+                    run {
+                        testScheduler.advanceUntilIdle()
+                        expectMostRecentItem()
+                    }
+                assertEquals(GalleryTab.Scans, page.tab)
+                assertEquals(1, (page.content as GalleryUiState.Content).itemCount)
+            }
         }
 
     @Test
@@ -169,6 +199,9 @@ class GalleryViewModelTest {
         }
 }
 
+/** The state of the selected tab. */
+private val GalleryViewModel.uiState get() = page.map { it.content }.distinctUntilChanged()
+
 /** Answers the n-th read with the n-th flow (the last one repeats) and counts the reads. */
 private class ScriptedRepository(
     private vararg val answers: Flow<List<GalleryItem>>,
@@ -176,8 +209,9 @@ private class ScriptedRepository(
     var reads = 0
         private set
 
+    /** Only the reads of designs are scripted and counted; there are no scans. */
     override fun observeItems(kind: GalleryItemKind): Flow<List<GalleryItem>> =
-        answers[minOf(reads++, answers.lastIndex)]
+        if (kind == GalleryItemKind.Scan) flowOf(emptyList()) else answers[minOf(reads++, answers.lastIndex)]
 
     override suspend fun delete(ids: Set<String>): Set<String> = emptySet()
 }

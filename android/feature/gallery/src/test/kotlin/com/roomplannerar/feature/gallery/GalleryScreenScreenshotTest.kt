@@ -30,12 +30,13 @@ class GalleryScreenScreenshotTest {
         state: GalleryUiState,
         dark: Boolean = false,
         fontScale: Float = 1f,
+        tab: GalleryTab = GalleryTab.Designs,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
         composeRule.setContent {
             RoomPlannerTheme(darkTheme = dark) {
-                Surface { GalleryScreen(state, onAction = {}, formats = testFormats) }
+                Surface { GalleryScreen(state, onAction = {}, formats = testFormats, tab = tab) }
             }
         }
         composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS) // preview decoding and the snackbar entrance
@@ -107,4 +108,20 @@ class GalleryScreenScreenshotTest {
     private companion object {
         const val SETTLE_MILLIS = 500L
     }
+
+    @Test
+    fun gallery_emptyTabState_noScans() =
+        snapshot(
+            "gallery_scans_empty",
+            GalleryUiState.Empty(),
+            tab = GalleryTab.Scans,
+        )
+
+    @Test
+    fun gallery_emptyTabState_noScansDark() =
+        snapshot("gallery_scans_empty_dark", GalleryUiState.Empty(), dark = true, tab = GalleryTab.Scans)
+
+    @Test
+    fun gallery_galleryAccessibility_noScansLargestFont() =
+        snapshot("gallery_scans_empty_font", GalleryUiState.Empty(), fontScale = 2f, tab = GalleryTab.Scans)
 }

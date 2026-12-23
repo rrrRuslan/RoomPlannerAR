@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -11,10 +12,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,27 +33,27 @@ import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.designsystem.theme.TopBarHeight
-import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
+import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import java.time.Instant
-import com.roomplannerar.core.ui.R as CoreUiR
 
 @Composable
 fun GalleryRoute(
     modifier: Modifier = Modifier,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val page by viewModel.page.collectAsStateWithLifecycle()
     // The gallery header stands for the top bar: the connection banner sits below it.
     PublishTopBannerInset(inset = TopBarHeight)
     LifecycleResumeEffect(viewModel) {
         viewModel.onAction(GalleryAction.ScreenShown)
         onPauseOrDispose {}
     }
-    GalleryScreen(uiState = uiState, onAction = viewModel::onAction, modifier = modifier)
+    GalleryScreen(page.content, viewModel::onAction, modifier, tab = page.tab)
 }
 
 @Composable
@@ -56,25 +62,47 @@ fun GalleryScreen(
     onAction: (GalleryAction) -> Unit,
     modifier: Modifier = Modifier,
     formats: DeviceFormats = rememberDeviceFormats(),
+    tab: GalleryTab = GalleryTab.Designs,
 ) {
     val snackbar = remember { SnackbarHostState() }
-    RefreshFailedMessage((uiState as? GalleryUiState.Loaded)?.refreshFailure, snackbar, onAction)
+    val texts = tab.texts
+    RefreshFailedMessage((uiState as? GalleryUiState.Loaded)?.refreshFailure, texts, snackbar, onAction)
+    // Every tab keeps its own scroll position, also after a visit to another screen.
+    val designsList = rememberLazyListState()
+    val scansList = rememberLazyListState()
+    val list = if (tab == GalleryTab.Designs) designsList else scansList
+    val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
+    var barHeight by remember { mutableIntStateOf(0) }
+    val barPadding = with(LocalDensity.current) { barHeight.toDp() }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Text(
-                text = stringResource(R.string.gallery_title_designs),
+                text = stringResource(texts.title),
                 style = MaterialTheme.typography.displayMedium,
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm).semantics { heading() },
             )
             HorizontalDivider(color = AppTheme.extraColors.separatorTranslucent)
             when (uiState) {
                 GalleryUiState.Loading -> GallerySkeleton()
-                is GalleryUiState.Empty -> EmptyDesigns(formats)
-                is GalleryUiState.Content -> GalleryList(uiState, formats)
-                GalleryUiState.Error -> StorageError(onRetry = { onAction(GalleryAction.Retry) })
+                is GalleryUiState.Empty -> EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
+                is GalleryUiState.Content -> GalleryList(uiState, formats, list, barPadding)
+                GalleryUiState.Error -> StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
             }
         }
-        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        GalleryBottomBar(
+            selected = tab,
+            onSelect = { chosen ->
+                if (chosen != tab) {
+                    onAction(GalleryAction.SelectTab(chosen))
+                } else {
+                    // A tap on the selected tab goes back to the start of its list.
+                    scope.launch { if (reduceMotion) list.scrollToItem(0) else list.animateScrollToItem(0) }
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
+        )
+        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding))
     }
 }
 
@@ -82,39 +110,17 @@ fun GalleryScreen(
 @Composable
 private fun RefreshFailedMessage(
     failure: Int?,
+    texts: TabTexts,
     snackbar: SnackbarHostState,
     onAction: (GalleryAction) -> Unit,
 ) {
-    val message = stringResource(R.string.gallery_refresh_failed_designs)
+    val message = stringResource(texts.refreshFailed)
     val retry = stringResource(R.string.gallery_retry)
     val currentOnAction by rememberUpdatedState(onAction)
-    LaunchedEffect(failure) {
+    // The message belongs to a tab: switching tabs takes it away.
+    LaunchedEffect(failure, message) {
         if (failure != null) currentOnAction(snackbar.showRetry(message, retry))
     }
-}
-
-@Composable
-private fun EmptyDesigns(formats: DeviceFormats) {
-    Column {
-        ItemCounter(0, formats, Modifier.padding(horizontal = Spacing.lg))
-        MessageState(
-            title = stringResource(R.string.gallery_empty_designs_title),
-            message = stringResource(R.string.gallery_empty_designs_hint),
-            iconRes = R.drawable.ic_weekend,
-        )
-    }
-}
-
-@Composable
-private fun StorageError(onRetry: () -> Unit) {
-    MessageState(
-        title = stringResource(R.string.gallery_error_title),
-        message = stringResource(R.string.gallery_error_designs),
-        actionLabel = stringResource(R.string.gallery_retry),
-        onAction = onRetry,
-        iconRes = CoreUiR.drawable.ic_warning,
-        iconTint = MaterialTheme.colorScheme.error,
-    )
 }
 
 private val previewContent =
@@ -153,3 +159,9 @@ private fun GalleryRefreshFailedPreview() = PreviewScreen(previewContent.copy(re
 @Preview(showBackground = true, name = "Error")
 @Composable
 private fun GalleryErrorPreview() = PreviewScreen(GalleryUiState.Error)
+
+@Preview(showBackground = true, name = "Scans, empty")
+@Composable
+private fun GalleryScansPreview() {
+    RoomPlannerTheme { GalleryScreen(GalleryUiState.Empty(), onAction = {}, tab = GalleryTab.Scans) }
+}

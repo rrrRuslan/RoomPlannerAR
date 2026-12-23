@@ -19,6 +19,17 @@ data class GallerySectionUi(
     val items: ImmutableList<GalleryItemUi>,
 )
 
+enum class GalleryTab {
+    Designs,
+    Scans,
+}
+
+/** What the screen shows: the selected tab and the state of its items. */
+data class GalleryPage(
+    val tab: GalleryTab = GalleryTab.Designs,
+    val content: GalleryUiState = GalleryUiState.Loading,
+)
+
 sealed interface GalleryUiState {
     data object Loading : GalleryUiState
 
@@ -30,7 +41,7 @@ sealed interface GalleryUiState {
         val refreshFailure: Int?
     }
 
-    /** No saved designs. */
+    /** Nothing is saved in the tab. */
     data class Empty(
         override val refreshFailure: Int? = null,
     ) : Loaded
@@ -46,6 +57,10 @@ sealed interface GalleryUiState {
 }
 
 sealed interface GalleryAction {
+    data class SelectTab(
+        val tab: GalleryTab,
+    ) : GalleryAction
+
     data object Retry : GalleryAction
 
     /** The screen became visible: the storage is read again, and dates are grouped by the current day. */
