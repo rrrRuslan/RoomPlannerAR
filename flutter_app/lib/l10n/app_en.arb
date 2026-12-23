@@ -1,8 +1,11 @@
 {
   "@@locale": "en",
   "appTitle": "RoomPlannerAR",
-  "galleryTitle": "Designs",
-  "@galleryTitle": {"description": "Gallery title on the Designs tab; designs are never called sessions."},
+  "galleryTitleDesigns": "Designs",
+  "@galleryTitleDesigns": {"description": "Gallery title on the Designs tab; designs are never called sessions."},
+  "galleryTitleScans": "Scans",
+  "galleryTabDesigns": "Designs",
+  "galleryTabScans": "Scans",
   "galleryItemCount": "{count, plural, one{{formatted} item} other{{formatted} items}}",
   "@galleryItemCount": {"description": "`formatted` is `count` in the number format of the device region.", "placeholders": {"count": {"type": "int"}, "formatted": {"type": "String"}}},
   "galleryEmptyDesignsTitle": "There are no designs here!",

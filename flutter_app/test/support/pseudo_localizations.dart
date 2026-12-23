@@ -32,7 +32,10 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
 
   static const keys = {
     'appTitle',
-    'galleryTitle',
+    'galleryTitleDesigns',
+    'galleryTitleScans',
+    'galleryTabDesigns',
+    'galleryTabScans',
     'galleryItemCount',
     'galleryRetry',
     'galleryGroup7',
@@ -74,7 +77,13 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String get appTitle => pseudo(super.appTitle);
   @override
-  String get galleryTitle => pseudo(super.galleryTitle);
+  String get galleryTitleDesigns => pseudo(super.galleryTitleDesigns);
+  @override
+  String get galleryTitleScans => pseudo(super.galleryTitleScans);
+  @override
+  String get galleryTabDesigns => pseudo(super.galleryTabDesigns);
+  @override
+  String get galleryTabScans => pseudo(super.galleryTabScans);
   @override
   String galleryItemCount(int count, String formatted) =>
       pseudo(super.galleryItemCount(count, formatted));

@@ -102,7 +102,7 @@ void main() {
               tester.element(find.byType(Scaffold).first),
             );
             expect(l10n.localeName, 'en');
-            expect(l10n.galleryTitle, 'Designs');
+            expect(l10n.galleryTitleDesigns, 'Designs');
             // Let the splash and the launch end before the tree goes away.
             await tester.pump(const Duration(seconds: 3));
             await tester.pumpWidget(const SizedBox());

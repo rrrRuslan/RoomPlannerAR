@@ -15,6 +15,8 @@ class GalleryView extends StatelessWidget {
     this.kind = GalleryItemKind.design,
     required this.formats,
     this.onRetry,
+    this.bottomBar,
+    this.scrollController,
     super.key,
   });
 
@@ -27,6 +29,10 @@ class GalleryView extends StatelessWidget {
   final DateTime now;
   final VoidCallback? onRetry;
 
+  /// Lies over the content, which scrolls clear of it.
+  final Widget? bottomBar;
+  final ScrollController? scrollController;
+
   /// Device formats, from `deviceFormattingProvider`.
   final DeviceFormats formats;
 
@@ -35,34 +41,61 @@ class GalleryView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final scans = kind == GalleryItemKind.scan;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.galleryTitle)),
+      appBar: AppBar(
+        title: Text(scans ? l10n.galleryTitleScans : l10n.galleryTitleDesigns),
+      ),
+      extendBody: true,
+      bottomNavigationBar: bottomBar,
       body: switch (state) {
         GalleryLoading() => const GallerySkeleton(),
         GalleryEmpty() => Column(
           children: [
             GalleryCounter(count: 0, formats: formats),
             Expanded(
-              child: StateView(
-                icon: scans ? Icons.view_in_ar : Icons.weekend,
-                iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                title: scans
-                    ? l10n.galleryEmptyScansTitle
-                    : l10n.galleryEmptyDesignsTitle,
-                message: scans
-                    ? l10n.galleryEmptyScansHint
-                    : l10n.galleryEmptyDesignsHint,
+              child: _AboveBar(
+                child: StateView(
+                  icon: scans ? Icons.view_in_ar : Icons.weekend,
+                  iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                  title: scans
+                      ? l10n.galleryEmptyScansTitle
+                      : l10n.galleryEmptyDesignsTitle,
+                  message: scans
+                      ? l10n.galleryEmptyScansHint
+                      : l10n.galleryEmptyDesignsHint,
+                ),
               ),
             ),
           ],
         ),
-        GalleryError() => StateView.error(
-          context,
-          message: scans ? l10n.galleryErrorScans : l10n.galleryErrorDesigns,
-          onRetry: () => onRetry?.call(),
+        GalleryError() => _AboveBar(
+          child: StateView.error(
+            context,
+            message: scans ? l10n.galleryErrorScans : l10n.galleryErrorDesigns,
+            onRetry: () => onRetry?.call(),
+          ),
         ),
-        GalleryContent(:final items) || GalleryOffline(:final items) =>
-          GalleryList(items: items, formats: formats, now: now),
+        GalleryContent(:final items) ||
+        GalleryOffline(:final items) => GalleryList(
+          key: PageStorageKey(kind),
+          controller: scrollController,
+          items: items,
+          formats: formats,
+          now: now,
+        ),
       },
     );
   }
+}
+
+/// Centres a state in the area above the bottom bar.
+class _AboveBar extends StatelessWidget {
+  const _AboveBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+    child: child,
+  );
 }

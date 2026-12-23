@@ -7,6 +7,7 @@ import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -39,6 +40,7 @@ Widget _app(
   GalleryState state, {
   bool dark = false,
   GalleryItemKind kind = GalleryItemKind.design,
+  bool tabs = false,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -48,6 +50,7 @@ Widget _app(
   home: GalleryView(
     state: state,
     kind: kind,
+    bottomBar: tabs ? GalleryBottomBar(selected: kind) : null,
     now: _now,
     formats: DeviceFormats(region: 'US', toLocal: (time) => time),
     onRetry: () {},
@@ -186,6 +189,23 @@ void main() {
           );
           await tester.pumpAndSettle();
         },
+      );
+    });
+  }
+
+  for (final (suffix, dark, scale) in [
+    ('', false, 1.0),
+    ('_dark', true, 1.0),
+    ('_largestFont', false, 2.0),
+  ]) {
+    testWidgets('gallery_designsAndScansTabs_tabs${suffix}Golden', (
+      tester,
+    ) async {
+      await _golden(
+        tester,
+        _app(GalleryState.content(_items), dark: dark, tabs: true),
+        'tabs$suffix',
+        textScale: scale,
       );
     });
   }

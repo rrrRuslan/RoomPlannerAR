@@ -44,12 +44,14 @@ class GalleryList extends StatelessWidget {
     required this.items,
     required this.formats,
     required this.now,
+    this.controller,
     super.key,
   });
 
   final List<GalleryItem> items;
   final DeviceFormats formats;
   final DateTime now;
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +66,7 @@ class GalleryList extends StatelessWidget {
       )) ...[section.group, ...section.items],
     ];
     return ListView.builder(
+      controller: controller,
       padding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
       ),
