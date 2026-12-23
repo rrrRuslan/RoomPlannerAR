@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
@@ -14,6 +15,7 @@ void main() {
     final screens = <String, Widget Function(BuildContext)>{
       'galleryContent': (_) => GalleryView(
         now: DateTime.utc(2026),
+        formats: DeviceFormats(),
         state: GalleryState.content([
           GalleryItem(
             id: '1',
@@ -26,10 +28,12 @@ void main() {
       'galleryEmpty': (_) => GalleryView(
         state: const GalleryState.empty(),
         now: DateTime.utc(2026),
+        formats: DeviceFormats(),
       ),
       'galleryError': (_) => GalleryView(
         state: const GalleryState.error(),
         now: DateTime.utc(2026),
+        formats: DeviceFormats(),
       ),
       'stateOffline': (c) => Scaffold(
         body: StateView.offline(

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/app/app.dart';
 
 import '../support/launch_app.dart';
@@ -142,8 +143,13 @@ Future<void> _size(WidgetTester tester, double width) async {
   addTearDown(tester.view.reset);
 }
 
-Widget _pseudoApp(GalleryState state) =>
-    _pseudoWidget((_) => GalleryView(state: state, now: DateTime.utc(2026)));
+Widget _pseudoApp(GalleryState state) => _pseudoWidget(
+  (_) => GalleryView(
+    state: state,
+    now: DateTime.utc(2026),
+    formats: DeviceFormats(),
+  ),
+);
 
 Widget _pseudoWidget(Widget Function(BuildContext) build) => MaterialApp(
   debugShowCheckedModeBanner: false,
