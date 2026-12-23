@@ -36,6 +36,18 @@ class SafeStringsTest {
 
     @Test
     @Config(qualifiers = "uk")
+    fun localization_PluralAndParameterizedStrings_missingOtherFormShowsEnglish() {
+        assertEquals("5 doors", context.safeQuantityString(TestingR.plurals.testing_doors, 5, "5"))
+    }
+
+    @Test
+    @Config(qualifiers = "uk")
+    fun localization_PluralAndParameterizedStrings_malformedTranslationShowsEnglish() {
+        assertEquals("2 done", context.safeString(TestingR.string.testing_done, "2"))
+    }
+
+    @Test
+    @Config(qualifiers = "uk")
     fun localization_PluralAndParameterizedStrings_translationMayReorderParameters() {
         assertEquals("B отримує A", context.safeString(TestingR.string.testing_move, "A", "B"))
     }
@@ -50,5 +62,6 @@ class SafeStringsTest {
     fun localization_PluralAndParameterizedStrings_parametersAreComparedByNumberAndType() {
         assertEquals(formatParameters("%s of %s, 100%%"), formatParameters("%2\$s: %1\$s"))
         assertEquals(setOf("1:d", "2:s"), formatParameters("%1\$02d %2\$s"))
+        assertEquals(setOf("1:s"), formatParameters("%s or %<s"))
     }
 }

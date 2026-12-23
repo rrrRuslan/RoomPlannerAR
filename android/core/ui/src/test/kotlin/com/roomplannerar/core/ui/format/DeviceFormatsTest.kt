@@ -1,9 +1,15 @@
 package com.roomplannerar.core.ui.format
 
 import android.app.Application
+import android.app.LocaleManager
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.os.LocaleList
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -97,6 +104,45 @@ class DeviceFormatsTest {
         assertEquals(false, context.deviceFormats().is24Hour)
 
         Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "24")
+        assertEquals(true, context.deviceFormats().is24Hour)
+    }
+
+    @Test
+    fun localization_LocaleAwareDateAndTimeFormatting_hourSettingAppliesInEveryEnglishRegion() {
+        val wrong =
+            englishRegions.flatMap { region ->
+                listOf(true, false).mapNotNull { is24Hour ->
+                    val symbols = formats(region, is24Hour).dateTimePattern().replace(Regex("'[^']*'"), "")
+                    val expected = if (is24Hour) "Hk" else "hK"
+                    val other = if (is24Hour) "hKabB" else "Hk"
+                    val ok = symbols.any { it in expected } && symbols.none { it in other } && 'y' in symbols
+                    "$region $is24Hour $symbols".takeUnless { ok }
+                }
+            }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
+    fun localization_LocaleAwareDateAndTimeFormatting_appLanguageDoesNotChangeTheDefaultHourFormat() {
+        val app: Context = ApplicationProvider.getApplicationContext()
+        val english =
+            app.createConfigurationContext(
+                Configuration(app.resources.configuration).apply { setLocale(Locale.ENGLISH) },
+            )
+        val localeManager =
+            mockk<LocaleManager> { every { systemLocales } returns LocaleList.forLanguageTags("de-DE") }
+        val context =
+            object : ContextWrapper(english) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == LOCALE_SERVICE) localeManager else super.getSystemService(name)
+            }
+        // No 12/24-hour choice in the settings; the app language alone would mean 12-hour time.
+        assertEquals(
+            false,
+            android.text.format.DateFormat
+                .is24HourFormat(context),
+        )
+
         assertEquals(true, context.deviceFormats().is24Hour)
     }
 }
