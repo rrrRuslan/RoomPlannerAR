@@ -1,6 +1,8 @@
 package com.roomplannerar.feature.gallery
 
+import android.text.InputType
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
@@ -61,6 +63,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -359,6 +362,19 @@ class GalleryScreenInteractionTest {
 
         assertEquals(listOf("kit", "", "a", "").map(GalleryAction::SetQuery), actions)
         composeRule.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    fun gallery_searchByName_keyboardDoesNotCorrectTheQuery() {
+        show(testContent)
+        composeRule.onNode(hasSetTextAction()).performClick()
+        composeRule.waitForIdle()
+        val editor = EditorInfo()
+
+        composeRule.runOnUiThread { assertNotNull(view!!.onCreateInputConnection(editor)) }
+
+        assertEquals(0, editor.inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+        assertEquals(EditorInfo.IME_ACTION_SEARCH, editor.imeOptions and EditorInfo.IME_MASK_ACTION)
     }
 
     @Test
