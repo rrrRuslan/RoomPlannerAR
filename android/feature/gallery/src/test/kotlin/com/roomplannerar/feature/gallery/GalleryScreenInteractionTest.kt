@@ -1,11 +1,13 @@
 package com.roomplannerar.feature.gallery
 
+import android.view.View
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +37,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
@@ -40,6 +47,7 @@ import com.roomplannerar.core.ui.banner.TopBannerInsetState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,11 +73,13 @@ class GalleryScreenInteractionTest {
 
     private var grid by mutableStateOf(false)
     private var back: OnBackPressedDispatcher? = null
+    private var view: View? = null
 
     private fun show(initial: GalleryUiState) {
         state = initial
         composeRule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            view = LocalView.current
             RoomPlannerTheme {
                 GalleryScreen(
                     state,
@@ -383,6 +393,77 @@ class GalleryScreenInteractionTest {
     }
 
     @Test
+    fun gallery_searchByName_backOnlyHidesAShownKeyboard() {
+        show(testContent)
+        composeRule.onNode(hasSetTextAction()).performTextInput("kit")
+
+        keyboard(shown = true)
+        assertFalse(back!!.hasEnabledCallbacks())
+
+        keyboard(shown = false)
+        composeRule.runOnUiThread { back!!.onBackPressed() }
+        composeRule.waitForIdle()
+        assertEquals(GalleryAction.SetQuery(""), actions.last())
+    }
+
+    @Test
+    fun gallery_searchByName_newQueryGoesToTheStartOfTheList() {
+        val inset = TopBannerInsetState()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalTopBannerInset provides inset) {
+                RoomPlannerTheme { GalleryScreen(longContent, onAction = actions::add, formats = testFormats) }
+            }
+        }
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onNodeWithText("30 items").assertIsNotDisplayed()
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("room")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("30 items").assertIsDisplayed()
+        assertEquals(112f, inset.inset.value, 1f) // still collapsed
+    }
+
+    @Test
+    fun gallery_searchByName_returningWithAQueryKeepsTheScrollPosition() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            RoomPlannerTheme {
+                GalleryScreen(longContent, onAction = actions::add, formats = testFormats, query = "room")
+            }
+        }
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Room 20, ", true))
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithContentDescription("Room 20, ", substring = true).assertIsDisplayed()
+    }
+
+    private val longContent: GalleryUiState.Content
+        get() {
+            val items = List(30) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+            return GalleryUiState.Content(
+                persistentListOf(GallerySectionUi(DateGroup.Older, items)),
+                items.size,
+            )
+        }
+
+    private fun keyboard(shown: Boolean) {
+        val ime = WindowInsetsCompat.Type.ime()
+        composeRule.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                view!!,
+                WindowInsetsCompat
+                    .Builder()
+                    .setVisible(ime, shown)
+                    .setInsets(ime, Insets.of(0, 0, 0, if (shown) KEYBOARD_PX else 0))
+                    .build(),
+            )
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Test
     fun gallery_galleryAccessibility_searchCounterIsReadOutAfterAPause() {
         show(testContent.copy(itemCount = 3, matched = 2))
         composeRule.mainClock.advanceTimeBy(600)
@@ -399,5 +480,9 @@ class GalleryScreenInteractionTest {
         composeRule.setContent { RoomPlannerTheme { GalleryScreen(state, onAction = {}) } }
 
         composeRule.onNodeWithText("1.000 items").assertExists()
+    }
+
+    private companion object {
+        const val KEYBOARD_PX = 100
     }
 }

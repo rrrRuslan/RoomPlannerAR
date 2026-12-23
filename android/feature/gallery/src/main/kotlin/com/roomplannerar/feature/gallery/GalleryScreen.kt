@@ -80,7 +80,6 @@ fun GalleryScreen(
     grid: Boolean = false,
     query: String = "",
 ) {
-    val search = rememberGallerySearch(query, onAction)
     val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
     val texts = tab.texts
@@ -88,6 +87,12 @@ fun GalleryScreen(
     // Every tab keeps its own scroll position, also after a visit to another screen.
     val designsScroll = rememberGalleryTabScroll()
     val scansScroll = rememberGalleryTabScroll()
+    // A new query shows its count and first matches; the upper part stays as it is.
+    val search =
+        rememberGallerySearch(query, onAction) {
+            designsScroll.list.requestScrollToItem(0)
+            scansScroll.list.requestScrollToItem(0)
+        }
     val scroll = if (tab == GalleryTab.Designs) designsScroll else scansScroll
     // Only a list moves the upper part; the other states always show it whole.
     val collapsible = uiState is GalleryUiState.Content && uiState.matched != 0

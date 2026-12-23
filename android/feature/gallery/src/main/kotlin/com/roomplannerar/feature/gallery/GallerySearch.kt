@@ -2,8 +2,10 @@ package com.roomplannerar.feature.gallery
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -44,21 +46,30 @@ internal class GallerySearch(
     val active: Boolean get() = focused || input.text.isNotEmpty()
 }
 
-/** [initialQuery] fills the field once; later the field is the source and reports every change. */
+/**
+ * [initialQuery] fills the field once; later the field is the source and reports every change.
+ * [onNewQuery] follows a change to a non-empty query, not the query the screen came back with.
+ */
 @Composable
 internal fun rememberGallerySearch(
     initialQuery: String,
     onAction: (GalleryAction) -> Unit,
+    onNewQuery: () -> Unit,
 ): GallerySearch {
     val field = rememberTextFieldState(initialQuery)
     val currentOnAction by rememberUpdatedState(onAction)
+    val currentOnNewQuery by rememberUpdatedState(onNewQuery)
     LaunchedEffect(field) {
-        snapshotFlow { field.text.toString() }.drop(1).collect { currentOnAction(GalleryAction.SetQuery(it)) }
+        snapshotFlow { field.text.toString() }.drop(1).collect {
+            currentOnAction(GalleryAction.SetQuery(it))
+            if (it.isNotEmpty()) currentOnNewQuery()
+        }
     }
     return remember(field) { GallerySearch(field) }
 }
 
 /** "Cancel" at the left of the action bar: clears the query and hides the keyboard. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CancelSearch(search: GallerySearch) {
     val focus = LocalFocusManager.current
@@ -66,8 +77,9 @@ internal fun CancelSearch(search: GallerySearch) {
         search.input.clearText()
         focus.clearFocus()
     }
-    // With the keyboard shown the system takes the first "Back" to hide it.
-    BackHandler(enabled = search.input.text.isNotEmpty(), onBack = cancel)
+    // The first "Back" only hides the keyboard. This handler is registered after the keyboard's one and
+    // would be called first, so it is off while the keyboard is shown.
+    BackHandler(enabled = search.input.text.isNotEmpty() && !WindowInsets.isImeVisible, onBack = cancel)
     if (!search.active) return
     TextButton(
         onClick = cancel,
