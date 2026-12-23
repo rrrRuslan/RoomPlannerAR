@@ -7,6 +7,7 @@ import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_grouping.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_card.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// The line above the list: how many items the tab has.
@@ -145,12 +146,10 @@ class GalleryList extends StatelessWidget {
           ...section.items,
       ],
     ];
-    return ListView.builder(
-      controller: controller,
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top,
-        bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
-      ),
+    // While searching, a short result can still be scrolled as far as the
+    // large title, so that the collapsed top does not open by itself.
+    final spare = total == null ? 0.0 : galleryLargeTitleHeight(context);
+    final list = SliverList.builder(
       itemCount: entries.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -196,6 +195,31 @@ class GalleryList extends StatelessWidget {
           },
         );
       },
+    );
+    return CustomScrollView(
+      controller: controller,
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(context).top,
+            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
+          ),
+          sliver: list,
+        ),
+        if (spare > 0)
+          SliverLayoutBuilder(
+            builder: (context, constraints) => SliverToBoxAdapter(
+              child: SizedBox(
+                height: max(
+                  0,
+                  constraints.viewportMainAxisExtent +
+                      spare -
+                      constraints.precedingScrollExtent,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

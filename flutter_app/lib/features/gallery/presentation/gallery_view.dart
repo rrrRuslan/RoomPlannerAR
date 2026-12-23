@@ -77,17 +77,38 @@ class _GalleryViewState extends State<GalleryView> {
   /// "Back" closes an open menu first.
   bool _menuOpen = false;
 
+  /// The query each tab was last shown with.
+  final _shownQuery = <GalleryItemKind, String>{};
+
   @override
   void initState() {
     super.initState();
     // "Cancel" is there while the field has the focus.
     _focus.addListener(() => setState(() {}));
+    _shownQuery[widget.kind] = widget.query;
   }
 
   @override
   void didUpdateWidget(GalleryView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.query != _query.text) _query.text = widget.query;
+    _toStartOnNewQuery();
+  }
+
+  /// A tab shown with another non-empty query starts at its start, so that the
+  /// counter and the first matches are in sight; a collapsed top stays so.
+  void _toStartOnNewQuery() {
+    final query = widget.query;
+    final shown = _shownQuery[widget.kind];
+    _shownQuery[widget.kind] = query;
+    if (query.isEmpty || query == shown) return;
+    // After the layout: the filtered list has its extent then.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final controller = widget.scrollController;
+      if (!mounted || controller == null || !controller.hasClients) return;
+      final start = galleryLargeTitleHeight(context);
+      if (controller.offset > start) controller.jumpTo(start);
+    });
   }
 
   @override
@@ -223,12 +244,20 @@ class _GalleryViewState extends State<GalleryView> {
         ],
       ),
     );
+    final keyboard =
+        _focus.hasFocus && MediaQuery.viewInsetsOf(context).bottom > 0;
     return NotificationListener<GalleryMenuNotification>(
       onNotification: _onMenu,
       child: PopScope(
-        canPop: widget.query.isEmpty,
+        canPop: widget.query.isEmpty && !keyboard,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && !_menuOpen) _cancel();
+          if (didPop || _menuOpen) return;
+          // With the keyboard open "back" only puts it away.
+          if (keyboard) {
+            _focus.unfocus();
+          } else {
+            _cancel();
+          }
         },
         child: scaffold,
       ),

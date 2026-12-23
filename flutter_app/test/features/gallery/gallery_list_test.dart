@@ -62,7 +62,7 @@ void main() {
       find.text('March'),
       100,
       scrollable: find.descendant(
-        of: find.byType(ListView),
+        of: find.byType(CustomScrollView),
         matching: find.byType(Scrollable),
       ),
     );

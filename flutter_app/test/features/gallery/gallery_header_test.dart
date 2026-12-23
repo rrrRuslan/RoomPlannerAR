@@ -86,7 +86,7 @@ void main() {
       // Pixel for pixel with the list.
       final scroll = tester.state<ScrollableState>(
         find.descendant(
-          of: find.byType(ListView),
+          of: find.byType(CustomScrollView),
           matching: find.byType(Scrollable),
         ),
       );

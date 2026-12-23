@@ -9,6 +9,7 @@ import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/data/gallery_repository.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -172,7 +173,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(focus(tester).hasFocus, isFalse);
   });
@@ -246,5 +247,107 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('There are no scans here!'), findsOneWidget);
     expect(find.text('0 items'), findsOneWidget);
+  });
+
+  group('long list', () {
+    setUp(() {
+      when(() => repo.list(GalleryItemKind.design)).thenAnswer(
+        (_) async => _items(GalleryItemKind.design, [
+          for (var i = 0; i < 30; i++) 'Room $i',
+        ]),
+      );
+    });
+
+    double offset(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position
+        .pixels;
+
+    Future<void> scrollDown(WidgetTester tester) async {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(offset(tester), greaterThan(400));
+    }
+
+    for (final (scenario, text, counter) in [
+      ('manyMatches', 'room', '30/30 items matched your search'),
+      ('oneMatch', 'room 7', '1/30 items matched your search'),
+    ]) {
+      testWidgets('gallery_searchByName_listStartsOver_$scenario', (
+        tester,
+      ) async {
+        await pump(tester);
+        await tester.pumpAndSettle();
+        await scrollDown(tester);
+        await type(tester, text);
+        // The start of the list under the top, which stays collapsed.
+        expect(offset(tester), 48);
+        expect(
+          tester.getTopLeft(find.text(counter)).dy,
+          tester.getBottomLeft(find.byType(GalleryHeader)).dy + 16,
+        );
+      });
+    }
+
+    testWidgets('gallery_searchByName_listAtTheStartStays', (tester) async {
+      await pump(tester);
+      await tester.pumpAndSettle();
+      await type(tester, 'room 7');
+      expect(offset(tester), 0);
+    });
+
+    testWidgets('gallery_searchByName_scrollKeptAfterReturning', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.pumpAndSettle();
+      await type(tester, 'room');
+      await scrollDown(tester);
+      final before = offset(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator))
+        ..push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(offset(tester), before);
+    });
+
+    testWidgets('gallery_searchByName_otherTabStartsOverOnNewQuery', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.pumpAndSettle();
+      await scrollDown(tester);
+      await tester.tap(find.text('Scans'));
+      await tester.pumpAndSettle();
+      await type(tester, 'room');
+      await tester.tap(find.text('Designs'));
+      await tester.pumpAndSettle();
+      expect(offset(tester), 48);
+    });
+  });
+
+  testWidgets('gallery_searchByName_backOnlyHidesOpenKeyboard', (tester) async {
+    addTearDown(tester.view.reset);
+    await pump(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField));
+    await type(tester, 'bed');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.pumpAndSettle();
+
+    await back(tester);
+    expect(focus(tester).hasFocus, isFalse);
+    expect(query(tester), 'bed');
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await back(tester);
+    expect(query(tester), '');
   });
 }

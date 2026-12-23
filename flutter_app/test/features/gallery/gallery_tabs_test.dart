@@ -88,7 +88,7 @@ void main() {
   double offset(WidgetTester tester) => tester
       .state<ScrollableState>(
         find.descendant(
-          of: find.byType(ListView),
+          of: find.byType(CustomScrollView),
           matching: find.byType(Scrollable),
         ),
       )
@@ -112,7 +112,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
     final left = offset(tester);
     await tester.tap(tab('Scans'));
