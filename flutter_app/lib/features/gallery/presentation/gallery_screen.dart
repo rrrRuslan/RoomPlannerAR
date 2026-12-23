@@ -13,6 +13,7 @@ import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_view_mode.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// The main screen. It reads the storage again every time it is seen again:
@@ -87,6 +88,14 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     if (_launching) return;
     setState(() => _launching = true);
     widget.onOpenComingSoon?.call();
+  }
+
+  /// The other view starts at the start, in both tabs.
+  void _toggleView() {
+    for (final scroll in _scroll.values) {
+      if (scroll.hasClients) scroll.jumpTo(0);
+    }
+    ref.read(galleryGridViewProvider.notifier).toggle();
   }
 
   void _select(GalleryItemKind kind) {
@@ -201,6 +210,8 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
           onRetry: _controller(kind).reload,
           onGuide: _launching ? null : _open,
           onTopExtent: (extent) => _topExtent.value = extent,
+          grid: ref.watch(galleryGridViewProvider),
+          onToggleView: _toggleView,
           now: ref.watch(wallClockProvider)(),
           formats: ref.watch(deviceFormattingProvider),
           scrollController: _scroll[kind],

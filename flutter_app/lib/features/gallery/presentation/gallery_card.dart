@@ -8,6 +8,9 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 /// Smallest height of a list card (`gallery.md`, 4.1).
 const double kGalleryCardMinHeight = 153;
 
+/// Smallest height of a grid tile (4.2).
+const double kGalleryTileMinHeight = 211;
+
 /// Height of the fade above the solid scrim; also the least part of the card
 /// above the text.
 const double _fade = 48;
@@ -20,6 +23,7 @@ class GalleryCard extends StatefulWidget {
     required this.item,
     required this.date,
     this.onTap,
+    this.grid = false,
     super.key,
   });
 
@@ -30,6 +34,9 @@ class GalleryCard extends StatefulWidget {
 
   /// Null: the card does not open (something else is being opened).
   final VoidCallback? onTap;
+
+  /// The tile of the grid instead of the card of the list.
+  final bool grid;
 
   @override
   State<GalleryCard> createState() => _GalleryCardState();
@@ -69,67 +76,141 @@ class _GalleryCardState extends State<GalleryCard> {
       button: true,
       onTap: widget.onTap,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: ColoredBox(
-                color: theme.colorScheme.surfaceContainerHighest,
-                child: placeholder ? null : _preview(path),
-              ),
-            ),
-            // The part above the text takes what the text leaves of the
-            // smallest height; the card grows with the text.
-            IntrinsicHeight(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: kGalleryCardMinHeight,
-                  minWidth: double.infinity,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: _aboveText(context, placeholder)),
-                    ColoredBox(
-                      color: colors.imageScrim,
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: colors.onImage,
+        borderRadius: BorderRadius.circular(
+          widget.grid ? AppRadius.md : AppRadius.lg,
+        ),
+        child: widget.grid
+            ? _tile(context, placeholder)
+            : Stack(
+                children: [
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      child: placeholder ? null : _preview(path),
+                    ),
+                  ),
+                  // The part above the text takes what the text leaves of the
+                  // smallest height; the card grows with the text.
+                  IntrinsicHeight(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: kGalleryCardMinHeight,
+                        minWidth: double.infinity,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _aboveText(context, placeholder)),
+                          ColoredBox(
+                            color: colors.imageScrim,
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(color: colors.onImage),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    widget.date,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onImageSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              widget.date,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onImageSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Positioned.fill(child: _press(context)),
+                ],
               ),
-            ),
-            Positioned.fill(child: _press(context)),
-          ],
-        ),
       ),
+    );
+  }
+
+  /// The preview above the name and the date (`gallery.md`, 4.2).
+  Widget _tile(BuildContext context, bool placeholder) {
+    final theme = Theme.of(context);
+    final item = widget.item;
+    final path = item.previewPath;
+    return Stack(
+      children: [
+        ColoredBox(
+          color: theme.colorScheme.surfaceContainer,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kGalleryTileMinHeight,
+              minWidth: double.infinity,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xxs),
+                  child: AspectRatio(
+                    aspectRatio: 105 / 101,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: ColoredBox(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: placeholder
+                            ? Icon(
+                                Icons.image,
+                                size: _placeholderSize,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              )
+                            : _preview(path!),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        widget.date,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned.fill(child: _press(context)),
+      ],
     );
   }
 
   /// Android answers a press with a ripple, iOS with a flat overlay.
   Widget _press(BuildContext context) {
-    final overlay = context.extraColors.onImage.withValues(alpha: 0.12);
+    // Over the picture the light colour, over the tile the text colour.
+    final overlay =
+        (widget.grid
+                ? Theme.of(context).colorScheme.onSurface
+                : context.extraColors.onImage)
+            .withValues(alpha: 0.12);
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
     return Material(
       type: MaterialType.transparency,

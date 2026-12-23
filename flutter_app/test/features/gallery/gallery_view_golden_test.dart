@@ -43,6 +43,7 @@ Widget _app(
   GalleryItemKind kind = GalleryItemKind.design,
   bool tabs = false,
   bool scans = true,
+  bool grid = false,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -67,6 +68,8 @@ Widget _app(
     formats: DeviceFormats(region: 'US', toLocal: (time) => time),
     onRetry: () {},
     onGuide: () {},
+    grid: grid,
+    onToggleView: () {},
   ),
 );
 
@@ -251,4 +254,47 @@ void main() {
       );
     });
   }
+
+  for (final (suffix, dark, scale) in [
+    ('', false, 1.0),
+    ('_dark', true, 1.0),
+    ('_largestFont', false, 2.0),
+  ]) {
+    testWidgets('gallery_listAndGridViews_grid${suffix}Golden', (tester) async {
+      await _golden(
+        tester,
+        _app(
+          GalleryState.content([
+            for (final name in ['Kitchen', 'Bedroom', 'Hall', 'Study'])
+              _item(name, DateTime.utc(2026, 12, 12, 15, 5)),
+            ..._items.skip(1),
+          ]),
+          dark: dark,
+          grid: true,
+        ),
+        'grid$suffix',
+        textScale: scale,
+      );
+    });
+  }
+
+  testWidgets('gallery_listAndGridViews_gridLoadingGolden', (tester) async {
+    await _golden(
+      tester,
+      _app(const GalleryState.loading(), grid: true),
+      'gridLoading',
+    );
+  });
+
+  testWidgets('gallery_listAndGridViews_moreMenuGolden', (tester) async {
+    await _golden(
+      tester,
+      _app(GalleryState.content(_items)),
+      'moreMenu',
+      beforeCapture: () async {
+        await tester.tap(find.byTooltip('More options'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }

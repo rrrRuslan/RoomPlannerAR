@@ -6,6 +6,7 @@ import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_menu.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_skeleton.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -22,6 +23,8 @@ class GalleryView extends StatefulWidget {
     this.onOpen,
     this.onGuide,
     this.onTopExtent,
+    this.grid = false,
+    this.onToggleView,
     super.key,
   });
 
@@ -46,6 +49,10 @@ class GalleryView extends StatefulWidget {
 
   /// Told how tall the top part is now, below the safe area.
   final ValueChanged<double>? onTopExtent;
+
+  /// Grid instead of list.
+  final bool grid;
+  final VoidCallback? onToggleView;
 
   @override
   State<GalleryView> createState() => _GalleryViewState();
@@ -127,10 +134,39 @@ class _GalleryViewState extends State<GalleryView> {
                   icon: const Icon(Icons.help_outline, size: 24),
                   color: context.extraColors.textAction,
                 ),
+                _more(context),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// "More"; nothing to do while loading and after a failed read.
+  Widget _more(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.extraColors;
+    final enabled = switch (widget.state) {
+      GalleryLoading() || GalleryError() => false,
+      _ => widget.onToggleView != null,
+    };
+    return GalleryMenu(
+      width: 250,
+      items: [
+        (
+          label: widget.grid ? l10n.galleryViewList : l10n.galleryViewGrid,
+          icon: widget.grid ? Icons.view_list : Icons.grid_view,
+          onSelected: () => widget.onToggleView?.call(),
+        ),
+      ],
+      builder: (context, open, focus) => IconButton(
+        focusNode: focus,
+        onPressed: enabled ? open : null,
+        tooltip: l10n.galleryMore,
+        icon: const Icon(Icons.more_horiz, size: 24),
+        color: colors.textAction,
+        disabledColor: colors.textTertiary,
       ),
     );
   }
@@ -141,7 +177,7 @@ class _GalleryViewState extends State<GalleryView> {
     final formats = widget.formats;
     final scans = kind == GalleryItemKind.scan;
     return switch (widget.state) {
-      GalleryLoading() => const GallerySkeleton(),
+      GalleryLoading() => GallerySkeleton(grid: widget.grid),
       GalleryEmpty() => _BelowTop(
         child: Column(
           children: [
@@ -174,7 +210,8 @@ class _GalleryViewState extends State<GalleryView> {
       ),
       GalleryContent(:final items) ||
       GalleryOffline(:final items) => GalleryList(
-        key: PageStorageKey(kind),
+        key: PageStorageKey((kind, widget.grid)),
+        grid: widget.grid,
         controller: widget.scrollController,
         onOpen: widget.onOpen,
         items: items,
