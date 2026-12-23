@@ -13,7 +13,7 @@ class GalleryView extends StatelessWidget {
     required this.state,
     required this.now,
     this.kind = GalleryItemKind.design,
-    this.formats,
+    required this.formats,
     this.refreshing = false,
     this.onRetry,
     super.key,
@@ -29,13 +29,12 @@ class GalleryView extends StatelessWidget {
   final bool refreshing;
   final VoidCallback? onRetry;
 
-  /// Device formats; `en-001` when not given.
-  final DeviceFormats? formats;
+  /// Device formats, from `deviceFormattingProvider`.
+  final DeviceFormats formats;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final formats = this.formats ?? DeviceFormats();
     final scans = kind == GalleryItemKind.scan;
     return Scaffold(
       appBar: AppBar(

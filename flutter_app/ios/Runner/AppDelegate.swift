@@ -31,7 +31,8 @@ import UIKit
       let hour = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
       result([
         "region": Locale.current.region?.identifier ?? "",
-        "use24HourFormat": !hour.contains("a"),
+        // The hour cycles of 0-23 and 1-24 are `H` and `k`.
+        "use24HourFormat": hour.contains("H") || hour.contains("k"),
       ])
     }
   }
