@@ -40,6 +40,9 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'galleryErrorMessage',
     'galleryRetry',
     'galleryRefreshFailed',
+    'galleryGroup7',
+    'galleryGroup30',
+    'galleryGroupOlder',
     'galleryCardLabel',
     'connectionLostBanner',
     'connectionRestoredBanner',
@@ -83,6 +86,12 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get galleryRetry => pseudo(super.galleryRetry);
   @override
   String get galleryRefreshFailed => pseudo(super.galleryRefreshFailed);
+  @override
+  String get galleryGroup7 => pseudo(super.galleryGroup7);
+  @override
+  String get galleryGroup30 => pseudo(super.galleryGroup30);
+  @override
+  String get galleryGroupOlder => pseudo(super.galleryGroupOlder);
   @override
   String galleryCardLabel(String name, String date) =>
       pseudo(super.galleryCardLabel(name, date));

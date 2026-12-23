@@ -1,24 +1,36 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
-final _items = [
-  GalleryItem(
-    id: '1',
-    name: 'Living room',
-    kind: GalleryItemKind.design,
-    savedAt: DateTime.utc(2026),
+final _now = DateTime.utc(2026, 12, 14, 12);
+
+/// A white picture: the worst case for the text over it.
+late final String _white;
+
+GalleryItem _item(String name, DateTime savedAt, {String? preview}) =>
+    GalleryItem(
+      id: name,
+      kind: GalleryItemKind.design,
+      name: name,
+      savedAt: savedAt,
+      previewPath: preview,
+    );
+
+List<GalleryItem> get _items => [
+  _item('Kitchen', DateTime.utc(2026, 12, 12, 15, 5), preview: _white),
+  _item(
+    'Living room with a corner sofa, two bookcases and a very long name',
+    DateTime.utc(2026, 11, 20, 9),
   ),
-  GalleryItem(
-    id: '2',
-    name: 'Bedroom',
-    kind: GalleryItemKind.design,
-    savedAt: DateTime.utc(2026),
-  ),
+  _item('Nursery', DateTime.utc(2026, 3, 1, 8)),
 ];
 
 Widget _app(GalleryState state, {bool dark = false}) => MaterialApp(
@@ -27,8 +39,44 @@ Widget _app(GalleryState state, {bool dark = false}) => MaterialApp(
   locale: const Locale('en'),
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: AppLocalizations.localizationsDelegates,
-  home: GalleryView(state: state, onRetry: () {}),
+  home: GalleryView(
+    state: state,
+    now: _now,
+    formats: DeviceFormats(region: 'US', toLocal: (time) => time),
+    onRetry: () {},
+  ),
 );
+
+Future<void> _golden(
+  WidgetTester tester,
+  Widget app,
+  String name, {
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+  tester.view.devicePixelRatio = 2;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+  // Decoded on the real event loop before the screen, so that the card finds
+  // the picture (same key as its own) in the cache.
+  await tester.pumpWidget(const SizedBox());
+  await tester.runAsync(
+    () => precacheImage(
+      ResizeImage(FileImage(File(_white)), width: (390 - 32) * 2),
+      tester.element(find.byType(SizedBox)),
+    ),
+  );
+  await tester.pumpWidget(app);
+  await tester.pump();
+
+  expect(tester.takeException(), isNull);
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('goldens/gallery_$name.png'),
+  );
+}
 
 const _requirement = {
   'loading': 'galleryContentLoading',
@@ -39,47 +87,46 @@ const _requirement = {
 };
 
 void main() {
-  final cases = <String, GalleryState>{
-    'loading': const GalleryState.loading(),
-    'content': GalleryState.content(_items),
-    'empty': const GalleryState.empty(),
-    'error': const GalleryState.error(),
-    'offline': GalleryState.offline(_items),
+  setUpAll(() {
+    final directory = Directory.systemTemp.createTempSync('gallery_golden');
+    final file = File('${directory.path}/white.png')
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwAB'
+          'AQEAsTj2FAAAAABJRU5ErkJggg==',
+        ),
+      );
+    _white = file.path;
+  });
+  tearDownAll(() => File(_white).parent.deleteSync(recursive: true));
+
+  final cases = <String, GalleryState Function()>{
+    'loading': () => const GalleryState.loading(),
+    'content': () => GalleryState.content(_items),
+    'empty': () => const GalleryState.empty(),
+    'error': () => const GalleryState.error(),
+    'offline': () => GalleryState.offline(_items),
   };
 
-  for (final MapEntry(:key, :value) in cases.entries) {
-    testWidgets('gallery_${_requirement[key]}_${key}StateGolden', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(_app(value));
-      await tester.pump();
-
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('goldens/gallery_$key.png'),
-      );
-    });
+  for (final MapEntry(key: name, value: state) in cases.entries) {
+    for (final (suffix, dark) in [('', false), ('_dark', true)]) {
+      final variant = dark ? '${name}Dark' : name;
+      testWidgets('gallery_${_requirement[name]}_${variant}StateGolden', (
+        tester,
+      ) async {
+        await _golden(tester, _app(state(), dark: dark), '$name$suffix');
+      });
+    }
   }
 
-  for (final MapEntry(:key, :value) in cases.entries) {
-    testWidgets('gallery_${_requirement[key]}_${key}DarkStateGolden', (
+  testWidgets('gallery_galleryItemCard_contentLargestFontStateGolden', (
+    tester,
+  ) async {
+    await _golden(
       tester,
-    ) async {
-      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(_app(value, dark: true));
-      await tester.pump();
-
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('goldens/gallery_${key}_dark.png'),
-      );
-    });
-  }
+      _app(GalleryState.content(_items)),
+      'content_largestFont',
+      textScale: 2,
+    );
+  });
 }

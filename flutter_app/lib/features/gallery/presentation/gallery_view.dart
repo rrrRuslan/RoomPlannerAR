@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/formats/device_formats.dart';
-import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// Pure rendering of a [GalleryState]; no providers, no logic.
 class GalleryView extends StatelessWidget {
   const GalleryView({
     required this.state,
+    required this.now,
     this.formats,
     this.refreshing = false,
     this.onRetry,
@@ -15,6 +16,9 @@ class GalleryView extends StatelessWidget {
   });
 
   final GalleryState state;
+
+  /// The current moment: the date groups are relative to it.
+  final DateTime now;
   final bool refreshing;
   final VoidCallback? onRetry;
 
@@ -24,6 +28,7 @@ class GalleryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final formats = this.formats ?? DeviceFormats();
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.galleryTitle),
@@ -38,7 +43,7 @@ class GalleryView extends StatelessWidget {
         GalleryLoading() => const Center(child: CircularProgressIndicator()),
         GalleryEmpty() => Column(
           children: [
-            _Counter(count: 0, formats: formats),
+            GalleryCounter(count: 0, formats: formats),
             Expanded(
               child: _Message(
                 title: l10n.galleryEmptyTitle,
@@ -53,54 +58,9 @@ class GalleryView extends StatelessWidget {
           actionLabel: l10n.galleryRetry,
           onAction: onRetry,
         ),
-        GalleryContent(:final items) ||
-        GalleryOffline(:final items) => _Items(items: items, formats: formats),
+        GalleryContent(:final items) || GalleryOffline(:final items) =>
+          GalleryList(items: items, formats: formats, now: now),
       },
-    );
-  }
-}
-
-class _Items extends StatelessWidget {
-  const _Items({required this.items, this.formats});
-
-  final List<GalleryItem> items;
-  final DeviceFormats? formats;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _Counter(count: items.length, formats: formats),
-        Expanded(
-          child: ListView.builder(
-            itemCount: items.length,
-            itemBuilder: (context, i) => ListTile(title: Text(items[i].name)),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Counter extends StatelessWidget {
-  const _Counter({required this.count, this.formats});
-
-  final int count;
-  final DeviceFormats? formats;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          AppLocalizations.of(context).galleryItemCount(
-            count,
-            (formats ?? DeviceFormats()).formatNumber(count),
-          ),
-        ),
-      ),
     );
   }
 }

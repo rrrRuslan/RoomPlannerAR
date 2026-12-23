@@ -143,7 +143,7 @@ Future<void> _size(WidgetTester tester, double width) async {
 }
 
 Widget _pseudoApp(GalleryState state) =>
-    _pseudoWidget((_) => GalleryView(state: state));
+    _pseudoWidget((_) => GalleryView(state: state, now: DateTime.utc(2026)));
 
 Widget _pseudoWidget(Widget Function(BuildContext) build) => MaterialApp(
   debugShowCheckedModeBanner: false,

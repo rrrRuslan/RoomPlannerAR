@@ -13,6 +13,7 @@ void main() {
   group('layouts tolerate longer translations (pseudo-locale, 320dp)', () {
     final screens = <String, Widget Function(BuildContext)>{
       'galleryContent': (_) => GalleryView(
+        now: DateTime.utc(2026),
         state: GalleryState.content([
           GalleryItem(
             id: '1',
@@ -22,8 +23,14 @@ void main() {
           ),
         ]),
       ),
-      'galleryEmpty': (_) => const GalleryView(state: GalleryState.empty()),
-      'galleryError': (_) => const GalleryView(state: GalleryState.error()),
+      'galleryEmpty': (_) => GalleryView(
+        state: const GalleryState.empty(),
+        now: DateTime.utc(2026),
+      ),
+      'galleryError': (_) => GalleryView(
+        state: const GalleryState.error(),
+        now: DateTime.utc(2026),
+      ),
       'stateOffline': (c) => Scaffold(
         body: StateView.offline(
           c,

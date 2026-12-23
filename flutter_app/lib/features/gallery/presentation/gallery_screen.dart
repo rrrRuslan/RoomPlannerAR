@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/device_settings.dart';
+import 'package:room_planner_ar/core/platform/wall_clock.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
@@ -49,6 +50,7 @@ class GalleryScreen extends ConsumerWidget {
                 : const GalleryState.error()),
         refreshing: value is GalleryContent && value.refreshing,
         onRetry: controller.reload,
+        now: ref.watch(wallClockProvider)(),
         formats: ref.watch(deviceFormattingProvider),
       ),
     );
