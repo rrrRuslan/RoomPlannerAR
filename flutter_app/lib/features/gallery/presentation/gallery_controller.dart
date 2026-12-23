@@ -14,10 +14,11 @@ class GalleryController extends _$GalleryController {
   @override
   Future<GalleryState> build(GalleryItemKind kind) => _read();
 
-  /// Re-reads the storage. Shown items stay on screen if the read fails;
-  /// without items the full error state is shown (and loading while retrying).
+  /// Re-reads the storage. What was read before, items or the empty tab, stays
+  /// on screen if the read fails; if nothing was, the full error state is shown
+  /// (and loading while retrying).
   ///
-  /// While re-reading, the shown items are kept with `refreshing` set, so the
+  /// While re-reading, it is kept with `refreshing` set, so the
   /// screen can show progress and a repeated failure is a new state change
   /// (it notifies listeners again).
   // TODO: also re-read whenever the main screen becomes visible again
@@ -36,26 +37,34 @@ class GalleryController extends _$GalleryController {
     if (!ref.mounted) return failed;
     final removed = ids.difference(failed);
     // Removed items must not come back if the re-read fails.
-    await _reload([
-      for (final item in _shownItems() ?? const <GalleryItem>[])
-        if (!removed.contains(item.id)) item,
-    ]);
+    final shown = _shownItems();
+    await _reload(
+      shown == null
+          ? null
+          : [
+              for (final item in shown)
+                if (!removed.contains(item.id)) item,
+            ],
+    );
     return failed;
   }
 
   Future<void> _reload(List<GalleryItem>? shown) async {
-    final previous = (shown?.isEmpty ?? true) ? null : shown;
     final read = ++_reads;
-    state = previous == null
-        ? const AsyncLoading()
-        : AsyncData(GalleryState.content(previous, refreshing: true));
-    final next = await AsyncValue.guard(() => _read(previous: previous));
+    state = switch (shown) {
+      null => const AsyncLoading(),
+      [] => const AsyncData(GalleryState.empty(refreshing: true)),
+      _ => AsyncData(GalleryState.content(shown, refreshing: true)),
+    };
+    final next = await AsyncValue.guard(() => _read(previous: shown));
     // A read started later (e.g. after a deletion) wins over this one.
     if (ref.mounted && read == _reads) state = next;
   }
 
   List<GalleryItem>? _shownItems() => switch (state.value) {
     GalleryContent(:final items) || GalleryOffline(:final items) => items,
+    GalleryEmpty() => const [],
+    // Nothing has been read.
     _ => null,
   };
 
@@ -68,9 +77,11 @@ class GalleryController extends _$GalleryController {
       final online = ref.read(isOnlineProvider).value ?? true;
       return online ? GalleryState.content(items) : GalleryState.offline(items);
     } on Exception {
-      return previous == null
-          ? const GalleryState.error()
-          : GalleryState.content(previous, refreshFailed: true);
+      return switch (previous) {
+        null => const GalleryState.error(),
+        [] => const GalleryState.empty(refreshFailed: true),
+        _ => GalleryState.content(previous, refreshFailed: true),
+      };
     }
   }
 }

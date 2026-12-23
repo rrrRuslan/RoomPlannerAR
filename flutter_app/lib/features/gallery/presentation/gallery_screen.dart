@@ -17,15 +17,19 @@ class GalleryScreen extends ConsumerWidget {
     final provider = galleryControllerProvider(GalleryItemKind.design);
     final controller = ref.read(provider.notifier);
     ref.listen(provider, (_, next) {
-      if (next.value case GalleryContent(refreshing: true)) {
+      if (next.value
+          case GalleryContent(refreshing: true) ||
+              GalleryEmpty(refreshing: true)) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      } else if (next.value case GalleryContent(refreshFailed: true)) {
+      } else if (next.value
+          case GalleryContent(refreshFailed: true) ||
+              GalleryEmpty(refreshFailed: true)) {
         final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text(l10n.galleryRefreshFailed),
+              content: Text(l10n.galleryRefreshFailedDesigns),
               action: SnackBarAction(
                 label: l10n.galleryRetry,
                 onPressed: controller.reload,
@@ -36,7 +40,11 @@ class GalleryScreen extends ConsumerWidget {
     });
     final state = ref.watch(provider);
     // Items stay on screen while a refresh runs (value is kept on loading).
-    final value = state.value;
+    // A retry after the error shows loading again; the value of the error is
+    // kept by the provider meanwhile.
+    final value = state.isLoading && state.value is GalleryError
+        ? null
+        : state.value;
     // The app bar is 56dp: the connection banner sits below it.
     return BannerInsetScope(
       extent: kToolbarHeight,

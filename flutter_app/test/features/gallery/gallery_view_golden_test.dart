@@ -33,7 +33,11 @@ List<GalleryItem> get _items => [
   _item('Nursery', DateTime.utc(2026, 3, 1, 8)),
 ];
 
-Widget _app(GalleryState state, {bool dark = false}) => MaterialApp(
+Widget _app(
+  GalleryState state, {
+  bool dark = false,
+  GalleryItemKind kind = GalleryItemKind.design,
+}) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
   locale: const Locale('en'),
@@ -41,6 +45,7 @@ Widget _app(GalleryState state, {bool dark = false}) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   home: GalleryView(
     state: state,
+    kind: kind,
     now: _now,
     formats: DeviceFormats(region: 'US', toLocal: (time) => time),
     onRetry: () {},
@@ -127,6 +132,27 @@ void main() {
       _app(GalleryState.content(_items)),
       'content_largestFont',
       textScale: 2,
+    );
+  });
+
+  for (final name in ['loading', 'empty', 'error']) {
+    testWidgets('gallery_${_requirement[name]}_${name}LargestFontStateGolden', (
+      tester,
+    ) async {
+      await _golden(
+        tester,
+        _app(cases[name]!()),
+        '${name}_largestFont',
+        textScale: 2,
+      );
+    });
+  }
+
+  testWidgets('gallery_emptyTabState_emptyScansStateGolden', (tester) async {
+    await _golden(
+      tester,
+      _app(const GalleryState.empty(), kind: GalleryItemKind.scan),
+      'emptyScans',
     );
   });
 }

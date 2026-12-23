@@ -34,15 +34,19 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'appTitle',
     'galleryTitle',
     'galleryItemCount',
-    'galleryEmptyTitle',
-    'galleryEmptyMessage',
-    'galleryErrorTitle',
-    'galleryErrorMessage',
     'galleryRetry',
-    'galleryRefreshFailed',
     'galleryGroup7',
     'galleryGroup30',
     'galleryGroupOlder',
+    'galleryEmptyDesignsTitle',
+    'galleryEmptyDesignsHint',
+    'galleryEmptyScansTitle',
+    'galleryEmptyScansHint',
+    'galleryErrorDesigns',
+    'galleryErrorScans',
+    'galleryRefreshFailedDesigns',
+    'galleryRefreshFailedScans',
+    'galleryLoading',
     'galleryCardLabel',
     'connectionLostBanner',
     'connectionRestoredBanner',
@@ -75,23 +79,33 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String galleryItemCount(int count, String formatted) =>
       pseudo(super.galleryItemCount(count, formatted));
   @override
-  String get galleryEmptyTitle => pseudo(super.galleryEmptyTitle);
-  @override
-  String get galleryEmptyMessage => pseudo(super.galleryEmptyMessage);
-  @override
-  String get galleryErrorTitle => pseudo(super.galleryErrorTitle);
-  @override
-  String get galleryErrorMessage => pseudo(super.galleryErrorMessage);
-  @override
   String get galleryRetry => pseudo(super.galleryRetry);
-  @override
-  String get galleryRefreshFailed => pseudo(super.galleryRefreshFailed);
   @override
   String get galleryGroup7 => pseudo(super.galleryGroup7);
   @override
   String get galleryGroup30 => pseudo(super.galleryGroup30);
   @override
   String get galleryGroupOlder => pseudo(super.galleryGroupOlder);
+  @override
+  String get galleryEmptyDesignsTitle => pseudo(super.galleryEmptyDesignsTitle);
+  @override
+  String get galleryEmptyDesignsHint => pseudo(super.galleryEmptyDesignsHint);
+  @override
+  String get galleryEmptyScansTitle => pseudo(super.galleryEmptyScansTitle);
+  @override
+  String get galleryEmptyScansHint => pseudo(super.galleryEmptyScansHint);
+  @override
+  String get galleryErrorDesigns => pseudo(super.galleryErrorDesigns);
+  @override
+  String get galleryErrorScans => pseudo(super.galleryErrorScans);
+  @override
+  String get galleryRefreshFailedDesigns =>
+      pseudo(super.galleryRefreshFailedDesigns);
+  @override
+  String get galleryRefreshFailedScans =>
+      pseudo(super.galleryRefreshFailedScans);
+  @override
+  String get galleryLoading => pseudo(super.galleryLoading);
   @override
   String galleryCardLabel(String name, String date) =>
       pseudo(super.galleryCardLabel(name, date));

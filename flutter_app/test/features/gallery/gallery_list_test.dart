@@ -14,7 +14,11 @@ GalleryItem _item(String name, DateTime savedAt) => GalleryItem(
   savedAt: savedAt,
 );
 
-Future<void> _pump(WidgetTester tester, GalleryState state) async {
+Future<void> _pump(
+  WidgetTester tester,
+  GalleryState state, {
+  GalleryItemKind kind = GalleryItemKind.design,
+}) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -25,6 +29,7 @@ Future<void> _pump(WidgetTester tester, GalleryState state) async {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: GalleryView(
         state: state,
+        kind: kind,
         now: DateTime.utc(2026, 12, 14, 12),
         formats: DeviceFormats(region: 'US', toLocal: (time) => time),
       ),
@@ -55,5 +60,59 @@ void main() {
     }
     await tester.scrollUntilVisible(find.text('March'), 100);
     expect(find.text('Older'), findsOneWidget);
+  });
+
+  for (final (kind, scenario, title, hint, error) in [
+    (
+      GalleryItemKind.design,
+      'noDesigns',
+      'There are no designs here!',
+      'Press the + button and create your new design',
+      'Could not load your designs.',
+    ),
+    (
+      GalleryItemKind.scan,
+      'noScans',
+      'There are no scans here!',
+      'Press the + button and create your new scan',
+      'Could not load your scans.',
+    ),
+  ]) {
+    testWidgets('gallery_emptyTabState_$scenario', (tester) async {
+      await _pump(tester, const GalleryState.empty(), kind: kind);
+      expect(find.text('0 items'), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(hint), findsOneWidget);
+    });
+
+    testWidgets('gallery_galleryContentLoading_errorText_${kind.name}', (
+      tester,
+    ) async {
+      await _pump(tester, const GalleryState.error(), kind: kind);
+      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text(error), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.textContaining('item'), findsNothing);
+    });
+  }
+
+  testWidgets('gallery_galleryContentLoading_skeletonIsOneLoadingNode', (
+    tester,
+  ) async {
+    await _pump(tester, const GalleryState.loading());
+    expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+    expect(find.textContaining('item'), findsNothing);
+    expect(tester.binding.hasScheduledFrame, isTrue);
+  });
+
+  testWidgets('gallery_galleryAccessibility_reducedMotionStillSkeleton', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _pump(tester, const GalleryState.loading());
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Loading'), findsOneWidget);
   });
 }
