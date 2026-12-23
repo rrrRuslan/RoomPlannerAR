@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 
-/// The message of the gallery with an action (`gallery.md`, 3.4). It stays
-/// until the action, a swipe (or "Dismiss" of a screen reader) or until the
-/// screen takes it away.
+/// A message of the gallery (`gallery.md`, 3.4). With an action it stays until
+/// the action, a swipe (or "Dismiss" of a screen reader) or until the screen
+/// takes it away; without one it leaves after 4 s.
 SnackBar gallerySnackBar(
   BuildContext context, {
   required String message,
-  required String actionLabel,
-  required VoidCallback onAction,
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   final theme = Theme.of(context);
   return SnackBar(
@@ -18,12 +18,14 @@ SnackBar gallerySnackBar(
         color: theme.colorScheme.onSurface,
       ),
     ),
-    action: SnackBarAction(
-      label: actionLabel,
-      textColor: context.extraColors.textAction,
-      onPressed: onAction,
-    ),
-    persist: true,
+    action: actionLabel == null
+        ? null
+        : SnackBarAction(
+            label: actionLabel,
+            textColor: context.extraColors.textAction,
+            onPressed: onAction!,
+          ),
+    persist: actionLabel != null,
     behavior: SnackBarBehavior.floating,
     elevation: 8,
     margin: const EdgeInsets.fromLTRB(

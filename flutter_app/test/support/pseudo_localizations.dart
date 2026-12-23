@@ -77,6 +77,16 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'gallerySelected',
     'galleryNotSelected',
     'gallerySelectedCount',
+    'galleryDeleteSelectedDesigns',
+    'galleryDeleteAllDesigns',
+    'galleryDeleteFoundDesigns',
+    'galleryDeleteFailedDesigns',
+    'galleryDeleteSelectedScans',
+    'galleryDeleteAllScans',
+    'galleryDeleteFoundScans',
+    'galleryDeleteFailedScans',
+    'galleryDeleteMessage',
+    'galleryDeleteFoundMessage',
     'connectionLostBanner',
     'connectionRestoredBanner',
     'stateOfflineTitle',
@@ -198,6 +208,36 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String gallerySelectedCount(int count, String number) =>
       pseudo(super.gallerySelectedCount(count, number));
+  @override
+  String galleryDeleteSelectedDesigns(int count, String number) =>
+      pseudo(super.galleryDeleteSelectedDesigns(count, number));
+  @override
+  String galleryDeleteAllDesigns(int count, String number) =>
+      pseudo(super.galleryDeleteAllDesigns(count, number));
+  @override
+  String galleryDeleteFoundDesigns(int count, String number) =>
+      pseudo(super.galleryDeleteFoundDesigns(count, number));
+  @override
+  String galleryDeleteFailedDesigns(int count, String number) =>
+      pseudo(super.galleryDeleteFailedDesigns(count, number));
+  @override
+  String galleryDeleteSelectedScans(int count, String number) =>
+      pseudo(super.galleryDeleteSelectedScans(count, number));
+  @override
+  String galleryDeleteAllScans(int count, String number) =>
+      pseudo(super.galleryDeleteAllScans(count, number));
+  @override
+  String galleryDeleteFoundScans(int count, String number) =>
+      pseudo(super.galleryDeleteFoundScans(count, number));
+  @override
+  String galleryDeleteFailedScans(int count, String number) =>
+      pseudo(super.galleryDeleteFailedScans(count, number));
+  @override
+  String galleryDeleteMessage(int count) =>
+      pseudo(super.galleryDeleteMessage(count));
+  @override
+  String galleryDeleteFoundMessage(int count) =>
+      pseudo(super.galleryDeleteFoundMessage(count));
   @override
   String get connectionLostBanner => pseudo(super.connectionLostBanner);
   @override
