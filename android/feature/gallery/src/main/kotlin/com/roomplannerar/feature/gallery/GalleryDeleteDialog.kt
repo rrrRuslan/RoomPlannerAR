@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.MinTouchTarget
 import com.roomplannerar.core.designsystem.theme.Spacing
@@ -44,7 +45,10 @@ import com.roomplannerar.core.ui.text.safePluralStringResource
 private val DialogElevation = 8.dp
 private val DialogMaxHeight = 560.dp
 
-/** A dialog window over the `scrim` token instead of the platform dim. [onDismiss] is null when it has to stay. */
+/**
+ * A dialog window over the `scrim` token instead of the platform dim, over the whole screen and under the system bars.
+ * [onDismiss] is null when it has to stay.
+ */
 @Composable
 internal fun ScrimDialog(
     onDismiss: (() -> Unit)?,
@@ -57,10 +61,19 @@ internal fun ScrimDialog(
                 dismissOnBackPress = onDismiss != null,
                 dismissOnClickOutside = false,
                 usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
             ),
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
+        val view = LocalView.current
+        val window = (view.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window?.setDimAmount(0f)
+            // Light icons: the bars lie on the scrim in both themes.
+            window?.let { WindowCompat.getInsetsController(it, view) }?.run {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // A tap outside of the content; a node of its own, so the screen reader does not meet it.
             Box(
