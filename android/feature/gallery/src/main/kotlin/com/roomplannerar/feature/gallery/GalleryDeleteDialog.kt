@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -107,8 +106,9 @@ internal fun GalleryDeleteDialogContent(
             Modifier
                 .padding(horizontal = Spacing.xxl)
                 .fillMaxWidth()
-                .heightIn(max = DialogMaxHeight)
-                .semantics { paneTitle = title },
+                // No paneTitle of the same text: TalkBack skips what repeats the title of a new window, and the focus
+                // has to start at the heading.
+                .heightIn(max = DialogMaxHeight),
         shape = MaterialTheme.shapes.large,
         color = AppTheme.extraColors.surfaceElevated,
         shadowElevation = DialogElevation,

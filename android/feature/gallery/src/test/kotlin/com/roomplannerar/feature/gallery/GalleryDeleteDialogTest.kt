@@ -7,11 +7,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -79,6 +83,16 @@ class GalleryDeleteDialogTest {
         deletion = DeletionState(confirmation(1, DeleteScope.All))
         composeRule.onNodeWithText("Delete 1 design?").assertExists()
         composeRule.onNodeWithText("It will be permanently deleted and cannot be recovered.").assertExists()
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_deleteDialogTitleIsAHeadingAndNotAlsoAWindowTitle() {
+        deletion = DeletionState(confirmation(2, DeleteScope.Selected))
+        show()
+
+        composeRule.onNodeWithText("Delete 2 designs?").assert(isHeading())
+        // TalkBack skips what repeats the title of a new window and starts at the message instead.
+        composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).assertCountEquals(0)
     }
 
     @Test
