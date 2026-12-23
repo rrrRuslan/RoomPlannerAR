@@ -1,6 +1,8 @@
 import java.text.DateFormatSymbols;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.text.NumberFormat;
 import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatterBuilder;
@@ -8,8 +10,14 @@ import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TreeMap;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.xpath.XPathFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 /**
  * Writes lib/core/formats/cldr_en_data.dart: CLDR data of every en-REGION
@@ -17,14 +25,23 @@ import java.util.TreeMap;
  * CLDR 42; that version matches the scenarios of `localization` (it has en-DE
  * and no en-UA, which later CLDR versions added).
  *
+ * The JDK does not expose the "atTime" date-time pattern ("{1} 'at' {0}"), so
+ * it is read from the CLDR 42 sources:
+ * git clone --depth 1 --branch release-42 https://github.com/unicode-org/cldr.git
+ *
  * Run from flutter_app/ with JDK 21:
- * java tool/GenerateEnFormats.java > lib/core/formats/cldr_en_data.dart
+ * java tool/GenerateEnFormats.java <cldr>/common > lib/core/formats/cldr_en_data.dart
  */
 public class GenerateEnFormats {
-  public static void main(String[] args) {
+  public static void main(String[] args) throws Exception {
     if (Runtime.version().feature() != 21) {
       throw new IllegalStateException("Use JDK 21 (CLDR 42)");
     }
+    if (args.length != 1) {
+      throw new IllegalArgumentException("Pass the CLDR 42 'common' directory");
+    }
+    var common = Path.of(args[0]);
+    var parents = parents(common);
     var profiles = new ArrayList<String>();
     var regions = new TreeMap<String, Integer>();
     // Sorted, so that the order of the profiles does not depend on the JDK.
@@ -52,7 +69,8 @@ public class GenerateEnFormats {
           // DecimalFormat keeps one group size and loses the Indian grouping
           // of CLDR en_IN, so that pattern is written out.
           dart(locale.getCountry().equals("IN")
-              ? "#,##,##0.###" : number.toPattern()));
+              ? "#,##,##0.###" : number.toPattern()),
+          dart(atTime(common, parents, "en_" + locale.getCountry())));
       if (!profiles.contains(profile)) profiles.add(profile);
       regions.put(locale.getCountry(), profiles.indexOf(profile));
     }
@@ -61,7 +79,8 @@ public class GenerateEnFormats {
     System.out.println("// dart format off");
     System.out.println();
     System.out.println("/// date, 24h time, 12h time, AM, PM,");
-    System.out.println("/// decimal separator, grouping separator, number pattern.");
+    System.out.println("/// decimal separator, grouping separator, number pattern,\\n"
+        + "/// full date ({1}) joined with a time ({0}).");
     System.out.println("const cldrEnProfiles = [");
     for (String profile : profiles) System.out.println("  (" + profile + "),");
     System.out.println("];");
@@ -70,6 +89,44 @@ public class GenerateEnFormats {
     System.out.println("const cldrEnRegions = {");
     regions.forEach((region, i) -> System.out.println("  '" + region + "': " + i + ","));
     System.out.println("};");
+  }
+
+  /** Locales whose CLDR parent is not the one their name says. */
+  private static Map<String, String> parents(Path common) throws Exception {
+    var result = new HashMap<String, String>();
+    var nodes = xml(common.resolve("supplemental/supplementalData.xml"))
+        .getElementsByTagName("parentLocale");
+    for (int i = 0; i < nodes.getLength(); i++) {
+      var node = (Element) nodes.item(i);
+      for (String child : node.getAttribute("locales").trim().split("\\s+")) {
+        result.put(child, node.getAttribute("parent"));
+      }
+    }
+    return result;
+  }
+
+  /** The full "atTime" pattern of the locale or of the nearest parent. */
+  private static String atTime(Path common, Map<String, String> parents,
+      String locale) throws Exception {
+    var path = "/ldml/dates/calendars/calendar[@type='gregorian']/dateTimeFormats"
+        + "/dateTimeFormatLength[@type='full']/dateTimeFormat[@type='atTime']/pattern[not(@alt)]";
+    for (String id = locale; id != null;
+        id = id.equals("en") ? null : parents.getOrDefault(id, "en")) {
+      var file = common.resolve("main/" + id + ".xml");
+      if (!Files.exists(file)) continue;
+      String value = XPathFactory.newInstance().newXPath().evaluate(path, xml(file));
+      // Three arrows mean "as the parent".
+      if (!value.isEmpty() && !value.equals("\u2191\u2191\u2191")) return value;
+    }
+    throw new IllegalStateException("No atTime pattern for " + locale);
+  }
+
+  private static Document xml(Path file) throws Exception {
+    var factory = DocumentBuilderFactory.newInstance();
+    // The DTD is not needed to read the values.
+    factory.setFeature(
+        "http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+    return factory.newDocumentBuilder().parse(file.toFile());
   }
 
   private static String template(String template, Locale locale) {

@@ -36,7 +36,7 @@ class DeviceFormats {
     int minFractionDigits = 0,
     int maxFractionDigits = 3,
   }) {
-    final (_, _, _, _, _, decimal, group, pattern) = _data;
+    final (_, _, _, _, _, decimal, group, pattern, _) = _data;
     final format = NumberFormat(pattern, 'en_US')
       ..minimumFractionDigits = minFractionDigits
       ..maximumFractionDigits = maxFractionDigits;
@@ -51,7 +51,7 @@ class DeviceFormats {
 
   /// `3:05 PM` or `15:05` in the device time zone.
   String formatTime(DateTime time) {
-    final (_, h24, h12, am, pm, _, _, _) = _data;
+    final (_, h24, h12, am, pm, _, _, _, _) = _data;
     final local = toLocal(time);
     final pattern = use24HourFormat
         ? h24
@@ -60,8 +60,14 @@ class DeviceFormats {
   }
 
   /// `Saturday, December 12, 2026 at 3:05 PM`.
-  String formatDateTime(DateTime time) =>
-      '${formatDate(time)} at ${formatTime(time)}';
+  String formatDateTime(DateTime time) {
+    // A CLDR pattern such as `{1} 'at' {0}`: unquoted before the values go in.
+    final (_, _, _, _, _, _, _, _, join) = _data;
+    return join
+        .replaceAll("'", '')
+        .replaceFirst('{1}', formatDate(time))
+        .replaceFirst('{0}', formatTime(time));
+  }
 
   // English names are built into `intl`; the pattern is the regional one.
   String _format(String pattern, DateTime local) =>
