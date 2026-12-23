@@ -32,6 +32,7 @@ import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.LoadingState
 import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
+import com.roomplannerar.core.ui.format.rememberDeviceFormats
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -96,8 +97,9 @@ private fun GalleryHeader(itemCount: Int?) {
             modifier = Modifier.semantics { heading() },
         )
         if (itemCount != null) {
+            val count = rememberDeviceFormats().number(itemCount.toLong())
             Text(
-                text = pluralStringResource(R.plurals.gallery_item_count, itemCount, itemCount),
+                text = pluralStringResource(R.plurals.gallery_item_count, itemCount, count),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
