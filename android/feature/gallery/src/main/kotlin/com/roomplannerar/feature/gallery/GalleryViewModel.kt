@@ -47,7 +47,10 @@ class GalleryViewModel
 
         fun onAction(action: GalleryAction) {
             when (action) {
-                GalleryAction.Retry, GalleryAction.ScreenShown -> loadAttempt.value++
+                GalleryAction.Retry -> loadAttempt.value++
+
+                // The first show happens while the first read still runs: do not read twice.
+                GalleryAction.ScreenShown -> if (uiState.value != GalleryUiState.Loading) loadAttempt.value++
             }
         }
 

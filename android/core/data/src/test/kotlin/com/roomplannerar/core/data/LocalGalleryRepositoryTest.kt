@@ -10,9 +10,11 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
@@ -51,5 +53,25 @@ class LocalGalleryRepositoryTest {
 
             assertEquals(setOf("2"), LocalGalleryRepository(dao).delete(setOf("1", "2", "3")))
             coVerify { dao.delete("3") }
+        }
+
+    @Test
+    fun gallery_deletedItemsAreRemovedCompletely_otherDatabaseErrorDoesNotStopTheRest() =
+        runTest {
+            coEvery { dao.delete(any()) } returns Unit
+            coEvery { dao.delete("1") } throws IllegalStateException("database is closed")
+
+            assertEquals(setOf("1"), LocalGalleryRepository(dao).delete(setOf("1", "2")))
+            coVerify { dao.delete("2") }
+        }
+
+    @Test
+    fun gallery_deletedItemsAreRemovedCompletely_cancellationIsNotReportedAsFailure() =
+        runTest {
+            coEvery { dao.delete(any()) } throws CancellationException("left the screen")
+
+            val result = runCatching { LocalGalleryRepository(dao).delete(setOf("1")) }
+
+            assertTrue(result.exceptionOrNull() is CancellationException)
         }
 }

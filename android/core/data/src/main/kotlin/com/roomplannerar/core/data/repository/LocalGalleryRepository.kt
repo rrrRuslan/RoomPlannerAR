@@ -1,10 +1,10 @@
 package com.roomplannerar.core.data.repository
 
-import android.database.sqlite.SQLiteException
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.database.dao.DesignDao
 import com.roomplannerar.core.database.model.DesignEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -28,11 +28,15 @@ class LocalGalleryRepository
 
         override suspend fun delete(ids: Set<String>): Set<String> = ids.filterNot { removeDesign(it) }.toSet()
 
+        // Any failure of one item (SQLite, or Room's IllegalStateException) must not stop the others.
+        @Suppress("TooGenericExceptionCaught", "SwallowedException")
         private suspend fun removeDesign(id: String): Boolean =
             try {
                 designDao.delete(id)
                 true
-            } catch (_: SQLiteException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 false
             }
     }

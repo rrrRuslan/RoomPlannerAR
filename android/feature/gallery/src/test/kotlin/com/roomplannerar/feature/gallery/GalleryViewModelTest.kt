@@ -3,8 +3,14 @@ package com.roomplannerar.feature.gallery
 import app.cash.turbine.test
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
+import com.roomplannerar.core.data.repository.GalleryRepository
 import com.roomplannerar.core.testing.FakeGalleryRepository
 import com.roomplannerar.core.testing.MainDispatcherRule
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -102,5 +108,42 @@ class GalleryViewModelTest {
                 testScheduler.advanceUntilIdle()
                 assertEquals(1, (expectMostRecentItem() as GalleryUiState.Content).items.size)
             }
+        }
+
+    @Test
+    fun gallery_contentLoading_readingAgainDoesNotShowLoading() =
+        runTest {
+            val items = listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH))
+            listOf(items, emptyList()).forEach { stored ->
+                // The second read stays unanswered, so a "Loading" state would be seen.
+                val slow = mockk<GalleryRepository>()
+                every { slow.observeItems(any()) } returnsMany listOf(flowOf(stored), MutableSharedFlow())
+                val viewModel = GalleryViewModel(slow)
+                viewModel.uiState.test {
+                    skipItems(1)
+                    awaitItem()
+
+                    viewModel.onAction(GalleryAction.ScreenShown)
+                    testScheduler.advanceUntilIdle()
+
+                    expectNoEvents()
+                }
+                verify(exactly = 2) { slow.observeItems(any()) }
+            }
+        }
+
+    @Test
+    fun gallery_contentLoading_firstShowDoesNotReadTwice() =
+        runTest {
+            val slow = mockk<GalleryRepository>()
+            every { slow.observeItems(any()) } returns MutableSharedFlow()
+            val viewModel = GalleryViewModel(slow)
+            viewModel.uiState.test {
+                assertEquals(GalleryUiState.Loading, awaitItem())
+
+                viewModel.onAction(GalleryAction.ScreenShown)
+                testScheduler.advanceUntilIdle()
+            }
+            verify(exactly = 1) { slow.observeItems(any()) }
         }
 }

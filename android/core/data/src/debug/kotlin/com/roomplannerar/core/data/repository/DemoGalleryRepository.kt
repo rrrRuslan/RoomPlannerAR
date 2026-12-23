@@ -4,10 +4,18 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import com.roomplannerar.core.data.model.GalleryItem
 import com.roomplannerar.core.data.model.GalleryItemKind
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Clock
 import java.time.Duration
@@ -19,22 +27,39 @@ import java.time.Duration
  */
 class DemoGalleryRepository(
     clock: Clock,
-    previewDir: File,
+    private val previewDir: File,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : GalleryRepository {
-    private val items = MutableStateFlow(withPreviews(demoItems(clock), previewDir))
+    private val items = MutableStateFlow(demoItems(clock))
+    private val previewsLock = Mutex()
+    private var previewsWritten = false
 
     override fun observeItems(kind: GalleryItemKind): Flow<List<GalleryItem>> =
-        items.map { all -> all.filter { it.kind == kind }.sortedByDescending { it.savedAt } }
+        flow {
+            writePreviewsOnce()
+            emitAll(items.map { all -> all.filter { it.kind == kind }.sortedByDescending { it.savedAt } })
+        }.flowOn(io)
 
-    override suspend fun delete(ids: Set<String>): Set<String> {
-        val failed =
-            items.value
-                .filter { it.id in ids && !removePreview(it) }
-                .map { it.id }
-                .toSet()
-        items.update { all -> all.filterNot { it.id in ids - failed } }
-        return failed
-    }
+    override suspend fun delete(ids: Set<String>): Set<String> =
+        withContext(io) {
+            writePreviewsOnce()
+            val failed =
+                items.value
+                    .filter { it.id in ids && !removePreview(it) }
+                    .map { it.id }
+                    .toSet()
+            items.update { all -> all.filterNot { it.id in ids - failed } }
+            failed
+        }
+
+    // Not in the constructor: Hilt creates the repository on the main thread.
+    private suspend fun writePreviewsOnce() =
+        previewsLock.withLock {
+            if (!previewsWritten) {
+                items.update { withPreviews(it, previewDir) }
+                previewsWritten = true
+            }
+        }
 
     private fun removePreview(item: GalleryItem): Boolean {
         val file = item.previewPath?.let(::File) ?: return true

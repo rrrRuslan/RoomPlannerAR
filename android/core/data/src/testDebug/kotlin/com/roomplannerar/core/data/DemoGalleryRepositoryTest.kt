@@ -1,6 +1,3 @@
-// detekt treats only src/test as test code; test names follow <capability>_<requirement>_<scenario>.
-@file:Suppress("FunctionNaming")
-
 package com.roomplannerar.core.data
 
 import android.graphics.BitmapFactory

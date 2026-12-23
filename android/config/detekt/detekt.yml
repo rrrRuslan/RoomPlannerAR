@@ -18,6 +18,8 @@ naming:
   FunctionNaming:
     ignoreAnnotated:
       - Composable
+    # The defaults, plus the unit tests of one variant.
+    excludes: ['**/test/**', '**/androidTest/**', '**/testDebug/**']
   TopLevelPropertyNaming:
     constantPattern: '[A-Z][A-Za-z0-9_]*'
 complexity:

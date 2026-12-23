@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.roomplanner.android.application)
     alias(libs.plugins.kotlin.serialization)
@@ -38,18 +40,24 @@ tasks.withType<Test>().configureEach {
 
 // The demo gallery storage lives in core:data/src/debug only. R8's mapping lists the original names of the
 // classes in the release build, so it proves that the demo data is not there.
-val verifyReleaseHasNoDemoData =
-    tasks.register("verifyReleaseHasNoDemoData") {
-        val mapping = layout.buildDirectory.file("outputs/mapping/release/mapping.txt")
-        inputs.file(mapping)
-        dependsOn("mergeReleaseComposeMapping") // the last task that writes the mapping
-        doLast {
-            val classes = mapping.get().asFile.readText()
-            check("DemoGalleryRepository" !in classes) { "Demo gallery data is in the release build" }
-            check("LocalGalleryRepository" in classes) { "The real gallery storage is not in the release build" }
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // The artifact of the variant, not a task name: it also brings the dependency on R8.
+        val mapping = variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
+        tasks.register("verifyReleaseHasNoDemoData") {
+            inputs.file(mapping)
+            doLast {
+                val classes = mapping.get().asFile.readText()
+                check("DemoGalleryRepository" !in classes) { "Demo gallery data is in the release build" }
+                check("LocalGalleryRepository" in classes) { "The real gallery storage is not in the release build" }
+            }
         }
     }
-tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(verifyReleaseHasNoDemoData) }
+}
+// Both the APK and the app bundle.
+tasks
+    .matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
+    .configureEach { dependsOn("verifyReleaseHasNoDemoData") }
 
 dependencies {
     implementation(project(":core:designsystem"))
