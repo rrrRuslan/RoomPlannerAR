@@ -17,6 +17,7 @@ class GalleryView extends StatelessWidget {
     this.onRetry,
     this.bottomBar,
     this.scrollController,
+    this.onOpen,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class GalleryView extends StatelessWidget {
   /// Lies over the content, which scrolls clear of it.
   final Widget? bottomBar;
   final ScrollController? scrollController;
+  final ValueChanged<GalleryItem>? onOpen;
 
   /// Device formats, from `deviceFormattingProvider`.
   final DeviceFormats formats;
@@ -78,6 +80,7 @@ class GalleryView extends StatelessWidget {
         GalleryOffline(:final items) => GalleryList(
           key: PageStorageKey(kind),
           controller: scrollController,
+          onOpen: onOpen,
           items: items,
           formats: formats,
           now: now,

@@ -169,7 +169,7 @@ void main() {
     when(bridge.readCapabilityProfile)
         .thenAnswer((_) async => _profile(lidar: false));
     await pump(tester);
-    expect(find.byType(GalleryBottomBar), findsNothing);
+    expect(tab('Designs'), findsNothing);
     expect(
       find.textContaining(RegExp('scan', caseSensitive: false)),
       findsNothing,
@@ -185,7 +185,7 @@ void main() {
     when(bridge.readCapabilityProfile)
         .thenAnswer((_) async => throw const CapabilityProfileException('x'));
     await pump(tester);
-    expect(find.byType(GalleryBottomBar), findsNothing);
+    expect(tab('Designs'), findsNothing);
     expect(find.text('20 items'), findsOneWidget);
     debugDefaultTargetPlatformOverride = null;
   });

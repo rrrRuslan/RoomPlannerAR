@@ -9,6 +9,7 @@ import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -17,7 +18,10 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 /// The main screen. It reads the storage again every time it is seen again:
 /// back from another screen or back in the app.
 class GalleryScreen extends ConsumerStatefulWidget {
-  const GalleryScreen({super.key});
+  const GalleryScreen({this.onOpenComingSoon, super.key});
+
+  /// Opens the screen that stands for what later slices add.
+  final VoidCallback? onOpenComingSoon;
 
   @override
   ConsumerState<GalleryScreen> createState() => _GalleryScreenState();
@@ -34,12 +38,17 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   /// No other route covers the screen.
   bool _visible = true;
 
+  /// Something is being opened: further taps must not open a second screen.
+  bool _launching = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final visible = ModalRoute.of(context)?.isCurrent ?? true;
     final back = visible && !_visible;
     _visible = visible;
+    // The rebuild of this change already shows the button as usual.
+    if (back) _launching = false;
     // Providers must not change while the tree is being built.
     if (back) Future.microtask(_readAgain);
   }
@@ -67,6 +76,12 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     if (!_scans) ref.invalidate(scansAvailableProvider);
     _controller(GalleryItemKind.design).reload();
     if (_scans) _controller(GalleryItemKind.scan).reload();
+  }
+
+  void _open() {
+    if (_launching) return;
+    setState(() => _launching = true);
+    widget.onOpenComingSoon?.call();
   }
 
   void _select(GalleryItemKind kind) {
@@ -181,9 +196,17 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
           now: ref.watch(wallClockProvider)(),
           formats: ref.watch(deviceFormattingProvider),
           scrollController: _scroll[kind],
-          bottomBar: scans
-              ? GalleryBottomBar(selected: kind, onSelect: _select)
-              : null,
+          onOpen: _launching ? null : (_) => _open(),
+          bottomBar: GalleryBottomBar(
+            selected: scans ? kind : null,
+            onSelect: _select,
+            action: GalleryFab(
+              scans: scans,
+              launching: _launching,
+              onAddDesign: _open,
+              onAddScan: _open,
+            ),
+          ),
         ),
       ),
     );

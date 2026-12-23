@@ -16,12 +16,20 @@ const double _placeholderSize = 48;
 
 /// A list card: the preview under the name and the date of saving.
 class GalleryCard extends StatefulWidget {
-  const GalleryCard({required this.item, required this.date, super.key});
+  const GalleryCard({
+    required this.item,
+    required this.date,
+    this.onTap,
+    super.key,
+  });
 
   final GalleryItem item;
 
   /// The moment of saving, already formatted for the device.
   final String date;
+
+  /// Null: the card does not open (something else is being opened).
+  final VoidCallback? onTap;
 
   @override
   State<GalleryCard> createState() => _GalleryCardState();
@@ -58,6 +66,8 @@ class _GalleryCardState extends State<GalleryCard> {
       label: AppLocalizations.of(context)
           .galleryCardLabel(item.name, widget.date),
       excludeSemantics: true,
+      button: true,
+      onTap: widget.onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Stack(
@@ -110,8 +120,25 @@ class _GalleryCardState extends State<GalleryCard> {
                 ),
               ),
             ),
+            Positioned.fill(child: _press(context)),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Android answers a press with a ripple, iOS with a flat overlay.
+  Widget _press(BuildContext context) {
+    final overlay = context.extraColors.onImage.withValues(alpha: 0.12);
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: widget.onTap,
+        excludeFromSemantics: true,
+        splashFactory: ios ? NoSplash.splashFactory : null,
+        splashColor: overlay,
+        highlightColor: overlay,
       ),
     );
   }

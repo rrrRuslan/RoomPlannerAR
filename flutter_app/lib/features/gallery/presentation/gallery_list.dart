@@ -45,6 +45,7 @@ class GalleryList extends StatelessWidget {
     required this.formats,
     required this.now,
     this.controller,
+    this.onOpen,
     super.key,
   });
 
@@ -52,6 +53,7 @@ class GalleryList extends StatelessWidget {
   final DeviceFormats formats;
   final DateTime now;
   final ScrollController? controller;
+  final ValueChanged<GalleryItem>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +96,7 @@ class GalleryList extends StatelessWidget {
               key: ValueKey((entry as GalleryItem).id),
               item: entry,
               date: formats.formatDateTime(entry.savedAt),
+              onTap: onOpen == null ? null : () => onOpen!(entry),
             ),
           },
         );
