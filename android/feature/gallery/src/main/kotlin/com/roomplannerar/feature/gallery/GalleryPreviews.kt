@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import com.roomplannerar.core.ui.format.rememberDeviceFormats
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
@@ -61,4 +62,13 @@ private fun GalleryErrorPreview() = PreviewScreen(GalleryUiState.Error)
 @Composable
 private fun GalleryScansPreview() {
     RoomPlannerTheme { GalleryScreen(GalleryUiState.Empty(), onAction = {}, tab = GalleryTab.Scans) }
+}
+
+@Preview(showBackground = true, name = "Delete dialog")
+@Composable
+private fun GalleryDeleteDialogPreview() {
+    RoomPlannerTheme {
+        val confirmation = DeleteConfirmation(persistentSetOf("1", "2"), DeleteScope.Selected, GalleryTab.Designs)
+        GalleryDeleteDialogContent(confirmation, rememberDeviceFormats(), onDismiss = {}, onConfirm = {})
+    }
 }

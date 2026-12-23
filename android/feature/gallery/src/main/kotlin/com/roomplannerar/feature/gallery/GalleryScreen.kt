@@ -62,6 +62,7 @@ fun GalleryRoute(
         checkingAr = page.checkingAr,
         grid = page.grid,
         selected = page.selected,
+        deletion = page.deletion,
         query = viewModel.savedQuery,
     )
 }
@@ -79,6 +80,7 @@ fun GalleryScreen(
     grid: Boolean = false,
     query: String = "",
     selected: ImmutableSet<String>? = null,
+    deletion: DeletionState = DeletionState(),
 ) {
     val selecting = selected != null
     EndSelectionOnBack(selecting, onAction)
@@ -160,8 +162,8 @@ fun GalleryScreen(
         }
         val bottom = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }
         if (selected != null) {
-            // Deletion comes with its dialog.
-            GallerySelectionBar(selected.size, formats, onDelete = {}, modifier = bottom)
+            val delete = { onAction(DeletionAction.Request) }
+            GallerySelectionBar(selected.size, formats, onDelete = delete, modifier = bottom)
         } else {
             GalleryBottomBar(
                 selected = tab,
@@ -178,6 +180,7 @@ fun GalleryScreen(
                 modifier = bottom,
             )
         }
+        GalleryDeletionHost(deletion, formats, snackbar, onAction)
         GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding))
     }
 }
