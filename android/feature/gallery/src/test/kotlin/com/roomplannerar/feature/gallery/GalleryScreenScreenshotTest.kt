@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -285,13 +284,14 @@ class GalleryScreenScreenshotTest {
         snapshot("gallery_starting_font", testContent, fontScale = 2f, launching = true)
 
     /**
-     * For the snapshots of the open menu only. They are recorded on macOS and verified on Linux, and there the edges of
-     * grey text and of the menu corners came out up to 3 levels of 255 apart in each colour channel. This distance
-     * covers that and little more; any pixel further off still fails.
+     * For the snapshots of the open menu only: one pixel may differ. With the popup open, the screen capture on macOS
+     * leaves a single fully transparent pixel in the middle of the "+" button, and Linux (CI) paints it. It is not
+     * there when the same screen is captured with the menu closed. Antialiasing differences between the two platforms
+     * stay within the default colour distance.
      */
-    private val antialiasingTolerant =
+    private val oneTransparentPixel =
         RoborazziOptions(
-            compareOptions = RoborazziOptions.CompareOptions(imageComparator = SimpleImageComparator(0.025f)),
+            compareOptions = RoborazziOptions.CompareOptions(resultValidator = { it.pixelDifferences <= 1 }),
         )
 
     /** The menu is a window of its own, so the whole screen is captured. */
@@ -309,7 +309,7 @@ class GalleryScreenScreenshotTest {
         }
         composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
         composeRule.onNodeWithText("Add new scan").assertExists()
-        captureScreenRoboImage("src/test/snapshots/$name.png", roborazziOptions = antialiasingTolerant)
+        captureScreenRoboImage("src/test/snapshots/$name.png", roborazziOptions = oneTransparentPixel)
     }
 
     @Test
