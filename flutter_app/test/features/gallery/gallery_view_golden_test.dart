@@ -8,6 +8,7 @@ import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -41,6 +42,7 @@ Widget _app(
   bool dark = false,
   GalleryItemKind kind = GalleryItemKind.design,
   bool tabs = false,
+  bool scans = true,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -50,7 +52,17 @@ Widget _app(
   home: GalleryView(
     state: state,
     kind: kind,
-    bottomBar: tabs ? GalleryBottomBar(selected: kind) : null,
+    bottomBar: tabs
+        ? GalleryBottomBar(
+            selected: scans ? kind : null,
+            action: GalleryFab(
+              scans: scans,
+              launching: false,
+              onAddDesign: () {},
+              onAddScan: () {},
+            ),
+          )
+        : null,
     now: _now,
     formats: DeviceFormats(region: 'US', toLocal: (time) => time),
     onRetry: () {},
@@ -206,6 +218,35 @@ void main() {
         _app(GalleryState.content(_items), dark: dark, tabs: true),
         'tabs$suffix',
         textScale: scale,
+      );
+    });
+  }
+
+  testWidgets('deviceSupport_scansModeAvailability_noTabsGolden', (
+    tester,
+  ) async {
+    await _golden(
+      tester,
+      _app(GalleryState.content(_items), tabs: true, scans: false),
+      'noTabs',
+    );
+  });
+
+  for (final (suffix, dark, scale) in [
+    ('', false, 1.0),
+    ('_dark', true, 1.0),
+    ('_largestFont', false, 2.0),
+  ]) {
+    testWidgets('gallery_createActions_menu${suffix}Golden', (tester) async {
+      await _golden(
+        tester,
+        _app(GalleryState.content(_items), dark: dark, tabs: true),
+        'fabMenu$suffix',
+        textScale: scale,
+        beforeCapture: () async {
+          await tester.tap(find.byType(GalleryFab));
+          await tester.pumpAndSettle();
+        },
       );
     });
   }

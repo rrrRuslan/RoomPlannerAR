@@ -51,6 +51,13 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'galleryRefreshFailedScans',
     'galleryLoading',
     'galleryCardLabel',
+    'galleryAdd',
+    'galleryAddDesign',
+    'galleryAddScan',
+    'galleryStarting',
+    'galleryBack',
+    'galleryComingSoonTitle',
+    'galleryComingSoonMessage',
     'connectionLostBanner',
     'connectionRestoredBanner',
     'stateOfflineTitle',
@@ -118,6 +125,20 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String galleryCardLabel(String name, String date) =>
       pseudo(super.galleryCardLabel(name, date));
+  @override
+  String get galleryAdd => pseudo(super.galleryAdd);
+  @override
+  String get galleryAddDesign => pseudo(super.galleryAddDesign);
+  @override
+  String get galleryAddScan => pseudo(super.galleryAddScan);
+  @override
+  String get galleryStarting => pseudo(super.galleryStarting);
+  @override
+  String get galleryBack => pseudo(super.galleryBack);
+  @override
+  String get galleryComingSoonTitle => pseudo(super.galleryComingSoonTitle);
+  @override
+  String get galleryComingSoonMessage => pseudo(super.galleryComingSoonMessage);
   @override
   String get connectionLostBanner => pseudo(super.connectionLostBanner);
   @override
