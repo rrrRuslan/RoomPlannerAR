@@ -72,9 +72,17 @@ void main() {
         },
       },
       {'unknown': 'x'},
+      {'move': 1},
     ]) {
       expect(arbIssues(_english, translation), hasLength(1));
     }
+  });
+
+  test('localization_pluralAndParameterizedStrings_brokenEnglishIsAnError', () {
+    expect(
+      () => arbIssues({'a': 'Hi {name'}, {'a': 'x {name}'}),
+      throwsFormatException,
+    );
   });
 
   test('localization_pluralAndParameterizedStrings_strippedToEnglish', () {
