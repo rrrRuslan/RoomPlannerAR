@@ -67,13 +67,13 @@ class GalleryScreenScreenshotTest {
     fun gallery_galleryAccessibility_loadingLargestFont() = largeFont("gallery_loading", GalleryUiState.Loading)
 
     @Test
-    fun gallery_emptyTabState_noDesigns() = light("gallery_empty", GalleryUiState.Empty)
+    fun gallery_emptyTabState_noDesigns() = light("gallery_empty", GalleryUiState.Empty())
 
     @Test
-    fun gallery_emptyTabState_noDesignsDark() = dark("gallery_empty", GalleryUiState.Empty)
+    fun gallery_emptyTabState_noDesignsDark() = dark("gallery_empty", GalleryUiState.Empty())
 
     @Test
-    fun gallery_galleryAccessibility_emptyLargestFont() = largeFont("gallery_empty", GalleryUiState.Empty)
+    fun gallery_galleryAccessibility_emptyLargestFont() = largeFont("gallery_empty", GalleryUiState.Empty())
 
     @Test
     fun gallery_galleryItemCard_content() = light("gallery_content", testContent)
@@ -94,15 +94,15 @@ class GalleryScreenScreenshotTest {
     fun gallery_galleryAccessibility_errorLargestFont() = largeFont("gallery_error", GalleryUiState.Error)
 
     @Test
-    fun gallery_contentLoading_refreshFailed() = light("gallery_refresh_failed", testContent.copy(refreshFailed = true))
+    fun gallery_contentLoading_refreshFailed() = light("gallery_refresh_failed", testContent.copy(refreshFailure = 1))
 
     @Test
     fun gallery_contentLoading_refreshFailedDark() =
-        dark("gallery_refresh_failed", testContent.copy(refreshFailed = true))
+        dark("gallery_refresh_failed", testContent.copy(refreshFailure = 1))
 
     @Test
     fun gallery_galleryAccessibility_refreshFailedLargestFont() =
-        largeFont("gallery_refresh_failed", testContent.copy(refreshFailed = true))
+        largeFont("gallery_refresh_failed", testContent.copy(refreshFailure = 1))
 
     private companion object {
         const val SETTLE_MILLIS = 500L

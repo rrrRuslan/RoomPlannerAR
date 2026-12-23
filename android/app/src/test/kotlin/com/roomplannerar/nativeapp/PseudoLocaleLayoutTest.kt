@@ -79,7 +79,7 @@ class PseudoLocaleLayoutTest {
 
     @Test
     fun localization_LayoutsTolerateLongerTranslations_pseudoLocale_galleryEmpty() =
-        snapshot("pseudo_gallery_empty") { GalleryScreen(uiState = GalleryUiState.Empty, onAction = {}) }
+        snapshot("pseudo_gallery_empty") { GalleryScreen(uiState = GalleryUiState.Empty(), onAction = {}) }
 
     @Test
     fun localization_LayoutsTolerateLongerTranslations_pseudoLocale_offline() =

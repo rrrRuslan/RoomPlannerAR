@@ -3,10 +3,16 @@ package com.roomplannerar.feature.gallery
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -14,6 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+private const val REFRESH_FAILED = "Could not refresh your designs."
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35]) // Espresso input injection breaks on SDK 36+
@@ -57,20 +65,69 @@ class GalleryScreenInteractionTest {
 
     @Test
     fun gallery_emptyTabState_noDesigns() {
-        show(GalleryUiState.Empty)
+        show(GalleryUiState.Empty())
 
-        composeRule.onNodeWithText("No designs yet").assertExists()
+        composeRule.onNodeWithText("There are no designs here!").assertExists()
         composeRule.onNodeWithText("0 items").assertExists()
     }
 
     @Test
-    fun gallery_contentLoading_refreshFailsAfterContentWasShown() {
-        show(testContent.copy(refreshFailed = true))
+    fun gallery_contentLoading_loadingShowsOnePlaceholder() {
+        composeRule.mainClock.autoAdvance = false
+        show(GalleryUiState.Loading)
 
-        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertExists()
+        composeRule.onNodeWithContentDescription("Loading").assertExists()
+    }
+
+    @Test
+    fun gallery_contentLoading_storageCannotBeRead() {
+        show(GalleryUiState.Error)
+
+        composeRule.onNodeWithText("Could not load your designs.").assertExists()
         composeRule.onNodeWithText("Retry").performClick()
 
         assertEquals(listOf<GalleryAction>(GalleryAction.Retry), actions)
+    }
+
+    @Test
+    fun gallery_contentLoading_refreshFailsAfterContentWasShown() {
+        show(testContent.copy(refreshFailure = 1))
+
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertExists()
+        composeRule.onNodeWithText(REFRESH_FAILED).assertExists()
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf<GalleryAction>(GalleryAction.Retry), actions)
+
+        state = testContent.copy(refreshFailure = 2) // the retry failed too
+        composeRule.onNodeWithText(REFRESH_FAILED).assertExists()
+
+        state = testContent
+        composeRule.onNodeWithText(REFRESH_FAILED).assertDoesNotExist()
+    }
+
+    @Test
+    fun gallery_contentLoading_refreshFailureOfAnEmptyTabKeepsTheEmptyState() {
+        show(GalleryUiState.Empty(refreshFailure = 1))
+
+        composeRule.onNodeWithText("There are no designs here!").assertExists()
+        composeRule.onNodeWithText(REFRESH_FAILED).performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<GalleryAction>(GalleryAction.RefreshErrorDismissed), actions)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_refreshMessageCanBeDismissedWithoutAGesture() {
+        show(testContent.copy(refreshFailure = 1))
+
+        composeRule
+            .onNodeWithText(REFRESH_FAILED)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<GalleryAction>(GalleryAction.RefreshErrorDismissed), actions)
     }
 
     @Test

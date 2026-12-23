@@ -22,15 +22,24 @@ data class GallerySectionUi(
 sealed interface GalleryUiState {
     data object Loading : GalleryUiState
 
-    /** No saved designs. */
-    data object Empty : GalleryUiState
+    /**
+     * The storage was read. [refreshFailure] is set when a later read failed: what is shown stays, with a message
+     * and "Retry". Every failed read has its own number, so the message appears again.
+     */
+    sealed interface Loaded : GalleryUiState {
+        val refreshFailure: Int?
+    }
 
-    /** [refreshFailed]: the last refresh failed; the content stays and a retry message is shown above it. */
+    /** No saved designs. */
+    data class Empty(
+        override val refreshFailure: Int? = null,
+    ) : Loaded
+
     data class Content(
         val sections: ImmutableList<GallerySectionUi>,
         val itemCount: Int,
-        val refreshFailed: Boolean = false,
-    ) : GalleryUiState
+        override val refreshFailure: Int? = null,
+    ) : Loaded
 
     /** Storage could not be read and there is nothing to show yet; the screen offers "Retry". */
     data object Error : GalleryUiState
@@ -41,4 +50,7 @@ sealed interface GalleryAction {
 
     /** The screen became visible: the storage is read again, and dates are grouped by the current day. */
     data object ScreenShown : GalleryAction
+
+    /** The message about a failed refresh was swiped away. */
+    data object RefreshErrorDismissed : GalleryAction
 }

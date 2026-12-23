@@ -45,7 +45,7 @@ class GalleryViewModelTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
                 repository.emit(emptyList())
-                assertEquals(GalleryUiState.Empty, awaitItem())
+                assertEquals(GalleryUiState.Empty(), awaitItem())
             }
         }
 
@@ -71,7 +71,7 @@ class GalleryViewModelTest {
                 repository.emit(emptyList())
                 viewModel.onAction(GalleryAction.Retry)
                 assertEquals(GalleryUiState.Loading, awaitItem())
-                assertEquals(GalleryUiState.Empty, awaitItem())
+                assertEquals(GalleryUiState.Empty(), awaitItem())
             }
         }
 
@@ -85,7 +85,12 @@ class GalleryViewModelTest {
                 val content = awaitItem() as GalleryUiState.Content
 
                 repository.emitError()
-                assertEquals(content.copy(refreshFailed = true), awaitItem())
+                assertEquals(content.copy(refreshFailure = 1), awaitItem())
+
+                viewModel.onAction(GalleryAction.RefreshErrorDismissed)
+                assertEquals(content, awaitItem())
+                viewModel.onAction(GalleryAction.Retry)
+                assertEquals(content.copy(refreshFailure = 2), awaitItem()) // the retry failed too
 
                 repository.emit(items)
                 viewModel.onAction(GalleryAction.Retry)
@@ -100,11 +105,11 @@ class GalleryViewModelTest {
             viewModel.uiState.test {
                 assertEquals(GalleryUiState.Loading, awaitItem())
                 repository.emit(emptyList())
-                assertEquals(GalleryUiState.Empty, awaitItem())
+                assertEquals(GalleryUiState.Empty(), awaitItem())
 
                 repository.failNext()
                 viewModel.onAction(GalleryAction.ScreenShown)
-                assertEquals(GalleryUiState.Error, awaitItem())
+                assertEquals(GalleryUiState.Empty(refreshFailure = 1), awaitItem())
 
                 repository.emit(items)
                 viewModel.onAction(GalleryAction.ScreenShown)
