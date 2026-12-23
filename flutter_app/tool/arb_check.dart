@@ -13,6 +13,7 @@ import 'dart:io';
 const _template = 'app_en.arb';
 
 /// Parameters of an ICU message: name to kind (`value`, `plural`, `select`).
+/// Apostrophe escaping is not parsed: `use-escaping` is off in `l10n.yaml`.
 /// Throws [FormatException] for unbalanced braces or a plural without `other`.
 Map<String, String> messageParameters(String message) {
   final found = <String, String>{};
@@ -74,9 +75,15 @@ Map<String, String> arbIssues(
       issues[key] = 'not in the English template';
       continue;
     }
+    if (value is! String) {
+      issues[key] = 'not a string';
+      continue;
+    }
+    // A broken English message is not the translation's fault: it is thrown,
+    // so that nothing gets stripped.
+    final expected = messageParameters(original);
     try {
-      final expected = messageParameters(original);
-      final actual = messageParameters(value as String);
+      final actual = messageParameters(value);
       final types = _types(translation, key);
       final ok =
           expected.length == actual.length &&

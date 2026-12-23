@@ -24,6 +24,8 @@ int calendarAgeInDays(
 
 /// `gallery`, "Grouping by date": items newest first by the full saving
 /// moment, in the groups 0-7, 8-30 and over 30 days; no empty groups.
+/// Items saved at the same moment are ordered by id, only to keep the result
+/// stable (the spec does not order them).
 List<GallerySection> groupByDate(
   Iterable<GalleryItem> items, {
   required DateTime now,
