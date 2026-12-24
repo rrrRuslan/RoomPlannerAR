@@ -2,8 +2,7 @@ package com.roomplannerar.feature.arsession
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.roomplannerar.core.ar.session.TrackingLimitedReason
-import com.roomplannerar.core.ar.session.TrackingState
+import com.roomplannerar.core.ar.session.ArTracking
 
 /** The one card in the middle of the camera picture (ar-session.md, 3). */
 enum class ArCard(
@@ -27,18 +26,12 @@ enum class ArCard(
 /** How the picture of a card is drawn: icons and illustrations take the text colour. */
 enum class Picture { Icon, Illustration, Colored, None }
 
-/** The hint that goes instead of the card of a step, or null when tracking is established. */
-fun TrackingState.hint(): ArCard? =
+/** The hint that goes instead of the card of a step, or null when tracking is normal. */
+fun ArTracking.hint(): ArCard? =
     when (this) {
-        TrackingState.Tracking -> null
-        TrackingState.NotTracking -> ArCard.MovePhone
-        is TrackingState.Limited -> reason.hint()
-    }
-
-private fun TrackingLimitedReason.hint() =
-    when (this) {
-        TrackingLimitedReason.EXCESSIVE_MOTION -> ArCard.SlowDown
-        TrackingLimitedReason.INSUFFICIENT_LIGHT -> ArCard.TurnOnLights
-        TrackingLimitedReason.INSUFFICIENT_FEATURES -> ArCard.MoreDetail
-        TrackingLimitedReason.INITIALIZING, TrackingLimitedReason.UNKNOWN -> ArCard.MovePhone
+        ArTracking.NORMAL -> null
+        ArTracking.INITIALIZING -> ArCard.MovePhone
+        ArTracking.EXCESSIVE_MOTION -> ArCard.SlowDown
+        ArTracking.INSUFFICIENT_LIGHT -> ArCard.TurnOnLights
+        ArTracking.INSUFFICIENT_FEATURES -> ArCard.MoreDetail
     }

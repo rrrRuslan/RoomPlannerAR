@@ -15,8 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.ar.session.ArSessionError
-import com.roomplannerar.core.ar.session.TrackingLimitedReason
-import com.roomplannerar.core.ar.session.TrackingState
+import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import org.junit.Assert.assertEquals
@@ -124,14 +123,10 @@ class ArCardsTest {
 
     @Test
     fun arSessionSetup_trackingGuidanceHints_oneHintForEveryReason() {
-        val hints = TrackingLimitedReason.entries.map { TrackingState.Limited(it).hint() }
-
         assertEquals(
-            listOf(ArCard.MovePhone, ArCard.SlowDown, ArCard.TurnOnLights, ArCard.MoreDetail, ArCard.MovePhone),
-            hints,
+            listOf(null, ArCard.MovePhone, ArCard.SlowDown, ArCard.TurnOnLights, ArCard.MoreDetail),
+            ArTracking.entries.map { it.hint() },
         )
-        assertEquals(ArCard.MovePhone, TrackingState.NotTracking.hint())
-        assertEquals(null, TrackingState.Tracking.hint())
     }
 
     @Test
