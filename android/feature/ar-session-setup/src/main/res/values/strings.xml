@@ -16,4 +16,11 @@
   <string name="ar_session_stopped_title">AR session stopped</string>
   <string name="ar_session_stopped_message">Something went wrong. Please try again.</string>
   <string name="ar_session_close">Close</string>
+  <string name="ar_session_cancel">Cancel</string>
+  <string name="ar_session_skip">Skip</string>
+  <string name="ar_session_scan">Scan</string>
+  <string name="ar_session_ok">OK</string>
+  <string name="ar_session_restart">Restart</string>
+  <string name="ar_session_progress">%1$d%%</string>
+  <string name="ar_session_progress_description">Scanning progress, %1$d percent</string>
 </resources>

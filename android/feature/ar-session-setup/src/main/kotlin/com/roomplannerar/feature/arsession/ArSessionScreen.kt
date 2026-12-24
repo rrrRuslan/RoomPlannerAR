@@ -1,0 +1,233 @@
+package com.roomplannerar.feature.arsession
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.roomplannerar.core.ar.setup.SceneSetupState
+import com.roomplannerar.core.designsystem.theme.AppTheme
+import com.roomplannerar.core.designsystem.theme.Spacing
+import com.roomplannerar.core.ui.banner.PublishTopBannerInset
+import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val HINT_MILLIS = 1_000L
+private const val REPEAT_HINT_MILLIS = 5_000L
+private const val READY_MILLIS = 3_000L
+private const val CROSSFADE_MILLIS = 150
+private const val REDUCED_MILLIS = 100
+private const val STARTING_MILLIS = 200
+private val ReticleSize = 24.dp
+private val ReticleStroke = 2.dp
+private val ReticleContour = 1.dp
+private val CardMargin = 48.dp
+private val GradientExtra = 24.dp
+
+/**
+ * The AR screen of a new design. [camera] is the place for the camera picture with the grid; the screen knows
+ * nothing about the session and keeps only the timing of its own messages.
+ */
+@Composable
+fun ArSessionScreen(
+    uiState: ArSessionUiState,
+    onAction: (ArSessionAction) -> Unit,
+    modifier: Modifier = Modifier,
+    camera: @Composable () -> Unit = {},
+) {
+    val ready = (uiState as? ArSessionUiState.Running)?.setup == SceneSetupState.ReadyForPlacement
+    val leave = if (ready) ArSessionAction.Close else ArSessionAction.Cancel
+    val failed = uiState is ArSessionUiState.Failed
+    // The system back does what the button on screen does; after a failure that is "Close".
+    BackHandler { onAction(if (failed) ArSessionAction.Close else leave) }
+    KeepScreenOn()
+    PublishTopBannerInset(0.dp, overMedia = !failed)
+
+    Crossfade(uiState.screen(), modifier.fillMaxSize(), tween(STARTING_MILLIS), label = "screen") { screen ->
+        when (screen) {
+            Screen.Failed -> {
+                val error = (uiState as? ArSessionUiState.Failed)?.error
+                if (error != null) {
+                    ArFailureScreen(error, { onAction(ArSessionAction.Retry) }, { onAction(ArSessionAction.Close) })
+                }
+            }
+
+            Screen.Starting -> {
+                Box(Modifier.fillMaxSize()) {
+                    ArStartingScreen()
+                    Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().controls()) {
+                        ArControls(ArSessionAction.Cancel, center = null, skip = null, onAction)
+                    }
+                }
+            }
+
+            Screen.Camera -> {
+                val running = uiState as? ArSessionUiState.Running
+                if (running != null) CameraScreen(running, leave, onAction, camera)
+            }
+        }
+    }
+}
+
+private enum class Screen { Starting, Camera, Failed }
+
+private fun ArSessionUiState.screen() =
+    when (this) {
+        ArSessionUiState.Starting -> Screen.Starting
+        is ArSessionUiState.Running -> Screen.Camera
+        is ArSessionUiState.Failed -> Screen.Failed
+    }
+
+private fun Modifier.controls() = padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)
+
+@Composable
+private fun CameraScreen(
+    state: ArSessionUiState.Running,
+    leave: ArSessionAction,
+    onAction: (ArSessionAction) -> Unit,
+    camera: @Composable () -> Unit,
+) {
+    val ready = state.setup == SceneSetupState.ReadyForPlacement
+    var readyShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(ready) {
+        if (ready && !readyShown) {
+            delay(READY_MILLIS)
+            readyShown = true
+        }
+        if (!ready) readyShown = false
+    }
+    val hint = heldHint(state.tracking.hint())
+    val layout = layoutOf(state, hint, readyMessage = !readyShown)
+    val largeFont = LocalDensity.current.fontScale > LARGE_FONT
+    val reduceMotion = rememberReduceMotion()
+
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { camera() }
+        StatusBarShade()
+        if (state.setup is SceneSetupState.Scanning) Reticle(Modifier.align(Alignment.Center))
+        // The card has what the controls leave, so it never lies over them.
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            val margin = if (largeFont) Spacing.lg else CardMargin
+            Box(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = margin, vertical = Spacing.lg),
+                Alignment.Center,
+            ) {
+                val duration = if (reduceMotion) REDUCED_MILLIS else CROSSFADE_MILLIS
+                val announce = announces(layout.card)
+                Crossfade(layout.card, animationSpec = tween(duration), label = "card") { card ->
+                    Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                        if (card != null) ArHintCard(card, reduceMotion = reduceMotion, announce = announce)
+                    }
+                }
+            }
+            ArControls(leave, layout.center, layout.skip, onAction, Modifier.controls())
+        }
+    }
+}
+
+/** A hint stays for at least a second, even when tracking is back sooner. */
+@Composable
+private fun heldHint(hint: ArCard?): ArCard? {
+    var shown by remember { mutableStateOf(hint) }
+    var expired by remember(shown) { mutableStateOf(shown == null) }
+    LaunchedEffect(shown) {
+        delay(HINT_MILLIS)
+        expired = true
+    }
+    SideEffect { if (expired) shown = hint }
+    return if (expired) hint else shown
+}
+
+/** The same tracking hint that comes back within five seconds is not read out again. */
+@Composable
+private fun announces(card: ArCard?): Boolean {
+    val recent = remember { mutableStateSetOf<ArCard>() }
+    val scope = rememberCoroutineScope()
+    val announce = remember(card) { card !in recent }
+    LaunchedEffect(card) {
+        if (card in trackingHints && announce && card != null) {
+            recent += card
+            scope.launch {
+                delay(REPEAT_HINT_MILLIS)
+                recent -= card
+            }
+        }
+    }
+    return announce
+}
+
+private val trackingHints = setOf(ArCard.MovePhone, ArCard.SlowDown, ArCard.TurnOnLights, ArCard.MoreDetail)
+
+/** Light status bar icons over the camera, and a shade under them. */
+@Composable
+private fun StatusBarShade() {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window
+    DisposableEffect(window, view) {
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val dark = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = false
+        onDispose { if (dark != null) bars.isAppearanceLightStatusBars = dark }
+    }
+    val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    val shade = Brush.verticalGradient(listOf(MaterialTheme.colorScheme.scrim, Color.Transparent))
+    Box(Modifier.fillMaxWidth().height(top + GradientExtra).background(shade))
+}
+
+/** The screen must not go off while the person only holds the phone. */
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
+/** The point the scan goes by; decoration for the eyes only. */
+@Composable
+private fun Reticle(modifier: Modifier = Modifier) {
+    val ring = AppTheme.extraColors.onImage
+    val contour = MaterialTheme.colorScheme.scrim
+    Canvas(modifier.size(ReticleSize)) {
+        val line = ReticleStroke.toPx()
+        val edge = ReticleContour.toPx()
+        drawCircle(contour, radius = size.minDimension / 2 - (line + edge) / 2, style = Stroke(line + 2 * edge))
+        drawCircle(ring, radius = size.minDimension / 2 - (line + edge) / 2, style = Stroke(line))
+    }
+}
