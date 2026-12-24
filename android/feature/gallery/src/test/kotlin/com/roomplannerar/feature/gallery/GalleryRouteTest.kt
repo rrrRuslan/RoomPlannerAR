@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -31,7 +32,7 @@ class GalleryRouteTest {
     private val repository = FakeGalleryRepository()
     private var opened = 0
 
-    private fun show() {
+    private fun show(creating: Boolean = false) {
         val viewModel =
             GalleryViewModel(
                 repository,
@@ -41,7 +42,14 @@ class GalleryRouteTest {
             )
         runBlocking { repository.emit(listOf(GalleryItem("1", GalleryItemKind.Design, "Kitchen", Instant.EPOCH))) }
         composeRule.setContent {
-            RoomPlannerTheme { GalleryRoute(onOpenComingSoon = { opened++ }, viewModel = viewModel) }
+            RoomPlannerTheme {
+                GalleryRoute(
+                    onCreate = {},
+                    onOpenComingSoon = { opened++ },
+                    creating = creating,
+                    viewModel = viewModel,
+                )
+            }
         }
     }
 
@@ -59,6 +67,14 @@ class GalleryRouteTest {
         doubleTap("Kitchen, ")
 
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_busyActionIsReadAsChecking() {
+        composeRule.mainClock.autoAdvance = false // the spinner never stops
+        show(creating = true)
+
+        composeRule.onNodeWithContentDescription("Checking AR support").assertIsNotEnabled()
     }
 
     @Test

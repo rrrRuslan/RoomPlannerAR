@@ -15,6 +15,7 @@ Future<void> _golden(
   double textScale = 1,
 }) async {
   debugDefaultTargetPlatformOverride = platform;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -35,7 +36,6 @@ Future<void> _golden(
     find.byType(MaterialApp),
     matchesGoldenFile('goldens/$name.png'),
   );
-  debugDefaultTargetPlatformOverride = null;
 }
 
 void main() {

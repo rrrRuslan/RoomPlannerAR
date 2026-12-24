@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ar_bridge/ar_bridge.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
@@ -32,6 +33,25 @@ final _iosNoLidar = arProfile(
   depth: DepthSupport.unsupported,
   scans: false,
 );
+
+enum _Channel { facts, request }
+
+/// The native channel does not answer [failing].
+class _BrokenCamera extends FakeCameraGateway {
+  _BrokenCamera(this.failing);
+
+  _Channel? failing;
+
+  @override
+  Future<CameraFacts> facts() async => failing == _Channel.facts
+      ? throw MissingPluginException()
+      : super.facts();
+
+  @override
+  Future<CameraFacts> request() async => failing == _Channel.request
+      ? throw PlatformException(code: 'x')
+      : super.request();
+}
 
 void main() {
   late FakeArBridge bridge;
@@ -385,5 +405,36 @@ void main() {
         );
       },
     );
+
+    for (final (scenario, failing) in [
+      ('statusUnreadable', _Channel.facts),
+      ('requestFails', _Channel.request),
+    ]) {
+      test(
+        'permissions_permissionStatusIsCheckedBeforeEveryAction_$scenario',
+        () async {
+          final broken = _BrokenCamera(failing);
+          camera = broken;
+          final (container, ar) = entry(AppPlatform.android);
+          await ar.start(_design);
+          if (failing == _Channel.request) await ar.requestCamera();
+          expect(
+            read(container),
+            const ArEntryState.blocked(ArBlock.checkFailed),
+          );
+          // "Close" drops the action; the next one works.
+          ar.cancel();
+          expect(read(container), _idle);
+          broken.failing = null;
+          await ar.start(_design);
+          expect(
+            read(container),
+            const ArEntryState.cameraExplanation(scans: true),
+          );
+          await ar.requestCamera();
+          expect(read(container), _opening);
+        },
+      );
+    }
   });
 }

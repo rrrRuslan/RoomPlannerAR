@@ -159,6 +159,22 @@ void main() {
     );
   });
 
+  test('permissions_deniedPermissionOffersAWayToSettings_settingsPageCannotBeOpened', () async {
+    gateway.settingsOpen = false;
+    expect(await service(AppPlatform.android).openSettings(), isFalse);
+  });
+
+  for (final platform in AppPlatform.values) {
+    test('permissions_permissionBlockedByPolicyIsReportedWithoutSettings_'
+        'restrictionLifted_${platform.name}', () async {
+      final camera = service(platform);
+      gateway.now = _restricted;
+      expect(await camera.status(), CameraStatus.restricted);
+      gateway.now = _none;
+      expect(await camera.status(), CameraStatus.notRequested);
+    });
+  }
+
   testWidgets(
     'permissions_permissionStatusIsCheckedBeforeEveryAction_nativeAnswer',
     (tester) async {
