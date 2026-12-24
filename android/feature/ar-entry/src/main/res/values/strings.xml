@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ar_entry_camera_title">Camera access</string>
+  <string name="ar_entry_camera_message">RoomPlannerAR uses the camera to show furniture in your room and to scan rooms.</string>
+  <string name="ar_entry_continue">Continue</string>
+  <string name="ar_entry_settings_title">Camera access is off</string>
+  <string name="ar_entry_settings_message">To create a design, allow camera access in Settings.</string>
+  <string name="ar_entry_cancel">Cancel</string>
+  <string name="ar_entry_open_settings">Open Settings</string>
+  <string name="ar_entry_settings_failed_title">Turn on the camera</string>
+  <string name="ar_entry_settings_failed_message">Open Settings, then Apps, RoomPlannerAR, Permissions, and allow Camera.</string>
+  <string name="ar_entry_blocked_title">Camera is blocked</string>
+  <string name="ar_entry_blocked_message">Camera access is blocked by restrictions on this device.</string>
+  <string name="ar_entry_ok">OK</string>
+</resources>

@@ -39,6 +39,7 @@ include(":core:ui")
 include(":core:testing")
 include(":feature:gallery")
 include(":feature:launch")
+include(":feature:ar-entry")
 
 include(":core:ar")
 // ar-dev: add :feature:room-scan in its own PR (alias(libs.plugins.roomplanner.android.feature)),
