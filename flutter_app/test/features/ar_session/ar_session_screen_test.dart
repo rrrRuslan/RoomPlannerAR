@@ -193,4 +193,32 @@ void main() {
     expect(bridge.sessions.first.isClosed, isTrue);
     expect(bridge.sessions.last.isClosed, isFalse);
   });
+
+  testWidgets('arSessionSetup_arSessionStartStates_cameraViewStaysInTheTree', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    // "Starting" ends with the first camera frame: the view has to be there.
+    final view = tester.element(find.byType(ArView));
+    session().emit(const ArSessionFailed(ArSessionError.runtimeFailed));
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(ArView)), same(view));
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Starting'), findsOneWidget);
+    expect(tester.element(find.byType(ArView)), same(view));
+    session().emitSetup(const SetupStartPosition(actionsEnabled: true));
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(ArView)), same(view));
+    expect(
+      find.ancestor(
+        of: find.byType(ArView),
+        matching: find.byType(ExcludeSemantics),
+      ),
+      findsWidgets,
+    );
+    semantics.dispose();
+  });
 }
