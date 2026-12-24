@@ -44,6 +44,35 @@ androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         // The artifact of the variant, not a task name: it also brings the dependency on R8.
         val mapping = variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
+        val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        tasks.register("verifyReleasePermissions") {
+            inputs.file(manifest)
+            val id = variant.applicationId
+            doLast {
+                // permissions, "The app requests only camera and gallery access". A permission that is not here
+                // fails the build: decide on it first.
+                val allowed =
+                    setOf(
+                        // Asked from the user.
+                        "android.permission.CAMERA",
+                        // Normal, ours.
+                        "android.permission.INTERNET",
+                        "android.permission.ACCESS_NETWORK_STATE",
+                        // Added by libraries.
+                        "${id.get()}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+                        "android.permission.WAKE_LOCK",
+                        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+                    )
+                val requested =
+                    Regex("""<uses-permission[^>]*?android:name="([^"]+)"""")
+                        .findAll(manifest.get().asFile.readText())
+                        .map { it.groupValues[1] }
+                        .toSet()
+                check("android.permission.CAMERA" in requested) { "The camera permission is not declared" }
+                val extra = requested - allowed
+                check(extra.isEmpty()) { "Permissions that are not allowed: $extra" }
+            }
+        }
         tasks.register("verifyReleaseHasNoDemoData") {
             inputs.file(mapping)
             doLast {
@@ -57,7 +86,9 @@ androidComponents {
 // Both the APK and the app bundle.
 tasks
     .matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
-    .configureEach { dependsOn("verifyReleaseHasNoDemoData") }
+    .configureEach { dependsOn("verifyReleaseHasNoDemoData", "verifyReleasePermissions") }
+// Also with the unit tests, which CI runs on every change.
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach { dependsOn("verifyReleasePermissions") }
 
 dependencies {
     implementation(project(":core:designsystem"))
@@ -67,6 +98,7 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":feature:gallery"))
     implementation(project(":feature:launch"))
+    implementation(project(":feature:ar-entry"))
     // :core:ar and :feature:room-scan are added by ar-dev (see settings.gradle.kts).
 
     implementation(libs.androidx.core.ktx)

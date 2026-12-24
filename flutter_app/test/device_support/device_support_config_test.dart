@@ -33,7 +33,9 @@ void main() {
       manifest,
       matches(
         RegExp(
-          r'<meta-data\s+android:name="com.google.ar.core"\s+android:value="required"\s*/>',
+          // "required" wins over a library that declares "optional".
+          r'<meta-data\s+android:name="com.google.ar.core"\s+android:value="required"\s+'
+          r'tools:replace="android:value"\s*/>',
         ),
       ),
     );

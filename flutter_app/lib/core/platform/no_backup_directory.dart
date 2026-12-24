@@ -13,7 +13,11 @@ Future<Directory> noBackupDirectory() async {
     // rest, and path_provider does not offer this one.
     final path = await const MethodChannel('com.roomplannerar.flutter/storage')
         .invokeMethod<String>('noBackupDirectory');
-    return Directory(path!);
+    // An Exception, not a TypeError: who asks for a mark then reads "unset".
+    if (path == null) {
+      throw const FileSystemException('No directory outside backups');
+    }
+    return Directory(path);
   }
   final support = await getApplicationSupportDirectory();
   final directory = Directory('${support.path}/no_backup');

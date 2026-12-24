@@ -8,7 +8,6 @@ import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,11 +40,5 @@ class DeviceSupportManifestTest {
         assertTrue(feature!!.flags and FeatureInfo.FLAG_REQUIRED != 0)
         val app = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
         assertEquals("required", app.metaData.getString("com.google.ar.core"))
-    }
-
-    @Test
-    fun deviceSupport_ArRequirementDeclared_cameraPermissionIsNotRequestedYet() {
-        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-        assertFalse(info.requestedPermissions.orEmpty().contains("android.permission.CAMERA"))
     }
 }
