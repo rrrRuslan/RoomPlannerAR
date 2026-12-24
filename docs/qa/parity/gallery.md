@@ -2,15 +2,25 @@
 
 Вимоги: [`add-gallery`](../../../openspec/changes/add-gallery/specs/gallery/spec.md) і чотири наскрізні вимоги зрізу 3 з `add-device-support` та `add-localization`. Правила закриття — [ADR-011](../../adr/ADR-011-phase-3-slices.md), вигляд — [`gallery.md`](../../design/screens/gallery.md).
 
+## Як заповнюється матриця
+
+Правило для трьох колонок (вказівка координатора за ADR-011 п. 1.2, KAN-80):
+
+1. Сценарій, що чекає функції пізнішого зрізу, рядок не блокує: у таблиці його позначено «зріз N», і він не рахується.
+2. Решта сценаріїв рядка пройдена вручну або автотестом, який перевіряє саме цей сценарій і зараз проходить. Основну поведінку рядка в цій колонці треба побачити вручну хоча б раз.
+3. 🟡, якщо для непройденого сценарію цього зрізу потрібен фізичний телефон (LiDAR, ARCore, без Depth API) чи скрінрідер на слух, а також якщо лишається сумнів.
+
+Зарахування автотесту замість ручного проходу — трактування координатора, **техлід його ще не підтвердив**. Якщо не підтвердить, ✅, що спираються на автотести, треба переглянути.
+
 ## Прогін 2026-12-24
 
 - Код: `main` на `3b7b09b`, debug-збірки з демо-даними. Нативний Android `com.roomplannerar.native`, Flutter `com.roomplannerar.flutter`.
 - Пристрій: емулятор `roomplanner_claude` (API 36, 1080×2400, 420 dpi), без сервісів ARCore і без TalkBack. Світла тема. API — локальний тестовий сервер.
-- Результат у таблицях — лише ручна перевірка за деревом доступності та знімками екрана. Автотести перелічено окремо під таблицями.
-- Flutter iOS не проганявся: колонку заповнює координатор.
+- Результат у таблицях — ручна перевірка за деревом доступності та знімками екрана; «авто» — сценарій пройдено лише автотестом. Автотести перелічено під таблицями.
+- Flutter iOS: прогін координатора того ж дня. Симулятор iPhone 17 без LiDAR, `flutter_app` ідентичний `main` `3b7b09b`, debug, регіон uk_UA, 24 години; інший регіон і формат годин передано параметрами запуску. VoiceOver не вмикали, мережу симулятора окремо від Mac не вимкнути.
 - Фізичні телефони (`add-gallery` 4.2) не проганялись.
 
-Позначки: ✅ пройдено вручну · 🟡 частково (причина поруч) · «не перевірено» (причина поруч).
+Позначки: ✅ пройдено вручну · «авто» — пройдено лише автотестом, перелік під таблицею · 🟡 частково (причина поруч) · «не перевірено» (причина поруч) · «зріз N» — чекає функції зрізу N і не рахується.
 
 Демо-дані в клієнтах різні (нативний: 7 дизайнів і 3 скани; Flutter: 6 і 3), тому числа в результатах відрізняються від прикладів специфікації. Помилку видалення викликано так: каталог демо-превʼю зроблено лише для читання (`run-as … chmod 500`). Зіпсоване й відсутнє превʼю — перезапис і видалення файла там само.
 
@@ -20,14 +30,14 @@
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| MS-1 | 1 item | Лишити на вкладці один елемент; потім два | «1 item», «2 items»; заголовок «Designs», без «Sessions» | 🟡 «1 item» (Scans) є; «2 items» лічильником вручну не показано | ✅ «1 item», «2 items» | |
-| MS-2 | Main screen with scans available | Холодний старт | «Designs», «Search», гайд, меню, лічильник, вкладки Designs і Scans, «+» | 🟡 на емуляторі без ARCore все є; телефон з ARCore не перевірено | 🟡 так само | |
-| MS-3 | Guide button | Ввести запит, перейти на Scans, натиснути гайд, повернутись | Відкривається гайд; вкладка й запит збережені | 🟡 вкладка й запит «room» збережені; замість гайду заглушка (зріз 4) | 🟡 так само | |
-| MS-4 | Main screen offline | Вимкнути Wi-Fi й дані, перезапустити | Ті самі елементи, лише банер «Internet connection lost» | ✅ | ✅ | |
+| MS-1 | 1 item | Лишити на вкладці один елемент; потім два | «1 item», «2 items»; заголовок «Designs», без «Sessions» | ✅ «1 item» (Scans); «2 items» — авто | ✅ «1 item», «2 items» | ✅ «1 item», «3 items» |
+| MS-2 | Main screen with scans available | Холодний старт | «Designs», «Search», гайд, меню, лічильник, вкладки Designs і Scans, «+» | ✅ на емуляторі: вкладки на Android є завжди | ✅ так само | не перевірено зі сканами: потрібен iPhone з LiDAR |
+| MS-3 | Guide button | Ввести запит, перейти на Scans, натиснути гайд, повернутись | Відкривається гайд; вкладка й запит збережені | ✅ вкладка й запит «room»; гайд — зріз 4 | ✅ так само | ✅ запит «Kit» збережено; гайд — зріз 4 |
+| MS-4 | Main screen offline | Вимкнути Wi-Fi й дані, перезапустити | Ті самі елементи, лише банер «Internet connection lost» | ✅ | ✅ | не перевірено: потрібен iPhone |
 
 Автотести:
 
-- MS-1: Android — окремого тесту «1 item» / «2 items» немає; Flutter `screen`: `gallery_galleryMainScreen_oneItemCounter`, `gallery_galleryMainScreen_twoItemsCounter`
+- MS-1: Android — `UI` `gallery_galleryItemCard_cardContent` перевіряє «2 items»; Flutter `screen`: `gallery_galleryMainScreen_oneItemCounter`, `gallery_galleryMainScreen_twoItemsCounter`
 - MS-2: `UI` `deviceSupport_scansModeAvailability_androidPhoneShowsBothTabs`; Flutter `view_golden`: `gallery_designsAndScansTabs_tabs${suffix}Golden`
 - MS-3: `UI` `gallery_galleryMainScreen_guideButton`, `GalleryRouteTest.kt` `gallery_galleryMainScreen_doubleTapOnTheGuideOpensOneScreen`; Flutter `header`: `gallery_galleryMainScreen_guideButtonOpensStub`, `search`: `gallery_galleryMainScreen_queryKeptAfterReturning`
 - MS-4: немає (банер перевіряється в `connectivity`)
@@ -38,9 +48,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| TB-1 | Switch to Scans | Натиснути вкладку Scans; перезапустити застосунок | Заголовок «Scans», список і лічильник лише сканів; після холодного старту Designs | ✅ | ✅ | |
-| TB-2 | iPhone without LiDAR | Відкрити головний екран на iPhone без LiDAR | Лише дизайни, без вкладок і дій зі сканами | — | — | |
-| TB-3 | Tab kept after returning | Scans → відкрити скан → назад | Вибрана вкладка Scans | ✅ (екран скану — заглушка, зріз 9) | ✅ так само | |
+| TB-1 | Switch to Scans | Натиснути вкладку Scans; перезапустити застосунок | Заголовок «Scans», список і лічильник лише сканів; після холодного старту Designs | ✅ | ✅ | не перевірено: потрібен iPhone з LiDAR |
+| TB-2 | iPhone without LiDAR | Відкрити головний екран на iPhone без LiDAR | Лише дизайни, без вкладок і дій зі сканами | — | — | ✅ вкладок, лічильника й дій зі сканами немає |
+| TB-3 | Tab kept after returning | Scans → відкрити скан → назад | Вибрана вкладка Scans | ✅ (екран скану — заглушка, зріз 9) | ✅ так само | не перевірено: потрібен iPhone з LiDAR |
 
 Автотести:
 
@@ -54,10 +64,10 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| CR-1 | Scans available | «+» → «Add new design»; «+» → «Add new scan» | Меню з двома пунктами; пункт запускає потік | 🟡 меню є; замість потоків заглушка | 🟡 так само | |
-| CR-2 | iPhone without LiDAR | «+» на iPhone без LiDAR | Одразу новий дизайн | — | — | |
-| CR-3 | Double tap while starting | Двічі поспіль натиснути пункт меню | Один екран; «+» показує стан виконання | 🟡 відкрився один екран; спінер не спостерігався | 🟡 так само | |
-| CR-4 | Start fails before AR opens | Відхилити камеру, почати дизайн | Поведінка `permissions` і `device-support`, «+» знову доступна | не перевірено (зріз 6) | не перевірено (зріз 6) | |
+| CR-1 | Scans available | «+» → «Add new design»; «+» → «Add new scan» | Меню з двома пунктами; пункт запускає потік | 🟡 меню є; замість потоків заглушка | 🟡 так само | не перевірено: потрібен iPhone з LiDAR |
+| CR-2 | iPhone without LiDAR | «+» на iPhone без LiDAR | Одразу новий дизайн | — | — | ✅ одразу новий дизайн (заглушка, зріз 6); свайп від краю повертає |
+| CR-3 | Double tap while starting | Двічі поспіль натиснути пункт меню | Один екран; «+» показує стан виконання | 🟡 відкрився один екран; спінер не спостерігався | 🟡 так само | не перевірено |
+| CR-4 | Start fails before AR opens | Відхилити камеру, почати дизайн | Поведінка `permissions` і `device-support`, «+» знову доступна | зріз 6 | зріз 6 | зріз 6 |
 
 Автотести:
 
@@ -70,9 +80,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| CD-1 | Card content | Регіон US, 12 годин; переглянути картки | Превʼю, назва, дата виду `Saturday, December 12, 2026 at 3:05 PM` | ✅ формат дати такий самий (інші дати) | ✅ так само | |
-| CD-2 | Missing preview | Видалити й зіпсувати файл превʼю, відкрити вкладку | Заглушка замість превʼю, назва й дата на місці | ✅ дизайни: видалене й зіпсоване; скани: картки без превʼю | ✅ скани: видалене й зіпсоване | |
-| CD-3 | Long name | Переглянути довгу назву списком і сіткою | Трикрапка; у дереві доступності повна назва | ✅ | ✅ | |
+| CD-1 | Card content | Регіон US, 12 годин; переглянути картки | Превʼю, назва, дата виду `Saturday, December 12, 2026 at 3:05 PM` | ✅ формат дати такий самий (інші дати) | ✅ так само | ✅ (en_US) `Thursday, December 24, 2026 at 11:57 AM` |
+| CD-2 | Missing preview | Видалити й зіпсувати файл превʼю, відкрити вкладку | Заглушка замість превʼю, назва й дата на місці | ✅ дизайни: видалене й зіпсоване; скани: картки без превʼю | ✅ скани: видалене й зіпсоване | 🟡 заглушка елемента без превʼю є; зіпсований файл — авто |
+| CD-3 | Long name | Переглянути довгу назву списком і сіткою | Трикрапка; у дереві доступності повна назва | ✅ | ✅ | ✅ два рядки з трикрапкою, повна назва в дереві |
 
 Автотести:
 
@@ -84,9 +94,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| GR-1 | Three groups | Відкрити вкладку з елементами різного віку | «Previous 7 Days», «Previous 30 Days», «Older»; межі 7/8 і 30/31 днів. Референс: лише дві групи, все старше 7 днів у «Previous 30 Days» (свідома відмінність 1) | ✅ 7/8 і 30/31 днів | ✅ 7 днів у «Previous 7 Days», 45 і 400 днів у «Older» | |
-| GR-2 | Same minute | Два дизайни о 15:05:10 і 15:05:40 | Пізніший перший (референс сортує з точністю до хвилини) | не перевірено: демо-дані не дають такої пари, потрібне справжнє сховище | не перевірено: так само | |
-| GR-3 | Date in the future | Запустити, перевести годинник назад, вийти на екран і повернутись | Елемент перший у «Previous 7 Days», без падіння | ✅ | ✅ | |
+| GR-1 | Three groups | Відкрити вкладку з елементами різного віку | «Previous 7 Days», «Previous 30 Days», «Older»; межі 7/8 і 30/31 днів. Референс: лише дві групи, все старше 7 днів у «Previous 30 Days» (свідома відмінність 1) | ✅ 7/8 і 30/31 днів | ✅ 7 днів у «Previous 7 Days», 45 і 400 днів у «Older» | ✅ |
+| GR-2 | Same minute | Два дизайни о 15:05:10 і 15:05:40 | Пізніший перший (референс сортує з точністю до хвилини) | авто | авто | авто |
+| GR-3 | Date in the future | Запустити, перевести годинник назад, вийти на екран і повернутись | Елемент перший у «Previous 7 Days», без падіння | ✅ | ✅ | авто |
 
 Автотести:
 
@@ -98,11 +108,11 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| LD-1 | New item after saving | Зберегти скан, повернутись | Скан першим у «Previous 7 Days», лічильник більший | не перевірено: збереження ще немає | не перевірено: так само | |
-| LD-2 | Storage cannot be read | Зробити сховище нечитабельним | Помилка з «Retry», не порожній стан (свідома відмінність 4) | не перевірено: демо-сховище не падає | не перевірено: так само | |
-| LD-3 | Refresh fails after content was shown | Збій повторного читання | Вміст лишається, повідомлення з повтором | не перевірено: так само | не перевірено: так само | |
-| LD-4 | Refresh fails on an empty tab | Збій повторного читання порожньої вкладки | Порожній стан і повідомлення | не перевірено: так само | не перевірено: так само | |
-| LD-5 | Loading offline | Без мережі перезапустити | Вміст не залежить від мережі | ✅ | ✅ | |
+| LD-1 | New item after saving | Зберегти скан, повернутись | Скан першим у «Previous 7 Days», лічильник більший | зріз 8 | зріз 8 | зріз 8 |
+| LD-2 | Storage cannot be read | Зробити сховище нечитабельним | Помилка з «Retry», не порожній стан (свідома відмінність 4) | авто | авто | авто |
+| LD-3 | Refresh fails after content was shown | Збій повторного читання | Вміст лишається, повідомлення з повтором | авто | авто | авто |
+| LD-4 | Refresh fails on an empty tab | Збій повторного читання порожньої вкладки | Порожній стан і повідомлення | авто | авто | авто |
+| LD-5 | Loading offline | Без мережі перезапустити | Вміст не залежить від мережі | ✅ | ✅ | авто |
 
 Автотести:
 
@@ -116,9 +126,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| EM-1 | No designs | «Delete All» на Designs | «0 items», «There are no designs here!» з підказкою, «+» доступна. Референс: текст вшитий у картинку (свідома відмінність 5) | ✅ | ✅ | |
-| EM-2 | No scans | Спорожнити Scans | Порожній стан саме про скани | ✅ | ✅ | |
-| EM-3 | Last item deleted | На Scans лишити один елемент і видалити | Порожній стан цієї вкладки | ✅ | ✅ | |
+| EM-1 | No designs | «Delete All» на Designs | «0 items», «There are no designs here!» з підказкою, «+» доступна. Референс: текст вшитий у картинку (свідома відмінність 5) | ✅ | ✅ | ✅ |
+| EM-2 | No scans | Спорожнити Scans | Порожній стан саме про скани | ✅ | ✅ | авто |
+| EM-3 | Last item deleted | На Scans лишити один елемент і видалити | Порожній стан цієї вкладки | ✅ | ✅ | ✅ «Delete All» |
 
 Автотести:
 
@@ -130,15 +140,15 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| SR-1 | Matching items | Ввести «KITCH» | «Kitchen», «Old kitchen», лічильник M/N однаковий на всіх пристроях (свідома відмінність 6) | ✅ 2/7 | ✅ 2/6 | |
-| SR-2 | Single item in the tab | Один скан, ввести частину назви | «1/1 item matched your search» | ✅ | ✅ | |
-| SR-3 | No results | На Scans ввести «zzz» | «0/N …», «No scans found» і підказка | ✅ | ✅ | |
-| SR-4 | Query kept across tabs | Ввести «room», перейти на Scans | Запит і фільтр лишаються | ✅ | ✅ | |
-| SR-5 | Query kept, target tab empty | Спорожнити Scans, ввести «room» на Designs, перейти | Порожній стан вкладки, не «немає результатів» | ✅ | ✅ | |
-| SR-6 | Back on Android during search | «Назад» двічі | Перше ховає клавіатуру, друге очищає запит | ✅ | ✅ | |
-| SR-7 | Scrolling the results | Прокрутити список з клавіатурою | Клавіатура ховається, запит лишається | ✅ | ✅ | |
-| SR-8 | Query typed in a scrolled list | Прокрутити донизу, ввести «kit» | Список з початку: лічильник і перші збіги | ✅ | ✅ | |
-| SR-9 | Search offline | Без мережі шукати | Працює | ✅ | ✅ | |
+| SR-1 | Matching items | Ввести «KITCH» | «Kitchen», «Old kitchen», лічильник M/N однаковий на всіх пристроях (свідома відмінність 6) | ✅ 2/7 | ✅ 2/6 | ✅ «Kit», 2/6 |
+| SR-2 | Single item in the tab | Один скан, ввести частину назви | «1/1 item matched your search» | ✅ | ✅ | авто |
+| SR-3 | No results | На Scans ввести «zzz» | «0/N …», «No scans found» і підказка | ✅ | ✅ | ✅ на Designs: «0/4 …», «No designs found» |
+| SR-4 | Query kept across tabs | Ввести «room», перейти на Scans | Запит і фільтр лишаються | ✅ | ✅ | авто; вручну потрібен iPhone з LiDAR |
+| SR-5 | Query kept, target tab empty | Спорожнити Scans, ввести «room» на Designs, перейти | Порожній стан вкладки, не «немає результатів» | ✅ | ✅ | авто; вручну потрібен iPhone з LiDAR |
+| SR-6 | Back on Android during search | «Назад» двічі | Перше ховає клавіатуру, друге очищає запит | ✅ | ✅ | — |
+| SR-7 | Scrolling the results | Прокрутити список з клавіатурою | Клавіатура ховається, запит лишається | ✅ | ✅ | ✅ |
+| SR-8 | Query typed in a scrolled list | Прокрутити донизу, ввести «kit» | Список з початку: лічильник і перші збіги | ✅ | ✅ | ✅ (2026-12-23, попередня збірка; сьогодні авто) |
+| SR-9 | Search offline | Без мережі шукати | Працює | ✅ | ✅ | авто |
 
 Автотести:
 
@@ -155,8 +165,8 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| VW-1 | Switch to grid | Меню → «View as Grid» | Сітка з тими самими групами; пункт стає «View as List» і навпаки | ✅ | ✅ | |
-| VW-2 | View kept across tabs | Увімкнути сітку, перейти на іншу вкладку | Теж сітка | ✅ | ✅ | |
+| VW-1 | Switch to grid | Меню → «View as Grid» | Сітка з тими самими групами; пункт стає «View as List» і навпаки | ✅ | ✅ | ✅ сітка, пункт стає «View as List»; назад — авто |
+| VW-2 | View kept across tabs | Увімкнути сітку, перейти на іншу вкладку | Теж сітка | ✅ | ✅ | авто; вручну потрібен iPhone з LiDAR |
 
 Автотести:
 
@@ -169,10 +179,10 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| OD-1 | Design opens | Тап по дизайну | Відновлення саме цього дизайну | 🟡 відкривається заглушка | 🟡 так само | |
-| OD-2 | Corrupted design | Тап по пошкодженому | Повідомлення про помилку, галерея реагує (свідома відмінність 3) | не перевірено (зріз 11) | не перевірено (зріз 11) | |
-| OD-3 | Design offline | Без мережі відкрити | Не блокується | не перевірено (зріз 11) | не перевірено (зріз 11) | |
-| OD-4 | Camera denied | Відхилити камеру, тап | Шлях у Settings, галерея реагує | не перевірено (зрізи 6, 11) | не перевірено (зрізи 6, 11) | |
+| OD-1 | Design opens | Тап по дизайну | Відновлення саме цього дизайну | 🟡 відкривається заглушка | 🟡 так само | не перевірено (зріз 11) |
+| OD-2 | Corrupted design | Тап по пошкодженому | Повідомлення про помилку, галерея реагує (свідома відмінність 3) | зріз 11 | зріз 11 | зріз 11 |
+| OD-3 | Design offline | Без мережі відкрити | Не блокується | зріз 11 | зріз 11 | зріз 11 |
+| OD-4 | Camera denied | Відхилити камеру, тап | Шлях у Settings, галерея реагує | зрізи 6, 11 | зрізи 6, 11 | зрізи 6, 11 |
 
 Автотести:
 
@@ -185,9 +195,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| OS-1 | Scan opens | Тап по скану | План кімнати | 🟡 відкривається заглушка | 🟡 так само | |
-| OS-2 | Corrupted scan | Тап по пошкодженому | Повідомлення про помилку | не перевірено (зріз 9) | не перевірено (зріз 9) | |
-| OS-3 | Scan offline | Без мережі відкрити | План відкривається | не перевірено (зріз 9) | 🟡 офлайн відкривається заглушка | |
+| OS-1 | Scan opens | Тап по скану | План кімнати | 🟡 відкривається заглушка | 🟡 так само | зріз 9 |
+| OS-2 | Corrupted scan | Тап по пошкодженому | Повідомлення про помилку | зріз 9 | зріз 9 | зріз 9 |
+| OS-3 | Scan offline | Без мережі відкрити | План відкривається | не перевірено (зріз 9) | 🟡 офлайн відкривається заглушка | зріз 9 |
 
 Автотести:
 
@@ -198,9 +208,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| SL-1 | Search is unavailable in selection mode | Ввести «kitchen», «Select Items» | Поле зберігає запит і неактивне; видно лише 2 знайдені; замість гайду й меню «Done»; вкладок і «+» немає | ✅ | ✅ | |
-| SL-2 | Select items | Натиснути два елементи | Обидва позначені, «Delete All» → «Delete», нічого не відкрилось | ✅ | ✅ | |
-| SL-3 | Leave selection mode | Вибрати один, «Done», увійти знову | Позначки зняті, кнопки, вкладки й «+» повернулись | ✅ | ✅ | |
+| SL-1 | Search is unavailable in selection mode | Ввести «kitchen», «Select Items» | Поле зберігає запит і неактивне; видно лише 2 знайдені; замість гайду й меню «Done»; вкладок і «+» немає | ✅ | ✅ | ✅ |
+| SL-2 | Select items | Натиснути два елементи | Обидва позначені, «Delete All» → «Delete», нічого не відкрилось | ✅ | ✅ | ✅ |
+| SL-3 | Leave selection mode | Вибрати один, «Done», увійти знову | Позначки зняті, кнопки, вкладки й «+» повернулись | ✅ | ✅ | ✅ |
 
 Автотести:
 
@@ -212,12 +222,12 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| DC-1 | Delete selected | Вибрати 2 скани, «Delete», підтвердити | Діалог «Delete 2 scans?»; 2 зникають, режим вимкнено | ✅ | ✅ | |
-| DC-2 | Cancel | «Cancel» у діалозі | Нічого не видалено, вибір лишається. Референс: ролі кнопок переплутані (свідома відмінність 2) | ✅ | ✅ | |
-| DC-3 | Android back dismisses | Системна «Назад» | Діалог закрито без видалення | ✅ | ✅ | |
-| DC-4 | iOS dismiss outside | Тап поза діалогом на iOS | Нічого не видалено | — | — | |
-| DC-5 | Delete All during search | Пошук, «Select Items», «Delete All» | Діалог називає лише знайдені; видаляються лише вони (свідома відмінність 7); подія `gallery_items_deleted` | 🟡 поведінка ✅; подію не перевірено (аналітика — зріз 5) | 🟡 так само | |
-| DC-6 | Scan with linked designs | Видалити скан з двома дизайнами | Попередження про привʼязані дизайни | не перевірено (зріз 13) | не перевірено (зріз 13) | |
+| DC-1 | Delete selected | Вибрати 2 скани, «Delete», підтвердити | Діалог «Delete 2 scans?»; 2 зникають, режим вимкнено | ✅ | ✅ | ✅ дизайни, «Delete 2 designs?» |
+| DC-2 | Cancel | «Cancel» у діалозі | Нічого не видалено, вибір лишається. Референс: ролі кнопок переплутані (свідома відмінність 2) | ✅ | ✅ | ✅ нічого не видалено; збереження вибору бачили 2026-12-23, сьогодні авто |
+| DC-3 | Android back dismisses | Системна «Назад» | Діалог закрито без видалення | ✅ | ✅ | — |
+| DC-4 | iOS dismiss outside | Тап поза діалогом на iOS | Нічого не видалено | — | — | ✅ тап поза діалогом нічого не робить |
+| DC-5 | Delete All during search | Пошук, «Select Items», «Delete All» | Діалог називає лише знайдені; видаляються лише вони (свідома відмінність 7); подія `gallery_items_deleted` | ✅ поведінка; подія — зріз 5 | ✅ так само | ✅ «Delete 2 found designs?», 6 → 4; подія — зріз 5 |
+| DC-6 | Scan with linked designs | Видалити скан з двома дизайнами | Попередження про привʼязані дизайни | зріз 13 | зріз 13 | зріз 13 |
 
 Автотести:
 
@@ -232,11 +242,11 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| RM-1 | No leftovers after scan deletion | Видалити скан з превʼю, перевірити файли, перезапустити | Ні даних, ні превʼю; не зʼявляється після перезапуску. Референс лишає PNG (свідома відмінність 2) | 🟡 файл демо-превʼю видалено; перезапуск не перевіряється (дані в памʼяті) | 🟡 так само | |
-| RM-2 | Export PDF removed with the scan | Видалити скан з PDF у кеші | PDF видалено | не перевірено (зріз 12) | не перевірено (зріз 12) | |
-| RM-3 | Linked designs kept after scan deletion | Видалити скан з дизайнами | Дизайни лишаються без привʼязки | не перевірено (зріз 13) | не перевірено (зріз 13) | |
-| RM-4 | Partial failure | Вибрати 3, видалення одного зробити невдалим | 2 видалено, 1 лишився, «1 design could not be deleted» | ✅ | ✅ | |
-| RM-5 | Delete offline | Видалити без мережі | Працює | ✅ | ✅ | |
+| RM-1 | No leftovers after scan deletion | Видалити скан з превʼю, перевірити файли, перезапустити | Ні даних, ні превʼю; не зʼявляється після перезапуску. Референс лишає PNG (свідома відмінність 2) | 🟡 файл демо-превʼю видалено; перезапуск не перевіряється (дані в памʼяті) | 🟡 так само | не перевірено |
+| RM-2 | Export PDF removed with the scan | Видалити скан з PDF у кеші | PDF видалено | зріз 12 | зріз 12 | зріз 12 |
+| RM-3 | Linked designs kept after scan deletion | Видалити скан з дизайнами | Дизайни лишаються без привʼязки | зріз 13 | зріз 13 | зріз 13 |
+| RM-4 | Partial failure | Вибрати 3, видалення одного зробити невдалим | 2 видалено, 1 лишився, «1 design could not be deleted» | ✅ | ✅ | не перевірено вручну; авто |
+| RM-5 | Delete offline | Видалити без мережі | Працює | ✅ | ✅ | не перевірено: потрібен iPhone |
 
 Автотести:
 
@@ -249,9 +259,9 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| UP-1 | Counter after deletion | Вибрати 2 з 3 сканів, «Delete» | Режим вимкнено, «1 item», порожні групи зникли | ✅ | ✅ | |
-| UP-2 | Counter after partial failure | Вибрати 3 дизайни, один не видаляється | Список і лічильник показують те, що лишилось; повідомлення | ✅ 7 → 5 | ✅ 4 → 2 | |
-| UP-3 | Update offline | Видалити без мережі | Оновлення таке саме | ✅ | ✅ | |
+| UP-1 | Counter after deletion | Вибрати 2 з 3 сканів, «Delete» | Режим вимкнено, «1 item», порожні групи зникли | ✅ | ✅ | ✅ 3 → «1 item», порожня група зникла |
+| UP-2 | Counter after partial failure | Вибрати 3 дизайни, один не видаляється | Список і лічильник показують те, що лишилось; повідомлення | ✅ 7 → 5 | ✅ 4 → 2 | не перевірено вручну; авто (список і повідомлення) |
+| UP-3 | Update offline | Видалити без мережі | Оновлення таке саме | ✅ | ✅ | не перевірено: потрібен iPhone, автотесту немає |
 
 Автотести:
 
@@ -263,12 +273,12 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| A-1 | Screen reader on a card | TalkBack, режим вибору, фокус на вибраному | Назва, дата, «вибрано» | 🟡 у дереві: назва, дата, checkbox checked; TalkBack на слух не перевірено | 🟡 так само | |
-| A-2 | Empty state is readable | TalkBack на порожній вкладці | Текст озвучується | 🟡 тексти є в дереві; на слух не перевірено | 🟡 так само | |
-| A-3 | Focus after deletion | TalkBack, видалити два | Фокус на лічильнику, озвучено кількість | не перевірено: потрібен TalkBack; відкрите спостереження щодо «Delete All» у KAN-80 | не перевірено: потрібен TalkBack | |
-| A-4 | Focus after cancelling deletion | TalkBack, «Cancel» у діалозі | Фокус на дії видалення | не перевірено: потрібен TalkBack | не перевірено: потрібен TalkBack | |
-| A-5 | Bottom bar is read last | TalkBack, гортати елементи | Нижня панель після карток | не перевірено: потрібен TalkBack | не перевірено: потрібен TalkBack | |
-| A-6 | Largest font | Шрифт 200%: список, сітка, меню, вибір, діалог, пошук без результатів | Пошук, вкладки, «+», «Delete» доступні, текст не перекривається | ✅ | ✅ | |
+| A-1 | Screen reader on a card | TalkBack, режим вибору, фокус на вибраному | Назва, дата, «вибрано» | 🟡 у дереві: назва, дата, checkbox checked; TalkBack на слух не перевірено | 🟡 так само | 🟡 у дереві назва, дата, checkbox 0/1; VoiceOver не перевірено |
+| A-2 | Empty state is readable | TalkBack на порожній вкладці | Текст озвучується | 🟡 тексти є в дереві; на слух не перевірено | 🟡 так само | 🟡 тексти в дереві; VoiceOver не перевірено |
+| A-3 | Focus after deletion | TalkBack, видалити два | Фокус на лічильнику, озвучено кількість | не перевірено: потрібен TalkBack; відкрите спостереження щодо «Delete All» у KAN-80 | не перевірено: потрібен TalkBack | не перевірено: потрібен VoiceOver |
+| A-4 | Focus after cancelling deletion | TalkBack, «Cancel» у діалозі | Фокус на дії видалення | не перевірено: потрібен TalkBack | не перевірено: потрібен TalkBack | не перевірено: потрібен VoiceOver |
+| A-5 | Bottom bar is read last | TalkBack, гортати елементи | Нижня панель після карток | не перевірено: потрібен TalkBack | не перевірено: потрібен TalkBack | не перевірено: потрібен VoiceOver |
+| A-6 | Largest font | Шрифт 200%: список, сітка, меню, вибір, діалог, пошук без результатів | Пошук, вкладки, «+», «Delete» доступні, текст не перекривається | ✅ | ✅ | ✅ найбільший розмір iOS, темна тема: сітка, меню, вибір, діалог; порожній стан і пошук без результатів не дивились |
 
 Автотести:
 
@@ -283,11 +293,11 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| SC-1 | iPhone with LiDAR shows scans | Головний екран, вкладка Scans, нове сканування | Вкладки є, сканування запускається | — | — | |
-| SC-2 | iPhone without LiDAR hides scans | Головний екран | Жодного елемента про скани | — | — | |
-| SC-3 | Android phone without Depth API shows scans | Телефон без Depth API | Вкладки є, сканування запускається | не перевірено: потрібен телефон | не перевірено: потрібен телефон | |
-| SC-4 | Scans tab while ARCore services are missing | Емулятор без сервісів ARCore, «Add new scan» | Вкладка видима; запуск веде до встановлення ARCore | 🟡 вкладка видима; замість встановлення заглушка (зріз 6) | 🟡 так само | |
-| SC-5 | Scans tab offline | Без мережі відкрити Scans | Локальні скани, можна почати сканування | не перевірено: офлайн вкладку Scans не відкривали | 🟡 скани видно; сканування — заглушка | |
+| SC-1 | iPhone with LiDAR shows scans | Головний екран, вкладка Scans, нове сканування | Вкладки є, сканування запускається | — | — | не перевірено: потрібен iPhone з LiDAR; сканування — зріз 8 |
+| SC-2 | iPhone without LiDAR hides scans | Головний екран | Жодного елемента про скани | — | — | ✅ |
+| SC-3 | Android phone without Depth API shows scans | Телефон без Depth API | Вкладки є, сканування запускається | не перевірено: потрібен телефон | не перевірено: потрібен телефон | — |
+| SC-4 | Scans tab while ARCore services are missing | Емулятор без сервісів ARCore, «Add new scan» | Вкладка видима; запуск веде до встановлення ARCore | ✅ вкладка видима; встановлення ARCore — зріз 6 | ✅ так само | — |
+| SC-5 | Scans tab offline | Без мережі відкрити Scans | Локальні скани, можна почати сканування | не перевірено: офлайн вкладку Scans не відкривали | 🟡 скани видно; сканування — заглушка | не перевірено: потрібен iPhone з LiDAR |
 
 Автотести:
 
@@ -300,25 +310,27 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| PL-1 | English singular and plural | Кількості 0, 1, 2+ у лічильнику, виборі, діалозі | Однина для 1, множина для 0 і 2 | ✅ «0 items», «1 item», «2 designs», «1 design» | ✅ так само | |
-| PL-2 | Category names come from resources | Назви категорій скану | Обидві форми з ресурсів | не перевірено (зріз 8) | не перевірено (зріз 8) | |
-| PL-3 | Language with more plural forms | Тестова збірка з мовою one/few/many/other | Правильна форма без змін коду | не перевірено: потрібна тестова збірка | не перевірено: так само | |
-| PL-4 | Missing plural form in a translation | Переклад без форми | Форма other або англійська | не перевірено: так само | не перевірено: так само | |
-| PL-5 | Translation with mismatched placeholders | Зіпсовані параметри в перекладі | Перевірка ресурсів повідомляє; на екрані англійська | не перевірено: так само | не перевірено: так само | |
+| PL-1 | English singular and plural | Кількості 0, 1, 2+ у лічильнику, виборі, діалозі | Однина для 1, множина для 0 і 2 | ✅ «0 items», «1 item», «2 designs», «1 design» | ✅ так само | ✅ «0 items», «1 item», «3 items», «1 item selected», «2 items selected», «Delete 1 design?» |
+| PL-2 | Category names come from resources | Назви категорій скану | Обидві форми з ресурсів | зріз 8 | зріз 8 | зріз 8 |
+| PL-3 | Language with more plural forms | Тестова збірка з мовою one/few/many/other | Правильна форма без змін коду | авто | ✅ тестова збірка (нижче) | ✅ тестова збірка (нижче) |
+| PL-4 | Missing plural form in a translation | Переклад без форми | Форма other або англійська | авто | ✅ тестова збірка (нижче) | ✅ тестова збірка (нижче) |
+| PL-5 | Translation with mismatched placeholders | Зіпсовані параметри в перекладі | Перевірка ресурсів повідомляє; на екрані англійська | авто | авто | авто |
 
 Автотести:
 
-- PL-1, PL-3, PL-4, PL-5: `core/ui` `SafeStringsTest.kt`: `localization_PluralAndParameterizedStrings_englishSingularAndPlural`, `_languageWithMorePluralForms`, `_missingPluralFormUsesOther`, `_missingOtherFormShowsEnglish`, `_mismatchedPlaceholdersShowEnglish`; `flutter_app/test/l10n/arb_check_test.dart`: `localization_pluralAndParameterizedStrings_englishSingularAndPlural`, `_languageWithMoreForms`, `_mismatchedPlaceholders`, `_strippedToEnglish`
+- PL-1, PL-3, PL-4, PL-5: `core/ui` `SafeStringsTest.kt`: `localization_PluralAndParameterizedStrings_englishSingularAndPlural`, `_languageWithMorePluralForms`, `_missingPluralFormUsesOther`, `_missingOtherFormShowsEnglish`, `_mismatchedPlaceholdersShowEnglish`; перевірка ресурсів перекладу — `app` `TranslationResourcesTest.kt`; `flutter_app/test/l10n/arb_check_test.dart`: `localization_pluralAndParameterizedStrings_englishSingularAndPlural`, `_languageWithMoreForms`, `_mismatchedPlaceholders`, `_strippedToEnglish`
 - PL-2: немає
+
+PL-3 і PL-4 для Flutter пройдено разовою тестовою збіркою 2026-12-24: у копії `flutter_app` поза репозиторієм додано `app_uk.arb` з формами one/few/many/other для лічильника й лише `other` для вибору, виконано `flutter gen-l10n` без змін коду; 1, 3, 5, 21 дали one, few, many, one, відсутня форма — `other`, відсутній рядок — англійський. Перевірка йде в Dart, тому зараховується обом платформам.
 
 ## localization / Locale-aware number formatting
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| NM-1 | US region | Показати 1234.5 | `1,234.5` | не перевірено: у зрізі 3 немає таких чисел на екрані | не перевірено: так само | |
-| NM-2 | Region with its own English locale data | `de-DE`, 3.25 і 1234.5 | `3,25`, `1.234,5` | не перевірено: так само | не перевірено: так само | |
-| NM-3 | Region without English locale data | `uk-UA` | `3.25`, `1,234.5` | не перевірено: так само | не перевірено: так само | |
-| NM-4 | Unknown or missing region | Локаль без регіону | `en-001` | не перевірено: так само | не перевірено: так само | |
+| NM-1 | US region | Показати 1234.5 | `1,234.5` | авто; на екранах не видно | авто; на екранах не видно | авто |
+| NM-2 | Region with its own English locale data | `de-DE`, 3.25 і 1234.5 | `3,25`, `1.234,5` | авто | авто | авто |
+| NM-3 | Region without English locale data | `uk-UA` | `3.25`, `1,234.5` | авто | авто | авто |
+| NM-4 | Unknown or missing region | Локаль без регіону | `en-001` | авто | авто | авто |
 
 Автотести:
 
@@ -328,14 +340,14 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| DT-1 | US region | `en-US`, 12 годин | `Thursday, December 24, 2026 at 11:17 AM` | ✅ | ✅ | |
-| DT-2 | Device locale without English locale data | `uk-UA`, 24 години | `Thursday, 24 December 2026 at 11:31`, усе англійською | ✅ | ✅ | |
-| DT-3 | Device locale with English locale data | `de-DE`, 24 години | День перед місяцем, 24-годинний час | ✅ | ✅ | |
-| DT-4 | User chooses 12-hour time in a day-first region | `uk-UA`, 12 годин | `11:31 am` малими | ✅ | ✅ | |
-| DT-5 | User overrides 24-hour setting | `en-US`, 24 години | 24-годинний час | ✅ | ✅ | |
-| DT-6 | Export date near midnight | Експорт PDF о 00:30 | Локальна дата | не перевірено (зріз 12) | не перевірено (зріз 12) | |
-| DT-7 | Time zone changed after saving | Змінити пояс Київ → UTC, повернутись | Час на 2 години менший, порядок той самий | ✅ | ✅ | |
-| DT-8 | Unknown region | Локаль без регіону | `en-001`, без падіння | не перевірено: не задається в налаштуваннях емулятора | не перевірено: так само | |
+| DT-1 | US region | `en-US`, 12 годин | `Thursday, December 24, 2026 at 11:17 AM` | ✅ | ✅ | ✅ |
+| DT-2 | Device locale without English locale data | `uk-UA`, 24 години | `Thursday, 24 December 2026 at 11:31`, усе англійською | ✅ | ✅ | ✅ `Thursday, 24 December 2026 at 11:54` |
+| DT-3 | Device locale with English locale data | `de-DE`, 24 години | День перед місяцем, 24-годинний час | ✅ | ✅ | ✅ de_DE |
+| DT-4 | User chooses 12-hour time in a day-first region | `uk-UA`, 12 годин | `11:31 am` малими | ✅ | ✅ | ✅ uk_UA, 12 годин: `11:58 am` |
+| DT-5 | User overrides 24-hour setting | `en-US`, 24 години | 24-годинний час | ✅ | ✅ | ✅ en_US, 24 години: `11:58` |
+| DT-6 | Export date near midnight | Експорт PDF о 00:30 | Локальна дата | зріз 12 | зріз 12 | зріз 12 |
+| DT-7 | Time zone changed after saving | Змінити пояс Київ → UTC, повернутись | Час на 2 години менший, порядок той самий | ✅ | ✅ | не перевірено; авто покриває лише час, не порядок |
+| DT-8 | Unknown region | Локаль без регіону | `en-001`, без падіння | авто | авто | авто |
 
 Автотести:
 
@@ -345,7 +357,7 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 ## Автотести, запущені 2026-12-24
 
-- Android: `:feature:gallery`, `:core:data`, `:core:ui`, `:core:ar` `testDebugUnitTest` — 374 тести, 0 падінь.
+- Android: `:feature:gallery`, `:core:data`, `:core:ui`, `:core:ar` `testDebugUnitTest` — 374 тести, 0 падінь; окремо `:app` `TranslationResourcesTest` (PL-5) — пройшов.
 - Flutter: `test/features/gallery`, `test/core/formats`, `test/core/platform/device_settings_test.dart`, `test/l10n/arb_check_test.dart`, `test/l10n/localization_test.dart` — 261 тест, усі пройшли.
 
 ## Звірка з референсом (за кодом, iOS-застосунок не запускався)
@@ -366,23 +378,69 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 ## Чому рядки матриці не ✅
 
-| Вимога | Що лишилось |
-|---|---|
-| Scans mode availability | телефон без Depth API, встановлення ARCore (зріз 6), справжнє сканування, iPhone |
-| Plural and parameterized strings | назви категорій (зріз 8); сценарії з тестовим перекладом покрито лише unit-тестами |
-| Locale-aware number formatting | на екранах зрізу 3 немає дробових чи чотиризначних чисел; лише unit-тести |
-| Locale-aware date and time formatting | дата PDF (зріз 12), локаль без регіону вручну |
-| Gallery main screen | гайд — заглушка (зріз 4); телефон з ARCore; у нативному «2 items» лічильником вручну не показано |
-| Grouping by date | «Same minute» вручну: потрібне справжнє сховище (unit-тести проходять) |
-| Gallery content loading | справжнє сховище: нове збереження, помилка читання й оновлення |
-| Delete confirmation | подія аналітики (зріз 5), привʼязані дизайни (зріз 13) |
-| Deleted items are removed completely | справжнє сховище, PDF (зріз 12), привʼязані дизайни (зріз 13) |
-| Gallery accessibility | TalkBack на слух і порядок обходу |
+| Вимога | Android | Flutter Android | Flutter iOS |
+|---|---|---|---|
+| Scans mode availability | SC-3: телефон без Depth API; SC-5: офлайн вкладку Scans не відкривали | SC-3: телефон без Depth API | SC-1, SC-5: iPhone з LiDAR |
+| Locale-aware number formatting | див. нижче | див. нижче | див. нижче |
+| Deleted items are removed completely | RM-1 (сумнів) | RM-1 (сумнів) | RM-1 (сумнів), RM-5 |
+| Gallery accessibility | A-1…A-5: TalkBack | A-1…A-5: TalkBack | A-1…A-5: VoiceOver |
+| Gallery main screen | ✅ | ✅ | MS-2: iPhone з LiDAR; MS-4: офлайн на iPhone |
+| Designs and Scans tabs | ✅ | ✅ | вкладки на iOS вручну ще не бачили: iPhone з LiDAR |
+| Gallery updates after deletion | ✅ | ✅ | UP-3: офлайн на iPhone |
+| Locale-aware date and time formatting | ✅ | ✅ | DT-7: порядок списку після зміни пояса не перевірено; можна на симуляторі, телефон не потрібен |
 
-За ADR-011 п. 1.2 сценарії, що чекають пізнішої фічі, перевіряються в DoD її зрізу й самі номер зрізу рядка не змінюють. Тут для них поставлено 🟡, бо вони не пройдені.
+**Числа.** Основну поведінку (дробові й чотиризначні числа у форматі регіону) на екранах зрізу 3 побачити ніде. NM-1…NM-4 проходять лише автотестами, тому правило «побачити вручну хоча б раз» не виконане і рядок лишається 🟡. ADR-011 п. 1.3 ставить числа в зріз 3, тож техлід має вирішити: зарахувати автотести чи перенести рядок.
+
+**Повне видалення.** RM-1 — основа рядка — вимагає, щоб елемент не повернувся після перезапуску, а демо-сховище відновлює елементи щозапуску і сканів по-справжньому не зберігає (це зріз 8), тому ні вручну, ні тестом цього не видно. Техлід може перенести RM-1 на зріз 8 і тоді закрити рядок.
+
+**Чому «Gallery content loading» ✅.** Читання, помилку й повторну спробу перевірено тестами з фейковим сховищем, а зріз 3 за ADR-011 — це галерея на фейковому сховищі; показ елементів і читання офлайн бачили вручну, LD-1 чекає збереження (зріз 8).
+
+## Прогін на телефонах (для техліда)
+
+Тільки те, чого не перевірити без телефона. Потрібні debug-збірки: демо-дані є лише в них. Flutter debug на iPhone відкривається тільки з `flutter run` по кабелю, не з іконки.
+
+**Не перевірити зараз:** плавність прокрутки Flutter у release. У release і profile демо-сховища немає, галерея порожня; міряти можна, коли зʼявиться справжнє збереження.
+
+### Android-телефон з ARCore (нативний і Flutter, `add-gallery` 4.2)
+
+| № | Крок | Очікуваний результат | Нативний | Flutter |
+|---|---|---|---|---|
+| 1 | Увімкнути TalkBack, «Select Items», вибрати картку, навести на неї | Озвучено назву, дату і «вибрано» (A-1) | | |
+| 2 | Спорожнити Scans, навести на порожній стан | Текст і підказка озвучуються (A-2) | | |
+| 3 | Вибрати 2 дизайни, «Delete», «Cancel» | Фокус повертається на «Delete» (A-4) | | |
+| 4 | Той самий вибір, «Delete», підтвердити | Фокус на лічильнику, озвучено нову кількість (A-3) | | |
+| 5 | «Select Items», «Delete All», підтвердити | Фокус на лічильнику «0 items»; на нативному це відкрите спостереження KAN-80 (A-3) | | |
+| 6 | Гортати екран свайпом до кінця | Нижню панель озвучено після карток (A-5) | | |
+| 7 | Accessibility Scanner на списку, сітці, режимі вибору й діалозі | Немає зауважень щодо підписів, контрасту й розміру цілей | | |
+| 8 | Телефон без Depth API, якщо є: головний екран, вкладка Scans | Вкладки є, Scans відкривається (SC-3) | | |
+
+### iPhone з LiDAR (Flutter)
+
+| № | Крок | Очікуваний результат | Результат |
+|---|---|---|---|
+| 1 | Холодний старт | «Designs», «Search», гайд, меню, лічильник, вкладки Designs і Scans, «+» (MS-2) | |
+| 2 | Вкладка Scans, потім перезапуск | Лише скани й їх лічильник; після старту Designs (TB-1) | |
+| 3 | Scans, відкрити скан, повернутись | Лишається вкладка Scans (TB-3) | |
+| 4 | Увімкнути сітку, перейти на іншу вкладку | Теж сітка (VW-2) | |
+| 5 | Спорожнити Scans | Порожній стан саме про скани (EM-2) | |
+| 6 | Режим «літак», відкрити Scans, «+», «Add new scan» | Локальні скани видно, запуск не блокується мережею; зараз відкривається заглушка (SC-5) | |
+| 7 | VoiceOver на картці скану в режимі вибору | Назва, дата, «вибрано» (A-1) | |
+
+### iPhone без LiDAR (Flutter)
+
+| № | Крок | Очікуваний результат | Результат |
+|---|---|---|---|
+| 1 | Режим «літак», перезапустити | Ті самі елементи, лише банер «Internet connection lost» (MS-4, LD-5) | |
+| 2 | Там же видалити один дизайн | Видалено, лічильник і групи оновились (RM-5, UP-3) | |
+| 3 | VoiceOver, режим вибору, фокус на вибраній картці | Назва, дата, «вибрано» (A-1) | |
+| 4 | VoiceOver, «Delete All», підтвердити | Порожній стан озвучується, фокус на лічильнику (A-2, A-3) | |
+| 5 | Перезапустити, вибрати 2, «Delete», «Cancel» | Фокус на «Delete» (A-4) | |
+| 6 | Гортати екран свайпом до кінця | Нижню панель озвучено після карток (A-5) | |
+| 7 | Найбільший шрифт доступності, VoiceOver, відкрити діалог видалення | «Cancel» і «Delete» озвучуються як кнопки | |
 
 ## Спостереження (не розбіжності з вимогами)
 
 - Панель вибору напівпрозора (`gallery.md` §3.8, фон 75%): назва й дата картки під нею накладаються на «N items selected» і «Delete» в обох клієнтах і читаються погано. Питання до дизайну.
 - Банер «Internet connection lost» закриває лічильник, доки показаний (`gallery.md` §1.5 це дозволяє).
-
+- Розмір шрифту доступності iOS більший за 200% з `gallery.md` §7.4: заголовок обрізається до «Desig…», у сітці «Bedroom» рветься посеред слова. Не порушення вимоги, питання до дизайну.
+- На тому ж розмірі «Cancel» і «Delete» в діалозі iOS показані в дереві як StaticText, а не Button (на звичайному — Button). Натискання працює; перевірити з VoiceOver (крок 7 таблиці iPhone без LiDAR).
