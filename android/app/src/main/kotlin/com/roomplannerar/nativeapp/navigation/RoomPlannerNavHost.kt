@@ -34,8 +34,8 @@ fun RoomPlannerNavHost(modifier: Modifier = Modifier) {
         composable<GalleryDestination> {
             val openStub = { navController.navigate(ComingSoonDestination) }
             // TODO(KAN-87, second PR): the AR screen instead of the stub.
-            ArEntryRoute(onOpenAr = { openStub() }) { creating, start ->
-                GalleryRoute(onOpenComingSoon = openStub, onCreate = start, creating = creating)
+            ArEntryRoute(onOpenAr = { openStub() }) { checking, opening, start ->
+                GalleryRoute(onOpenComingSoon = openStub, onCreate = start, creating = checking, opening = opening)
             }
         }
         composable<ComingSoonDestination> {
