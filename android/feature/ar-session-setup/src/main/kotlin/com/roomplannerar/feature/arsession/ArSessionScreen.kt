@@ -83,7 +83,6 @@ fun ArSessionScreen(
     val failed = uiState is ArSessionState.Failed
     // The system back does what the button on screen does; after a failure that is "Close".
     BackHandler { onAction(if (failed) ArSessionAction.Close else leave) }
-    KeepScreenOn()
     PublishTopBannerInset(0.dp, overMedia = !failed)
 
     Box(modifier.fillMaxSize()) {
@@ -244,16 +243,6 @@ private fun StatusBarShade() {
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val shade = Brush.verticalGradient(listOf(MaterialTheme.colorScheme.scrim, Color.Transparent))
     Box(Modifier.fillMaxWidth().height(top + GradientExtra).background(shade))
-}
-
-/** The screen must not go off while the person only holds the phone. */
-@Composable
-private fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
 }
 
 /** The point the scan goes by; decoration for the eyes only. */

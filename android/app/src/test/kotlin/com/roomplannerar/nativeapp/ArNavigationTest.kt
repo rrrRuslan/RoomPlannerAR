@@ -1,0 +1,160 @@
+package com.roomplannerar.nativeapp
+
+import android.Manifest
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.core.app.ApplicationProvider
+import com.roomplannerar.core.ar.capability.ArServicesInstallResult
+import com.roomplannerar.core.ar.capability.ArServicesInstaller
+import com.roomplannerar.core.ar.capability.ArServicesState
+import com.roomplannerar.core.ar.capability.ArSupport
+import com.roomplannerar.core.ar.capability.DepthSupport
+import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
+import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
+import com.roomplannerar.core.ar.session.ArSessionFactory
+import com.roomplannerar.core.ar.session.FakeArSession
+import com.roomplannerar.core.data.flags.LocalFlag
+import com.roomplannerar.core.data.launch.BusyRegistry
+import com.roomplannerar.core.data.model.GalleryItemKind
+import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import com.roomplannerar.feature.arentry.ArEntryViewModel
+import com.roomplannerar.feature.arentry.CameraPermission
+import com.roomplannerar.feature.arsession.ArSessionViewModel
+import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class ArNavigationTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val sessions = mutableListOf<FakeArSession>()
+    private val busy = BusyRegistry()
+
+    private class Flag : LocalFlag {
+        private var value = false
+
+        override fun isSet() = value
+
+        override fun set(value: Boolean) {
+            this.value = value
+        }
+    }
+
+    private fun entry() =
+        ArEntryViewModel(
+            DeviceCapabilityChecker {
+                DeviceCapabilityProfile(ArSupport.SUPPORTED, ArServicesState.READY, DepthSupport.SUPPORTED)
+            },
+            ArServicesInstaller { ArServicesInstallResult.READY },
+            CameraPermission(Flag(), Flag()),
+            Flag(),
+        )
+
+    private fun session() =
+        ArSessionViewModel(
+            ArSessionFactory { FakeArSession().also { sessions += it } },
+            busy,
+            SavedStateHandle(),
+        )
+
+    @Before
+    fun show() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(Manifest.permission.CAMERA)
+        composeRule.setContent {
+            RoomPlannerTheme {
+                RoomPlannerNavHost(
+                    arEntry = { viewModel { entry() } },
+                    arSession = { viewModel { session() } },
+                    gallery = { _, create, _, _ ->
+                        Column {
+                            TextButton(onClick = { create(GalleryItemKind.Design) }) { Text(NEW_DESIGN) }
+                            TextButton(onClick = { create(GalleryItemKind.Scan) }) { Text(NEW_SCAN) }
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    /** The AR screen has a spinner that never stops, so the clock is moved by hand. */
+    private fun press(text: String) {
+        composeRule.onNodeWithText(text).performClick()
+        settle()
+    }
+
+    private fun back() {
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
+
+    /** The entry steps go between the main looper and the composition, then the transition runs. */
+    private fun settle() {
+        composeRule.mainClock.autoAdvance = false
+        repeat(ROUNDS) {
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(ROUND_MILLIS)
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun arSessionSetup_newDesignOpensTheArSession_afterTheEntryChecks() {
+        press(NEW_DESIGN)
+
+        composeRule.onNodeWithText("Starting").assertExists()
+        composeRule.onNodeWithText(NEW_DESIGN).assertDoesNotExist()
+        assertEquals(1, sessions.size)
+    }
+
+    @Test
+    fun arSessionSetup_exitBeforeTheSessionIsReady_exitClosesAndTheNextEntryIsNew() {
+        press(NEW_DESIGN)
+        press("Cancel")
+
+        composeRule.onNodeWithText("Starting").assertDoesNotExist()
+        assertEquals(true, sessions.single().isClosed)
+        assertFalse(busy.isBusy.value)
+
+        press(NEW_DESIGN)
+        assertEquals(2, sessions.size)
+        assertFalse(sessions.last().isClosed)
+
+        back()
+        composeRule.onNodeWithText(NEW_DESIGN).assertExists()
+        assertEquals(true, sessions.last().isClosed)
+    }
+
+    @Test
+    fun arSessionSetup_newDesignOpensTheArSession_newScanStaysOnTheStub() {
+        press(NEW_SCAN)
+
+        composeRule.onNodeWithText("Starting").assertDoesNotExist()
+        assertEquals(0, sessions.size)
+    }
+
+    private companion object {
+        const val NEW_DESIGN = "new design"
+        const val NEW_SCAN = "new scan"
+        const val ROUNDS = 10
+        const val ROUND_MILLIS = 200L
+    }
+}
