@@ -1,25 +1,21 @@
 package com.roomplannerar.ar_bridge
 
 import android.app.Activity
-import android.content.Context
-import android.graphics.Color
-import android.view.View
 import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
 import com.roomplannerar.core.ar.capability.ArCoreServicesInstaller
+import com.roomplannerar.core.ar.session.ArSessionModel
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.StandardMessageCodec
-import io.flutter.plugin.platform.PlatformView
-import io.flutter.plugin.platform.PlatformViewFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 
 /**
- * Android side of `ar_bridge`. The capability profile and the installation of the AR services come from
- * `android/core/ar`; the AR view and the session events are still stubs (TODO(ar-dev): `add-ar-session-setup`).
+ * Android side of `ar_bridge`: passes calls, session states and the AR view between Dart and `android/core/ar`.
  * Channel names must match `lib/src/ar_bridge_channels.dart`.
  */
 class ArBridgePlugin :
@@ -32,11 +28,15 @@ class ArBridgePlugin :
     private var eventSink: EventChannel.EventSink? = null
     private var capabilityProfile: CapabilityProfileHandler? = null
     private var arServices: ArServicesHandler? = null
+    private var arSession: ArSessionHandler? = null
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         capabilityProfile = CapabilityProfileHandler(ArCoreCapabilityChecker(binding.applicationContext), MainScope())
         arServices = ArServicesHandler(ArCoreServicesInstaller(binding.applicationContext), MainScope())
+        val session =
+            ArSessionHandler(::ArSessionModel, CoroutineScope(Dispatchers.Main.immediate)) { eventSink?.success(it) }
+        arSession = session
         methodChannel =
             MethodChannel(binding.binaryMessenger, METHOD_CHANNEL).also {
                 it.setMethodCallHandler(this)
@@ -45,7 +45,7 @@ class ArBridgePlugin :
             EventChannel(binding.binaryMessenger, EVENT_CHANNEL).also {
                 it.setStreamHandler(this)
             }
-        binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory())
+        binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory(session) { activity })
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -53,8 +53,10 @@ class ArBridgePlugin :
         eventChannel?.setStreamHandler(null)
         capabilityProfile?.cancel()
         arServices?.cancel()
+        arSession?.close()
         capabilityProfile = null
         arServices = null
+        arSession = null
         methodChannel = null
         eventChannel = null
         eventSink = null
@@ -80,7 +82,7 @@ class ArBridgePlugin :
         when (call.method) {
             "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             "installArServices" -> arServices?.handle(activity, result) ?: result.notImplemented()
-            else -> result.notImplemented()
+            else -> arSession?.handle(call.method, result) ?: result.notImplemented()
         }
     }
 
@@ -88,32 +90,11 @@ class ArBridgePlugin :
         arguments: Any?,
         events: EventChannel.EventSink?,
     ) {
-        // No session yet: events ({"state": <wire name>}) are sent once
-        // android/core/ar drives a real session.
         eventSink = events
     }
 
     override fun onCancel(arguments: Any?) {
         eventSink = null
-    }
-
-    private class ArViewFactory : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
-        override fun create(
-            context: Context,
-            viewId: Int,
-            args: Any?,
-        ): PlatformView = StubArView(context)
-    }
-
-    /** Placeholder until the SceneView-based AR view from android/core/ar. */
-    private class StubArView(
-        context: Context,
-    ) : PlatformView {
-        private val view = View(context).apply { setBackgroundColor(Color.BLACK) }
-
-        override fun getView(): View = view
-
-        override fun dispose() = Unit
     }
 
     companion object {
