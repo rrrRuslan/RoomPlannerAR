@@ -37,7 +37,8 @@ import com.roomplannerar.core.ui.dialog.DialogCard
 
 private val IconSize = 96.dp
 
-enum class CameraDialog { Settings, SettingsNotOpened, BlockedByPolicy }
+/** The dialogs of the steps before AR; [ServicesNeeded] follows a refused installation (ar-session.md, 1.3). */
+enum class CameraDialog { Settings, SettingsNotOpened, BlockedByPolicy, ServicesNeeded }
 
 /** Full screen before the system request (ar-session.md, 1.5): "Continue" is the only action; "Back" cancels. */
 @Composable
@@ -93,7 +94,7 @@ fun CameraExplanationScreen(
     }
 }
 
-/** The dialogs of a camera that cannot be requested (ar-session.md, 1.6). */
+/** A dialog with "OK", or "Cancel" and "Open Settings" (ar-session.md, 1.3 and 1.6). */
 @Composable
 fun CameraDialogContent(
     dialog: CameraDialog,
@@ -137,6 +138,7 @@ private val CameraDialog.title: Int
             CameraDialog.Settings -> R.string.ar_entry_settings_title
             CameraDialog.SettingsNotOpened -> R.string.ar_entry_settings_failed_title
             CameraDialog.BlockedByPolicy -> R.string.ar_entry_blocked_title
+            CameraDialog.ServicesNeeded -> R.string.ar_entry_services_needed_title
         }
 
 @get:StringRes
@@ -146,4 +148,5 @@ private val CameraDialog.message: Int
             CameraDialog.Settings -> R.string.ar_entry_settings_message
             CameraDialog.SettingsNotOpened -> R.string.ar_entry_settings_failed_message
             CameraDialog.BlockedByPolicy -> R.string.ar_entry_blocked_message
+            CameraDialog.ServicesNeeded -> R.string.ar_entry_services_needed_message
         }

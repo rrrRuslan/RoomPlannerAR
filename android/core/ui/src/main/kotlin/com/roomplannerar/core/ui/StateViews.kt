@@ -71,6 +71,7 @@ fun MessageState(
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
     actionLoading: Boolean = false,
+    titleModifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         Column(
@@ -97,7 +98,7 @@ fun MessageState(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
+                modifier = titleModifier.semantics { heading() },
             )
             if (message != null) {
                 Spacer(Modifier.size(Spacing.sm))
