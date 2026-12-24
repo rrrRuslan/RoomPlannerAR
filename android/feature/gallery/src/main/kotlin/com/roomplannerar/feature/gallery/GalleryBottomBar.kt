@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.MinTouchTarget
 import com.roomplannerar.core.designsystem.theme.Spacing
@@ -91,7 +92,7 @@ internal fun GalleryBottomBar(
     selected: GalleryTab,
     onSelect: (GalleryTab) -> Unit,
     @StringRes busy: Int?,
-    onOpen: () -> Unit,
+    onCreate: (GalleryItemKind) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val background = MaterialTheme.colorScheme.background
@@ -120,7 +121,7 @@ internal fun GalleryBottomBar(
                 Tab(tab.texts, tab == selected, { onSelect(tab) }, Modifier.weight(1f))
             }
         }
-        GalleryFab(busy, onOpen)
+        GalleryFab(busy, onCreate)
     }
 }
 

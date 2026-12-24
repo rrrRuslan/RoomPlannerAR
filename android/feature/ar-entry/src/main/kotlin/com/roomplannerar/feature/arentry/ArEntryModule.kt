@@ -16,9 +16,20 @@ import javax.inject.Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class CameraDenied
 
+/** "Got it" on the lower-accuracy warning: once per installation. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class LowerAccuracyAcknowledged
+
 @Module
 @InstallIn(SingletonComponent::class)
 internal object ArEntryModule {
+    @Provides
+    @LowerAccuracyAcknowledged
+    fun lowerAccuracyAcknowledged(
+        @ApplicationContext context: Context,
+    ): LocalFlag = FileFlag(File(context.noBackupFilesDir, "ar-entry/lower-accuracy-acknowledged"))
+
     @Provides
     @CameraDenied
     fun cameraDenied(

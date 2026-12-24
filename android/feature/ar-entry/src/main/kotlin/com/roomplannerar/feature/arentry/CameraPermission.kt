@@ -20,6 +20,9 @@ enum class CameraStatus { Granted, Requestable, NeedsSettings, BlockedByPolicy }
 /**
  * Android does not tell "never asked" from "don't ask again": both have no rationale. So a denial seen once (the
  * rationale) is remembered until the access is granted. A closed request leaves no rationale and no mark.
+ *
+ * The mark can be wrong after Settings ("Ask every time" looks like "don't ask again"), and a denial made in Settings
+ * leaves none. So the mark is dropped on the way to Settings, and set again when a request is refused unasked.
  */
 class CameraPermission
     @Inject
@@ -50,6 +53,12 @@ class CameraPermission
                     CameraStatus.Requestable
                 }
             }
+
+        /** The user goes to Settings and may change the mode there, which cannot be read back. */
+        fun forgetDenial() = denied.set(false)
+
+        /** The system answered a request without showing it: only Settings can help now. */
+        fun rememberRefusal() = denied.set(true)
     }
 
 /** Reads [CameraFacts] of this moment. */

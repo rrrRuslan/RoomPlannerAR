@@ -42,11 +42,12 @@ private val DialogMaxHeight = 560.dp
 
 /**
  * A dialog window over the `scrim` token instead of the platform dim, over the whole screen and under the system bars.
- * [onDismiss] is null when it has to stay.
+ * [onDismiss] is null when it has to stay; it is also the tap outside unless [onTapOutside] says otherwise.
  */
 @Composable
 fun ScrimDialog(
     onDismiss: (() -> Unit)?,
+    onTapOutside: (() -> Unit)? = onDismiss,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -69,7 +70,7 @@ fun ScrimDialog(
                 isAppearanceLightNavigationBars = false
             }
         }
-        val dismiss by rememberUpdatedState(onDismiss)
+        val dismiss by rememberUpdatedState(onTapOutside)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // A tap outside of the content. No click semantics: the screen reader must not meet the whole screen.
             Box(

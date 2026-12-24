@@ -41,7 +41,7 @@ class GalleryRouteTest {
             )
         runBlocking { repository.emit(listOf(GalleryItem("1", GalleryItemKind.Design, "Kitchen", Instant.EPOCH))) }
         composeRule.setContent {
-            RoomPlannerTheme { GalleryRoute(onOpenComingSoon = { opened++ }, viewModel = viewModel) }
+            RoomPlannerTheme { GalleryRoute(onCreate = {}, onOpenComingSoon = { opened++ }, viewModel = viewModel) }
         }
     }
 
