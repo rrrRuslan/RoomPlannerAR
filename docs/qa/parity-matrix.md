@@ -6,7 +6,7 @@
 
 Пріоритет: `must` — обовʼязково для першого релізу (рішення техліда 2026-12-18: усі рядки `must`).
 
-Зріз: номер вертикального зрізу фази 3, у якому рядок має стати зеленим (`1`–`15`, зріз 7 поділено на `7a` і `7b`). Порядок зрізів, правило призначення рядків і правило закриття — [ADR-011](../adr/ADR-011-phase-3-slices.md). Зріз закрито, коли всі його рядки ✅ у всіх колонках, крім «—».
+Зріз: номер вертикального зрізу фази 3, у якому рядок має стати зеленим (`1`–`15`, зріз 7 поділено на `7a` і `7b`). Порядок зрізів, правило призначення рядків і правило закриття — [ADR-011](../adr/ADR-011-phase-3-slices.md). Зріз закрито, коли всі його рядки ✅ у всіх колонках, крім «—». Коли рядок отримує ✅ (ручна перевірка чи автотест) — там само, п. 3.
 
 | Функція | Spec | Тікет | Пріоритет | Зріз | Бекенд | Android | Flutter iOS | Flutter Android |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@
 | Externalized interface strings | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
 | Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
 | Plural and parameterized strings | localization | KAN-24 | must | 3 | — | ✅ | ✅ | ✅ |
-| Locale-aware number formatting | localization | KAN-24 | must | 3 | — | 🟡 | 🟡 | 🟡 |
+| Locale-aware number formatting | localization | KAN-24 | must | 9 | — | 🟡 | 🟡 | 🟡 |
 | Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Measurement system follows the device region | localization | KAN-24 | must | 8 | — | ❌ | ❌ | ❌ |
 | Measurement display formats | localization | KAN-24 | must | 12 | — | ❌ | ❌ | ❌ |
@@ -146,7 +146,7 @@
 | Open a saved scan | gallery | KAN-28 | must | 9 | — | ❌ | ❌ | ❌ |
 | Selection mode | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
 | Delete confirmation | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
-| Deleted items are removed completely | gallery | KAN-28 | must | 3 | — | 🟡 | 🟡 | 🟡 |
+| Deleted items are removed completely | gallery | KAN-28 | must | 8 | — | 🟡 | 🟡 | 🟡 |
 | Gallery updates after deletion | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Gallery accessibility | gallery | KAN-28 | must | 3 | — | 🟡 | 🟡 | 🟡 |
 | Start a new scan | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
