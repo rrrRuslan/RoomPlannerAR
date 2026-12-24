@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.arsession
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -24,13 +25,15 @@ class ArSessionViewModelTest {
     private val busy = BusyRegistry()
     private val store = ViewModelStore()
 
+    private val savedState = SavedStateHandle()
+
     private fun viewModel(): ArSessionViewModel {
         val sessions =
             ArSessionFactory {
                 opened++
                 session
             }
-        val factory = viewModelFactory { initializer { ArSessionViewModel(sessions, busy) } }
+        val factory = viewModelFactory { initializer { ArSessionViewModel(sessions, busy, savedState) } }
         return ViewModelProvider.create(store, factory)[ArSessionViewModel::class]
     }
 
@@ -49,6 +52,15 @@ class ArSessionViewModelTest {
             viewModel()
             assertEquals(1, opened)
         }
+
+    @Test
+    fun arSessionSetup_backgroundingAndReturningToTheArSession_restoredProcessIsMarked() {
+        assertFalse(viewModel().isRestored)
+        store.clear()
+
+        // The same saved state with a new ViewModel: only the process death leaves it.
+        assertTrue(viewModel().isRestored)
+    }
 
     @Test
     fun arSessionSetup_surroundingsScanProgress_commandsReachTheSession() {

@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object GalleryDestination
 
+/** The AR screen of a new design; it opens only after the steps of `ar-entry`. */
+@Serializable
+data object ArSessionDestination
+
 /** Stands for screens of later slices. */
 @Serializable
 data object ComingSoonDestination

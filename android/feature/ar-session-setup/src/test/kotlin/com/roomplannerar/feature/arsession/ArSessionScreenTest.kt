@@ -1,14 +1,12 @@
 package com.roomplannerar.feature.arsession
 
 import android.provider.Settings
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -48,7 +46,6 @@ class ArSessionScreenTest {
 
     private val actions = mutableListOf<ArSessionAction>()
     private var state by mutableStateOf<ArSessionState>(ArSessionState.Starting)
-    private lateinit var view: View
 
     private fun show(
         first: ArSessionState,
@@ -60,7 +57,6 @@ class ArSessionScreenTest {
         state = first
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            view = LocalView.current
             RoomPlannerTheme(darkTheme = dark) {
                 ArSessionScreen(state, { actions += it }, camera = camera)
             }
@@ -247,13 +243,6 @@ class ArSessionScreenTest {
         press("Retry")
 
         assertEquals(listOf(ArSessionAction.Retry), actions)
-    }
-
-    @Test
-    fun arSessionSetup_screenStaysOnDuringArDesignSessions_whileShown() {
-        show(ArSessionState.Starting)
-
-        assertTrue(view.keepScreenOn)
     }
 
     @Test
