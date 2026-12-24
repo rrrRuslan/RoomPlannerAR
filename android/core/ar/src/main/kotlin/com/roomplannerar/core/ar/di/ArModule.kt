@@ -2,6 +2,8 @@ package com.roomplannerar.core.ar.di
 
 import android.content.Context
 import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
+import com.roomplannerar.core.ar.capability.ArCoreServicesInstaller
+import com.roomplannerar.core.ar.capability.ArServicesInstaller
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import dagger.Module
 import dagger.Provides
@@ -16,4 +18,9 @@ internal object ArModule {
     fun deviceCapabilityChecker(
         @ApplicationContext context: Context,
     ): DeviceCapabilityChecker = ArCoreCapabilityChecker(context)
+
+    @Provides
+    fun arServicesInstaller(
+        @ApplicationContext context: Context,
+    ): ArServicesInstaller = ArCoreServicesInstaller(context)
 }
