@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ar_entry_camera_title">Camera access</string>
+  <string name="ar_entry_camera_message">RoomPlannerAR uses the camera to show furniture in your room and to scan rooms.</string>
+  <string name="ar_entry_continue">Continue</string>
+  <string name="ar_entry_settings_title">Camera access is off</string>
+  <string name="ar_entry_settings_message">To create a design, allow camera access in Settings.</string>
+  <string name="ar_entry_cancel">Cancel</string>
+  <string name="ar_entry_open_settings">Open Settings</string>
+  <string name="ar_entry_settings_failed_title">Turn on the camera</string>
+  <string name="ar_entry_settings_failed_message">Open Settings, then Apps, RoomPlannerAR, Permissions, and allow Camera.</string>
+  <string name="ar_entry_blocked_title">Camera is blocked</string>
+  <string name="ar_entry_blocked_message">Camera access is blocked by restrictions on this device.</string>
+  <string name="ar_entry_ok">OK</string>
+  <string name="ar_entry_close">Close</string>
+  <string name="ar_entry_offline_message">Internet connection is required to check AR support on this device.</string>
+  <string name="ar_entry_services_offline_message">Internet connection is required to install or update Google Play Services for AR.</string>
+  <string name="ar_entry_check_failed_message">AR support could not be checked. Please try again.</string>
+  <string name="ar_entry_services_failed_message">Google Play Services for AR could not be installed. Please try again.</string>
+  <string name="ar_entry_unsupported_title">AR is not available</string>
+  <string name="ar_entry_unsupported_message">This device does not support AR, so you can\'t create designs on it.</string>
+  <string name="ar_entry_accuracy_title">Lower accuracy on this device</string>
+  <string name="ar_entry_accuracy_message">Item placement and room scanning may be less accurate on this device.</string>
+  <string name="ar_entry_got_it">Got it</string>
+  <string name="ar_entry_services_needed_title">AR services needed</string>
+  <string name="ar_entry_services_needed_message">To use AR, install Google Play Services for AR. You can try again any time.</string>
+</resources>

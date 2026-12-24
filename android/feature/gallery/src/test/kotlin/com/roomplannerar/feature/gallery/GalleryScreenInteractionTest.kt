@@ -53,6 +53,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.roomplannerar.core.data.gallery.DateGroup
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
@@ -84,6 +85,7 @@ class GalleryScreenInteractionTest {
     private var tab by mutableStateOf(GalleryTab.Designs)
 
     private var launching by mutableStateOf(false)
+    private val created = mutableListOf<GalleryItemKind>()
 
     private var checkingAr by mutableStateOf(false)
 
@@ -105,6 +107,7 @@ class GalleryScreenInteractionTest {
                     formats = testFormats,
                     tab = tab,
                     launching = launching,
+                    onCreate = { created += it },
                     checkingAr = checkingAr,
                     grid = grid,
                     selected = selected,
@@ -250,7 +253,8 @@ class GalleryScreenInteractionTest {
         }
         composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).performClick()
 
-        assertEquals(List(3) { GalleryAction.Open }, actions)
+        assertEquals(listOf(GalleryItemKind.Design, GalleryItemKind.Scan), created)
+        assertEquals(listOf(GalleryAction.Open), actions)
         composeRule.onNodeWithText("Add new design").assertDoesNotExist()
     }
 
