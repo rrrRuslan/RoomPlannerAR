@@ -120,6 +120,20 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'cameraRestrictedTitle',
     'cameraRestrictedMessage',
     'cameraOk',
+    'arEntryClose',
+    'arEntryOk',
+    'arEntryOfflineMessage',
+    'arEntryServicesOfflineMessage',
+    'arEntryCheckFailedMessage',
+    'arEntryServicesFailedMessage',
+    'arEntryUnsupportedTitle',
+    'arEntryUnsupportedMessage',
+    'arEntryServicesNeededTitle',
+    'arEntryServicesNeededMessage',
+    'arEntryAccuracyTitle',
+    'arEntryAccuracyMessageIos',
+    'arEntryAccuracyMessageAndroid',
+    'arEntryGotIt',
   };
 
   @override
@@ -321,6 +335,42 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get cameraRestrictedMessage => pseudo(super.cameraRestrictedMessage);
   @override
   String get cameraOk => pseudo(super.cameraOk);
+  @override
+  String get arEntryClose => pseudo(super.arEntryClose);
+  @override
+  String get arEntryOk => pseudo(super.arEntryOk);
+  @override
+  String get arEntryOfflineMessage => pseudo(super.arEntryOfflineMessage);
+  @override
+  String get arEntryServicesOfflineMessage =>
+      pseudo(super.arEntryServicesOfflineMessage);
+  @override
+  String get arEntryCheckFailedMessage =>
+      pseudo(super.arEntryCheckFailedMessage);
+  @override
+  String get arEntryServicesFailedMessage =>
+      pseudo(super.arEntryServicesFailedMessage);
+  @override
+  String get arEntryUnsupportedTitle => pseudo(super.arEntryUnsupportedTitle);
+  @override
+  String get arEntryUnsupportedMessage =>
+      pseudo(super.arEntryUnsupportedMessage);
+  @override
+  String get arEntryServicesNeededTitle =>
+      pseudo(super.arEntryServicesNeededTitle);
+  @override
+  String get arEntryServicesNeededMessage =>
+      pseudo(super.arEntryServicesNeededMessage);
+  @override
+  String get arEntryAccuracyTitle => pseudo(super.arEntryAccuracyTitle);
+  @override
+  String get arEntryAccuracyMessageIos =>
+      pseudo(super.arEntryAccuracyMessageIos);
+  @override
+  String get arEntryAccuracyMessageAndroid =>
+      pseudo(super.arEntryAccuracyMessageAndroid);
+  @override
+  String get arEntryGotIt => pseudo(super.arEntryGotIt);
 }
 
 class PseudoLocalizationsDelegate

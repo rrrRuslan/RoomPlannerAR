@@ -118,5 +118,20 @@
   "cameraSettingsFailedMessageAndroid": "Open Settings, then Apps, RoomPlannerAR, Permissions, and allow Camera.",
   "cameraRestrictedTitle": "Camera is blocked",
   "cameraRestrictedMessage": "Camera access is blocked by restrictions on this device.",
-  "cameraOk": "OK"
+  "cameraOk": "OK",
+  "arEntryClose": "Close",
+  "arEntryOk": "OK",
+  "arEntryOfflineMessage": "Internet connection is required to check AR support on this device.",
+  "arEntryServicesOfflineMessage": "Internet connection is required to install or update Google Play Services for AR.",
+  "arEntryCheckFailedMessage": "AR support could not be checked. Please try again.",
+  "arEntryServicesFailedMessage": "Google Play Services for AR could not be installed. Please try again.",
+  "arEntryUnsupportedTitle": "AR is not available",
+  "arEntryUnsupportedMessage": "This device does not support AR, so you can't create designs on it.",
+  "arEntryServicesNeededTitle": "AR services needed",
+  "arEntryServicesNeededMessage": "To use AR, install Google Play Services for AR. You can try again any time.",
+  "arEntryAccuracyTitle": "Lower accuracy on this device",
+  "arEntryAccuracyMessageIos": "Item placement may be less accurate on this device.",
+  "@arEntryAccuracyMessageIos": {"description": "iPhone without LiDAR: no room scanning there."},
+  "arEntryAccuracyMessageAndroid": "Item placement and room scanning may be less accurate on this device.",
+  "arEntryGotIt": "Got it"
 }
