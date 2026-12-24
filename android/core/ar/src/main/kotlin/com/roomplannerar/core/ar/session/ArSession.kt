@@ -1,43 +1,64 @@
 package com.roomplannerar.core.ar.session
 
+import com.roomplannerar.core.ar.setup.SceneSetupState
 import kotlinx.coroutines.flow.StateFlow
 
+/** Opens the AR session of a new design; inject it into the ViewModel of the AR screen. */
+fun interface ArSessionFactory {
+    /**
+     * Check the capability profile and the camera permission first: the session never asks for the permission and
+     * without it is [ArSessionError.CAMERA_PERMISSION_DENIED]. A failed start is a state, not an exception.
+     */
+    fun open(): ArSession
+}
+
 /**
- * One AR session (camera + motion tracking). Platform-neutral API of `core:ar`: screens and the Flutter plugin
- * depend on this interface, never on ARCore types.
+ * The AR session of one design screen, without ARCore types. The same contract as `ArSession` of the Flutter plugin
+ * `ar_bridge`; in tests use `FakeArSession` from the test fixtures of this module.
  *
- * No implementation yet: SceneView creates the ARCore session itself, so the implementation and its Hilt binding
- * arrive together with the AR view (`add-ar-session-setup`, KAN-85). AR does not run on the emulator: the real
- * implementation is verified on a physical device.
+ * Keep it in the ViewModel: the step and the progress survive the background. Call everything on the main thread.
+ * Commands that do not fit the current step do nothing.
  */
 interface ArSession {
-    /** Lifecycle of the session; starts as [ArSessionState.Idle]. */
+    /** Starts as [ArSessionState.Starting]. */
     val state: StateFlow<ArSessionState>
 
-    /** Motion tracking quality; [TrackingState.NotTracking] while the session is not running. */
-    val trackingState: StateFlow<TrackingState>
+    /** The instruction for 5 seconds of normal tracking, then the grid. */
+    fun scan()
 
-    /** Starts or resumes the session. Failures are reported through [state] as [ArSessionState.Failed]. */
-    fun start()
+    /** The grid at once. */
+    fun skip()
 
-    /** Pauses the session and releases the camera; [start] resumes it. */
-    fun pause()
+    /** OK after "Success". */
+    fun confirm()
 
-    /** Releases the session for good. A closed session cannot be started again. */
+    /** Back to the start position with 0 %. */
+    fun restart()
+
+    /** After [ArSessionState.Failed]: a new session from the start position. */
+    fun retry()
+
+    /**
+     * JPEG of what the camera saw when the user left the start position, or null. It lives only in memory and is
+     * gone after [restart], a failure and [close]: never write it to a file, a log or a report.
+     */
+    fun startViewSnapshot(): ByteArray?
+
+    /** On every exit from the screen: deletes the snapshot, the session cannot be used again. Safe to call twice. */
     fun close()
 }
 
 sealed interface ArSessionState {
-    data object Idle : ArSessionState
-
+    /** Until the camera gives its first image. */
     data object Starting : ArSessionState
 
-    data object Running : ArSessionState
+    /** When [tracking] is not [ArTracking.NORMAL], show its hint instead of the card of the [setup] step. */
+    data class Running(
+        val tracking: ArTracking,
+        val setup: SceneSetupState,
+    ) : ArSessionState
 
-    data object Paused : ArSessionState
-
-    data object Closed : ArSessionState
-
+    /** Only [ArSession.retry] and [ArSession.close] work now. */
     data class Failed(
         val error: ArSessionError,
     ) : ArSessionState
@@ -48,33 +69,23 @@ sealed interface ArSessionState {
  * exist.
  */
 enum class ArSessionError {
+    /** Another app holds the camera. */
     CAMERA_UNAVAILABLE,
     CAMERA_PERMISSION_DENIED,
     AR_NOT_AVAILABLE,
 
-    /** A running session stopped with an error (`ar_session_runtime_failed`). */
+    /** A running session stopped (`ar_session_runtime_failed`); all the others did not start. */
     RUNTIME_FAILED,
     UNKNOWN,
 }
 
-sealed interface TrackingState {
-    /** Tracking is established: actions that need tracking (e.g. Scan, Skip, placement) may be enabled. */
-    val isTracking: Boolean get() = this == Tracking
+/** Motion tracking; every value except [NORMAL] is a reason for a tracking hint. */
+enum class ArTracking {
+    NORMAL,
 
-    data object Tracking : TrackingState
-
-    /** The session runs but tracking is lost or degraded; [reason] drives the tracking guidance hints. */
-    data class Limited(
-        val reason: TrackingLimitedReason,
-    ) : TrackingState
-
-    data object NotTracking : TrackingState
-}
-
-enum class TrackingLimitedReason {
+    /** Starts, or finds the place again after the background. */
     INITIALIZING,
     EXCESSIVE_MOTION,
     INSUFFICIENT_LIGHT,
     INSUFFICIENT_FEATURES,
-    UNKNOWN,
 }
