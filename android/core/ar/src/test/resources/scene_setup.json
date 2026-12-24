@@ -1,0 +1,293 @@
+{
+  "about": [
+    "Checked by android/core/ar (SceneSetupTest.kt) and by the iOS part of flutter_app/packages/ar_bridge.",
+    "World coordinates in meters, Y up. The clock starts at 0 and every frame is 100 ms after the previous one.",
+    "track: seconds * 10 frames from position; the centre of the screen goes evenly over the polyline of targets, frame i of n is at i / n of it. forward = normalize(target - position); up = the vertical made perpendicular to forward, unless given.",
+    "loseTracking: seconds * 10 frames without a camera pose; time counts only between two frames with a pose. scan, skip, confirm, restart: user actions.",
+    "expect: only the listed values. covered / notCovered: [column, row] cells. progressPercent may differ by 1 because of rounding."
+  ],
+  "scenarios": [
+    {
+      "name": "arSessionSetup_startPositionStep_actionsWaitForTracking",
+      "steps": [
+        {"do": "loseTracking", "seconds": 1},
+        {"expect": {"step": "startPosition", "actionsEnabled": false}},
+        {"do": "scan"},
+        {"do": "skip"},
+        {"expect": {"step": "startPosition", "actionsEnabled": false}},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "startPosition", "actionsEnabled": true}},
+        {"do": "loseTracking", "seconds": 0.1},
+        {"expect": {"step": "startPosition", "actionsEnabled": false}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_startPositionStep_scanWithInstruction",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "scan"},
+        {"expect": {"step": "instruction"}},
+        {"do": "track", "seconds": 4.9, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "instruction"}},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 0, "gridHint": "none"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_startPositionStep_instructionCountdownPauses",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "scan"},
+        {"do": "track", "seconds": 2, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "instruction"}},
+        {"do": "loseTracking", "seconds": 30},
+        {"expect": {"step": "instruction"}},
+        {"do": "track", "seconds": 3, "position": [2, 1.5, 3], "targets": [[2, 1, 0.5]]},
+        {"expect": {"step": "instruction"}},
+        {"do": "track", "seconds": 0.1, "position": [2, 1.5, 3], "targets": [[2, 1, 0.5]]},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 0,
+            "gridHint": "none",
+            "gridCenter": [2, 1, 0.5],
+            "gridNormal": [0, 0, 1]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_startPositionStep_skipTheInstructionAfterWalking",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "track", "seconds": 2, "position": [2, 1.5, 0], "targets": [[7, 1, 0]]},
+        {"do": "skip"},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 0,
+            "gridHint": "none",
+            "gridCenter": [4.5, 1, 0],
+            "gridNormal": [-1, 0, 0]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_startPositionStep_gridIsVerticalWhenThePhoneLooksDown",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 0, 0]], "up": [0, 0, -1]},
+        {"do": "skip"},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 0,
+            "gridHint": "none",
+            "gridCenter": [0, 1.0, -2.5],
+            "gridNormal": [0, 0, 1]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_startPositionStep_gridIsInFrontWhenThePhoneLooksUp",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 3, 0]], "up": [1, 0, 0]},
+        {"do": "skip"},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 0,
+            "gridHint": "none",
+            "gridCenter": [-2.5, 1, 0],
+            "gridNormal": [1, 0, 0]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_surroundingsScanProgress_progressGrows",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "none"}},
+        {"do": "track", "seconds": 2, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5], [1.5, 1, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 7, "gridHint": "none"}},
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[1.5, 1, -2.5], [0, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 7, "gridHint": "none"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_surroundingsScanProgress_coveredPartsAreMarked",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[-1.95, -0.95, -2.5]]},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 0,
+            "gridHint": "none",
+            "covered": [[0, 0], [2, 0], [0, 2]],
+            "notCovered": [[39, 0], [0, 39], [20, 20], [3, 3]]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_surroundingsScanProgress_scanCompleted",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "confirm"},
+        {"expect": {"step": "scanning", "progressPercent": 0, "gridHint": "none"}},
+        {
+          "do": "track",
+          "seconds": 10,
+          "position": [0, 1.5, 0],
+          "targets": [
+            [-1.95, -0.75, -2.5],
+            [1.95, -0.75, -2.5],
+            [1.95, -0.25, -2.5],
+            [-1.95, -0.25, -2.5],
+            [-1.95, 0.25, -2.5],
+            [1.95, 0.25, -2.5],
+            [1.95, 0.75, -2.5],
+            [-1.95, 0.75, -2.5]
+          ]
+        },
+        {"expect": {"step": "scanning", "progressPercent": 51, "gridHint": "none"}},
+        {
+          "do": "track",
+          "seconds": 10,
+          "position": [0, 1.5, 0],
+          "targets": [
+            [-1.95, 0.75, -2.5],
+            [-1.95, 1.25, -2.5],
+            [1.95, 1.25, -2.5],
+            [1.95, 1.75, -2.5],
+            [-1.95, 1.75, -2.5],
+            [-1.95, 2.25, -2.5],
+            [1.95, 2.25, -2.5],
+            [1.95, 2.75, -2.5],
+            [-1.95, 2.75, -2.5]
+          ]
+        },
+        {"expect": {"step": "completed"}},
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "completed"}},
+        {"do": "confirm"},
+        {"expect": {"step": "readyForPlacement"}},
+        {"do": "loseTracking", "seconds": 1},
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"expect": {"step": "readyForPlacement"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_surroundingsScanProgress_trackingLimitedDuringTheSurroundingsScan",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 3, "position": [0, 1.5, 0], "targets": [[-1.5, 1, -2.5], [1.5, 1, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 12, "gridHint": "none"}},
+        {"do": "loseTracking", "seconds": 20},
+        {"expect": {"step": "scanning", "progressPercent": 12, "gridHint": "none"}},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[1.5, -0.5, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 14, "gridHint": "none"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_surroundingsScanProgress_lookingAwayIsNotJoinedAcrossTheGrid",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[-1.5, 1, -2.5]]},
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[-9, 1, -2.5]]},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[1.5, 1, -2.5]]},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 3,
+            "gridHint": "none",
+            "covered": [[5, 20], [35, 20]],
+            "notCovered": [[20, 20]]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_lookingAwayFromTheScanGrid_hintAfterLookingAway",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "track", "seconds": 2.9, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "none"}},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "lookAtScannedArea"}},
+        {"do": "track", "seconds": 9.9, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "lookAtScannedArea"}},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "offerRestart"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_lookingAwayFromTheScanGrid_lookingBehindIsOffTheGrid",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 3, "position": [0, 1.5, 0], "targets": [[0, 2, 2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 0, "gridHint": "lookAtScannedArea"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_lookingAwayFromTheScanGrid_backToTheGrid",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "track", "seconds": 5, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[1.5, 1, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 3, "gridHint": "none"}},
+        {"do": "track", "seconds": 2.9, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 3, "gridHint": "none"}}
+      ]
+    },
+    {
+      "name": "arSessionSetup_lookingAwayFromTheScanGrid_restartOffered",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "track", "seconds": 13, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "offerRestart"}},
+        {"do": "restart"},
+        {"expect": {"step": "startPosition", "actionsEnabled": true}},
+        {"do": "skip"},
+        {
+          "expect": {
+            "step": "scanning",
+            "progressPercent": 0,
+            "gridHint": "none",
+            "gridNormal": [-0.9701425001453319, 0, 0.24253562503633297]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arSessionSetup_lookingAwayFromTheScanGrid_timeWithoutTrackingIsNotCounted",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "skip"},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "track", "seconds": 2, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"do": "loseTracking", "seconds": 60},
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "none"}},
+        {"do": "track", "seconds": 0.1, "position": [0, 1.5, 0], "targets": [[10, 1.0, -2.5]]},
+        {"expect": {"step": "scanning", "progressPercent": 1, "gridHint": "lookAtScannedArea"}}
+      ]
+    }
+  ]
+}
