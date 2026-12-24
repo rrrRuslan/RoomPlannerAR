@@ -131,7 +131,7 @@ class GalleryViewModel
             }
         }
 
-        /** A card or "+": the launch shows its "Starting" state until the gallery is back. */
+        /** A card: the launch shows its "Starting" state until the gallery is back. */
         private fun open() {
             if (!guideOpened && launching.compareAndSet(expect = false, update = true)) screens.trySend(Unit)
         }

@@ -53,7 +53,11 @@ fun ArEntryScreen(
 ) {
     val cancel = { onAction(ArEntryAction.Cancel) }
     when (uiState) {
-        ArEntryUiState.Idle, ArEntryUiState.Busy -> {}
+        ArEntryUiState.Idle, ArEntryUiState.Opening -> {}
+
+        ArEntryUiState.Busy -> {
+            BackHandler(onBack = cancel)
+        }
 
         is ArEntryUiState.Installing -> {
             uiState.retried?.let {
