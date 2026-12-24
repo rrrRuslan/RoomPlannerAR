@@ -75,21 +75,24 @@ class ArEntry extends _$ArEntry {
   Future<void> requestCamera() async {
     if (state is! ArEntryExplanation || _requesting) return;
     _requesting = true;
-    await _guarded((run) async {
-      final outcome = await ref.read(cameraPermissionProvider).request();
-      if (run != _run) return;
-      switch (outcome) {
-        case CameraRequestOutcome.granted:
-          await _afterCamera(run);
-        case CameraRequestOutcome.denied:
-          state = const ArEntryState.idle();
-        case CameraRequestOutcome.needsSettings:
-          _cameraDialog(CameraDialog.settings);
-        case CameraRequestOutcome.restricted:
-          _cameraDialog(CameraDialog.restricted);
-      }
-    });
-    _requesting = false;
+    try {
+      await _guarded((run) async {
+        final outcome = await ref.read(cameraPermissionProvider).request();
+        if (run != _run) return;
+        switch (outcome) {
+          case CameraRequestOutcome.granted:
+            await _afterCamera(run);
+          case CameraRequestOutcome.denied:
+            state = const ArEntryState.idle();
+          case CameraRequestOutcome.needsSettings:
+            _cameraDialog(CameraDialog.settings);
+          case CameraRequestOutcome.restricted:
+            _cameraDialog(CameraDialog.restricted);
+        }
+      });
+    } finally {
+      _requesting = false;
+    }
   }
 
   /// The action does not continue after Settings.
@@ -97,12 +100,20 @@ class ArEntry extends _$ArEntry {
     if (state != const ArEntryState.cameraDialog(CameraDialog.settings)) return;
     final run = _run;
     state = const ArEntryState.busy();
-    final opened = await ref.read(cameraPermissionProvider).openSettings();
-    if (run != _run) return;
-    if (opened) {
-      state = const ArEntryState.idle();
-    } else {
-      _cameraDialog(CameraDialog.settingsNotOpened);
+    var opened = false;
+    try {
+      opened = await ref.read(cameraPermissionProvider).openSettings();
+    } on Exception {
+      // Reported like a page that did not open.
+    } finally {
+      // Also after an Error: "busy" cannot be left by the user.
+      if (run == _run) {
+        if (opened) {
+          state = const ArEntryState.idle();
+        } else {
+          _cameraDialog(CameraDialog.settingsNotOpened);
+        }
+      }
     }
   }
 

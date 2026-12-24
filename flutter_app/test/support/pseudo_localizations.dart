@@ -134,6 +134,26 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'arEntryAccuracyMessageIos',
     'arEntryAccuracyMessageAndroid',
     'arEntryGotIt',
+    'arCancel',
+    'arSkip',
+    'arScan',
+    'arRestart',
+    'arStarting',
+    'arStartFailedTitle',
+    'arStartFailedMessage',
+    'arStoppedTitle',
+    'arStoppedMessage',
+    'arScanningProgress',
+    'arStartPosition',
+    'arInstruction',
+    'arLookAtScanned',
+    'arRestartOffer',
+    'arSlowDown',
+    'arLowLight',
+    'arLowDetail',
+    'arMoveSlowly',
+    'arSuccess',
+    'arSceneReady',
   };
 
   @override
@@ -371,6 +391,47 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
       pseudo(super.arEntryAccuracyMessageAndroid);
   @override
   String get arEntryGotIt => pseudo(super.arEntryGotIt);
+  @override
+  String get arCancel => pseudo(super.arCancel);
+  @override
+  String get arSkip => pseudo(super.arSkip);
+  @override
+  String get arScan => pseudo(super.arScan);
+  @override
+  String get arRestart => pseudo(super.arRestart);
+  @override
+  String get arStarting => pseudo(super.arStarting);
+  @override
+  String get arStartFailedTitle => pseudo(super.arStartFailedTitle);
+  @override
+  String get arStartFailedMessage => pseudo(super.arStartFailedMessage);
+  @override
+  String get arStoppedTitle => pseudo(super.arStoppedTitle);
+  @override
+  String get arStoppedMessage => pseudo(super.arStoppedMessage);
+  @override
+  String arScanningProgress(int percent) =>
+      pseudo(super.arScanningProgress(percent));
+  @override
+  String get arStartPosition => pseudo(super.arStartPosition);
+  @override
+  String get arInstruction => pseudo(super.arInstruction);
+  @override
+  String get arLookAtScanned => pseudo(super.arLookAtScanned);
+  @override
+  String get arRestartOffer => pseudo(super.arRestartOffer);
+  @override
+  String get arSlowDown => pseudo(super.arSlowDown);
+  @override
+  String get arLowLight => pseudo(super.arLowLight);
+  @override
+  String get arLowDetail => pseudo(super.arLowDetail);
+  @override
+  String get arMoveSlowly => pseudo(super.arMoveSlowly);
+  @override
+  String get arSuccess => pseudo(super.arSuccess);
+  @override
+  String get arSceneReady => pseudo(super.arSceneReady);
 }
 
 class PseudoLocalizationsDelegate

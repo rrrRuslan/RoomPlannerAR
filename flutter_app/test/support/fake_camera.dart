@@ -20,6 +20,10 @@ class FakeCameraGateway implements CameraGateway {
   CameraFacts now = const CameraFacts();
   CameraFacts after = const CameraFacts(granted: true);
   bool settingsOpen = true;
+
+  /// Thrown by the call instead of an answer.
+  Object? settingsFailure;
+  Object? requestFailure;
   int requests = 0;
   int settings = 0;
 
@@ -29,12 +33,14 @@ class FakeCameraGateway implements CameraGateway {
   @override
   Future<CameraFacts> request() async {
     requests++;
+    if (requestFailure case final failure?) throw failure;
     return now = after;
   }
 
   @override
   Future<bool> openSettings() async {
     settings++;
+    if (settingsFailure case final failure?) throw failure;
     return settingsOpen;
   }
 }
