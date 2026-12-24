@@ -16,6 +16,11 @@ import javax.inject.Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class CameraDenied
 
+/** The last request ended without the access and without a rationale. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class CameraRefused
+
 /** "Got it" on the lower-accuracy warning: once per installation. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -29,6 +34,12 @@ internal object ArEntryModule {
     fun lowerAccuracyAcknowledged(
         @ApplicationContext context: Context,
     ): LocalFlag = FileFlag(File(context.noBackupFilesDir, "ar-entry/lower-accuracy-acknowledged"))
+
+    @Provides
+    @CameraRefused
+    fun cameraRefused(
+        @ApplicationContext context: Context,
+    ): LocalFlag = FileFlag(File(context.noBackupFilesDir, "ar-entry/camera-refused"))
 
     @Provides
     @CameraDenied

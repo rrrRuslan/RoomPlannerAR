@@ -1,13 +1,15 @@
 package com.roomplannerar.feature.arentry
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.roomplannerar.core.ar.capability.ArServicesInstallResult
+import com.roomplannerar.core.ar.capability.ArServicesInstaller
 import com.roomplannerar.core.ar.capability.ArServicesState
 import com.roomplannerar.core.ar.capability.ArSupport
 import com.roomplannerar.core.ar.capability.DepthSupport
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
-import com.roomplannerar.core.data.connectivity.ConnectivityMonitor
 import com.roomplannerar.core.data.flags.LocalFlag
 import com.roomplannerar.core.data.model.GalleryItemKind
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +35,7 @@ class ArEntryViewModel
     @Inject
     constructor(
         private val capabilities: DeviceCapabilityChecker,
-        private val connectivity: ConnectivityMonitor,
+        private val installer: ArServicesInstaller,
         private val camera: CameraPermission,
         @LowerAccuracyAcknowledged private val acknowledged: LocalFlag,
     ) : ViewModel() {
@@ -47,6 +49,10 @@ class ArEntryViewModel
         private var check: Job? = null
         private var requesting = false
         private var opening = false
+        private var installStarted = false
+
+        /** The installation of this action said it was done: services that are still missing are an error. */
+        private var installed = false
 
         fun onAction(action: ArEntryAction) {
             when (action) {
@@ -66,6 +72,7 @@ class ArEntryViewModel
         private fun start(chosen: GalleryItemKind) {
             if (state.value != ArEntryUiState.Idle) return
             kind = chosen
+            installed = false
             state.value = ArEntryUiState.Busy
             checkDevice()
         }
@@ -74,6 +81,7 @@ class ArEntryViewModel
             val blocked = state.value as? ArEntryUiState.Blocked ?: return
             if (blocked.retrying || blocked.reason == ArBlock.Unsupported) return
             state.value = blocked.copy(retrying = true)
+            installed = false
             checkDevice()
         }
 
@@ -96,22 +104,73 @@ class ArEntryViewModel
                             ArSupport.UNSUPPORTED -> ArBlock.Unsupported
                             ArSupport.UNDETERMINED_OFFLINE -> ArBlock.Offline
                             ArSupport.UNDETERMINED_ERROR -> ArBlock.CheckFailed
-                            ArSupport.SUPPORTED -> missingServices(profile.arServices)
+                            ArSupport.SUPPORTED -> null
                         }
-                    if (block == null) next(profile) else state.value = ArEntryUiState.Blocked(block)
+                    when {
+                        block != null -> state.value = ArEntryUiState.Blocked(block)
+                        profile.arServices == ArServicesState.READY -> next(profile)
+                        profile.arServices == ArServicesState.UNKNOWN -> block(ArBlock.CheckFailed)
+                        installed -> block(ArBlock.ServicesFailed)
+                        else -> startInstall()
+                    }
                 }
         }
 
+        private fun block(reason: ArBlock) {
+            state.value = ArEntryUiState.Blocked(reason)
+        }
+
+        /** The screen runs [installServices]; after "Retry" its blocking screen stays behind the system windows. */
+        private fun startInstall() {
+            installStarted = false
+            val retried = (state.value as? ArEntryUiState.Blocked)?.reason
+            state.value = ArEntryUiState.Installing(retried)
+        }
+
         /**
-         * TODO(KAN-85): the installation of Google Play Services for AR from core:ar starts here. Until it exists,
-         * missing services stop the action as a failed installation.
+         * Called by the screen while the state is [ArEntryUiState.Installing], on the main thread and in a scope that
+         * ends with [activity], which is not kept. A second call for one installation means that the first one ended
+         * with its activity: nothing is started again, only the profile tells how it went.
          */
-        private fun missingServices(services: ArServicesState): ArBlock? =
-            when {
-                services == ArServicesState.READY -> null
-                connectivity.isOnline.value -> ArBlock.ServicesFailed
-                else -> ArBlock.ServicesOffline
+        suspend fun installServices(activity: Activity) {
+            if (state.value !is ArEntryUiState.Installing) return
+            if (installStarted) {
+                val services = capabilities.check().arServices
+                onInstalled(
+                    if (services == ArServicesState.READY) {
+                        ArServicesInstallResult.READY
+                    } else {
+                        ArServicesInstallResult.DECLINED
+                    },
+                )
+            } else {
+                installStarted = true
+                onInstalled(installer.install(activity))
             }
+        }
+
+        private fun onInstalled(result: ArServicesInstallResult) {
+            if (state.value !is ArEntryUiState.Installing) return
+            when (result) {
+                ArServicesInstallResult.READY -> {
+                    installed = true
+                    state.value = ArEntryUiState.Busy
+                    checkDevice()
+                }
+
+                ArServicesInstallResult.DECLINED -> {
+                    state.value = ArEntryUiState.ServicesDeclined
+                }
+
+                ArServicesInstallResult.FAILED -> {
+                    block(ArBlock.ServicesFailed)
+                }
+
+                ArServicesInstallResult.OFFLINE -> {
+                    block(ArBlock.ServicesOffline)
+                }
+            }
+        }
 
         private fun onCameraRead(facts: CameraFacts) {
             if (state.value != ArEntryUiState.Busy) return
@@ -148,8 +207,7 @@ class ArEntryViewModel
 
                 // A denial cancels quietly. A request that was never shown is not a denial: Settings is the way.
                 CameraStatus.Requestable, CameraStatus.NeedsSettings -> {
-                    if (unasked && !facts.rationale) {
-                        camera.rememberRefusal()
+                    if (camera.onlySettingsHelp(facts, unasked)) {
                         state.value = ArEntryUiState.Camera(CameraDialog.Settings)
                     } else {
                         state.value = ArEntryUiState.Idle

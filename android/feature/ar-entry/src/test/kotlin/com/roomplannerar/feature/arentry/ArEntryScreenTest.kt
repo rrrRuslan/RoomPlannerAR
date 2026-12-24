@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.roomplannerar.core.ar.capability.ArServicesInstallResult
+import com.roomplannerar.core.ar.capability.ArServicesState
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import org.junit.Assert.assertEquals
@@ -106,7 +108,12 @@ class ArEntryScreenTest {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.CAMERA)
         val viewModel =
-            ArEntryViewModel(FakeChecker(noDepth), FakeConnectivity(), CameraPermission(FakeFlag()), FakeFlag())
+            ArEntryViewModel(
+                FakeChecker(noDepth),
+                FakeInstaller(),
+                CameraPermission(FakeFlag(), FakeFlag()),
+                FakeFlag(),
+            )
         val opened = mutableListOf<GalleryItemKind>()
         composeRule.setContent {
             RoomPlannerTheme {
@@ -124,6 +131,46 @@ class ArEntryScreenTest {
 
         assertEquals(listOf(GalleryItemKind.Design), opened)
     }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_declinedExplains() {
+        val missing = FakeChecker(ready.copy(arServices = ArServicesState.NOT_INSTALLED))
+        val installer = FakeInstaller(ArServicesInstallResult.DECLINED)
+        val viewModel =
+            ArEntryViewModel(missing, installer, CameraPermission(FakeFlag(), FakeFlag()), FakeFlag())
+        composeRule.setContent {
+            RoomPlannerTheme {
+                ArEntryRoute(onOpenAr = {}, viewModel = viewModel) { _, start ->
+                    TextButton(onClick = { start(GalleryItemKind.Design) }) { Text("Create") }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Create").performClick()
+        composeRule.onNodeWithText("AR services needed").assertExists()
+        composeRule.onNodeWithText("OK").performClick()
+
+        composeRule.onNodeWithText("AR services needed").assertDoesNotExist()
+        assertEquals(1, installer.calls)
+    }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_dialogLight() =
+        snapshot("ar_services_needed") {
+            CameraDialogContent(CameraDialog.ServicesNeeded, onDismiss = {}, onOpenSettings = {})
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_dialogDark() =
+        snapshot("ar_services_needed_dark", dark = true) {
+            CameraDialogContent(CameraDialog.ServicesNeeded, onDismiss = {}, onOpenSettings = {})
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_dialogFont() =
+        snapshot("ar_services_needed_font", fontScale = 2f) {
+            CameraDialogContent(CameraDialog.ServicesNeeded, onDismiss = {}, onOpenSettings = {})
+        }
 
     private companion object {
         const val SETTLE_MILLIS = 500L

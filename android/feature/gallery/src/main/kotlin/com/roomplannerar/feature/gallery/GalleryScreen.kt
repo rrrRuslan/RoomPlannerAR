@@ -41,7 +41,7 @@ fun GalleryRoute(
     /** An item of the "+" menu: the steps before AR are not the gallery's. */
     onCreate: (GalleryItemKind) -> Unit,
     modifier: Modifier = Modifier,
-    /** Those steps are running: the actions show "Starting" and ignore taps. */
+    /** Those steps are running: the actions show "Checking AR support" and ignore taps. */
     creating: Boolean = false,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
@@ -59,7 +59,7 @@ fun GalleryRoute(
         tab = page.tab,
         launching = page.launching || creating,
         onCreate = onCreate,
-        checkingAr = page.checkingAr,
+        checkingAr = page.checkingAr || creating,
         grid = page.grid,
         selected = page.selected,
         deletion = page.deletion,

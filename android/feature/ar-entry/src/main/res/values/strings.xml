@@ -22,4 +22,6 @@
   <string name="ar_entry_accuracy_title">Lower accuracy on this device</string>
   <string name="ar_entry_accuracy_message">Item placement and room scanning may be less accurate on this device.</string>
   <string name="ar_entry_got_it">Got it</string>
+  <string name="ar_entry_services_needed_title">AR services needed</string>
+  <string name="ar_entry_services_needed_message">To use AR, install Google Play Services for AR. You can try again any time.</string>
 </resources>

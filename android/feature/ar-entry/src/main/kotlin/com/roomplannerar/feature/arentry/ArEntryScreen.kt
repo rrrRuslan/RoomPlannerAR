@@ -55,6 +55,18 @@ fun ArEntryScreen(
     when (uiState) {
         ArEntryUiState.Idle, ArEntryUiState.Busy -> {}
 
+        is ArEntryUiState.Installing -> {
+            uiState.retried?.let {
+                ArBlockedScreen(ArEntryUiState.Blocked(it, retrying = true), onRetry = {}, onClose = cancel)
+            }
+        }
+
+        ArEntryUiState.ServicesDeclined -> {
+            ScrimDialog(onDismiss = cancel) {
+                CameraDialogContent(CameraDialog.ServicesNeeded, cancel, onOpenSettings = {})
+            }
+        }
+
         is ArEntryUiState.Blocked -> {
             ArBlockedScreen(uiState, onRetry = { onAction(ArEntryAction.Retry) }, onClose = cancel)
         }

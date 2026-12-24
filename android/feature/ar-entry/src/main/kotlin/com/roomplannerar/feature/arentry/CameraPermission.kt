@@ -23,11 +23,15 @@ enum class CameraStatus { Granted, Requestable, NeedsSettings, BlockedByPolicy }
  *
  * The mark can be wrong after Settings ("Ask every time" looks like "don't ask again"), and a denial made in Settings
  * leaves none. So the mark is dropped on the way to Settings, and set again when a request is refused unasked.
+ *
+ * How fast a refusal comes depends on the phone. So the second one in a row without a rationale also leads to Settings,
+ * but leaves no mark: the user may have closed the request both times.
  */
 class CameraPermission
     @Inject
     constructor(
         @CameraDenied private val denied: LocalFlag,
+        @CameraRefused private val refused: LocalFlag,
     ) {
         fun status(facts: CameraFacts): CameraStatus =
             when {
@@ -37,11 +41,13 @@ class CameraPermission
 
                 facts.granted -> {
                     denied.set(false)
+                    refused.set(false)
                     CameraStatus.Granted
                 }
 
                 facts.rationale -> {
                     denied.set(true)
+                    refused.set(false)
                     CameraStatus.Requestable
                 }
 
@@ -55,10 +61,31 @@ class CameraPermission
             }
 
         /** The user goes to Settings and may change the mode there, which cannot be read back. */
-        fun forgetDenial() = denied.set(false)
+        fun forgetDenial() {
+            denied.set(false)
+            refused.set(false)
+        }
 
-        /** The system answered a request without showing it: only Settings can help now. */
-        fun rememberRefusal() = denied.set(true)
+        /** After a request that ended without the access: true when only Settings can help now. */
+        fun onlySettingsHelp(
+            facts: CameraFacts,
+            unasked: Boolean,
+        ): Boolean =
+            when {
+                facts.rationale -> {
+                    false
+                }
+
+                // The system answered without showing its request.
+                unasked -> {
+                    denied.set(true)
+                    true
+                }
+
+                else -> {
+                    refused.isSet().also { refused.set(true) }
+                }
+            }
     }
 
 /** Reads [CameraFacts] of this moment. */

@@ -11,6 +11,14 @@ sealed interface ArEntryUiState {
     /** Checking, or the AR screen is opening: the create action shows progress. */
     data object Busy : ArEntryUiState
 
+    /** Google Play Services for AR are being installed. [retried] is the blocking screen that asked for it. */
+    data class Installing(
+        val retried: ArBlock? = null,
+    ) : ArEntryUiState
+
+    /** The user refused the installation. */
+    data object ServicesDeclined : ArEntryUiState
+
     data class Blocked(
         val reason: ArBlock,
         val retrying: Boolean = false,

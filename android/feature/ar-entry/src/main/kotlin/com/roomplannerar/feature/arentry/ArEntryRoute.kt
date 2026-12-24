@@ -23,9 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomplannerar.core.data.model.GalleryItemKind
+import kotlinx.coroutines.flow.first
 
 private const val UNASKED_MILLIS = 500L
 
@@ -42,19 +45,36 @@ fun ArEntryRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ArEntryEffects(viewModel, onOpenAr)
+    if (uiState is ArEntryUiState.Installing) ServicesInstallation(viewModel)
     LifecycleResumeEffect(viewModel) {
         viewModel.onAction(ArEntryAction.Shown)
         onPauseOrDispose {}
     }
-    val covered = uiState is ArEntryUiState.Blocked || uiState == ArEntryUiState.CameraExplanation
+    val covered =
+        uiState is ArEntryUiState.Blocked ||
+            (uiState as? ArEntryUiState.Installing)?.retried != null ||
+            uiState == ArEntryUiState.CameraExplanation
     Box(modifier.fillMaxSize()) {
         // Under a full screen the content is out of reach of a screen reader and a keyboard.
         val hidden =
             if (covered) Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false } else Modifier
         Box(Modifier.fillMaxSize().then(hidden)) {
-            content(uiState == ArEntryUiState.Busy) { viewModel.onAction(ArEntryAction.Start(it)) }
+            content(uiState == ArEntryUiState.Busy || uiState is ArEntryUiState.Installing) {
+                viewModel.onAction(ArEntryAction.Start(it))
+            }
         }
         ArEntryScreen(uiState, viewModel::onAction)
+    }
+}
+
+/** Tied to this activity. A new one, after a recreation, comes here again once the user is back in it. */
+@Composable
+private fun ServicesInstallation(viewModel: ArEntryViewModel) {
+    val activity = checkNotNull(LocalActivity.current)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, activity) {
+        lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+        viewModel.installServices(activity)
     }
 }
 

@@ -1,11 +1,18 @@
 package com.roomplannerar.feature.arentry
 
+import android.app.Activity
 import app.cash.turbine.test
+import com.roomplannerar.core.ar.capability.ArServicesInstallResult
 import com.roomplannerar.core.ar.capability.ArServicesState
 import com.roomplannerar.core.ar.capability.ArSupport
+import com.roomplannerar.core.ar.capability.DepthSupport
 import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.testing.MainDispatcherRule
+import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,11 +25,13 @@ class ArEntryViewModelTest {
     val main = MainDispatcherRule()
 
     private val checker = FakeChecker()
-    private val connectivity = FakeConnectivity()
+    private val installer = FakeInstaller()
+    private val activity = mockk<Activity>()
     private val denied = FakeFlag()
+    private val refused = FakeFlag()
     private val acknowledged = FakeFlag()
     private val viewModel by lazy {
-        ArEntryViewModel(checker, connectivity, CameraPermission(denied), acknowledged)
+        ArEntryViewModel(checker, installer, CameraPermission(denied, refused), acknowledged)
     }
 
     private val state get() = viewModel.uiState.value
@@ -214,13 +223,168 @@ class ArEntryViewModelTest {
         assertEquals(ArEntryUiState.Blocked(ArBlock.Unsupported), blocked(unsupported))
     }
 
+    private val missing = ready.copy(arServices = ArServicesState.NOT_INSTALLED)
+
+    /** What the screen does while the state is Installing. */
+    private suspend fun install() = viewModel.installServices(activity)
+
     @Test
-    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_missingServicesStopTheAction() {
-        val missing = ready.copy(arServices = ArServicesState.NOT_INSTALLED)
-        assertEquals(ArEntryUiState.Blocked(ArBlock.ServicesFailed), blocked(missing))
-        connectivity.isOnline.value = false
-        val outdated = ready.copy(arServices = ArServicesState.OUTDATED)
-        assertEquals(ArEntryUiState.Blocked(ArBlock.ServicesOffline), blocked(outdated))
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_readyContinuesTheStartedAction() =
+        runTest {
+            checker.profile = ready.copy(arServices = ArServicesState.OUTDATED)
+            viewModel.effects.test {
+                start(GalleryItemKind.Scan)
+                assertEquals(ArEntryUiState.Installing(), state)
+                checker.profile = ready
+                install()
+                assertEquals(ArEntryEffect.ReadCamera, awaitItem())
+                read(granted)
+
+                assertEquals(ArEntryEffect.OpenAr(GalleryItemKind.Scan), awaitItem())
+                assertEquals(1, installer.calls)
+            }
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_everyResultHasItsState() =
+        runTest {
+            checker.profile = missing
+            val outcomes =
+                mapOf(
+                    ArServicesInstallResult.DECLINED to ArEntryUiState.ServicesDeclined,
+                    ArServicesInstallResult.FAILED to ArEntryUiState.Blocked(ArBlock.ServicesFailed),
+                    ArServicesInstallResult.OFFLINE to ArEntryUiState.Blocked(ArBlock.ServicesOffline),
+                )
+            outcomes.forEach { (result, expected) ->
+                installer.result = result
+                start()
+                install()
+                assertEquals(expected, state)
+                act(ArEntryAction.Cancel)
+                assertEquals(ArEntryUiState.Idle, state)
+            }
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_retryInstallsAgain() =
+        runTest {
+            checker.profile = missing
+            installer.result = ArServicesInstallResult.OFFLINE
+            start()
+            install()
+
+            act(ArEntryAction.Retry)
+            assertEquals(ArEntryUiState.Installing(ArBlock.ServicesOffline), state)
+            install()
+
+            assertEquals(2, installer.calls)
+            assertEquals(ArEntryUiState.Blocked(ArBlock.ServicesOffline), state)
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_stillMissingAfterReadyIsAnError() =
+        runTest {
+            checker.profile = missing
+            start()
+            install()
+
+            assertEquals(ArEntryUiState.Blocked(ArBlock.ServicesFailed), state)
+            assertEquals(1, installer.calls)
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_recreationDoesNotInstallTwice() =
+        runTest {
+            checker.profile = missing
+            installer.pending = CompletableDeferred()
+            start()
+            val first = launch(UnconfinedTestDispatcher(testScheduler)) { install() }
+            first.cancel() // the activity is destroyed
+
+            checker.profile = ready
+            viewModel.effects.test {
+                install()
+                assertEquals(ArEntryEffect.ReadCamera, awaitItem())
+            }
+            assertEquals(1, installer.calls)
+        }
+
+    @Test
+    fun deviceSupport_ArcoreServicesInstallAndUpdateOnAndroid_recreationWithoutServicesEndsTheAction() =
+        runTest {
+            checker.profile = missing
+            installer.pending = CompletableDeferred()
+            start()
+            val first = launch(UnconfinedTestDispatcher(testScheduler)) { install() }
+            first.cancel()
+
+            install()
+
+            assertEquals(ArEntryUiState.ServicesDeclined, state)
+            assertEquals(1, installer.calls)
+        }
+
+    /** A request that was shown, and ended without the access and without a rationale. */
+    private fun closeTheRequest() {
+        start()
+        read(never)
+        act(ArEntryAction.Continue, ArEntryAction.CameraResult(never))
+    }
+
+    @Test
+    fun permissions_RepeatedRequestAfterADenial_secondRefusalInARowOffersSettings() {
+        closeTheRequest()
+        assertEquals("one closed request is not a denial", ArEntryUiState.Idle, state)
+
+        closeTheRequest()
+        assertEquals(ArEntryUiState.Camera(CameraDialog.Settings), state)
+        assertFalse(denied.isSet())
+        act(ArEntryAction.Cancel)
+        start()
+        read(never)
+        assertEquals(ArEntryUiState.CameraExplanation, state)
+    }
+
+    @Test
+    fun permissions_RepeatedRequestAfterADenial_refusalsAreCountedAnew() {
+        // After a grant, an answer with a rationale and "Open Settings".
+        val resets =
+            listOf<() -> Unit>(
+                {
+                    start()
+                    read(granted)
+                    act(ArEntryAction.Shown)
+                },
+                {
+                    start()
+                    read(deniedOnce)
+                    act(ArEntryAction.Cancel)
+                    denied.set(false)
+                },
+                {
+                    denied.set(true)
+                    start()
+                    read(never)
+                    act(ArEntryAction.OpenSettings)
+                },
+            )
+        resets.forEach { reset ->
+            closeTheRequest()
+            reset()
+            closeTheRequest()
+            assertEquals(ArEntryUiState.Idle, state)
+            refused.set(false)
+        }
+    }
+
+    @Test
+    fun deviceSupport_LowerAccuracyWarningEligibility_unknownDepthOpensWithoutAWarning() {
+        checker.profile = ready.copy(depth = DepthSupport.UNKNOWN)
+        start()
+        read(granted)
+
+        assertEquals(ArEntryUiState.Busy, state)
+        assertFalse(acknowledged.isSet())
     }
 
     @Test
