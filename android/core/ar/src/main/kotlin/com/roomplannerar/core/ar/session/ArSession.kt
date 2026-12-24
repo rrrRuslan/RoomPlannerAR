@@ -6,8 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
  * One AR session (camera + motion tracking). Platform-neutral API of `core:ar`: screens and the Flutter plugin
  * depend on this interface, never on ARCore types.
  *
- * Skeleton (KAN-55): no implementation yet. The ARCore-backed implementation and its Hilt binding arrive with
- * `add-ar-session-setup`. AR does not run on the emulator: the real implementation is verified on a physical device.
+ * No implementation yet: SceneView creates the ARCore session itself, so the implementation and its Hilt binding
+ * arrive together with the AR view (`add-ar-session-setup`, KAN-85). AR does not run on the emulator: the real
+ * implementation is verified on a physical device.
  */
 interface ArSession {
     /** Lifecycle of the session; starts as [ArSessionState.Idle]. */
@@ -42,11 +43,17 @@ sealed interface ArSessionState {
     ) : ArSessionState
 }
 
-/** Why a session could not start. Codes follow the `ar_session_failed` analytics `error_code` where they exist. */
+/**
+ * Why a session did not start or stopped. Codes follow the `ar_session_failed` analytics `error_code` where they
+ * exist.
+ */
 enum class ArSessionError {
     CAMERA_UNAVAILABLE,
     CAMERA_PERMISSION_DENIED,
     AR_NOT_AVAILABLE,
+
+    /** A running session stopped with an error (`ar_session_runtime_failed`). */
+    RUNTIME_FAILED,
     UNKNOWN,
 }
 
