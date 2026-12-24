@@ -12,4 +12,5 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     // ARCore types stay internal to this module. SceneView is added with the first ArSession implementation.
     implementation(libs.arcore)
+    testImplementation(libs.kotlinx.serialization.json)
 }
