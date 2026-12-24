@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,6 +146,26 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
     },
   );
+
+  testWidgets('gallery_galleryContentLoading_retryShowsLoadingAgain', (
+    tester,
+  ) async {
+    final repo = _MockRepo();
+    when(() => repo.list(GalleryItemKind.design)).thenThrow(Exception('boom'));
+    await _pump(tester, repo);
+    final read = Completer<List<GalleryItem>>();
+    when(() => repo.list(GalleryItemKind.design))
+        .thenAnswer((_) => read.future);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+    expect(find.text('Something went wrong'), findsNothing);
+
+    read.complete([]);
+    await tester.pumpAndSettle();
+    expect(find.text('0 items'), findsOneWidget);
+  });
 
   testWidgets('localization_localeAwareNumberFormatting_itemCounter', (
     tester,

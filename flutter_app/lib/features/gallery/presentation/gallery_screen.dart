@@ -1,55 +1,247 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/platform/app_lifecycle.dart';
 import 'package:room_planner_ar/core/platform/device_settings.dart';
+import 'package:room_planner_ar/core/platform/scan_support.dart';
+import 'package:room_planner_ar/core/platform/wall_clock.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_search_query.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_view_mode.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
-class GalleryScreen extends ConsumerWidget {
-  const GalleryScreen({super.key});
+/// The main screen. It reads the storage again every time it is seen again:
+/// back from another screen or back in the app.
+class GalleryScreen extends ConsumerStatefulWidget {
+  const GalleryScreen({this.onOpenComingSoon, super.key});
+
+  /// Opens the screen that stands for what later slices add.
+  final VoidCallback? onOpenComingSoon;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = galleryControllerProvider(GalleryItemKind.design);
-    final controller = ref.read(provider.notifier);
-    ref.listen(provider, (_, next) {
-      if (next.value case GalleryContent(refreshing: true)) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      } else if (next.value case GalleryContent(refreshFailed: true)) {
-        final l10n = AppLocalizations.of(context);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(l10n.galleryRefreshFailed),
-              action: SnackBarAction(
-                label: l10n.galleryRetry,
-                onPressed: controller.reload,
-              ),
+  ConsumerState<GalleryScreen> createState() => _GalleryScreenState();
+}
+
+class _GalleryScreenState extends ConsumerState<GalleryScreen> {
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  /// Each tab keeps its own place in its list.
+  final _scroll = {
+    for (final kind in GalleryItemKind.values) kind: ScrollController(),
+  };
+
+  /// No other route covers the screen.
+  bool _visible = true;
+
+  /// Height of the top part below the safe area: the connection banner sits
+  /// under it.
+  final _topExtent = ValueNotifier<double>(kToolbarHeight);
+
+  /// Something is being opened: further taps must not open a second screen.
+  bool _launching = false;
+
+  /// The guide was asked for. It starts no AR, so nothing shows progress.
+  bool _openingGuide = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = ModalRoute.of(context)?.isCurrent ?? true;
+    final back = visible && !_visible;
+    _visible = visible;
+    // The rebuild of this change already shows the button as usual.
+    if (back) _launching = _openingGuide = false;
+    // Providers must not change while the tree is being built.
+    if (back) Future.microtask(_readAgain);
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _scroll.values) {
+      controller.dispose();
+    }
+    _topExtent.dispose();
+    super.dispose();
+  }
+
+  bool get _scans => ref.read(scansAvailableProvider).value ?? false;
+
+  /// Without scans there is only Designs, whatever was selected.
+  GalleryItemKind get _kind =>
+      _scans ? ref.read(galleryTabProvider) : GalleryItemKind.design;
+
+  GalleryController _controller(GalleryItemKind kind) =>
+      ref.read(galleryControllerProvider(kind).notifier);
+
+  void _readAgain() {
+    if (!mounted) return;
+    // A profile that could not be read is asked for again.
+    if (!_scans) ref.invalidate(scansAvailableProvider);
+    _controller(GalleryItemKind.design).reload();
+    if (_scans) _controller(GalleryItemKind.scan).reload();
+  }
+
+  void _open() {
+    if (_launching || _openingGuide) return;
+    setState(() => _launching = true);
+    widget.onOpenComingSoon?.call();
+  }
+
+  /// The other view starts at the start, in both tabs.
+  void _toggleView() {
+    for (final scroll in _scroll.values) {
+      if (scroll.hasClients) scroll.jumpTo(0);
+    }
+    ref.read(galleryGridViewProvider.notifier).toggle();
+  }
+
+  void _openGuide() {
+    if (_launching || _openingGuide) return;
+    _openingGuide = true;
+    widget.onOpenComingSoon?.call();
+  }
+
+  void _select(GalleryItemKind kind) {
+    if (kind != _kind) {
+      ref.read(galleryTabProvider.notifier).select(kind);
+      // The message belongs to a tab: it goes with it.
+      _messenger.currentState?.removeCurrentSnackBar();
+      _showFailure(kind, ref.read(galleryControllerProvider(kind)).value);
+      return;
+    }
+    // A tap on the selected tab goes back to the start of its list.
+    final scroll = _scroll[kind]!;
+    if (!scroll.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      scroll.jumpTo(0);
+    } else {
+      scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  void _showFailure(GalleryItemKind kind, GalleryState? state) {
+    final messenger = _messenger.currentState;
+    if (messenger == null) return;
+    if (state
+        case GalleryContent(refreshFailed: true) ||
+            GalleryEmpty(refreshFailed: true)) {
+      final l10n = AppLocalizations.of(context);
+      final controller = _controller(kind);
+      messenger.removeCurrentSnackBar();
+      messenger
+          .showSnackBar(
+            gallerySnackBar(
+              context,
+              message: kind == GalleryItemKind.scan
+                  ? l10n.galleryRefreshFailedScans
+                  : l10n.galleryRefreshFailedDesigns,
+              actionLabel: l10n.galleryRetry,
+              onAction: controller.reload,
             ),
-          );
-      }
+          )
+          .closed
+          .then((reason) {
+            if (mounted &&
+                (reason == SnackBarClosedReason.swipe ||
+                    reason == SnackBarClosedReason.dismiss)) {
+              controller.dismissRefreshFailure();
+            }
+          });
+    }
+  }
+
+  void _onState(GalleryItemKind kind, AsyncValue<GalleryState> next) {
+    if (kind != _kind) return;
+    switch (next.value) {
+      // The message stays while a read runs.
+      case GalleryContent(refreshing: true) || GalleryEmpty(refreshing: true):
+        break;
+      case GalleryContent(refreshFailed: true) ||
+          GalleryEmpty(refreshFailed: true):
+        _showFailure(kind, next.value);
+      default:
+        // A read that succeeded, or nothing to keep on screen.
+        if (!next.isLoading) _messenger.currentState?.hideCurrentSnackBar();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scans = ref.watch(scansAvailableProvider).value ?? false;
+    final selected = ref.watch(galleryTabProvider);
+    final checkingAr = ref.watch(arSupportCheckProvider).isLoading;
+    final kind = scans ? selected : GalleryItemKind.design;
+    // Both tabs stay read, so switching shows no loading again.
+    for (final tab in [
+      GalleryItemKind.design,
+      if (scans) GalleryItemKind.scan,
+    ]) {
+      ref
+        ..listen(
+          galleryControllerProvider(tab),
+          (_, next) => _onState(tab, next),
+        )
+        ..watch(galleryControllerProvider(tab));
+    }
+    ref.listen(appLifecycleProvider, (_, next) {
+      if (next == AppLifecycleState.resumed && _visible) _readAgain();
     });
-    final state = ref.watch(provider);
-    // Items stay on screen while a refresh runs (value is kept on loading).
-    final value = state.value;
-    // The app bar is 56dp: the connection banner sits below it.
-    return BannerInsetScope(
-      extent: kToolbarHeight,
-      child: GalleryView(
-        state:
-            value ??
-            (state.isLoading
-                ? const GalleryState.loading()
-                // The controller maps every Exception to a state; only an
-                // Error reaches here.
-                : const GalleryState.error()),
-        refreshing: value is GalleryContent && value.refreshing,
-        onRetry: controller.reload,
-        formats: ref.watch(deviceFormattingProvider),
+    final state = ref.watch(galleryControllerProvider(kind));
+    // A retry after the error shows loading again; the value of the error is
+    // kept by the provider meanwhile.
+    final value = state.isLoading && state.value is GalleryError
+        ? null
+        : state.value;
+    return ValueListenableBuilder(
+      valueListenable: _topExtent,
+      builder: (context, extent, child) =>
+          BannerInsetScope(extent: extent, child: child!),
+      child: GalleryMessenger(
+        messengerKey: _messenger,
+        child: GalleryView(
+          state:
+              value ??
+              (state.isLoading
+                  ? const GalleryState.loading()
+                  // The controller maps every Exception to a state; only an
+                  // Error reaches here.
+                  : const GalleryState.error()),
+          kind: kind,
+          onRetry: _controller(kind).reload,
+          onGuide: _launching ? null : _openGuide,
+          onTopExtent: (extent) => _topExtent.value = extent,
+          checkingAr: checkingAr,
+          grid: ref.watch(galleryGridViewProvider),
+          onToggleView: _toggleView,
+          query: ref.watch(gallerySearchProvider),
+          onQueryChanged: ref.read(gallerySearchProvider.notifier).change,
+          now: ref.watch(wallClockProvider)(),
+          formats: ref.watch(deviceFormattingProvider),
+          scrollController: _scroll[kind],
+          onOpen: _launching ? null : (_) => _open(),
+          bottomBar: GalleryBottomBar(
+            selected: scans ? kind : null,
+            onSelect: _select,
+            action: GalleryFab(
+              scans: scans,
+              launching: _launching,
+              checking: checkingAr,
+              onAddDesign: _open,
+              onAddScan: _open,
+            ),
+          ),
+        ),
       ),
     );
   }

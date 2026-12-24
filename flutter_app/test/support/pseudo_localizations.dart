@@ -32,14 +32,44 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
 
   static const keys = {
     'appTitle',
-    'galleryTitle',
+    'galleryTitleDesigns',
+    'galleryTitleScans',
+    'galleryTabDesigns',
+    'galleryTabScans',
     'galleryItemCount',
-    'galleryEmptyTitle',
-    'galleryEmptyMessage',
-    'galleryErrorTitle',
-    'galleryErrorMessage',
     'galleryRetry',
-    'galleryRefreshFailed',
+    'galleryGroup7',
+    'galleryGroup30',
+    'galleryGroupOlder',
+    'galleryEmptyDesignsTitle',
+    'galleryEmptyDesignsHint',
+    'galleryEmptyScansTitle',
+    'galleryEmptyScansHint',
+    'galleryErrorDesigns',
+    'galleryErrorScans',
+    'galleryRefreshFailedDesigns',
+    'galleryRefreshFailedScans',
+    'galleryLoading',
+    'galleryCardLabel',
+    'galleryAdd',
+    'galleryAddDesign',
+    'galleryAddScan',
+    'galleryStarting',
+    'galleryBack',
+    'galleryComingSoonTitle',
+    'galleryComingSoonMessage',
+    'galleryGuide',
+    'galleryMore',
+    'galleryViewGrid',
+    'galleryViewList',
+    'gallerySearch',
+    'galleryCancel',
+    'galleryClearSearch',
+    'galleryNoResultsDesigns',
+    'galleryNoResultsScans',
+    'galleryNoResultsHint',
+    'gallerySearchCount',
+    'galleryCheckingAr',
     'connectionLostBanner',
     'connectionRestoredBanner',
     'stateOfflineTitle',
@@ -66,22 +96,86 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String get appTitle => pseudo(super.appTitle);
   @override
-  String get galleryTitle => pseudo(super.galleryTitle);
+  String get galleryTitleDesigns => pseudo(super.galleryTitleDesigns);
+  @override
+  String get galleryTitleScans => pseudo(super.galleryTitleScans);
+  @override
+  String get galleryTabDesigns => pseudo(super.galleryTabDesigns);
+  @override
+  String get galleryTabScans => pseudo(super.galleryTabScans);
   @override
   String galleryItemCount(int count, String formatted) =>
       pseudo(super.galleryItemCount(count, formatted));
   @override
-  String get galleryEmptyTitle => pseudo(super.galleryEmptyTitle);
-  @override
-  String get galleryEmptyMessage => pseudo(super.galleryEmptyMessage);
-  @override
-  String get galleryErrorTitle => pseudo(super.galleryErrorTitle);
-  @override
-  String get galleryErrorMessage => pseudo(super.galleryErrorMessage);
-  @override
   String get galleryRetry => pseudo(super.galleryRetry);
   @override
-  String get galleryRefreshFailed => pseudo(super.galleryRefreshFailed);
+  String get galleryGroup7 => pseudo(super.galleryGroup7);
+  @override
+  String get galleryGroup30 => pseudo(super.galleryGroup30);
+  @override
+  String get galleryGroupOlder => pseudo(super.galleryGroupOlder);
+  @override
+  String get galleryEmptyDesignsTitle => pseudo(super.galleryEmptyDesignsTitle);
+  @override
+  String get galleryEmptyDesignsHint => pseudo(super.galleryEmptyDesignsHint);
+  @override
+  String get galleryEmptyScansTitle => pseudo(super.galleryEmptyScansTitle);
+  @override
+  String get galleryEmptyScansHint => pseudo(super.galleryEmptyScansHint);
+  @override
+  String get galleryErrorDesigns => pseudo(super.galleryErrorDesigns);
+  @override
+  String get galleryErrorScans => pseudo(super.galleryErrorScans);
+  @override
+  String get galleryRefreshFailedDesigns =>
+      pseudo(super.galleryRefreshFailedDesigns);
+  @override
+  String get galleryRefreshFailedScans =>
+      pseudo(super.galleryRefreshFailedScans);
+  @override
+  String get galleryLoading => pseudo(super.galleryLoading);
+  @override
+  String galleryCardLabel(String name, String date) =>
+      pseudo(super.galleryCardLabel(name, date));
+  @override
+  String get galleryAdd => pseudo(super.galleryAdd);
+  @override
+  String get galleryAddDesign => pseudo(super.galleryAddDesign);
+  @override
+  String get galleryAddScan => pseudo(super.galleryAddScan);
+  @override
+  String get galleryStarting => pseudo(super.galleryStarting);
+  @override
+  String get galleryBack => pseudo(super.galleryBack);
+  @override
+  String get galleryComingSoonTitle => pseudo(super.galleryComingSoonTitle);
+  @override
+  String get galleryComingSoonMessage => pseudo(super.galleryComingSoonMessage);
+  @override
+  String get galleryGuide => pseudo(super.galleryGuide);
+  @override
+  String get galleryMore => pseudo(super.galleryMore);
+  @override
+  String get galleryViewGrid => pseudo(super.galleryViewGrid);
+  @override
+  String get galleryViewList => pseudo(super.galleryViewList);
+  @override
+  String get gallerySearch => pseudo(super.gallerySearch);
+  @override
+  String get galleryCancel => pseudo(super.galleryCancel);
+  @override
+  String get galleryClearSearch => pseudo(super.galleryClearSearch);
+  @override
+  String get galleryNoResultsDesigns => pseudo(super.galleryNoResultsDesigns);
+  @override
+  String get galleryNoResultsScans => pseudo(super.galleryNoResultsScans);
+  @override
+  String get galleryNoResultsHint => pseudo(super.galleryNoResultsHint);
+  @override
+  String gallerySearchCount(int total, String matched, String totalText) =>
+      pseudo(super.gallerySearchCount(total, matched, totalText));
+  @override
+  String get galleryCheckingAr => pseudo(super.galleryCheckingAr);
   @override
   String get connectionLostBanner => pseudo(super.connectionLostBanner);
   @override

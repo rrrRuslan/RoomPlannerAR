@@ -7,10 +7,10 @@ part 'gallery_state.freezed.dart';
 ///
 /// The gallery is local, so [GalleryOffline] renders exactly like
 /// [GalleryContent]: connection banners belong to `connectivity`, not here.
-/// [GalleryContent.refreshFailed] keeps the items on screen after a failed
-/// refresh ("Refresh fails after content was shown"); the full
-/// [GalleryError] is only for the first read. [GalleryContent.refreshing]
-/// shows progress while a refresh runs.
+/// `refreshFailed` keeps what is on screen, items or the empty tab, after a
+/// failed refresh ("Refresh fails after content was shown"); the full
+/// [GalleryError] is only when nothing was ever read. `refreshing` is set
+/// while a refresh runs.
 @freezed
 sealed class GalleryState with _$GalleryState {
   const factory GalleryState.loading() = GalleryLoading;
@@ -19,7 +19,10 @@ sealed class GalleryState with _$GalleryState {
     @Default(false) bool refreshFailed,
     @Default(false) bool refreshing,
   }) = GalleryContent;
-  const factory GalleryState.empty() = GalleryEmpty;
+  const factory GalleryState.empty({
+    @Default(false) bool refreshFailed,
+    @Default(false) bool refreshing,
+  }) = GalleryEmpty;
   const factory GalleryState.error() = GalleryError;
   const factory GalleryState.offline(List<GalleryItem> items) = GalleryOffline;
 }

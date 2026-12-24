@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
+import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -13,6 +16,12 @@ void main() {
   group('layouts tolerate longer translations (pseudo-locale, 320dp)', () {
     final screens = <String, Widget Function(BuildContext)>{
       'galleryContent': (_) => GalleryView(
+        now: DateTime.utc(2026),
+        // The card shows the time of saving, and the golden was recorded two
+        // hours ahead of UTC: the same picture in every time zone.
+        formats: DeviceFormats(
+          toLocal: (time) => time.add(const Duration(hours: 2)),
+        ),
         state: GalleryState.content([
           GalleryItem(
             id: '1',
@@ -22,8 +31,18 @@ void main() {
           ),
         ]),
       ),
-      'galleryEmpty': (_) => const GalleryView(state: GalleryState.empty()),
-      'galleryError': (_) => const GalleryView(state: GalleryState.error()),
+      'galleryEmpty': (_) => GalleryView(
+        state: const GalleryState.empty(),
+        now: DateTime.utc(2026),
+        formats: DeviceFormats(),
+      ),
+      'galleryError': (_) => GalleryView(
+        state: const GalleryState.error(),
+        now: DateTime.utc(2026),
+        formats: DeviceFormats(),
+      ),
+      'galleryComingSoon': (_) =>
+          const ProviderScope(child: ComingSoonScreen()),
       'stateOffline': (c) => Scaffold(
         body: StateView.offline(
           c,

@@ -26,6 +26,7 @@ class StateView extends StatelessWidget {
     this.primaryBusy = false,
     this.secondaryLabel,
     this.onSecondary,
+    this.topAligned = false,
     super.key,
   });
 
@@ -89,6 +90,9 @@ class StateView extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
 
+  /// Under the top of the area instead of in its middle.
+  final bool topAligned;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -98,11 +102,12 @@ class StateView extends StatelessWidget {
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
+            child: Align(
+              alignment: topAligned ? Alignment.topCenter : Alignment.center,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
+                padding: EdgeInsets.symmetric(
                   horizontal: AppSpacing.xxl,
-                  vertical: AppSpacing.xl,
+                  vertical: topAligned ? AppSpacing.lg : AppSpacing.xl,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(

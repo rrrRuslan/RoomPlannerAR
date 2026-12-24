@@ -101,6 +101,25 @@ void main() {
     verifyNever(() => repo.list(GalleryItemKind.design));
   });
 
+  test('gallery_galleryContentLoading_failedRereadKeepsEmptyTab', () async {
+    final repo = _MockRepo();
+    when(() => repo.list(GalleryItemKind.design)).thenAnswer((_) async => []);
+    final container = _container(repo)..listen(_provider, (_, _) {});
+    await container.read(_provider.future);
+    when(() => repo.list(GalleryItemKind.design)).thenThrow(Exception('boom'));
+
+    final reread = container.read(_provider.notifier).reload();
+    expect(
+      container.read(_provider).value,
+      const GalleryState.empty(refreshing: true),
+    );
+    await reread;
+    expect(
+      container.read(_provider).value,
+      const GalleryState.empty(refreshFailed: true),
+    );
+  });
+
   group('after a deletion', () {
     final items = [
       for (final id in ['1', '2', '3']) _item.copyWith(id: id),
@@ -140,9 +159,13 @@ void main() {
           .thenAnswer((_) async => {});
       when(() => repo.list(GalleryItemKind.design)).thenAnswer((_) async => []);
 
+      final states = <AsyncValue<GalleryState>>[];
+      container.listen(_provider, (_, next) => states.add(next));
       await container.read(_provider.notifier).delete({'1', '2', '3'});
 
       expect(container.read(_provider).value, const GalleryState.empty());
+      // No loading flash on the way.
+      expect(states.where((state) => state.isLoading), isEmpty);
     });
 
     test('gallery_galleryUpdatesAfterDeletion_rereadFails', () async {
