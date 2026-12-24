@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ar_session_starting">Starting</string>
+  <string name="ar_session_start_position">Stand in the center of the room</string>
+  <string name="ar_session_instruction">Move your phone over the grid to scan the room</string>
+  <string name="ar_session_look_back">Look at the area you\'ve already scanned</string>
+  <string name="ar_session_offer_restart">Can\'t find the grid? Restart the scan.</string>
+  <string name="ar_session_success">Success</string>
+  <string name="ar_session_scene_ready">Your scene is ready</string>
+  <string name="ar_session_hint_move_phone">Move your phone slowly</string>
+  <string name="ar_session_hint_slow_down">Slow down</string>
+  <string name="ar_session_hint_low_light">Turn on the lights</string>
+  <string name="ar_session_hint_low_features">Point the camera at a surface with more detail</string>
+  <string name="ar_session_failed_title">Could not start AR</string>
+  <string name="ar_session_failed_message">Close other apps that may be using the camera, then try again.</string>
+  <string name="ar_session_stopped_title">AR session stopped</string>
+  <string name="ar_session_stopped_message">Something went wrong. Please try again.</string>
+  <string name="ar_session_close">Close</string>
+</resources>
