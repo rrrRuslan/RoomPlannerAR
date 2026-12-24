@@ -378,6 +378,36 @@ void main() {
       );
     });
 
+    test('${name}_settingsChannelFails', () async {
+      final (container, ar) = await denied();
+      camera.settingsFailure = PlatformException(code: 'x');
+      await ar.openSettings();
+      expect(
+        read(container),
+        const ArEntryState.cameraDialog(CameraDialog.settingsNotOpened),
+      );
+      // It can be left, and the next action starts.
+      ar.cancel();
+      expect(read(container), _idle);
+      await ar.start(_design);
+      expect(read(container), settings);
+    });
+
+    test(
+      'permissions_explanationPrecedesTheFirstSystemRequest_errorKeepsContinue',
+      () async {
+        camera
+          ..now = const CameraFacts()
+          ..requestFailure = StateError('x');
+        final (container, ar) = entry(AppPlatform.android);
+        await ar.start(_design);
+        await expectLater(ar.requestCamera(), throwsStateError);
+        camera.requestFailure = null;
+        await ar.requestCamera();
+        expect(read(container), _opening);
+      },
+    );
+
     test(
       'permissions_permissionBlockedByPolicyIsReportedWithoutSettings_entry',
       () async {

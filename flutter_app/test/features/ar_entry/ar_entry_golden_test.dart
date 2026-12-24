@@ -50,14 +50,28 @@ Future<void> _golden(
 }
 
 void main() {
+  const detection = 'deviceSupport_onDeviceArSupportDetection';
+  const services = 'deviceSupport_arcoreServicesInstallAndUpdateOnAndroid';
   const device = 'deviceSupport_unsupportedDeviceState';
-  for (final (scenario, state) in [
+  for (final (requirement, scenario, state) in [
     for (final reason in ArBlock.values)
-      (reason.name, ArEntryState.blocked(reason)),
-    ('retrying', const ArEntryState.blocked(ArBlock.offline, retrying: true)),
-    ('servicesDeclined', const ArEntryState.servicesDeclined()),
+      (
+        switch (reason) {
+          ArBlock.offline || ArBlock.checkFailed => detection,
+          ArBlock.servicesOffline || ArBlock.servicesFailed => services,
+          ArBlock.unsupported => device,
+        },
+        reason.name,
+        ArEntryState.blocked(reason),
+      ),
+    (
+      detection,
+      'retrying',
+      const ArEntryState.blocked(ArBlock.offline, retrying: true),
+    ),
+    (services, 'servicesDeclined', const ArEntryState.servicesDeclined()),
   ]) {
-    testWidgets('${device}_${scenario}Golden', (tester) async {
+    testWidgets('${requirement}_${scenario}Golden', (tester) async {
       await _golden(tester, state, scenario);
     });
   }
