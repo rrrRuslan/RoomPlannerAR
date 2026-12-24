@@ -8,7 +8,7 @@
 - `add-app-launch` — маршрутизація до онбордингу і читання позначки завершення (групи 2 і 3 після неї).
 - `add-user-guide` — зміст гайду, теми розділу Designs, програвач відео, стани offline і error з «Retry»; задачі 2.2 і 3.2 після неї.
 - `add-device-support` — правило й ознака підтвердження попередження (задачі ar-dev 1.6 і flutter-dev 3.4 там); задачі 2.3 і 3.3 після неї.
-- `add-permissions` — екран-пояснення камери, який іде після попередження.
+- `add-permissions` — екран-пояснення камери: на iOS іде після попередження, на Android — до нього.
 - `add-analytics` — екран згоди до онбордингу, події `screen_view`, `onboarding_completed`, `guide_video_opened`.
 - `ar-placement`, `ar-session-setup`, `media-capture` (наступні хвилі) — редактор і його елементи керування; задачі 2.4 і 3.4 блоковані до їх затвердження.
 
@@ -20,7 +20,7 @@
 
 - [ ] 2.1 Інтро й екран порад, запис позначки завершення лише за «Continue», системна дія «Назад» на кожному кроці; перевірка: Compose UI-тести `onboarding_firstLaunchIntroScreen_*`, `onboarding_usageTipsConfirmationCompletesOnboarding_*`, `onboarding_onboardingCompletionIsRecordedOnlyOnFinish_*` зелені, зокрема `_guideContentIsUnavailable` і `_completionMarkCannotBeSaved`.
 - [ ] 2.2 Вступне відео в режимі онбордингу на програвачі `user-guide`: одна тема без перемикання й автопереходу, одна дія «Skip» у кожному стані, «Назад» повертає до інтро; перевірка: UI-тести `onboarding_introVideoDuringOnboarding_*` зелені на емуляторі з вимкненою мережею (`_introVideoOffline`).
-- [ ] 2.3 Екран попередження в потоці входу в AR після перевірки ARCore і до пояснення камери; «Got it» продовжує дію, «Назад» скасовує її; діалог `lower_accuracy_warning` в аналітиці (KAN-39); перевірка: UI-тести `onboarding_lowerAccuracyWarningBeforeTheFirstArSession_*` з підробленим профілем зелені, ручний прогін на пристрої без Depth API (adb-mcp).
+- [ ] 2.3 Екран попередження в потоці входу в AR після перевірки ARCore й надання доступу до камери, перед AR-екраном (KAN-83); «Got it» продовжує дію, «Назад» скасовує її; діалог `lower_accuracy_warning` в аналітиці (KAN-39); перевірка: UI-тести `onboarding_lowerAccuracyWarningBeforeTheFirstArSession_*` з підробленим профілем зелені, ручний прогін на пристрої без Depth API (adb-mcp).
 - [ ] 2.4 Оверлей підказок редактора: два незалежні набори, показ лише у своєму стані, елементи керування доступні; перевірка: UI-тести `onboarding_editorBasicsTipsAreShownOnce_*`, `onboarding_modelEditingTipsAreShownOnce_*`, `onboarding_editorTipsDoNotBlockTheEditor_*` зелені.
 - [ ] 2.5 Найбільший системний шрифт; перевірка: UI-тести `onboarding_oneTimeScreensSupportLargeText_*` зелені.
 
@@ -28,7 +28,7 @@
 
 - [ ] 3.1 Інтро, екран порад і позначка завершення; «Назад» на Android; перевірка: widget-тести `onboarding_firstLaunchIntroScreen_*`, `onboarding_usageTipsConfirmationCompletesOnboarding_*`, `onboarding_onboardingCompletionIsRecordedOnlyOnFinish_*` зелені на iOS і Android.
 - [ ] 3.2 Вступне відео в режимі онбордингу; перевірка: widget- та integration-тести `onboarding_introVideoDuringOnboarding_*` зелені, зокрема офлайн.
-- [ ] 3.3 Попередження: на iOS — лише «Got it», без жестів закриття; на Android — «Назад» скасовує вхід; діалог `lower_accuracy_warning` в аналітиці (KAN-39); перевірка: тести `onboarding_lowerAccuracyWarningBeforeTheFirstArSession_*` з підробленим профілем зелені, ручний прогін на iPhone без LiDAR.
+- [ ] 3.3 Попередження: на iOS — лише «Got it», без жестів закриття; на Android — після надання доступу до камери (KAN-83), «Назад» скасовує вхід; діалог `lower_accuracy_warning` в аналітиці (KAN-39); перевірка: тести `onboarding_lowerAccuracyWarningBeforeTheFirstArSession_*` з підробленим профілем зелені, ручний прогін на iPhone без LiDAR.
 - [ ] 3.4 Підказки редактора; перевірка: тести `onboarding_editorBasicsTipsAreShownOnce_*`, `onboarding_modelEditingTipsAreShownOnce_*`, `onboarding_editorTipsDoNotBlockTheEditor_*` зелені.
 - [ ] 3.5 Найбільший системний шрифт; перевірка: тести `onboarding_oneTimeScreensSupportLargeText_*` зелені.
 
