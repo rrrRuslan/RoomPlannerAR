@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ar_bridge/ar_bridge.dart';
+import 'package:ar_bridge/testing.dart';
 
 DeviceCapabilityProfile arProfile({
   ArSupport support = ArSupport.supported,
@@ -41,5 +42,22 @@ class FakeArBridge extends ArBridge {
   Future<ArServicesInstallResult> installArServices() {
     installs++;
     return installation.future;
+  }
+}
+
+/// A device whose AR sessions are [FakeArSession]s.
+class FakeArSessionBridge extends FakeArBridge {
+  FakeArSessionBridge([this.first]);
+
+  FakeArSession? first;
+  final List<FakeArSession> sessions = [];
+
+  @override
+  ArSession openSession() {
+    final session = sessions.isEmpty
+        ? first ?? FakeArSession()
+        : FakeArSession();
+    sessions.add(session);
+    return session;
   }
 }

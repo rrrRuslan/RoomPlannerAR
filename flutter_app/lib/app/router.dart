@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
+import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_screen.dart';
@@ -11,6 +13,7 @@ abstract final class AppRoutes {
   static const launch = '/launch';
   static const gallery = '/';
   static const comingSoon = '/coming-soon';
+  static const arDesign = '/ar/design';
 }
 
 @Riverpod(keepAlive: true)
@@ -24,15 +27,22 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.gallery,
-        // Until the AR screen is here, the stub stands for it.
         builder: (context, state) => ArEntryHost(
-          onOpenAr: (_) => context.push<void>(AppRoutes.comingSoon),
+          // Room scanning comes later, its action still opens the stub.
+          onOpenAr: (kind) => context.push<void>(switch (kind) {
+            GalleryItemKind.design => AppRoutes.arDesign,
+            GalleryItemKind.scan => AppRoutes.comingSoon,
+          }),
           builder: (context, creating, create) => GalleryScreen(
             onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
             onCreate: create,
             creating: creating,
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.arDesign,
+        builder: (context, state) => ArSessionScreen(onExit: context.pop),
       ),
       GoRoute(
         path: AppRoutes.comingSoon,

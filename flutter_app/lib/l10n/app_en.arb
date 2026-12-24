@@ -133,5 +133,16 @@
   "arEntryAccuracyMessageIos": "Item placement may be less accurate on this device.",
   "@arEntryAccuracyMessageIos": {"description": "iPhone without LiDAR: no room scanning there."},
   "arEntryAccuracyMessageAndroid": "Item placement and room scanning may be less accurate on this device.",
-  "arEntryGotIt": "Got it"
+  "arEntryGotIt": "Got it",
+  "arCancel": "Cancel",
+  "arSkip": "Skip",
+  "arScan": "Scan",
+  "arRestart": "Restart",
+  "arStarting": "Starting",
+  "arStartFailedTitle": "Could not start AR",
+  "arStartFailedMessage": "Close other apps that may be using the camera, then try again.",
+  "arStoppedTitle": "AR session stopped",
+  "arStoppedMessage": "Something went wrong. Please try again.",
+  "arScanningProgress": "Scanning progress, {percent} percent",
+  "@arScanningProgress": {"placeholders": {"percent": {"type": "int"}}}
 }

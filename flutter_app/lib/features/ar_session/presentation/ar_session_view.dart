@@ -1,0 +1,181 @@
+import 'package:ar_bridge/ar_bridge.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/app_tokens.dart';
+import 'package:room_planner_ar/core/ui/state_view.dart';
+import 'package:room_planner_ar/features/ar_session/domain/ar_screen_state.dart';
+import 'package:room_planner_ar/features/ar_session/presentation/ar_controls.dart';
+import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
+import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
+
+/// The AR screen of a new design (`ar-session.md`, 2 and 3). Pure rendering:
+/// [camera] is the native view, everything over it is here.
+class ArSessionView extends StatelessWidget {
+  const ArSessionView({
+    required this.state,
+    required this.camera,
+    required this.onExit,
+    required this.onScan,
+    required this.onSkip,
+    required this.onConfirm,
+    required this.onRestart,
+    required this.onRetry,
+    super.key,
+  });
+
+  final ArScreenState state;
+  final Widget camera;
+
+  /// "Cancel" and "Close".
+  final VoidCallback onExit;
+  final VoidCallback onScan;
+  final VoidCallback onSkip;
+  final VoidCallback onConfirm;
+  final VoidCallback onRestart;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = state.session;
+    if (session is ArSessionFailed) return _failed(context, session.error);
+    final scheme = Theme.of(context).colorScheme;
+    final top = MediaQuery.paddingOf(context).top;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return BannerInsetScope(
+      extent: 0,
+      darkBanner: true,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              ExcludeSemantics(child: camera),
+              Align(
+                alignment: Alignment.topCenter,
+                child: IgnorePointer(
+                  child: Container(
+                    height: top + AppSpacing.xl,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [scheme.scrim, scheme.scrim.withAlpha(0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedSwitcher(
+                duration: Duration(milliseconds: still ? 100 : 200),
+                child: session is ArSessionStarting
+                    ? const _Starting()
+                    : const SizedBox.shrink(),
+              ),
+              SafeArea(
+                child: Column(children: [const Spacer(), _controls(context)]),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _controls(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final setup = state.setup;
+    final cancel = (label: l10n.arCancel, onTap: onExit);
+    return switch (setup) {
+      null => ArControls(left: cancel),
+      SetupStartPosition(:final actionsEnabled) => ArControls(
+        left: cancel,
+        center: ArCenterAction(l10n.arScan, actionsEnabled ? onScan : null),
+        right: (label: l10n.arSkip, onTap: actionsEnabled ? onSkip : null),
+      ),
+      SetupInstruction() => ArControls(
+        left: cancel,
+        center: const ArCenterProgress(0),
+      ),
+      SetupScanning(:final progressPercent, :final gridHint) => ArControls(
+        left: cancel,
+        center: gridHint == GridHint.offerRestart
+            ? ArCenterRestart(onRestart)
+            : ArCenterProgress(progressPercent),
+      ),
+      SetupCompleted() => ArControls(
+        left: cancel,
+        center: ArCenterAction(l10n.arEntryOk, onConfirm),
+      ),
+      // Until the editor is here, the only way out.
+      SetupReadyForPlacement() => ArControls(
+        left: (label: l10n.arEntryClose, onTap: onExit),
+      ),
+    };
+  }
+
+  Widget _failed(BuildContext context, ArSessionError error) {
+    final l10n = AppLocalizations.of(context);
+    final stopped = error == ArSessionError.runtimeFailed;
+    return BannerInsetScope(
+      extent: 0,
+      child: Scaffold(
+        body: SafeArea(
+          child: Semantics(
+            liveRegion: true,
+            explicitChildNodes: true,
+            child: StateView(
+              icon: Icons.warning,
+              iconColor: Theme.of(context).colorScheme.error,
+              title: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
+              message: stopped
+                  ? l10n.arStoppedMessage
+                  : l10n.arStartFailedMessage,
+              primaryLabel: l10n.stateRetry,
+              onPrimary: onRetry,
+              secondaryLabel: l10n.arEntryClose,
+              onSecondary: onExit,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Starting extends StatelessWidget {
+  const _Starting();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = context.extraColors.textAction;
+    final text = AppLocalizations.of(context).arStarting;
+    return ColoredBox(
+      color: theme.colorScheme.surface,
+      child: Center(
+        child: Semantics(
+          sortKey: const OrdinalSortKey(1),
+          liveRegion: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 32,
+                  child: theme.platform == TargetPlatform.iOS
+                      ? CupertinoActivityIndicator(radius: 16, color: color)
+                      : CircularProgressIndicator(color: color),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(text, style: theme.textTheme.titleMedium),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
