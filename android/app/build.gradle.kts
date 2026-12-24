@@ -99,6 +99,7 @@ dependencies {
     implementation(project(":feature:gallery"))
     implementation(project(":feature:launch"))
     implementation(project(":feature:ar-entry"))
+    implementation(project(":feature:ar-session-setup"))
     // :core:ar and :feature:room-scan are added by ar-dev (see settings.gradle.kts).
 
     implementation(libs.androidx.core.ktx)
@@ -109,6 +110,9 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.collections.immutable)
+    // The navigation test builds the ViewModels of the AR steps with fakes.
+    testImplementation(project(":core:ar"))
+    testImplementation(testFixtures(project(":core:ar")))
 
     // TODO(Firebase): Analytics + Crashlytics (ADR-009, one consent) are added with the `analytics` change.
     // They need google-services.json, which is a secret and is not in the repo.

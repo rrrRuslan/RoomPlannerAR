@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
 import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_screen.dart';
@@ -23,8 +24,14 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.gallery,
-        builder: (context, state) => GalleryScreen(
-          onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
+        // Until the AR screen is here, the stub stands for it.
+        builder: (context, state) => ArEntryHost(
+          onOpenAr: (_) => context.push<void>(AppRoutes.comingSoon),
+          builder: (context, creating, create) => GalleryScreen(
+            onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
+            onCreate: create,
+            creating: creating,
+          ),
         ),
       ),
       GoRoute(
