@@ -103,10 +103,19 @@ class SceneSetup {
         if (_state.value == SceneSetupState.Completed) _state.value = SceneSetupState.ReadyForPlacement
     }
 
-    /** Back to the start position with 0 %: Restart, or Retry after the session failed. */
+    /** The user goes back to the start position with 0 %. Not after "Success": the editor has no restart. */
     fun restart() {
+        val current = _state.value
+        if (current != SceneSetupState.Instruction && current !is SceneSetupState.Scanning) return
         grid = null
         _state.value = SceneSetupState.StartPosition(actionsEnabled = camera != null)
+    }
+
+    /** For a new AR session: the start position from any step. The earlier camera poses mean nothing there. */
+    fun reset() {
+        camera = null
+        grid = null
+        _state.value = SceneSetupState.StartPosition()
     }
 
     private fun canStart() = (_state.value as? SceneSetupState.StartPosition)?.actionsEnabled == true

@@ -17,8 +17,9 @@ internal class ArSessionModel : ArSession {
     private val _state = MutableStateFlow<ArSessionState>(ArSessionState.Starting)
     override val state: StateFlow<ArSessionState> = _state.asStateFlow()
 
-    /** Set by the AR view: JPEG of the current camera image without the grid. */
-    var takeSnapshot: () -> ByteArray? = { null }
+    /** The start position has just been left: give the next camera image to [onSnapshot]. */
+    var needsSnapshot = false
+        private set
 
     /** The grid to draw, or null. */
     val grid: ScanGrid? get() = setup.grid
@@ -61,6 +62,25 @@ internal class ArSessionModel : ArSession {
         publish(tracking)
     }
 
+    /** JPEG of the camera image without the grid. */
+    fun onSnapshot(jpeg: ByteArray) {
+        if (needsSnapshot) snapshot = jpeg
+        needsSnapshot = false
+    }
+
+    /**
+     * Call when the AR view creates an ARCore session. When it is not the first one, for example after Android has
+     * recreated the activity, the world has other coordinates and the grid would be in a wrong place: start again.
+     */
+    fun onWorldCreated() {
+        if (isStopped) return
+        // The clock of the new session may start from an earlier time.
+        lastFrameMillis = 0
+        if (_state.value !is ArSessionState.Running) return
+        clear()
+        publish(ArTracking.INITIALIZING)
+    }
+
     /** Background or a call: the step and the progress stay, the tracking has to be found again. */
     fun onPaused() {
         secondsWithoutFrames = 0
@@ -90,26 +110,33 @@ internal class ArSessionModel : ArSession {
 
     override fun confirm() = command(SceneSetup::confirm)
 
-    override fun restart() {
-        snapshot = null
-        command(SceneSetup::restart)
-    }
+    override fun restart() =
+        command {
+            it.restart()
+            if (it.state.value is SceneSetupState.StartPosition) dropSnapshot()
+        }
 
     override fun retry() {
-        if (!isClosed && _state.value is ArSessionState.Failed) _state.value = ArSessionState.Starting
+        if (isClosed || _state.value !is ArSessionState.Failed) return
+        lastFrameMillis = 0
+        _state.value = ArSessionState.Starting
     }
 
-    override fun startViewSnapshot(): ByteArray? = snapshot
+    override fun startViewSnapshot(): ByteArray? = snapshot?.copyOf()
 
     override fun close() {
         isClosed = true
-        takeSnapshot = { null }
         clear()
     }
 
     private fun clear() {
+        dropSnapshot()
+        setup.reset()
+    }
+
+    private fun dropSnapshot() {
         snapshot = null
-        setup.restart()
+        needsSnapshot = false
     }
 
     private fun command(change: (SceneSetup) -> Unit) {
@@ -118,7 +145,7 @@ internal class ArSessionModel : ArSession {
         change(setup)
         val hasLeftStart =
             before.setup is SceneSetupState.StartPosition && setup.state.value !is SceneSetupState.StartPosition
-        if (hasLeftStart) snapshot = takeSnapshot()
+        if (hasLeftStart) needsSnapshot = true
         publish(before.tracking)
     }
 

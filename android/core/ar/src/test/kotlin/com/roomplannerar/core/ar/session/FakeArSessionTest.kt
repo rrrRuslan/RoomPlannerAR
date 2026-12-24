@@ -30,6 +30,19 @@ class FakeArSessionTest {
     }
 
     @Test
+    fun arSessionSetup_limitedTrackingInTheEditor_fakeHasNoRestartInTheEditor() {
+        listOf(SceneSetupState.Completed, SceneSetupState.ReadyForPlacement).forEach { step ->
+            val session = FakeArSession(snapshot = byteArrayOf(1))
+            session.emit(step)
+
+            session.restart()
+
+            session.assertStep(step)
+            assertNotNull(session.startViewSnapshot())
+        }
+    }
+
+    @Test
     fun arSessionSetup_arSessionFailure_fakeRetriesAndCloses() {
         val session = FakeArSession(ArSessionState.Failed(ArSessionError.CAMERA_UNAVAILABLE))
         session.retry()
