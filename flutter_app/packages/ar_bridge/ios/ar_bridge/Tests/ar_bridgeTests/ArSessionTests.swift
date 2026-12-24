@@ -110,6 +110,48 @@ final class ArSessionTests: XCTestCase {
     }
   }
 
+  func test_arSessionSetup_startPositionStep_nothingStartsWithoutTracking() {
+    frames(tracking: .initializing)
+    model.scan()
+    model.skip()
+    XCTAssertEqual(
+      model.state, .running(tracking: .initializing, step: .startPosition(actionsEnabled: false)))
+    XCTAssertNil(model.grid)
+    XCTAssertNil(model.startViewSnapshot)
+  }
+
+  func test_arSessionSetup_limitedTrackingInTheEditor_noRestartInTheEditor() {
+    frames()
+    model.skip()
+    // The center of the screen along eight rows of the grid.
+    for row in 0..<8 {
+      for x in row % 2 == 0 ? [-1.95, 1.95] : [1.95, -1.95] {
+        time += 100
+        let target = SIMD3(x, 0.5 * Double(row) - 0.75, -2.5)
+        model.onFrame(
+          timeMillis: time,
+          camera: CameraPose(
+            position: ahead.position, forward: target - ahead.position, up: ahead.up),
+          tracking: .normal)
+      }
+    }
+    model.restart()
+    XCTAssertEqual(model.state, .running(tracking: .normal, step: .completed))
+    model.confirm()
+    frames(tracking: .insufficientFeatures)
+
+    model.restart()
+
+    XCTAssertEqual(
+      model.state, .running(tracking: .insufficientFeatures, step: .readyForPlacement))
+    XCTAssertEqual(model.startViewSnapshot, Data([1]))
+
+    // A failure leaves the editor.
+    model.onFailed(.runtimeFailed)
+    XCTAssertEqual(model.state, .failed(.runtimeFailed))
+    XCTAssertNil(model.startViewSnapshot)
+  }
+
   func test_arSessionSetup_trackingGuidanceHints_everyArKitReason() {
     let reasons: [(ARCamera.TrackingState, Double?, ArTracking)] = [
       (.normal, 1000, .normal),
