@@ -2,14 +2,14 @@ import 'package:flutter/services.dart';
 
 import 'ar_bridge_channels.dart';
 import 'ar_services_install_result.dart';
+import 'ar_session.dart';
 import 'ar_session_state.dart';
 import 'device_capability_profile.dart';
 
 /// Dart entry point of the native AR plugin.
 ///
 /// AR is not implemented in Dart (docs/PROJECT.md, section 11.1): this class
-/// only asks the platform what the device supports and listens to session
-/// events.
+/// only asks the platform what the device supports and opens the session.
 class ArBridge {
   ArBridge({MethodChannel? methodChannel, EventChannel? eventChannel})
     : _methods = methodChannel ?? const MethodChannel(ArBridgeChannels.methods),
@@ -57,17 +57,8 @@ class ArBridge {
     }
   }
 
-  /// AR session states reported by the native side.
-  ///
-  /// Each event is a map with a `state` key holding an
-  /// [ArSessionState.wireName]. Events with an unknown state or shape are
-  /// skipped.
-  Stream<ArSessionState> get sessionStates => _events
-      .receiveBroadcastStream()
-      .map(_parseState)
-      .where((state) => state != null)
-      .cast<ArSessionState>();
-
-  static ArSessionState? _parseState(Object? event) =>
-      event is Map ? ArSessionState.fromWire(event['state']) : null;
+  /// Opens the AR session of a new design; the camera starts at once. Check the
+  /// profile and the camera permission first: the plugin never asks for it. A
+  /// session that cannot start is [ArSessionFailed], not an exception.
+  ArSession openSession() => ChannelArSession(_methods, _events);
 }
