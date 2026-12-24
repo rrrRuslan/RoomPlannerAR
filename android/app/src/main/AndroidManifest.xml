@@ -53,6 +53,11 @@
       android:name="com.google.android.gms.permission.AD_ID"
       tools:node="remove" />
 
+  <!-- The AR feature below needs a camera anyway; said plainly, so that the CAMERA permission implies nothing. -->
+  <uses-feature
+      android:name="android.hardware.camera"
+      android:required="true" />
+
   <!-- "AR Required" (device-support): Play shows the app only on ARCore-certified devices. -->
   <uses-feature
     android:name="android.hardware.camera.ar"
