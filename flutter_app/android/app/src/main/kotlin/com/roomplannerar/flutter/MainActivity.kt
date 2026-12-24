@@ -1,15 +1,21 @@
 package com.roomplannerar.flutter
 
+import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
 
 class MainActivity : FlutterActivity() {
     private var callback: ConnectivityManager.NetworkCallback? = null
@@ -31,6 +37,20 @@ class MainActivity : FlutterActivity() {
                 if (call.method == "moveTaskToBack") {
                     moveTaskToBack(true)
                     result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(messenger, "com.roomplannerar.flutter/device_settings")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "read") {
+                    result.success(
+                        mapOf(
+                            "region" to systemLocale().country,
+                            "use24HourFormat" to DateFormat.is24HourFormat(systemLocaleContext()),
+                        ),
+                    )
                 } else {
                     result.notImplemented()
                 }
@@ -81,6 +101,28 @@ class MainActivity : FlutterActivity() {
         stopConnectivity()
         super.cleanUpFlutterEngine(flutterEngine)
     }
+
+    // The device locale, not the per-app language (spec localization). From
+    // Android 13 the system settings can give the app its own language, and
+    // only LocaleManager.getSystemLocales() is documented to ignore it; such
+    // a language ("en" from locales_config) would drop the device region.
+    private fun systemLocale(): Locale {
+        val locales =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                getSystemService(LocaleManager::class.java).systemLocales
+            } else {
+                Resources.getSystem().configuration.locales
+            }
+        // An unknown region (en-001) is better than a crash on an empty list.
+        return if (locales.isEmpty) Locale.ROOT else locales[0]
+    }
+
+    // Without a chosen 12/24h setting, is24HourFormat() decides by the locale
+    // of its context, and the Activity has the per-app language.
+    private fun systemLocaleContext(): Context =
+        createConfigurationContext(
+            Configuration(resources.configuration).apply { setLocale(systemLocale()) },
+        )
 
     private fun stopConnectivity() {
         sink = null

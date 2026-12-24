@@ -15,6 +15,26 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     connectivity.register(with: engineBridge.applicationRegistrar.messenger())
     registerStorageChannel(with: engineBridge.applicationRegistrar.messenger())
+    registerDeviceSettingsChannel(with: engineBridge.applicationRegistrar.messenger())
+  }
+
+  /// Region and 12/24h setting of the device (spec localization): `j` in a
+  /// date template resolves to the hour cycle the user chose.
+  private func registerDeviceSettingsChannel(with messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(
+      name: "com.roomplannerar.flutter/device_settings", binaryMessenger: messenger
+    ).setMethodCallHandler { call, result in
+      guard call.method == "read" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let hour = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
+      result([
+        "region": Locale.current.region?.identifier ?? "",
+        // The hour cycles of 0-23 and 1-24 are `H` and `k`.
+        "use24HourFormat": hour.contains("H") || hour.contains("k"),
+      ])
+    }
   }
 
   private let connectivity = ConnectivityChannel()

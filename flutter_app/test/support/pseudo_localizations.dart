@@ -68,7 +68,8 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String get galleryTitle => pseudo(super.galleryTitle);
   @override
-  String galleryItemCount(int count) => pseudo(super.galleryItemCount(count));
+  String galleryItemCount(int count, String formatted) =>
+      pseudo(super.galleryItemCount(count, formatted));
   @override
   String get galleryEmptyTitle => pseudo(super.galleryEmptyTitle);
   @override
