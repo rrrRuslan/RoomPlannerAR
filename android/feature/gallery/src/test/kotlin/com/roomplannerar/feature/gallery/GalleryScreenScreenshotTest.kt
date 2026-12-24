@@ -1,19 +1,29 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.compose.material3.Surface
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** One snapshot per screen state. Baselines: `./gradlew recordRoborazziDebug`, check: `verifyRoborazziDebug`. */
+/**
+ * Every screen state in Light, Dark and with the largest font.
+ * Baselines: `./gradlew recordRoborazziDebug`, check: `verifyRoborazziDebug`.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.Pixel7) // Espresso input injection breaks on SDK 36+
@@ -21,39 +31,191 @@ class GalleryScreenScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun snapshot(name: String, state: GalleryUiState) {
-        composeRule.mainClock.autoAdvance = false // freeze the indeterminate progress animation
+    private fun snapshot(
+        name: String,
+        state: GalleryUiState,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+        tab: GalleryTab = GalleryTab.Designs,
+        checkingAr: Boolean = false,
+        grid: Boolean = false,
+        query: String = "",
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
         composeRule.setContent {
-            RoomPlannerTheme(darkTheme = false) { GalleryScreen(uiState = state, onAction = {}) }
+            RoomPlannerTheme(darkTheme = dark) {
+                Surface {
+                    GalleryScreen(
+                        state,
+                        onAction = {},
+                        formats = testFormats,
+                        tab = tab,
+                        checkingAr = checkingAr,
+                        grid = grid,
+                        query = query,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS) // preview decoding and the snackbar entrance
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png")
+    }
+
+    private fun light(
+        name: String,
+        state: GalleryUiState,
+    ) = snapshot(name, state)
+
+    private fun dark(
+        name: String,
+        state: GalleryUiState,
+    ) = snapshot("${name}_dark", state, dark = true)
+
+    private fun largeFont(
+        name: String,
+        state: GalleryUiState,
+    ) = snapshot("${name}_font", state, fontScale = 2f)
+
+    @Test
+    fun gallery_contentLoading_loading() = light("gallery_loading", GalleryUiState.Loading)
+
+    @Test
+    fun gallery_contentLoading_loadingDark() = dark("gallery_loading", GalleryUiState.Loading)
+
+    @Test
+    fun gallery_galleryAccessibility_loadingLargestFont() = largeFont("gallery_loading", GalleryUiState.Loading)
+
+    @Test
+    fun gallery_emptyTabState_noDesigns() = light("gallery_empty", GalleryUiState.Empty())
+
+    @Test
+    fun gallery_emptyTabState_noDesignsDark() = dark("gallery_empty", GalleryUiState.Empty())
+
+    @Test
+    fun gallery_galleryAccessibility_emptyLargestFont() = largeFont("gallery_empty", GalleryUiState.Empty())
+
+    @Test
+    fun gallery_galleryItemCard_content() = light("gallery_content", testContent)
+
+    @Test
+    fun gallery_galleryItemCard_contentDark() = dark("gallery_content", testContent)
+
+    @Test
+    fun gallery_galleryAccessibility_contentLargestFont() = largeFont("gallery_content", testContent)
+
+    @Test
+    fun gallery_contentLoading_storageError() = light("gallery_error", GalleryUiState.Error)
+
+    @Test
+    fun gallery_contentLoading_storageErrorDark() = dark("gallery_error", GalleryUiState.Error)
+
+    @Test
+    fun gallery_galleryAccessibility_errorLargestFont() = largeFont("gallery_error", GalleryUiState.Error)
+
+    @Test
+    fun gallery_contentLoading_refreshFailed() = light("gallery_refresh_failed", testContent.copy(refreshFailure = 1))
+
+    @Test
+    fun gallery_contentLoading_refreshFailedDark() =
+        dark("gallery_refresh_failed", testContent.copy(refreshFailure = 1))
+
+    @Test
+    fun gallery_galleryAccessibility_refreshFailedLargestFont() =
+        largeFont("gallery_refresh_failed", testContent.copy(refreshFailure = 1))
+
+    private companion object {
+        const val SETTLE_MILLIS = 500L
+    }
+
+    @Test
+    fun gallery_emptyTabState_noScans() =
+        snapshot(
+            "gallery_scans_empty",
+            GalleryUiState.Empty(),
+            tab = GalleryTab.Scans,
+        )
+
+    @Test
+    fun gallery_emptyTabState_noScansDark() =
+        snapshot("gallery_scans_empty_dark", GalleryUiState.Empty(), dark = true, tab = GalleryTab.Scans)
+
+    @Test
+    fun gallery_galleryAccessibility_noScansLargestFont() =
+        snapshot("gallery_scans_empty_font", GalleryUiState.Empty(), fontScale = 2f, tab = GalleryTab.Scans)
+
+    private fun comingSoon(
+        name: String,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.setContent {
+            RoomPlannerTheme(darkTheme = dark) { Surface { ComingSoonScreen(onBack = {}) } }
         }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png")
     }
 
     @Test
-    fun skeleton_gallerySample_loading() = snapshot("gallery_loading", GalleryUiState.Loading)
+    fun gallery_openASavedDesign_comingSoon() = comingSoon("coming_soon")
 
     @Test
-    fun skeleton_gallerySample_empty() = snapshot("gallery_empty", GalleryUiState.Empty)
+    fun gallery_openASavedDesign_comingSoonDark() = comingSoon("coming_soon_dark", dark = true)
 
     @Test
-    fun skeleton_gallerySample_content() =
+    fun gallery_galleryAccessibility_comingSoonLargestFont() = comingSoon("coming_soon_font", fontScale = 2f)
+
+    @Test
+    fun deviceSupport_onDeviceArSupportDetection_checking() =
+        snapshot("gallery_checking_ar", testContent, checkingAr = true)
+
+    @Test
+    fun deviceSupport_onDeviceArSupportDetection_checkingDark() =
+        snapshot("gallery_checking_ar_dark", testContent, dark = true, checkingAr = true)
+
+    @Test
+    fun gallery_galleryAccessibility_checkingArLargestFont() =
+        snapshot("gallery_checking_ar_font", testContent, fontScale = 2f, checkingAr = true)
+
+    @Test
+    fun gallery_galleryMainScreen_collapsed() {
+        val items = List(8) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+        val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
+        composeRule.setContent {
+            RoomPlannerTheme { Surface { GalleryScreen(long, onAction = {}, formats = testFormats) } }
+        }
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed.png")
+    }
+
+    @Test
+    fun gallery_listAndGridViews_grid() = snapshot("gallery_grid", gridContent, grid = true)
+
+    @Test
+    fun gallery_listAndGridViews_gridDark() = snapshot("gallery_grid_dark", gridContent, dark = true, grid = true)
+
+    @Test
+    fun gallery_galleryAccessibility_gridLargestFont() =
+        snapshot("gallery_grid_font", gridContent, fontScale = 2f, grid = true)
+
+    @Test
+    fun gallery_contentLoading_gridLoading() = snapshot("gallery_grid_loading", GalleryUiState.Loading, grid = true)
+
+    private val noResults = testContent.copy(sections = persistentListOf(), matched = 0)
+
+    @Test
+    fun gallery_searchByName_noResultsScreen() = snapshot("gallery_no_results", noResults, query = "garage")
+
+    @Test
+    fun gallery_searchByName_noResultsDark() =
         snapshot(
-            "gallery_content",
-            GalleryUiState.Content(
-                persistentListOf(GalleryItemUi("1", "Living room"), GalleryItemUi("2", "Bedroom")),
-            ),
+            "gallery_no_results_dark",
+            noResults,
+            dark = true,
+            query = "garage",
         )
 
     @Test
-    fun skeleton_gallerySample_storageError() = snapshot("gallery_error", GalleryUiState.Error)
-
-    @Test
-    fun gallery_contentLoading_refreshFailedKeepsContent() =
-        snapshot(
-            "gallery_refresh_failed",
-            GalleryUiState.Content(
-                persistentListOf(GalleryItemUi("1", "Living room"), GalleryItemUi("2", "Bedroom")),
-                refreshFailed = true,
-            ),
-        )
+    fun gallery_galleryAccessibility_noResultsLargestFont() =
+        snapshot("gallery_no_results_font", noResults, fontScale = 2f, query = "garage")
 }

@@ -1,13 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="gallery_title">Designs</string>
+  <string name="gallery_title_designs">Designs</string>
   <plurals name="gallery_item_count">
     <item quantity="one">%s item</item>
     <item quantity="other">%s items</item>
   </plurals>
-  <string name="gallery_empty_title">No designs yet</string>
-  <string name="gallery_empty_hint">Create your first design to see it here.</string>
-  <string name="gallery_refresh_failed">Could not refresh. Showing saved designs.</string>
+  <string name="gallery_group_7">Previous 7 Days</string>
+  <string name="gallery_group_30">Previous 30 Days</string>
+  <string name="gallery_group_older">Older</string>
   <string name="gallery_retry">Retry</string>
-  <string name="gallery_item_description">Design %s</string>
+  <string name="gallery_empty_designs_title">There are no designs here!</string>
+  <string name="gallery_empty_designs_hint">Press the + button and create your new design</string>
+  <string name="gallery_error_title">Something went wrong</string>
+  <string name="gallery_error_designs">Could not load your designs.</string>
+  <string name="gallery_refresh_failed_designs">Could not refresh your designs.</string>
+  <!-- Screen reader: name of the card, then the date and time of saving. -->
+  <string name="gallery_item_description">%1$s, %2$s</string>
+  <string name="gallery_title_scans">Scans</string>
+  <string name="gallery_tab_designs">Designs</string>
+  <string name="gallery_tab_scans">Scans</string>
+  <string name="gallery_empty_scans_title">There are no scans here!</string>
+  <string name="gallery_empty_scans_hint">Press the + button and create your new scan</string>
+  <string name="gallery_error_scans">Could not load your scans.</string>
+  <string name="gallery_refresh_failed_scans">Could not refresh your scans.</string>
+  <string name="gallery_add">Add new design or scan</string>
+  <string name="gallery_add_design">Add new design</string>
+  <string name="gallery_add_scan">Add new scan</string>
+  <string name="gallery_starting">Starting</string>
+  <string name="gallery_back">Back</string>
+  <string name="gallery_coming_soon_title">Not available yet</string>
+  <string name="gallery_coming_soon_message">This feature is coming in a later version.</string>
+  <string name="gallery_checking_ar">Checking AR support</string>
+  <string name="gallery_open_guide">Open guide</string>
+  <string name="gallery_more">More options</string>
+  <string name="gallery_view_grid">View as Grid</string>
+  <string name="gallery_view_list">View as List</string>
+  <string name="gallery_search">Search</string>
+  <string name="gallery_cancel">Cancel</string>
+  <string name="gallery_clear_search">Clear search</string>
+  <plurals name="gallery_search_count">
+    <item quantity="one">%1$s/%2$s item matched your search</item>
+    <item quantity="other">%1$s/%2$s items matched your search</item>
+  </plurals>
+  <string name="gallery_no_results_designs">No designs found</string>
+  <string name="gallery_no_results_scans">No scans found</string>
+  <string name="gallery_no_results_hint">Please enter another search query</string>
 </resources>

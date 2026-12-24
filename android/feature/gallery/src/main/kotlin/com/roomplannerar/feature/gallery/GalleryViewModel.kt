@@ -1,67 +1,114 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.roomplannerar.core.data.model.GalleryItem
+import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
+import javax.inject.Provider
+
+private const val TAB_KEY = "gallery.tab"
+private const val GRID_KEY = "gallery.grid"
+private const val QUERY_KEY = "gallery.query"
 
 @HiltViewModel
 class GalleryViewModel
     @Inject
     constructor(
-        private val repository: GalleryRepository,
+        repository: GalleryRepository,
+        clock: Provider<Clock>,
+        private val savedState: SavedStateHandle,
+        capabilities: DeviceCapabilityChecker,
     ) : ViewModel() {
-        private val loadAttempt = MutableStateFlow(0)
+        /** One query for both tabs; the screen owns the text field and reports its changes. */
+        private val query = savedState.getStateFlow(QUERY_KEY, "")
 
-        /** Last successfully loaded content; it stays on screen when a later refresh fails. */
-        private var lastContent: GalleryUiState.Content? = null
+        /** The text the search field starts with. */
+        val savedQuery: String get() = query.value
 
-        /** True after the first successful read: later reads do not show "Loading" again. */
-        private var loaded = false
+        private val designs = GalleryTabReader(GalleryItemKind.Design, repository, clock, query)
+        private val scans = GalleryTabReader(GalleryItemKind.Scan, repository, clock, query)
+        private val tab = savedState.getStateFlow(TAB_KEY, GalleryTab.Designs)
+        private val grid = savedState.getStateFlow(GRID_KEY, false)
 
-        val uiState: StateFlow<GalleryUiState> =
-            loadAttempt
-                .flatMapLatest {
-                    repository
-                        .observeItems(GalleryItemKind.Design)
-                        .map { items ->
-                            items.toUiState().also {
-                                lastContent = it as? GalleryUiState.Content
-                                loaded = true
-                            }
-                        }.catch { emit(lastContent?.copy(refreshFailed = true) ?: GalleryUiState.Error) }
-                        .onStart { if (!loaded) emit(GalleryUiState.Loading) }
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GalleryUiState.Loading)
+        private val launching = MutableStateFlow(false)
+
+        private val checkingAr = MutableStateFlow(true)
+
+        init {
+            // Only "is the check over" matters here. An unsupported device gets its own screens (device-support).
+            viewModelScope.launch {
+                capabilities.check()
+                checkingAr.value = false
+            }
+        }
+
+        val page: StateFlow<GalleryPage> =
+            combine(
+                combine(tab, grid, ::Pair),
+                designs.state,
+                scans.state,
+                launching,
+                checkingAr,
+            ) { (tab, grid), designs, scans, launching, checking ->
+                GalleryPage(tab, if (tab == GalleryTab.Designs) designs else scans, launching, checking, grid)
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                GalleryPage(checkingAr = true),
+            )
+
+        private val selected: GalleryTabReader
+            get() = if (tab.value == GalleryTab.Designs) designs else scans
+
+        /** True for one caller only until the gallery is shown again: it may open the next screen. */
+        fun startLaunch(): Boolean = launching.compareAndSet(expect = false, update = true)
 
         fun onAction(action: GalleryAction) {
             when (action) {
-                GalleryAction.Retry -> loadAttempt.value++
+                is GalleryAction.SelectTab -> {
+                    savedState[TAB_KEY] = action.tab
+                }
 
-                // The first show happens while the first read still runs: do not read twice.
-                GalleryAction.ScreenShown -> if (uiState.value != GalleryUiState.Loading) loadAttempt.value++
+                is GalleryAction.SetQuery -> {
+                    savedState[QUERY_KEY] = action.query
+                }
+
+                GalleryAction.ToggleView -> {
+                    savedState[GRID_KEY] = !grid.value
+                }
+
+                GalleryAction.Retry -> {
+                    selected.retry()
+                }
+
+                GalleryAction.Open -> {
+                    startLaunch()
+                }
+
+                GalleryAction.ScreenShown -> {
+                    launching.value = false
+                    designs.readAgain()
+                    scans.readAgain()
+                }
+
+                GalleryAction.RefreshErrorDismissed -> {
+                    selected.dismissRefreshFailure()
+                }
             }
         }
 
         private companion object {
             const val STOP_TIMEOUT_MILLIS = 5_000L
         }
-    }
-
-private fun List<GalleryItem>.toUiState(): GalleryUiState =
-    if (isEmpty()) {
-        GalleryUiState.Empty
-    } else {
-        GalleryUiState.Content(map { GalleryItemUi(id = it.id, name = it.name) }.toImmutableList())
     }

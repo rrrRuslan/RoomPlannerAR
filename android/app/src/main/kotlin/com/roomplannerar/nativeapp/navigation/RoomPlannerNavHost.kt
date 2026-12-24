@@ -1,12 +1,17 @@
 package com.roomplannerar.nativeapp.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
 
 @Composable
@@ -15,8 +20,18 @@ fun RoomPlannerNavHost(modifier: Modifier = Modifier) {
     NavHost(
         navController = navController,
         startDestination = GalleryDestination,
-        modifier = modifier.fillMaxSize().safeDrawingPadding(),
+        // Not the keyboard: a screen with a text field decides itself what moves above it.
+        modifier =
+            modifier.fillMaxSize().windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout),
+            ),
     ) {
-        composable<GalleryDestination> { GalleryRoute() }
+        composable<GalleryDestination> {
+            GalleryRoute(onOpenComingSoon = { navController.navigate(ComingSoonDestination) })
+        }
+        composable<ComingSoonDestination> {
+            // Back to the gallery by name: a second tap must not remove the gallery as well.
+            ComingSoonScreen(onBack = { navController.popBackStack(GalleryDestination, inclusive = false) })
+        }
     }
 }
