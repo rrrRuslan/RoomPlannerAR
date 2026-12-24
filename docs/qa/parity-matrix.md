@@ -91,7 +91,7 @@
 | Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
 | Plural and parameterized strings | localization | KAN-24 | must | 3 | — | ✅ | ✅ | ✅ |
 | Locale-aware number formatting | localization | KAN-24 | must | 9 | — | 🟡 | 🟡 | 🟡 |
-| Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | ✅ | 🟡 | ✅ |
+| Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | ✅ | ✅ | ✅ |
 | Measurement system follows the device region | localization | KAN-24 | must | 8 | — | ❌ | ❌ | ❌ |
 | Measurement display formats | localization | KAN-24 | must | 12 | — | ❌ | ❌ | ❌ |
 | Locale-independent saved data | localization | KAN-24 | must | 11 | — | ❌ | ❌ | ❌ |
