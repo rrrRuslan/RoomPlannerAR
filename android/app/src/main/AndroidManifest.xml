@@ -82,8 +82,13 @@
       android:name="com.google.ar.core"
       android:value="required"
       tools:replace="android:value" />
+    <!--
+      The AR session lives in the camera view: a recreated activity would start the scan from 0 %. Compose reads
+      the new configuration itself; what it does not, MainActivity.onConfigurationChanged does. Same list as Flutter.
+    -->
     <activity
       android:name=".MainActivity"
+      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
       android:exported="true"
       android:theme="@style/Theme.RoomPlanner.Starting"
       android:screenOrientation="portrait"

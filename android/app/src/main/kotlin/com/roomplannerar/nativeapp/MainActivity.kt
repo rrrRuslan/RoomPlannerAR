@@ -1,5 +1,6 @@
 package com.roomplannerar.nativeapp
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,13 @@ class MainActivity : ComponentActivity() {
     private val bannerViewModel: ConnectionBannerViewModel by viewModels()
 
     private val appState: AppStateViewModel by viewModels()
+
+    /** The system bar icons and the window background are set once per activity, and it is not recreated. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
+        window.setBackgroundDrawableResource(R.color.window_background)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // System splash on Android 12+ (and its compat version before); the branded splash follows at once.

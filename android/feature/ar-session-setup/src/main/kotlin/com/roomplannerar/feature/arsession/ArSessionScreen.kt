@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.arsession
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
@@ -11,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -234,11 +236,16 @@ private val trackingHints = setOf(ArCard.MovePhone, ArCard.SlowDown, ArCard.Turn
 private fun StatusBarShade() {
     val view = LocalView.current
     val window = LocalActivity.current?.window
-    DisposableEffect(window, view) {
+    // Keyed by the theme: the activity sets the icons again when the theme changes under this screen.
+    val theme = isSystemInDarkTheme()
+    DisposableEffect(window, view, theme) {
         val bars = window?.let { WindowCompat.getInsetsController(it, view) }
-        val dark = bars?.isAppearanceLightStatusBars
         bars?.isAppearanceLightStatusBars = false
-        onDispose { if (dark != null) bars.isAppearanceLightStatusBars = dark }
+        // Back to what the theme of this moment asks for, not to what was there on entry.
+        onDispose {
+            val night = view.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            bars?.isAppearanceLightStatusBars = night != Configuration.UI_MODE_NIGHT_YES
+        }
     }
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val shade = Brush.verticalGradient(listOf(MaterialTheme.colorScheme.scrim, Color.Transparent))

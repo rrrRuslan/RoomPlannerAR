@@ -9,9 +9,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.SavedStateHandle
 import com.roomplannerar.core.ar.session.ArSessionFactory
 import com.roomplannerar.core.ar.session.FakeArSession
+import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.data.launch.BusyRegistry
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import org.junit.Assert.assertEquals
@@ -21,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -33,8 +36,10 @@ class ArSessionRouteTest {
     private var exits = 0
     private lateinit var view: View
 
+    private lateinit var model: ArSessionViewModel
+
     private fun show(savedState: SavedStateHandle = SavedStateHandle()) {
-        val model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState)
+        model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState)
         composeRule.mainClock.autoAdvance = false // the spinner never stops
         composeRule.setContent {
             view = LocalView.current
@@ -55,6 +60,25 @@ class ArSessionRouteTest {
         assertFalse(view.keepScreenOn)
     }
 
+    private fun lightStatusBar() =
+        WindowCompat.getInsetsController(composeRule.activity.window, view).isAppearanceLightStatusBars
+
+    @Test
+    fun arSessionSetup_arSessionStartStates_statusBarIconsFollowTheThemeAfterExit() {
+        show()
+        composeRule.runOnUiThread { (model.session as FakeArSession).emit(SceneSetupState.Instruction) }
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+        assertFalse(lightStatusBar())
+
+        RuntimeEnvironment.setQualifiers("+night")
+        shown = false
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // Not the light theme's dark icons that were there on entry.
+        assertFalse(lightStatusBar())
+    }
+
     @Test
     fun arSessionSetup_exitBeforeTheSessionIsReady_cancelLeaves() {
         show()
@@ -70,5 +94,9 @@ class ArSessionRouteTest {
 
         composeRule.onNodeWithText("Starting").assertDoesNotExist()
         assertEquals(1, exits)
+    }
+
+    private companion object {
+        const val TRANSITION_MILLIS = 1_000L
     }
 }
