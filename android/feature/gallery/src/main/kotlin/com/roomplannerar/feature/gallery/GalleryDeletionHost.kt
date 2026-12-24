@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.roomplannerar.core.ui.dialog.ScrimDialog
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.text.safePluralStringResource
 
