@@ -2,7 +2,7 @@
 
 AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Власник — `ar-dev`. Його ж використовує Android-частина плагіна `flutter_app/packages/ar_bridge`.
 
-Стан: визначення можливостей пристрою (KAN-63), встановлення сервісів ARCore і логіка підготовки сцени (KAN-85) готові; API AR-сесії, її правила й фейк готові (KAN-85), AR-перегляду ще немає: без нього справжня сесія лишається в `Starting`.
+Стан: можливості пристрою (KAN-63), сервіси ARCore, підготовка сцени й AR-сесія з переглядом на SceneView 4.82.1 (KAN-85) готові. Перегляд ще не перевірено на телефоні.
 
 | Пакет | Вміст |
 | --- | --- |
@@ -10,6 +10,7 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 | `capability` | `ArServicesInstaller.install(activity)` → `ArServicesInstallResult`: встановлення й оновлення сервісів ARCore |
 | `setup` | `SceneSetup`: кроки нового дизайну до «Ready for placement», сітка й прогрес сканування оточення; чистий Kotlin |
 | `session` | `ArSessionFactory.open()` → `ArSession`: стан як `StateFlow`, команди, знімок стартового виду |
+| `view` | `ArSessionView`: камера й сітка сканування для Compose; типи ARCore й SceneView з модуля не виходять |
 | `model` | `RoomModel`: тимчасова модель плану, метри, координати відносно площини підлоги |
 | `di` | Hilt-привʼязки |
 
@@ -52,6 +53,19 @@ class ArViewModel @Inject constructor(sessions: ArSessionFactory) : ViewModel() 
 }
 ```
 
+На екрані — перегляд, а поверх нього картки й кнопки:
+
+```kotlin
+Box(Modifier.fillMaxSize()) {
+    ArSessionView(session, Modifier.fillMaxSize())
+    ArControls(state, onAction)                // «Starting» і помилка — непрозорі
+}
+```
+
+- Тримай `ArSessionView` у композиції весь час, поки екран відкрито, також під «Starting» і помилкою: він веде сесію, ставить її на паузу у фоні й не дає екрану гаснути.
+- Дотиків перегляд не забирає. З `FakeArSession` і в `@Preview` він чорний, SceneView не запускається.
+- Перестворена активність (тема, шрифт чи мова системи) повертає на стартову позицію з 0 %: SceneView створює ARCore-сесію всередині перегляду, а в новій сесії інші координати.
+
 | `ArSessionState` | Що показувати |
 | --- | --- |
 | `Starting` | «Starting» |
@@ -60,7 +74,7 @@ class ArViewModel @Inject constructor(sessions: ArSessionFactory) : ViewModel() 
 
 - Команди: `scan()` і `skip()` лише з `StartPosition(actionsEnabled = true)`, `confirm()` — OK після `Completed`, `restart()` — на 0 %. Команда, що не підходить до кроку, нічого не робить.
 - Перед відкриттям перевір профіль і дозвіл на камеру: сесія його не запитує. Без дозволу, також відкликаного у фоні, буде `CAMERA_PERMISSION_DENIED`.
-- Фон і дзвінок екран не обробляє: крок і прогрес лишаються, `tracking` стає `INITIALIZING`. 10 с без зображення камери — `CAMERA_UNAVAILABLE` на старті або `RUNTIME_FAILED` пізніше.
+- Фон і дзвінок екран не обробляє: якщо активність та сама, крок і прогрес лишаються, `tracking` стає `INITIALIZING`. 10 с без зображення камери — `CAMERA_UNAVAILABLE` на старті або `RUNTIME_FAILED` пізніше.
 - `startViewSnapshot()` — JPEG лише в памʼяті, до `restart()`, збою чи `close()`. Не пиши його у файл, лог чи звіт.
 - Правила — в `ArSessionModel`, ті самі, що в `ArSessionModel.swift` плагіна `ar_bridge`; API за змістом збігається з `ArSession` у Dart.
 
@@ -76,7 +90,8 @@ session.emit(SceneSetupState.Scanning(progressPercent = 25), ArTracking.INSUFFIC
 ## Решта
 
 - `RoomModel` тимчасова: її замінить модель за `contracts/room-model.schema.json` (KAN-51, `TODO(KAN-51)` у коді). Модель нейтральна до ADR-006.
-- AR-перегляд на SceneView 4.82.1 — наступний крок KAN-85. Відповідність причин трекінгу й винятків ARCore нашим значенням уже є в `session/ArCoreMapping.kt`.
+- Вібрацію SceneView (`SceneViewHaptic`, `ARHapticFeedback`) не використовуй: дозвіл `VIBRATE` прибрано.
+- Відповідність причин трекінгу й винятків ARCore нашим значенням уже є в `session/ArCoreMapping.kt`.
 - `DeviceCapabilityChecker` — `fun interface`, у тестах вистачає лямбди.
 - AR не працює в емуляторі: реалізації перевіряються лише на фізичному пристрої.
 

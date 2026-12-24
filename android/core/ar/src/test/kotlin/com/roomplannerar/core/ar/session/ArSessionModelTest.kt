@@ -16,7 +16,7 @@ import org.junit.Test
 
 /** ARCore does not run on the JVM or the emulator: these tests cover the rules around it. */
 class ArSessionModelTest {
-    private val model = newModel()
+    private val model = ArSessionModel()
     private var time = 0L
 
     @Test
@@ -129,6 +129,22 @@ class ArSessionModelTest {
     }
 
     @Test
+    fun arSessionSetup_backgroundingAndReturning_recreatedActivityStartsFromTheStartPosition() {
+        model.onWorldCreated()
+        assertEquals(Starting, model.state.value)
+        frame()
+        model.skip()
+        model.onSnapshot(SNAPSHOT)
+        model.onPaused()
+
+        model.onWorldCreated()
+
+        assertEquals(startPosition(ArTracking.INITIALIZING, actionsEnabled = false), model.state.value)
+        assertNull(model.grid)
+        assertNull(model.startViewSnapshot())
+    }
+
+    @Test
     fun arSessionSetup_startPositionStep_instructionPausesInTheBackground() {
         frame()
         model.scan()
@@ -161,15 +177,19 @@ class ArSessionModelTest {
                 "failure" to { it.onFailed(ArSessionError.RUNTIME_FAILED) },
             )
         exits.forEach { (name, exit) ->
-            val model = newModel()
+            val model = ArSessionModel()
             model.scan()
-            assertNull("$name: the session has not started", model.startViewSnapshot())
+            assertFalse("$name: the session has not started", model.needsSnapshot)
             model.onFrame(1, AHEAD, ArTracking.NORMAL)
-            assertNull("$name: still at the start position", model.startViewSnapshot())
+            assertFalse("$name: still at the start position", model.needsSnapshot)
             model.scan()
+            assertTrue(model.needsSnapshot)
+            model.onSnapshot(SNAPSHOT)
             assertArrayEquals(SNAPSHOT, model.startViewSnapshot())
+            assertFalse("$name: one image is enough", model.needsSnapshot)
 
             exit(model)
+            model.onSnapshot(SNAPSHOT)
 
             assertNull(name, model.startViewSnapshot())
         }
@@ -195,8 +215,6 @@ class ArSessionModelTest {
         assertNull(model.startViewSnapshot())
         assertFalse(model.onCameraStarting(hasPermission = true))
     }
-
-    private fun newModel() = ArSessionModel().apply { takeSnapshot = { SNAPSHOT } }
 
     private fun frame(tracking: ArTracking = ArTracking.NORMAL) {
         time += 100

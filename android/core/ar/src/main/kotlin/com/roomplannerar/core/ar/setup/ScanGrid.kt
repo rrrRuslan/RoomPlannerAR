@@ -49,7 +49,8 @@ class ScanGrid private constructor(
     val normal: Vector3,
 ) {
     private val covered = BooleanArray(ScanGridSpec.CELLS_PER_SIDE * ScanGridSpec.CELLS_PER_SIDE)
-    private var coveredCount = 0
+    internal var coveredCount = 0
+        private set
 
     /** From 0.0 to 1.0, never decreases; 1.0 is [ScanGridSpec.COMPLETE_COVERAGE] of the cells. */
     val progress: Double

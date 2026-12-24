@@ -16,8 +16,9 @@ fun interface ArSessionFactory {
  * The AR session of one design screen, without ARCore types. The same contract as `ArSession` of the Flutter plugin
  * `ar_bridge`; in tests use `FakeArSession` from the test fixtures of this module.
  *
- * Keep it in the ViewModel: the step and the progress survive the background. Call everything on the main thread.
- * Commands that do not fit the current step do nothing.
+ * Keep it in the ViewModel and show its camera with `ArSessionView`. The step and the progress survive the
+ * background, but not a recreated activity: that returns to the start position with 0 %. Call everything on the main
+ * thread. Commands that do not fit the current step do nothing.
  */
 interface ArSession {
     /** Starts as [ArSessionState.Starting]. */
@@ -39,8 +40,9 @@ interface ArSession {
     fun retry()
 
     /**
-     * JPEG of what the camera saw when the user left the start position, or null. It lives only in memory and is
-     * gone after [restart], a failure and [close]: never write it to a file, a log or a report.
+     * JPEG of what the camera saw when the user left the start position, or null; ready with the next camera
+     * image. It lives only in memory and is gone after [restart], a failure and [close]: never write it to a file, a
+     * log or a report.
      */
     fun startViewSnapshot(): ByteArray?
 
