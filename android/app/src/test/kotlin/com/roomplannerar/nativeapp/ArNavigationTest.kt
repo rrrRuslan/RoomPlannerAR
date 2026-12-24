@@ -84,7 +84,7 @@ class ArNavigationTest {
                 RoomPlannerNavHost(
                     arEntry = { viewModel { entry() } },
                     arSession = { viewModel { session() } },
-                    gallery = { _, create, _ ->
+                    gallery = { _, create, _, _ ->
                         Column {
                             TextButton(onClick = { create(GalleryItemKind.Design) }) { Text(NEW_DESIGN) }
                             TextButton(onClick = { create(GalleryItemKind.Scan) }) { Text(NEW_SCAN) }

@@ -55,7 +55,10 @@ class ArEntryViewModelTest {
                 read(granted)
 
                 assertEquals(ArEntryEffect.OpenAr(GalleryItemKind.Design), awaitItem())
-                assertEquals(ArEntryUiState.Busy, state)
+                assertEquals(ArEntryUiState.Opening, state)
+                // Too late to cancel: the AR screen is on its way.
+                act(ArEntryAction.Cancel)
+                assertEquals(ArEntryUiState.Opening, state)
                 act(ArEntryAction.Shown)
                 assertEquals(ArEntryUiState.Idle, state)
             }
@@ -139,7 +142,7 @@ class ArEntryViewModelTest {
         // Denied in Settings: no rationale and no mark, the system answers at once.
         start()
         read(never)
-        act(ArEntryAction.Continue, ArEntryAction.CameraResult(never, unasked = true))
+        act(ArEntryAction.Continue, ArEntryAction.CameraResult(never, answerMillis = 0))
         assertEquals(ArEntryUiState.Camera(CameraDialog.Settings), state)
         act(ArEntryAction.Cancel)
 
@@ -203,6 +206,37 @@ class ArEntryViewModelTest {
         start()
         read(granted)
         assertEquals(ArEntryUiState.LowerAccuracyWarning, state)
+    }
+
+    @Test
+    fun arSessionSetup_exitBeforeTheSessionIsReady_backDuringTheDeviceCheckDropsTheAction() =
+        runTest {
+            val pending = CompletableDeferred<Unit>()
+            checker.pending = pending
+            viewModel.effects.test {
+                start()
+                assertEquals(ArEntryUiState.Busy, state)
+
+                act(ArEntryAction.Cancel)
+                pending.complete(Unit)
+
+                assertEquals(ArEntryUiState.Idle, state)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun permissions_RepeatedRequestAfterADenial_onlyAnAnswerFasterThanAPersonLeadsToSettings() {
+        fun answer(millis: Long): ArEntryUiState {
+            start()
+            read(never)
+            act(ArEntryAction.Continue, ArEntryAction.CameraResult(never, answerMillis = millis))
+            return state.also { act(ArEntryAction.Cancel) }
+        }
+
+        assertEquals(ArEntryUiState.Idle, answer(500))
+        refused.set(false)
+        assertEquals(ArEntryUiState.Camera(CameraDialog.Settings), answer(499))
     }
 
     private fun blocked(profile: DeviceCapabilityProfile): ArEntryUiState {
@@ -383,7 +417,7 @@ class ArEntryViewModelTest {
         start()
         read(granted)
 
-        assertEquals(ArEntryUiState.Busy, state)
+        assertEquals(ArEntryUiState.Opening, state)
         assertFalse(acknowledged.isSet())
     }
 
