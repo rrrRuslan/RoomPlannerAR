@@ -33,7 +33,7 @@ interface ArSession {
     /** OK after "Success". */
     fun confirm()
 
-    /** Back to the start position with 0 %. */
+    /** From the instruction or the scan back to the start position with 0 %. The editor has no restart. */
     fun restart()
 
     /** After [ArSessionState.Failed]: a new session from the start position. */

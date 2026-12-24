@@ -1,10 +1,31 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Connection state (ConnectivityManager, spec connectivity). Normal permission. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- The only permission the user controls (permissions change). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Never, also when a library asks for one of them. The build checks the
+         merged manifest against the allowlist (build.gradle.kts). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove"/>
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
+    <!-- SceneView adds it; the app does not vibrate. -->
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove"/>
     <!-- AR Required (ADR-009, device-support): Google Play offers the app only
-         to devices that support ARCore. No CAMERA permission is declared yet:
-         nothing uses the camera until the AR/scan slices (permissions change). -->
+         to devices that support ARCore. -->
     <uses-feature android:name="android.hardware.camera.ar" android:required="true"/>
     <application
         android:label="RoomPlannerAR"
@@ -43,10 +64,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- ARCore is mandatory ("AR Required"). -->
+        <!-- ARCore is mandatory ("AR Required"). SceneView declares it as
+             optional, so ours has to win. -->
         <meta-data
             android:name="com.google.ar.core"
-            android:value="required" />
+            android:value="required"
+            tools:replace="android:value" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

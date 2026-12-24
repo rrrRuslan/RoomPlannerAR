@@ -36,7 +36,7 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 
 ## Підготовка сцени (`SceneSetup`)
 
-`StartPosition` → `Instruction` (Scan, 5 с) або одразу `Scanning` (Skip) → `Completed` («Success») → `ReadyForPlacement` (`confirm()`, OK). `restart()` повертає до `StartPosition` з 0 % і для Restart, і для Retry після збою.
+`StartPosition` → `Instruction` (Scan, 5 с) або одразу `Scanning` (Skip) → `Completed` («Success») → `ReadyForPlacement` (`confirm()`, OK). `restart()` повертає до `StartPosition` з 0 % лише з `Instruction` і `Scanning`: у редакторі перезапуску немає. `reset()` — те саме з будь-якого кроку для нової AR-сесії (збій, перестворена активність).
 
 - `onFrame(час, поза)` — на кожен кадр; поза `null`, коли трекінг не встановлено, і один раз на паузі сесії. Без пози не рахуються ні прогрес, ні 5 с інструкції, ні час «поза сіткою»: після обмеженого трекінгу чи фону відлік продовжується, тож екран власного таймера не тримає.
 - Параметри референсу — у `ScanGridSpec`: сітка 4 × 4 м за 2,5 м від телефона, центр на 0,5 м нижче камери, слід центра екрана ≈ 0,53 м завширшки. 100 % прогресу — це 97 % покритих комірок.
@@ -72,7 +72,7 @@ Box(Modifier.fillMaxSize()) {
 | `Running(tracking, setup)` | крок `setup` (`SceneSetupState`); якщо `tracking` не `NORMAL` — підказку трекінгу замість картки кроку |
 | `Failed(error)` | помилка з `retry()` і Close; `RUNTIME_FAILED` — сесія зупинилася, решта — не запустилася |
 
-- Команди: `scan()` і `skip()` лише з `StartPosition(actionsEnabled = true)`, `confirm()` — OK після `Completed`, `restart()` — на 0 %. Команда, що не підходить до кроку, нічого не робить.
+- Команди: `scan()` і `skip()` лише з `StartPosition(actionsEnabled = true)`, `confirm()` — OK після `Completed`, `restart()` — на 0 % з `Instruction` і `Scanning`. Команда, що не підходить до кроку, нічого не робить.
 - Перед відкриттям перевір профіль і дозвіл на камеру: сесія його не запитує. Без дозволу, також відкликаного у фоні, буде `CAMERA_PERMISSION_DENIED`.
 - Фон і дзвінок екран не обробляє: якщо активність та сама, крок і прогрес лишаються, `tracking` стає `INITIALIZING`. 10 с без зображення камери — `CAMERA_UNAVAILABLE` на старті або `RUNTIME_FAILED` пізніше.
 - `startViewSnapshot()` — JPEG лише в памʼяті, до `restart()`, збою чи `close()`. Не пиши його у файл, лог чи звіт.
