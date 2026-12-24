@@ -19,8 +19,12 @@ internal class FakeChecker(
 ) : DeviceCapabilityChecker {
     var checks = 0
 
+    /** While set, the check has no answer yet. */
+    var pending: CompletableDeferred<Unit>? = null
+
     override suspend fun check(): DeviceCapabilityProfile {
         checks++
+        pending?.await()
         return profile
     }
 }

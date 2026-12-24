@@ -17,6 +17,8 @@ data class CameraFacts(
 
 enum class CameraStatus { Granted, Requestable, NeedsSettings, BlockedByPolicy }
 
+private const val UNASKED_MILLIS = 500L
+
 /**
  * Android does not tell "never asked" from "don't ask again": both have no rationale. So a denial seen once (the
  * rationale) is remembered until the access is granted. A closed request leaves no rationale and no mark.
@@ -69,15 +71,16 @@ class CameraPermission
         /** After a request that ended without the access: true when only Settings can help now. */
         fun onlySettingsHelp(
             facts: CameraFacts,
-            unasked: Boolean,
+            answerMillis: Long,
         ): Boolean =
             when {
                 facts.rationale -> {
                     false
                 }
 
-                // The system answered without showing its request.
-                unasked -> {
+                // The system answered without showing its request: Android does not say so, but no person is this
+                // fast.
+                answerMillis < UNASKED_MILLIS -> {
                     denied.set(true)
                     true
                 }

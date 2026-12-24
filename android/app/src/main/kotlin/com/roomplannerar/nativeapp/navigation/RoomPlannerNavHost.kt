@@ -23,7 +23,12 @@ import com.roomplannerar.feature.gallery.GalleryRoute
 
 /** The main screen under the steps before AR. */
 typealias GalleryContent =
-    @Composable (onOpenComingSoon: () -> Unit, onCreate: (GalleryItemKind) -> Unit, creating: Boolean) -> Unit
+    @Composable (
+        onOpenComingSoon: () -> Unit,
+        onCreate: (GalleryItemKind) -> Unit,
+        checking: Boolean,
+        opening: Boolean,
+    ) -> Unit
 
 /**
  * The screens of the app. All but the AR screen lie inside the system bars and the display cutout. The keyboard is
@@ -36,8 +41,8 @@ fun RoomPlannerNavHost(
     modifier: Modifier = Modifier,
     arEntry: @Composable () -> ArEntryViewModel = { hiltViewModel() },
     arSession: @Composable () -> ArSessionViewModel = { hiltViewModel() },
-    gallery: GalleryContent = { openComingSoon, create, creating ->
-        GalleryRoute(onOpenComingSoon = openComingSoon, onCreate = create, creating = creating)
+    gallery: GalleryContent = { openComingSoon, create, checking, opening ->
+        GalleryRoute(onOpenComingSoon = openComingSoon, onCreate = create, creating = checking, opening = opening)
     },
 ) {
     val navController = rememberNavController()
@@ -57,7 +62,7 @@ fun RoomPlannerNavHost(
                         if (kind == GalleryItemKind.Design) navController.navigate(ArSessionDestination) else openStub()
                     },
                     viewModel = arEntry(),
-                ) { creating, start -> gallery(openStub, start, creating) }
+                ) { checking, opening, start -> gallery(openStub, start, checking, opening) }
             }
         }
         composable<ArSessionDestination> {
