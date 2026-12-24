@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.roomplannerar.flutter"
-    compileSdk = flutter.compileSdkVersion
+    // Not flutter.compileSdkVersion: Compose 1.12, which the ar_bridge plugin
+    // uses through SceneView, has to be compiled against 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

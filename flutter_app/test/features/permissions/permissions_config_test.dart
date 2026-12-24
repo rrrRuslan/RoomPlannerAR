@@ -24,7 +24,7 @@ void main() {
       'android.permission.INTERNET',
       'android.permission.ACCESS_NETWORK_STATE',
     });
-    expect(permissions(removed: true), hasLength(15));
+    expect(permissions(removed: true), hasLength(16));
     expect(
       permissions(removed: true),
       contains('android.permission.RECORD_AUDIO'),
