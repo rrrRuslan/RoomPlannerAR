@@ -2,7 +2,7 @@
 
 Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and, later, `RoomModel` values (`contracts/room-model.schema.json`, not in the repository yet). Owner: `ar-dev`.
 
-Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the session API for Dart is ready (KAN-86), the native sessions are not: on both platforms `openSession()` ends in `ArSessionFailed` and `ArView` is black. The AR session itself comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
+Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the session API for Dart (KAN-86) and the Android session with its view (KAN-85) are ready but not yet checked on a phone. On iOS `openSession()` ends in `ArSessionFailed` and `ArView` is black. The AR session itself comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
 
 ## Dart API
 
@@ -10,8 +10,8 @@ Status: the device capability profile works on both platforms (KAN-63), Android 
 | --- | --- | --- | --- |
 | `ArBridge().readCapabilityProfile()` | `DeviceCapabilityProfile`: AR support, AR services, depth, designs, scan methods, occlusion | `android/core/ar` (ARCore) | ARKit: world tracking and LiDAR |
 | `ArBridge().installArServices()` | `ArServicesInstallResult`: `ready`, `declined`, `failed`, `offline` | official ARCore flow on Google Play | not needed: the profile never asks for it |
-| `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | not yet (needs the SceneView decision) | not yet |
-| `ArView()` | Camera and scan grid of the open session (`AndroidView` / `UiKitView`) | black placeholder | black placeholder |
+| `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | `android/core/ar` (`ArSessionModel`) | not yet |
+| `ArView()` | Camera and scan grid of the open session (platform view) | `ArSessionView` of `android/core/ar` on SceneView | black placeholder |
 
 The profile is one value and is not cached: read it at launch, before every entry into AR, after the camera permission is granted and on "Retry", and show a loading state meanwhile. If it cannot be read, the call throws `CapabilityProfileException`; do not treat that as "not supported".
 
@@ -80,12 +80,27 @@ Plain method/event channels are used instead of the Pigeon setup from the Flutte
 
 ## Platforms
 
-- Android: Kotlin, `minSdk 29`, ARCore and coroutines, same versions as `android/gradle/libs.versions.toml`; the capability check comes from `android/core/ar` (see below).
+- Android: Kotlin, `minSdk 29`, `compileSdk 37`, ARCore, SceneView and Compose; the code comes from `android/core/ar` (see below). A recreated activity starts the setup from 0 %, see `android/core/ar/README.md`.
 - iOS: Swift, iOS 17, Swift Package Manager (`ios/ar_bridge/Package.swift`) with a CocoaPods podspec as fallback; links ARKit. TODO: ARKit/RoomPlan session and `CapturedRoom` -> `RoomModel` conversion, adapted from `reference/ios-app`.
 
 ### Android and core:ar
 
-`android/build.gradle.kts` compiles the directory `android/core/ar/.../capability` as an extra source directory: one implementation, no copy, no change in the host app. The Gradle module itself cannot be included as is: it needs the convention plugins, the version catalog and the AGP / Kotlin versions of the `android/` build, which differ from the Flutter host. This is a temporary choice for a few files without resources; the AR view will need a module or a published AAR.
+`android/build.gradle.kts` compiles the directories `capability`, `session`, `setup` and `view` of `android/core/ar` as extra source directories, and its test fixtures (`FakeArSession`) in the tests: one implementation, no copy. `di` (Hilt) and `model` are left out. The alternatives cost more:
+
+- The Gradle module cannot be included as is: it needs the convention plugins, the version catalog and the AGP / Kotlin versions of the `android/` build, which differ from the Flutter host.
+- An AAR has to be built and published before every Flutter build, and its version kept in sync.
+
+So the shared directories must not use resources, Hilt or other modules of `android/`. When they have to, switch to an AAR. The library versions in `android/build.gradle.kts` repeat `android/gradle/libs.versions.toml`; change them together.
+
+`ArView` always uses Hybrid Composition (`initExpensiveAndroidView`). SceneView draws into a `SurfaceView`, which Compose adds after Flutter has chosen the composition mode, so the plain `AndroidView` widget would choose the texture mode, which cannot show it.
+
+The host app needs:
+
+- `compileSdk = 37` (Compose 1.12);
+- `tools:replace="android:value"` on its `com.google.ar.core` meta-data: SceneView declares ARCore as optional;
+- `<uses-permission android:name="android.permission.VIBRATE" tools:node="remove"/>`: SceneView adds it, the app does not vibrate.
+
+SceneView also adds the `CAMERA` permission to the merged manifest.
 
 ### Scene setup logic for iOS
 
@@ -129,4 +144,5 @@ AR does not run in the Android emulator or the iOS simulator. To check on device
 - iPhone without LiDAR: `supported`, depth `unsupported`, no scan methods, no occlusion.
 - Android with / without Depth API, camera permission granted: `supported`, `guidedCorners`, occlusion only with Depth API.
 - iOS simulator: `unsupported` (expected).
+- Android AR session: the camera and the grid are visible under the Flutter controls, buttons get the touches, the grid stays in place after the background, no crash after closing and opening again.
 - Android without the AR services, and with an old version: install, decline, interrupt the download, no network; the result of `installArServices()` and the return to the app.

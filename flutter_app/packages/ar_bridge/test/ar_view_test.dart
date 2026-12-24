@@ -1,5 +1,6 @@
 import 'package:ar_bridge/ar_bridge.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,14 +16,32 @@ void main() {
     }
   }
 
-  testWidgets('skeleton_arBridge_arViewUsesAndroidPlatformView', (
-    tester,
-  ) async {
-    await pumpArView(tester, TargetPlatform.android);
+  testWidgets(
+    'arSessionSetup_arSessionStartStates_androidCameraUsesHybridComposition',
+    (tester) async {
+      final created = <Map<Object?, Object?>>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+        call,
+      ) async {
+        if (call.method == 'create') {
+          created.add(call.arguments as Map<Object?, Object?>);
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(
+          SystemChannels.platform_views,
+          null,
+        ),
+      );
 
-    final view = tester.widget<AndroidView>(find.byType(AndroidView));
-    expect(view.viewType, ArView.viewType);
-  });
+      await pumpArView(tester, TargetPlatform.android);
+
+      expect(created.single['viewType'], ArView.viewType);
+      expect(created.single['hybrid'], isTrue);
+    },
+  );
 
   testWidgets('skeleton_arBridge_arViewUsesUiKitPlatformView', (tester) async {
     await pumpArView(tester, TargetPlatform.iOS);
@@ -36,7 +55,7 @@ void main() {
   ) async {
     await pumpArView(tester, TargetPlatform.linux);
 
-    expect(find.byType(AndroidView), findsNothing);
+    expect(find.byType(PlatformViewLink), findsNothing);
     expect(find.byType(UiKitView), findsNothing);
   });
 }

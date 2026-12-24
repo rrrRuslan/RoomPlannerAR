@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -18,9 +20,14 @@ class ArView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (defaultTargetPlatform) {
-      TargetPlatform.android => const AndroidView(
+      TargetPlatform.android => PlatformViewLink(
         viewType: viewType,
-        creationParamsCodec: StandardMessageCodec(),
+        onCreatePlatformView: _createAndroidView,
+        surfaceFactory: (context, controller) => AndroidViewSurface(
+          controller: controller as AndroidViewController,
+          gestureRecognizers: const <Factory<OneSequenceGestureRecognizer>>{},
+          hitTestBehavior: PlatformViewHitTestBehavior.opaque,
+        ),
       ),
       TargetPlatform.iOS => const UiKitView(
         viewType: viewType,
@@ -28,5 +35,21 @@ class ArView extends StatelessWidget {
       ),
       _ => const SizedBox.shrink(),
     };
+  }
+
+  /// Always Hybrid Composition. The camera is a `SurfaceView` that Compose adds
+  /// only after Flutter has chosen the mode, so `AndroidView` would take the
+  /// texture mode, which cannot show it.
+  static PlatformViewController _createAndroidView(
+    PlatformViewCreationParams params,
+  ) {
+    return PlatformViewsService.initExpensiveAndroidView(
+        id: params.id,
+        viewType: params.viewType,
+        layoutDirection: TextDirection.ltr,
+        onFocus: () => params.onFocusChanged(true),
+      )
+      ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
+      ..create();
   }
 }
