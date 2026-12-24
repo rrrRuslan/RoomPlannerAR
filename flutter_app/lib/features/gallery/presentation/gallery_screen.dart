@@ -28,10 +28,21 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 /// The main screen. It reads the storage again every time it is seen again:
 /// back from another screen or back in the app.
 class GalleryScreen extends ConsumerStatefulWidget {
-  const GalleryScreen({this.onOpenComingSoon, super.key});
+  const GalleryScreen({
+    this.onOpenComingSoon,
+    this.onCreate,
+    this.creating = false,
+    super.key,
+  });
 
   /// Opens the screen that stands for what later slices add.
   final VoidCallback? onOpenComingSoon;
+
+  /// The create action; without it the stub opens.
+  final ValueChanged<GalleryItemKind>? onCreate;
+
+  /// The steps before AR run: further taps must not start them again.
+  final bool creating;
 
   @override
   ConsumerState<GalleryScreen> createState() => _GalleryScreenState();
@@ -107,8 +118,16 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     if (_scans) _controller(GalleryItemKind.scan).reload();
   }
 
+  void _create(GalleryItemKind kind) {
+    final create = widget.onCreate;
+    if (create == null) return _open();
+    if (!_busy) create(kind);
+  }
+
+  bool get _busy => _launching || _openingGuide || widget.creating;
+
   void _open() {
-    if (_launching || _openingGuide) return;
+    if (_busy) return;
     setState(() => _launching = true);
     widget.onOpenComingSoon?.call();
   }
@@ -122,7 +141,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   }
 
   void _openGuide() {
-    if (_launching || _openingGuide) return;
+    if (_busy) return;
     _openingGuide = true;
     widget.onOpenComingSoon?.call();
   }
@@ -363,9 +382,9 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                         action: GalleryFab(
                           scans: scans,
                           launching: _launching,
-                          checking: checkingAr,
-                          onAddDesign: _open,
-                          onAddScan: _open,
+                          checking: checkingAr || widget.creating,
+                          onAddDesign: () => _create(GalleryItemKind.design),
+                          onAddScan: () => _create(GalleryItemKind.scan),
                         ),
                       ),
               ),
