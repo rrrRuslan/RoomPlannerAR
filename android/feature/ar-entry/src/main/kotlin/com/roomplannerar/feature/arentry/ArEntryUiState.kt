@@ -8,8 +8,11 @@ enum class ArBlock { Offline, ServicesOffline, CheckFailed, ServicesFailed, Unsu
 sealed interface ArEntryUiState {
     data object Idle : ArEntryUiState
 
-    /** Checking, or the AR screen is opening: the create action shows progress. */
+    /** The device is being checked: the create action shows progress, "Back" drops the action. */
     data object Busy : ArEntryUiState
+
+    /** Every step is done and the AR screen is opening. */
+    data object Opening : ArEntryUiState
 
     /** Google Play Services for AR are being installed. [retried] is the blocking screen that asked for it. */
     data class Installing(
@@ -51,8 +54,8 @@ sealed interface ArEntryAction {
     /** The system request is over. */
     data class CameraResult(
         val facts: CameraFacts,
-        /** The answer came at once: the system did not show its request. */
-        val unasked: Boolean = false,
+        /** How long after the request the answer came. */
+        val answerMillis: Long = Long.MAX_VALUE,
     ) : ArEntryAction
 
     data object OpenSettings : ArEntryAction

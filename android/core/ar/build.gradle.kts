@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.roomplanner.android.library)
+    alias(libs.plugins.roomplanner.android.library.compose)
     alias(libs.plugins.roomplanner.android.hilt)
 }
 
@@ -12,7 +12,13 @@ android {
 dependencies {
     // Public API exposes StateFlow.
     api(libs.kotlinx.coroutines.core)
-    // ARCore types stay internal to this module. SceneView arrives with the AR view of the session.
+    // ARCore and SceneView types stay internal to this module.
     implementation(libs.arcore)
+    implementation(libs.arsceneview)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     testImplementation(libs.kotlinx.serialization.json)
+    // Only for the Compose compiler, which runs on the test fixtures too.
+    testFixturesImplementation(platform(libs.androidx.compose.bom))
+    testFixturesImplementation(libs.androidx.compose.ui)
 }

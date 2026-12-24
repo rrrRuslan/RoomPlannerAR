@@ -60,7 +60,7 @@ class ArEntryViewModel
                 ArEntryAction.Retry -> retry()
                 ArEntryAction.Continue -> requestCamera()
                 is ArEntryAction.CameraRead -> onCameraRead(action.facts)
-                is ArEntryAction.CameraResult -> onCameraResult(action.facts, action.unasked)
+                is ArEntryAction.CameraResult -> onCameraResult(action.facts, action.answerMillis)
                 ArEntryAction.OpenSettings -> openSettings()
                 ArEntryAction.SettingsNotOpened -> state.value = ArEntryUiState.Camera(CameraDialog.SettingsNotOpened)
                 ArEntryAction.GotIt -> acknowledge()
@@ -190,7 +190,7 @@ class ArEntryViewModel
 
         private fun onCameraResult(
             facts: CameraFacts,
-            unasked: Boolean,
+            answerMillis: Long,
         ) {
             requesting = false
             // Also when the action is gone: a first denial has to be seen.
@@ -207,7 +207,7 @@ class ArEntryViewModel
 
                 // A denial cancels quietly. A request that was never shown is not a denial: Settings is the way.
                 CameraStatus.Requestable, CameraStatus.NeedsSettings -> {
-                    if (camera.onlySettingsHelp(facts, unasked)) {
+                    if (camera.onlySettingsHelp(facts, answerMillis)) {
                         state.value = ArEntryUiState.Camera(CameraDialog.Settings)
                     } else {
                         state.value = ArEntryUiState.Idle
@@ -236,7 +236,7 @@ class ArEntryViewModel
 
         private fun open() {
             opening = true
-            state.value = ArEntryUiState.Busy
+            state.value = ArEntryUiState.Opening
             send(ArEntryEffect.OpenAr(kind))
         }
 
@@ -249,7 +249,8 @@ class ArEntryViewModel
         }
 
         private fun cancel() {
-            if (state.value == ArEntryUiState.Busy) return
+            // Too late once the AR screen is on its way.
+            if (state.value == ArEntryUiState.Opening) return
             check?.cancel()
             state.value = ArEntryUiState.Idle
         }

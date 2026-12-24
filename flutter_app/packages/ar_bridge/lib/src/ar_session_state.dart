@@ -6,18 +6,22 @@ import 'package:flutter/foundation.dart';
 sealed class ArSessionState {
   const ArSessionState();
 
-  /// Parses an event of the native side; returns null for anything this version
-  /// does not know, so newer native code does not break older Dart code.
+  /// Parses an event of the native side; returns null for a state or a step this
+  /// version does not know, so newer native code does not break older Dart code.
   static ArSessionState? fromWire(Object? wire) => switch (wire) {
     {'session': 'starting'} => const ArSessionStarting(),
-    {'session': 'running', 'tracking': final tracking, 'setup': final setup} =>
-      switch ((_byName(ArTracking.values, tracking), _setupFromWire(setup))) {
-        (final tracking?, final setup?) => ArSessionRunning(
-          tracking: tracking,
-          setup: setup,
-        ),
-        _ => null,
-      },
+    {'session': 'running', 'setup': final setup} => switch (_setupFromWire(
+      setup,
+    )) {
+      final setup? => ArSessionRunning(
+        // An unknown reason: at least the step stays right.
+        tracking:
+            _byName(ArTracking.values, wire['tracking']) ??
+            ArTracking.initializing,
+        setup: setup,
+      ),
+      null => null,
+    },
     {'session': 'failed', 'error': final error} => ArSessionFailed(
       _byName(ArSessionError.values, error) ?? ArSessionError.unknown,
     ),
@@ -28,6 +32,12 @@ sealed class ArSessionState {
 /// The camera and the session are starting: no camera image yet.
 final class ArSessionStarting extends ArSessionState {
   const ArSessionStarting();
+
+  @override
+  bool operator ==(Object other) => other is ArSessionStarting;
+
+  @override
+  int get hashCode => (ArSessionStarting).hashCode;
 }
 
 /// The camera image is on the screen. After the background or a call the
@@ -127,6 +137,12 @@ final class SetupStartPosition extends SceneSetup {
 /// them without tracking and in the background: no timer in Dart.
 final class SetupInstruction extends SceneSetup {
   const SetupInstruction();
+
+  @override
+  bool operator ==(Object other) => other is SetupInstruction;
+
+  @override
+  int get hashCode => (SetupInstruction).hashCode;
 }
 
 final class SetupScanning extends SceneSetup {
@@ -155,10 +171,22 @@ final class SetupScanning extends SceneSetup {
 /// "Success", waits for OK.
 final class SetupCompleted extends SceneSetup {
   const SetupCompleted();
+
+  @override
+  bool operator ==(Object other) => other is SetupCompleted;
+
+  @override
+  int get hashCode => (SetupCompleted).hashCode;
 }
 
 final class SetupReadyForPlacement extends SceneSetup {
   const SetupReadyForPlacement();
+
+  @override
+  bool operator ==(Object other) => other is SetupReadyForPlacement;
+
+  @override
+  int get hashCode => (SetupReadyForPlacement).hashCode;
 }
 
 /// What to show while the center of the screen is off the grid.

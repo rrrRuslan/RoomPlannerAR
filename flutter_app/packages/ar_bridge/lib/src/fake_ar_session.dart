@@ -67,7 +67,10 @@ class FakeArSession implements ArSession {
   @override
   Future<void> restart() async {
     commands.add('restart');
-    if (_state case ArSessionRunning(:final tracking)) {
+    if (_state case ArSessionRunning(
+      setup: SetupInstruction() || SetupScanning(),
+      :final tracking,
+    )) {
       snapshot = null;
       emitSetup(
         SetupStartPosition(actionsEnabled: tracking == ArTracking.normal),

@@ -1,5 +1,6 @@
 package com.roomplannerar.nativeapp.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,39 +9,75 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.feature.arentry.ArEntryRoute
+import com.roomplannerar.feature.arentry.ArEntryViewModel
+import com.roomplannerar.feature.arsession.ArSessionRoute
+import com.roomplannerar.feature.arsession.ArSessionViewModel
 import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
 
+/** The main screen under the steps before AR. */
+typealias GalleryContent =
+    @Composable (
+        onOpenComingSoon: () -> Unit,
+        onCreate: (GalleryItemKind) -> Unit,
+        checking: Boolean,
+        opening: Boolean,
+    ) -> Unit
+
 /**
- * The screens of the app, inside the system bars and the display cutout. The keyboard is not part of this padding: a
- * screen with a text field handles `WindowInsets.ime` itself.
+ * The screens of the app. All but the AR screen lie inside the system bars and the display cutout. The keyboard is
+ * not part of this padding: a screen with a text field handles `WindowInsets.ime` itself.
+ *
+ * The parameters are for tests, which have no Hilt graph.
  */
 @Composable
-fun RoomPlannerNavHost(modifier: Modifier = Modifier) {
+fun RoomPlannerNavHost(
+    modifier: Modifier = Modifier,
+    arEntry: @Composable () -> ArEntryViewModel = { hiltViewModel() },
+    arSession: @Composable () -> ArSessionViewModel = { hiltViewModel() },
+    gallery: GalleryContent = { openComingSoon, create, checking, opening ->
+        GalleryRoute(onOpenComingSoon = openComingSoon, onCreate = create, creating = checking, opening = opening)
+    },
+) {
     val navController = rememberNavController()
+    // Back to the gallery by name: a second tap must not remove the gallery as well.
+    val toGallery: () -> Unit = { navController.popBackStack(GalleryDestination, inclusive = false) }
     NavHost(
         navController = navController,
         startDestination = GalleryDestination,
-        // Not the keyboard: a screen with a text field decides itself what moves above it.
-        modifier =
-            modifier.fillMaxSize().windowInsetsPadding(
-                WindowInsets.systemBars.union(WindowInsets.displayCutout),
-            ),
+        modifier = modifier.fillMaxSize(),
     ) {
         composable<GalleryDestination> {
             val openStub = { navController.navigate(ComingSoonDestination) }
-            // TODO(KAN-87, second PR): the AR screen instead of the stub.
-            ArEntryRoute(onOpenAr = { openStub() }) { creating, start ->
-                GalleryRoute(onOpenComingSoon = openStub, onCreate = start, creating = creating)
+            InsideSystemBars {
+                ArEntryRoute(
+                    onOpenAr = { kind ->
+                        // Room scanning comes with its own screen.
+                        if (kind == GalleryItemKind.Design) navController.navigate(ArSessionDestination) else openStub()
+                    },
+                    viewModel = arEntry(),
+                ) { checking, opening, start -> gallery(openStub, start, checking, opening) }
             }
         }
+        composable<ArSessionDestination> {
+            ArSessionRoute(onExit = toGallery, viewModel = arSession())
+        }
         composable<ComingSoonDestination> {
-            // Back to the gallery by name: a second tap must not remove the gallery as well.
-            ComingSoonScreen(onBack = { navController.popBackStack(GalleryDestination, inclusive = false) })
+            InsideSystemBars { ComingSoonScreen(onBack = toGallery) }
         }
     }
+}
+
+@Composable
+private fun InsideSystemBars(content: @Composable () -> Unit) {
+    // Not the keyboard: a screen with a text field decides itself what moves above it.
+    Box(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+    ) { content() }
 }
