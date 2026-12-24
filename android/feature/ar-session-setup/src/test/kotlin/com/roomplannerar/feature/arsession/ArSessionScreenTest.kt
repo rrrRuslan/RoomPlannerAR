@@ -1,7 +1,10 @@
 package com.roomplannerar.feature.arsession
 
+import android.provider.Settings
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -51,13 +54,16 @@ class ArSessionScreenTest {
         first: ArSessionState,
         dark: Boolean = false,
         fontScale: Float = 1f,
+        camera: @Composable () -> Unit = {},
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         state = first
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             view = LocalView.current
-            RoomPlannerTheme(darkTheme = dark) { ArSessionScreen(state, { actions += it }) }
+            RoomPlannerTheme(darkTheme = dark) {
+                ArSessionScreen(state, { actions += it }, camera = camera)
+            }
         }
         settle()
     }
@@ -272,9 +278,59 @@ class ArSessionScreenTest {
         snapshot("screen_restart_font_dark")
     }
 
+    @Test
+    fun arSessionSetup_arSessionStartStates_cameraSlotStaysComposed() {
+        var created = 0
+        var released = 0
+        val camera: @Composable () -> Unit = {
+            DisposableEffect(Unit) {
+                created++
+                onDispose { released++ }
+            }
+        }
+        val failed = ArSessionState.Failed(ArSessionError.RUNTIME_FAILED)
+
+        show(ArSessionState.Starting, camera = camera)
+        assertEquals(1, created)
+        listOf(running(start), failed, ArSessionState.Starting).forEach { next ->
+            change(next)
+            assertEquals("$next", 1 to 0, created to released)
+        }
+    }
+
+    /** The width of the "Success" card text halfway through its appearance and at the end. */
+    private fun successWidths(): Pair<Float, Float> {
+        show(running(SceneSetupState.Scanning(progressPercent = 99)))
+        state = running(SceneSetupState.Completed)
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(HALF_APPEARANCE_MILLIS)
+        val halfway = successWidth()
+        settle()
+        return halfway to successWidth()
+    }
+
+    private fun successWidth() = text("Success").fetchSemanticsNode().boundsInRoot.width
+
+    @Test
+    fun arSessionSetup_surroundingsScanProgress_successGrowsIntoPlace() {
+        val (halfway, shown) = successWidths()
+
+        assertTrue("$halfway of $shown", halfway < shown)
+    }
+
+    @Test
+    fun arSessionSetup_surroundingsScanProgress_successOnlyFadesWithReducedMotion() {
+        Settings.Global.putFloat(composeRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+
+        val (halfway, shown) = successWidths()
+
+        assertEquals(shown, halfway, 0f)
+    }
+
     private companion object {
         const val SETTLE_MILLIS = 1_200L
         const val SHORT_MILLIS = 300L
         const val READY_MILLIS = 3_000L
+        const val HALF_APPEARANCE_MILLIS = 80L
     }
 }
