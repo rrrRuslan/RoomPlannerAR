@@ -47,8 +47,10 @@ class FakeArSession(
 
     override fun restart() =
         command("restart") {
-            snapshot = null
-            emit(SceneSetupState.StartPosition(actionsEnabled = it.tracking == ArTracking.NORMAL), it.tracking)
+            if (it.setup == SceneSetupState.Instruction || it.setup is SceneSetupState.Scanning) {
+                snapshot = null
+                emit(SceneSetupState.StartPosition(actionsEnabled = it.tracking == ArTracking.NORMAL), it.tracking)
+            }
         }
 
     override fun retry() {

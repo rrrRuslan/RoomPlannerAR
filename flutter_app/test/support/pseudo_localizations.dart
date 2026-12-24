@@ -106,6 +106,34 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'updateAvailableMessage',
     'updateStoreCouldNotOpen',
     'updateInstallFromTestChannel',
+    'cameraExplanationTitle',
+    'cameraExplanationMessage',
+    'cameraExplanationMessageNoScans',
+    'cameraContinue',
+    'cameraSettingsTitle',
+    'cameraSettingsMessage',
+    'cameraCancel',
+    'cameraOpenSettings',
+    'cameraSettingsFailedTitle',
+    'cameraSettingsFailedMessageIos',
+    'cameraSettingsFailedMessageAndroid',
+    'cameraRestrictedTitle',
+    'cameraRestrictedMessage',
+    'cameraOk',
+    'arEntryClose',
+    'arEntryOk',
+    'arEntryOfflineMessage',
+    'arEntryServicesOfflineMessage',
+    'arEntryCheckFailedMessage',
+    'arEntryServicesFailedMessage',
+    'arEntryUnsupportedTitle',
+    'arEntryUnsupportedMessage',
+    'arEntryServicesNeededTitle',
+    'arEntryServicesNeededMessage',
+    'arEntryAccuracyTitle',
+    'arEntryAccuracyMessageIos',
+    'arEntryAccuracyMessageAndroid',
+    'arEntryGotIt',
   };
 
   @override
@@ -275,6 +303,74 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String get updateInstallFromTestChannel =>
       pseudo(super.updateInstallFromTestChannel);
+  @override
+  String get cameraExplanationTitle => pseudo(super.cameraExplanationTitle);
+  @override
+  String get cameraExplanationMessage => pseudo(super.cameraExplanationMessage);
+  @override
+  String get cameraExplanationMessageNoScans =>
+      pseudo(super.cameraExplanationMessageNoScans);
+  @override
+  String get cameraContinue => pseudo(super.cameraContinue);
+  @override
+  String get cameraSettingsTitle => pseudo(super.cameraSettingsTitle);
+  @override
+  String get cameraSettingsMessage => pseudo(super.cameraSettingsMessage);
+  @override
+  String get cameraCancel => pseudo(super.cameraCancel);
+  @override
+  String get cameraOpenSettings => pseudo(super.cameraOpenSettings);
+  @override
+  String get cameraSettingsFailedTitle =>
+      pseudo(super.cameraSettingsFailedTitle);
+  @override
+  String get cameraSettingsFailedMessageIos =>
+      pseudo(super.cameraSettingsFailedMessageIos);
+  @override
+  String get cameraSettingsFailedMessageAndroid =>
+      pseudo(super.cameraSettingsFailedMessageAndroid);
+  @override
+  String get cameraRestrictedTitle => pseudo(super.cameraRestrictedTitle);
+  @override
+  String get cameraRestrictedMessage => pseudo(super.cameraRestrictedMessage);
+  @override
+  String get cameraOk => pseudo(super.cameraOk);
+  @override
+  String get arEntryClose => pseudo(super.arEntryClose);
+  @override
+  String get arEntryOk => pseudo(super.arEntryOk);
+  @override
+  String get arEntryOfflineMessage => pseudo(super.arEntryOfflineMessage);
+  @override
+  String get arEntryServicesOfflineMessage =>
+      pseudo(super.arEntryServicesOfflineMessage);
+  @override
+  String get arEntryCheckFailedMessage =>
+      pseudo(super.arEntryCheckFailedMessage);
+  @override
+  String get arEntryServicesFailedMessage =>
+      pseudo(super.arEntryServicesFailedMessage);
+  @override
+  String get arEntryUnsupportedTitle => pseudo(super.arEntryUnsupportedTitle);
+  @override
+  String get arEntryUnsupportedMessage =>
+      pseudo(super.arEntryUnsupportedMessage);
+  @override
+  String get arEntryServicesNeededTitle =>
+      pseudo(super.arEntryServicesNeededTitle);
+  @override
+  String get arEntryServicesNeededMessage =>
+      pseudo(super.arEntryServicesNeededMessage);
+  @override
+  String get arEntryAccuracyTitle => pseudo(super.arEntryAccuracyTitle);
+  @override
+  String get arEntryAccuracyMessageIos =>
+      pseudo(super.arEntryAccuracyMessageIos);
+  @override
+  String get arEntryAccuracyMessageAndroid =>
+      pseudo(super.arEntryAccuracyMessageAndroid);
+  @override
+  String get arEntryGotIt => pseudo(super.arEntryGotIt);
 }
 
 class PseudoLocalizationsDelegate

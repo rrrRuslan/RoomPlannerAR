@@ -29,7 +29,8 @@ abstract interface class ArSession {
   /// OK after "Success".
   Future<void> confirm();
 
-  /// Back to the start position with 0 %.
+  /// From the instruction or the scan back to the start position with 0 %. The
+  /// editor has no restart.
   Future<void> restart();
 
   /// After [ArSessionFailed]: a new session from the start position.

@@ -36,6 +36,23 @@ void main() {
     ]);
   });
 
+  test(
+    'arSessionSetup_limitedTrackingInTheEditor_fakeHasNoRestartInTheEditor',
+    () async {
+      for (final step in const [SetupCompleted(), SetupReadyForPlacement()]) {
+        final session = FakeArSession(snapshot: Uint8List(1))..emitSetup(step);
+
+        await session.restart();
+
+        expect(
+          session.state,
+          ArSessionRunning(tracking: ArTracking.normal, setup: step),
+        );
+        expect(await session.startViewSnapshot(), isNotNull);
+      }
+    },
+  );
+
   test('arSessionSetup_arSessionFailure_fakeRetriesAndCloses', () async {
     final session = FakeArSession()
       ..emit(const ArSessionFailed(ArSessionError.cameraUnavailable));

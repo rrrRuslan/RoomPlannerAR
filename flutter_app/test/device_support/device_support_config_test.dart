@@ -33,7 +33,9 @@ void main() {
       manifest,
       matches(
         RegExp(
-          r'<meta-data\s+android:name="com.google.ar.core"\s+android:value="required"\s*/>',
+          // "required" wins over a library that declares "optional".
+          r'<meta-data\s+android:name="com.google.ar.core"\s+android:value="required"\s+'
+          r'tools:replace="android:value"\s*/>',
         ),
       ),
     );
@@ -48,13 +50,6 @@ void main() {
         ),
       ),
     );
-  });
-
-  test('deviceSupport_arRequirementDeclaredInStores_noCameraPermissionYet', () {
-    // Nothing uses the camera in this slice; the permission arrives with the
-    // feature that needs it (permissions change).
-    expect(manifest, isNot(contains('android.permission.CAMERA')));
-    expect(plist, isNot(contains('NSCameraUsageDescription')));
   });
 
   test('deviceSupport_phonesOnly_iphoneOnlyDeviceFamily', () {
