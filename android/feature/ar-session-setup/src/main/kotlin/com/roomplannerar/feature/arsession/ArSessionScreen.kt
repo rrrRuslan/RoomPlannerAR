@@ -2,8 +2,13 @@ package com.roomplannerar.feature.arsession
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -54,6 +59,8 @@ private const val READY_MILLIS = 3_000L
 private const val CROSSFADE_MILLIS = 150
 private const val REDUCED_MILLIS = 100
 private const val STARTING_MILLIS = 200
+private const val SUCCESS_MILLIS = 200
+private const val SUCCESS_SCALE = 0.9f
 private val ReticleSize = 24.dp
 private val ReticleStroke = 2.dp
 private val ReticleContour = 1.dp
@@ -79,27 +86,32 @@ fun ArSessionScreen(
     KeepScreenOn()
     PublishTopBannerInset(0.dp, overMedia = !failed)
 
-    Crossfade(uiState.screen(), modifier.fillMaxSize(), tween(STARTING_MILLIS), label = "screen") { screen ->
-        when (screen) {
-            Screen.Failed -> {
-                val error = (uiState as? ArSessionState.Failed)?.error
-                if (error != null) {
-                    ArFailureScreen(error, { onAction(ArSessionAction.Retry) }, { onAction(ArSessionAction.Close) })
-                }
-            }
-
-            Screen.Starting -> {
-                Box(Modifier.fillMaxSize()) {
-                    ArStartingScreen()
-                    Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().controls()) {
-                        ArControls(ArSessionAction.Cancel, center = null, skip = null, onAction)
+    Box(modifier.fillMaxSize()) {
+        // Always composed, at the bottom: the view gets the first camera image, which ends "Starting". It releases
+        // the camera by the state of the session.
+        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { camera() }
+        Crossfade(uiState.screen(), animationSpec = tween(STARTING_MILLIS), label = "screen") { screen ->
+            when (screen) {
+                Screen.Failed -> {
+                    val error = (uiState as? ArSessionState.Failed)?.error
+                    if (error != null) {
+                        ArFailureScreen(error, { onAction(ArSessionAction.Retry) }, { onAction(ArSessionAction.Close) })
                     }
                 }
-            }
 
-            Screen.Camera -> {
-                val running = uiState as? ArSessionState.Running
-                if (running != null) CameraScreen(running, leave, onAction, camera)
+                Screen.Starting -> {
+                    Box(Modifier.fillMaxSize()) {
+                        ArStartingScreen()
+                        Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().controls()) {
+                            ArControls(ArSessionAction.Cancel, center = null, skip = null, onAction)
+                        }
+                    }
+                }
+
+                Screen.Camera -> {
+                    val running = uiState as? ArSessionState.Running
+                    if (running != null) CameraOverlay(running, leave, onAction)
+                }
             }
         }
     }
@@ -116,12 +128,12 @@ private fun ArSessionState.screen() =
 
 private fun Modifier.controls() = padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)
 
+/** What lies over the camera of a running session. */
 @Composable
-private fun CameraScreen(
+private fun CameraOverlay(
     state: ArSessionState.Running,
     leave: ArSessionAction,
     onAction: (ArSessionAction) -> Unit,
-    camera: @Composable () -> Unit,
 ) {
     val ready = state.setup == SceneSetupState.ReadyForPlacement
     var readyShown by rememberSaveable { mutableStateOf(false) }
@@ -138,9 +150,9 @@ private fun CameraScreen(
     val reduceMotion = rememberReduceMotion()
 
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { camera() }
         StatusBarShade()
-        if (state.setup is SceneSetupState.Scanning) Reticle(Modifier.align(Alignment.Center))
+        // A card in the middle would let the reticle show through it.
+        if (state.setup is SceneSetupState.Scanning && layout.card == null) Reticle(Modifier.align(Alignment.Center))
         // The card has what the controls leave, so it never lies over them.
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             val margin = if (largeFont) Spacing.lg else CardMargin
@@ -148,15 +160,39 @@ private fun CameraScreen(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = margin, vertical = Spacing.lg),
                 Alignment.Center,
             ) {
-                val duration = if (reduceMotion) REDUCED_MILLIS else CROSSFADE_MILLIS
-                val announce = announces(layout.card)
-                Crossfade(layout.card, animationSpec = tween(duration), label = "card") { card ->
-                    Box(Modifier.fillMaxWidth(), Alignment.Center) {
-                        if (card != null) ArHintCard(card, reduceMotion = reduceMotion, announce = announce)
-                    }
-                }
+                CardChange(layout.card, reduceMotion)
             }
             ArControls(leave, layout.center, layout.skip, onAction, Modifier.controls())
+        }
+    }
+}
+
+/** One card replaces another by a fade; "Success" also grows into place, unless motion is reduced. */
+@Composable
+private fun CardChange(
+    card: ArCard?,
+    reduceMotion: Boolean,
+) {
+    val announce = announces(card)
+    AnimatedContent(
+        targetState = card,
+        contentAlignment = Alignment.Center,
+        transitionSpec = {
+            val success = targetState == ArCard.Success && !reduceMotion
+            val millis =
+                when {
+                    reduceMotion -> REDUCED_MILLIS
+                    success -> SUCCESS_MILLIS
+                    else -> CROSSFADE_MILLIS
+                }
+            val fade = fadeIn(tween(millis))
+            val enter = if (success) fade + scaleIn(tween(millis), initialScale = SUCCESS_SCALE) else fade
+            (enter togetherWith fadeOut(tween(millis))) using null
+        },
+        label = "card",
+    ) { shown ->
+        Box(Modifier.fillMaxWidth(), Alignment.Center) {
+            if (shown != null) ArHintCard(shown, reduceMotion = reduceMotion, announce = announce)
         }
     }
 }
