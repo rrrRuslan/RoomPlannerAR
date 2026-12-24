@@ -5,22 +5,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.roomplannerar.core.ar.session.ArSessionError
-import com.roomplannerar.core.ar.session.TrackingLimitedReason
-import com.roomplannerar.core.ar.session.TrackingState
+import com.roomplannerar.core.ar.session.ArSessionState
+import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.ar.setup.GridHint
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 
 private fun running(
     setup: SceneSetupState,
-    tracking: TrackingState = TrackingState.Tracking,
-) = ArSessionUiState.Running(setup, tracking)
+    tracking: ArTracking = ArTracking.NORMAL,
+) = ArSessionState.Running(tracking, setup)
 
-private class States : PreviewParameterProvider<ArSessionUiState> {
+private class States : PreviewParameterProvider<ArSessionState> {
     override val values =
         sequenceOf(
-            ArSessionUiState.Starting,
-            running(SceneSetupState.StartPosition(), TrackingState.Limited(TrackingLimitedReason.INITIALIZING)),
+            ArSessionState.Starting,
+            running(SceneSetupState.StartPosition(), ArTracking.INITIALIZING),
             running(SceneSetupState.StartPosition(actionsEnabled = true)),
             running(SceneSetupState.Instruction),
             running(SceneSetupState.Scanning(progressPercent = 40)),
@@ -28,14 +28,14 @@ private class States : PreviewParameterProvider<ArSessionUiState> {
             running(SceneSetupState.Scanning(40, GridHint.OFFER_RESTART)),
             running(SceneSetupState.Completed),
             running(SceneSetupState.ReadyForPlacement),
-            ArSessionUiState.Failed(ArSessionError.RUNTIME_FAILED),
+            ArSessionState.Failed(ArSessionError.RUNTIME_FAILED),
         )
 }
 
 @Preview
 @Composable
 private fun ScreenPreview(
-    @PreviewParameter(States::class) state: ArSessionUiState,
+    @PreviewParameter(States::class) state: ArSessionState,
 ) {
     RoomPlannerTheme { ArSessionScreen(state, onAction = {}) }
 }

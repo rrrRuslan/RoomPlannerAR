@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.roomplannerar.core.ar.session.ArSessionState
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
@@ -65,14 +66,14 @@ private val GradientExtra = 24.dp
  */
 @Composable
 fun ArSessionScreen(
-    uiState: ArSessionUiState,
+    uiState: ArSessionState,
     onAction: (ArSessionAction) -> Unit,
     modifier: Modifier = Modifier,
     camera: @Composable () -> Unit = {},
 ) {
-    val ready = (uiState as? ArSessionUiState.Running)?.setup == SceneSetupState.ReadyForPlacement
+    val ready = (uiState as? ArSessionState.Running)?.setup == SceneSetupState.ReadyForPlacement
     val leave = if (ready) ArSessionAction.Close else ArSessionAction.Cancel
-    val failed = uiState is ArSessionUiState.Failed
+    val failed = uiState is ArSessionState.Failed
     // The system back does what the button on screen does; after a failure that is "Close".
     BackHandler { onAction(if (failed) ArSessionAction.Close else leave) }
     KeepScreenOn()
@@ -81,7 +82,7 @@ fun ArSessionScreen(
     Crossfade(uiState.screen(), modifier.fillMaxSize(), tween(STARTING_MILLIS), label = "screen") { screen ->
         when (screen) {
             Screen.Failed -> {
-                val error = (uiState as? ArSessionUiState.Failed)?.error
+                val error = (uiState as? ArSessionState.Failed)?.error
                 if (error != null) {
                     ArFailureScreen(error, { onAction(ArSessionAction.Retry) }, { onAction(ArSessionAction.Close) })
                 }
@@ -97,7 +98,7 @@ fun ArSessionScreen(
             }
 
             Screen.Camera -> {
-                val running = uiState as? ArSessionUiState.Running
+                val running = uiState as? ArSessionState.Running
                 if (running != null) CameraScreen(running, leave, onAction, camera)
             }
         }
@@ -106,18 +107,18 @@ fun ArSessionScreen(
 
 private enum class Screen { Starting, Camera, Failed }
 
-private fun ArSessionUiState.screen() =
+private fun ArSessionState.screen() =
     when (this) {
-        ArSessionUiState.Starting -> Screen.Starting
-        is ArSessionUiState.Running -> Screen.Camera
-        is ArSessionUiState.Failed -> Screen.Failed
+        ArSessionState.Starting -> Screen.Starting
+        is ArSessionState.Running -> Screen.Camera
+        is ArSessionState.Failed -> Screen.Failed
     }
 
 private fun Modifier.controls() = padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)
 
 @Composable
 private fun CameraScreen(
-    state: ArSessionUiState.Running,
+    state: ArSessionState.Running,
     leave: ArSessionAction,
     onAction: (ArSessionAction) -> Unit,
     camera: @Composable () -> Unit,

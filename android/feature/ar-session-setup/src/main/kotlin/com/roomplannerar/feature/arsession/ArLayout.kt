@@ -1,23 +1,9 @@
 package com.roomplannerar.feature.arsession
 
-import com.roomplannerar.core.ar.session.ArSessionError
-import com.roomplannerar.core.ar.session.TrackingState
+import com.roomplannerar.core.ar.session.ArSessionState
+import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.ar.setup.GridHint
 import com.roomplannerar.core.ar.setup.SceneSetupState
-
-/** The AR screen of a new design. */
-sealed interface ArSessionUiState {
-    data object Starting : ArSessionUiState
-
-    data class Running(
-        val setup: SceneSetupState,
-        val tracking: TrackingState,
-    ) : ArSessionUiState
-
-    data class Failed(
-        val error: ArSessionError,
-    ) : ArSessionUiState
-}
 
 /** What the person asks for. [Cancel] is also the system back before the scene is ready, [Close] after. */
 enum class ArSessionAction { Cancel, Scan, Skip, Ok, Restart, Retry, Close }
@@ -50,13 +36,13 @@ data class ArLayout(
  * [readyMessage] is whether "Your scene is ready" is still shown.
  */
 fun layoutOf(
-    state: ArSessionUiState.Running,
+    state: ArSessionState.Running,
     hint: ArCard?,
     readyMessage: Boolean,
 ): ArLayout =
     when (val setup = state.setup) {
         is SceneSetupState.StartPosition -> {
-            val enabled = setup.actionsEnabled && state.tracking.isTracking
+            val enabled = setup.actionsEnabled && state.tracking == ArTracking.NORMAL
             ArLayout(hint ?: ArCard.StartPosition, ArCenter.Scan(enabled), skip = enabled)
         }
 

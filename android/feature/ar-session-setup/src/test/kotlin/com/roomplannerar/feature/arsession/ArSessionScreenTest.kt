@@ -21,8 +21,8 @@ import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.ar.session.ArSessionError
-import com.roomplannerar.core.ar.session.TrackingLimitedReason
-import com.roomplannerar.core.ar.session.TrackingState
+import com.roomplannerar.core.ar.session.ArSessionState
+import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.ar.setup.GridHint
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
@@ -44,11 +44,11 @@ class ArSessionScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<ArSessionAction>()
-    private var state by mutableStateOf<ArSessionUiState>(ArSessionUiState.Starting)
+    private var state by mutableStateOf<ArSessionState>(ArSessionState.Starting)
     private lateinit var view: View
 
     private fun show(
-        first: ArSessionUiState,
+        first: ArSessionState,
         dark: Boolean = false,
         fontScale: Float = 1f,
     ) {
@@ -62,7 +62,7 @@ class ArSessionScreenTest {
         settle()
     }
 
-    private fun change(next: ArSessionUiState) {
+    private fun change(next: ArSessionState) {
         state = next
         settle()
     }
@@ -78,8 +78,8 @@ class ArSessionScreenTest {
 
     private fun running(
         setup: SceneSetupState,
-        reason: TrackingLimitedReason? = null,
-    ) = ArSessionUiState.Running(setup, reason?.let(TrackingState::Limited) ?: TrackingState.Tracking)
+        tracking: ArTracking = ArTracking.NORMAL,
+    ) = ArSessionState.Running(tracking, setup)
 
     private val start = SceneSetupState.StartPosition(actionsEnabled = true)
 
@@ -94,7 +94,7 @@ class ArSessionScreenTest {
 
     @Test
     fun arSessionSetup_arSessionStartStates_startingThenStartPosition() {
-        show(ArSessionUiState.Starting)
+        show(ArSessionState.Starting)
         text("Starting").assertIsDisplayed()
         snapshot("screen_starting")
 
@@ -117,7 +117,7 @@ class ArSessionScreenTest {
 
     @Test
     fun arSessionSetup_startPositionStep_waitsForTracking() {
-        show(running(SceneSetupState.StartPosition(), TrackingLimitedReason.INITIALIZING))
+        show(running(SceneSetupState.StartPosition(), ArTracking.INITIALIZING))
 
         text("Move your phone slowly").assertIsDisplayed()
         text("Scan").assertIsNotEnabled()
@@ -183,7 +183,7 @@ class ArSessionScreenTest {
     @Test
     fun arSessionSetup_trackingGuidanceHints_staysAtLeastASecond() {
         show(running(start))
-        state = running(start, TrackingLimitedReason.EXCESSIVE_MOTION)
+        state = running(start, ArTracking.EXCESSIVE_MOTION)
         settle(SHORT_MILLIS)
         text("Slow down").assertIsDisplayed()
 
@@ -199,7 +199,7 @@ class ArSessionScreenTest {
     @Test
     fun arSessionSetup_arSessionHintsAreAccessible_sameHintIsNotReadTwiceInFiveSeconds() {
         val announced = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
-        val slow = running(start, TrackingLimitedReason.EXCESSIVE_MOTION)
+        val slow = running(start, ArTracking.EXCESSIVE_MOTION)
         show(slow)
         text("Slow down").assert(announced)
 
@@ -212,11 +212,11 @@ class ArSessionScreenTest {
 
     @Test
     fun arSessionSetup_exitBeforeTheSessionIsReady_systemBack() {
-        show(ArSessionUiState.Starting)
+        show(ArSessionState.Starting)
         back()
         change(running(start))
         back()
-        change(ArSessionUiState.Failed(ArSessionError.RUNTIME_FAILED))
+        change(ArSessionState.Failed(ArSessionError.RUNTIME_FAILED))
         back()
         change(running(SceneSetupState.ReadyForPlacement))
         back()
@@ -235,7 +235,7 @@ class ArSessionScreenTest {
     @Test
     fun arSessionSetup_arSessionFailure_replacesTheCamera() {
         show(running(start))
-        change(ArSessionUiState.Failed(ArSessionError.RUNTIME_FAILED))
+        change(ArSessionState.Failed(ArSessionError.RUNTIME_FAILED))
 
         text("AR session stopped").assertIsDisplayed()
         press("Retry")
@@ -245,14 +245,14 @@ class ArSessionScreenTest {
 
     @Test
     fun arSessionSetup_screenStaysOnDuringArDesignSessions_whileShown() {
-        show(ArSessionUiState.Starting)
+        show(ArSessionState.Starting)
 
         assertTrue(view.keepScreenOn)
     }
 
     @Test
     fun arSessionSetup_arSessionHintsAreAccessible_dark() {
-        show(running(SceneSetupState.StartPosition(), TrackingLimitedReason.INSUFFICIENT_LIGHT), dark = true)
+        show(running(SceneSetupState.StartPosition(), ArTracking.INSUFFICIENT_LIGHT), dark = true)
 
         snapshot("screen_no_tracking_dark")
     }
