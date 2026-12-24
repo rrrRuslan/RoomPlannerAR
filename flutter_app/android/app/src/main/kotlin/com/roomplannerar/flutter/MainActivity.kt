@@ -162,12 +162,18 @@ class MainActivity : FlutterActivity() {
             true
         } catch (_: ActivityNotFoundException) {
             false
+        } catch (_: SecurityException) {
+            false
         }
 
     // Also called when the engine or activity goes away, so the callback does
     // not outlive the Flutter side.
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         stopConnectivity()
+        // Nothing would answer a request of an engine that is gone, and a new
+        // one could not start its own.
+        cameraRequest?.success(cameraFacts())
+        cameraRequest = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
