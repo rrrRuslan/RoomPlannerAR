@@ -66,7 +66,8 @@ struct ScanGrid {
     for index in covered.indices where !covered[index] {
       let cell = SIMD2(Double(index % Self.cellsPerSide), Double(index / Self.cellsPerSide))
       let point = (cell + 0.5) * Self.size / Double(Self.cellsPerSide) - Self.size / 2
-      let along = lengthSquared == 0 ? 0 : simd_clamp(dot(point - start, trace) / lengthSquared, 0, 1)
+      let along =
+        lengthSquared == 0 ? 0 : simd_clamp(dot(point - start, trace) / lengthSquared, 0, 1)
       if simd.distance(point, start + trace * along) <= Self.brushRadius {
         covered[index] = true
         coveredCount += 1
@@ -79,7 +80,9 @@ struct ScanGrid {
   private static func horizontalHeading(_ camera: CameraPose) -> SIMD3<Double> {
     let almostVertical = 0.1
     var direction = camera.forward * [1, 0, 1]
-    if length(direction) <= almostVertical { direction = camera.up * -camera.forward.y * [1, 0, 1] }
+    if length(direction) <= almostVertical {
+      direction = camera.up * -camera.forward.y * [1, 0, 1]
+    }
     return normalize(direction)
   }
 }

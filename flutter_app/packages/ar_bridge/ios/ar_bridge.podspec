@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.source_files     = 'ar_bridge/Sources/ar_bridge/**/*.swift'
   s.resource_bundles = { 'ar_bridge_privacy' => ['ar_bridge/Sources/ar_bridge/PrivacyInfo.xcprivacy'] }
   s.dependency 'Flutter'
-  s.frameworks       = 'ARKit'
+  s.frameworks       = 'ARKit', 'AVFoundation', 'RealityKit'
   # ADR-009: iOS 17+.
   s.platform = :ios, '17.0'
 

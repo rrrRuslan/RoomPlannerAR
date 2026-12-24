@@ -79,9 +79,11 @@ final class SceneSetupTests: XCTestCase {
         let percent = try XCTUnwrap(actual[key] as? Int, message)
         XCTAssertEqual(percent, try XCTUnwrap(value as? Int), accuracy: 1, message)
       case "gridCenter":
-        XCTAssertLessThan(distance(try XCTUnwrap(setup.grid).center, try vector(value)), 1e-6, message)
+        XCTAssertLessThan(
+          distance(try XCTUnwrap(setup.grid).center, try vector(value)), 1e-6, message)
       case "gridNormal":
-        XCTAssertLessThan(distance(try XCTUnwrap(setup.grid).normal, try vector(value)), 1e-6, message)
+        XCTAssertLessThan(
+          distance(try XCTUnwrap(setup.grid).normal, try vector(value)), 1e-6, message)
       case "covered", "notCovered":
         for cell in try XCTUnwrap(value as? [[Int]]) {
           let covered = try XCTUnwrap(setup.grid).isCovered(column: cell[0], row: cell[1])
