@@ -6,36 +6,26 @@ import com.google.ar.core.exceptions.UnavailableException
 import com.google.ar.core.TrackingState as ArCoreTrackingState
 
 /** [state] and [reason] of the ARCore camera in a running session. */
-internal fun trackingState(
+internal fun arTracking(
     state: ArCoreTrackingState,
     reason: TrackingFailureReason,
-): TrackingState =
-    when (state) {
-        ArCoreTrackingState.TRACKING -> {
-            TrackingState.Tracking
-        }
+): ArTracking =
+    if (state == ArCoreTrackingState.TRACKING) {
+        ArTracking.NORMAL
+    } else {
+        when (reason) {
+            TrackingFailureReason.EXCESSIVE_MOTION -> ArTracking.EXCESSIVE_MOTION
 
-        ArCoreTrackingState.STOPPED -> {
-            TrackingState.NotTracking
-        }
+            TrackingFailureReason.INSUFFICIENT_LIGHT -> ArTracking.INSUFFICIENT_LIGHT
 
-        ArCoreTrackingState.PAUSED -> {
-            TrackingState.Limited(
-                when (reason) {
-                    // ARCore gives no reason while it starts or finds the place again after a pause.
-                    TrackingFailureReason.NONE -> TrackingLimitedReason.INITIALIZING
+            TrackingFailureReason.INSUFFICIENT_FEATURES -> ArTracking.INSUFFICIENT_FEATURES
 
-                    TrackingFailureReason.EXCESSIVE_MOTION -> TrackingLimitedReason.EXCESSIVE_MOTION
-
-                    TrackingFailureReason.INSUFFICIENT_LIGHT -> TrackingLimitedReason.INSUFFICIENT_LIGHT
-
-                    TrackingFailureReason.INSUFFICIENT_FEATURES -> TrackingLimitedReason.INSUFFICIENT_FEATURES
-
-                    TrackingFailureReason.BAD_STATE,
-                    TrackingFailureReason.CAMERA_UNAVAILABLE,
-                    -> TrackingLimitedReason.UNKNOWN
-                },
-            )
+            // ARCore gives no reason while it starts or finds the place again. The other two have no hint of their
+            // own; without camera images the session fails after a while.
+            TrackingFailureReason.NONE,
+            TrackingFailureReason.BAD_STATE,
+            TrackingFailureReason.CAMERA_UNAVAILABLE,
+            -> ArTracking.INITIALIZING
         }
     }
 
