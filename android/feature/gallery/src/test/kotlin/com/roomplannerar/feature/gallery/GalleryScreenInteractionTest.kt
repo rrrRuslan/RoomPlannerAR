@@ -1,16 +1,22 @@
 package com.roomplannerar.feature.gallery
 
+import android.text.InputType
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,7 +24,12 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -37,17 +48,22 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
+import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,6 +88,8 @@ class GalleryScreenInteractionTest {
     private var checkingAr by mutableStateOf(false)
 
     private var grid by mutableStateOf(false)
+    private var selected by mutableStateOf<ImmutableSet<String>?>(null)
+    private var deletion by mutableStateOf(DeletionState())
     private var back: OnBackPressedDispatcher? = null
     private var view: View? = null
 
@@ -89,6 +107,8 @@ class GalleryScreenInteractionTest {
                     launching = launching,
                     checkingAr = checkingAr,
                     grid = grid,
+                    selected = selected,
+                    deletion = deletion,
                 )
             }
         }
@@ -304,7 +324,7 @@ class GalleryScreenInteractionTest {
 
         composeRule.onNodeWithContentDescription("Open guide").performClick()
 
-        assertEquals(listOf<GalleryAction>(GalleryAction.Open), actions)
+        assertEquals(listOf<GalleryAction>(GalleryAction.OpenGuide), actions)
     }
 
     @Test
@@ -342,6 +362,19 @@ class GalleryScreenInteractionTest {
 
         assertEquals(listOf("kit", "", "a", "").map(GalleryAction::SetQuery), actions)
         composeRule.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    fun gallery_searchByName_keyboardDoesNotCorrectTheQuery() {
+        show(testContent)
+        composeRule.onNode(hasSetTextAction()).performClick()
+        composeRule.waitForIdle()
+        val editor = EditorInfo()
+
+        composeRule.runOnUiThread { assertNotNull(view!!.onCreateInputConnection(editor)) }
+
+        assertEquals(0, editor.inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+        assertEquals(EditorInfo.IME_ACTION_SEARCH, editor.imeOptions and EditorInfo.IME_MASK_ACTION)
     }
 
     @Test
@@ -465,12 +498,154 @@ class GalleryScreenInteractionTest {
 
     @Test
     fun gallery_galleryAccessibility_searchCounterIsReadOutAfterAPause() {
+        composeRule.mainClock.autoAdvance = false
         show(testContent.copy(itemCount = 3, matched = 2))
-        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.mainClock.advanceTimeByFrame()
+        // Before the pause: the visible text only, and nothing is announced.
+        assertCounterNotAnnounced("2/3 items matched your search")
 
+        composeRule.mainClock.advanceTimeBy(600)
         composeRule
             .onNodeWithContentDescription("2/3 items matched your search")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+
+        change(testContent.copy(itemCount = 3)) // the query is cleared
+        assertCounterNotAnnounced("3 items")
+        change(testContent.copy(itemCount = 3, matched = 1))
+        assertCounterNotAnnounced("1/3 items matched your search")
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onNodeWithContentDescription("1/3 items matched your search").assertExists()
+    }
+
+    /** Shows another state while the test clock is stopped. */
+    private fun change(next: GalleryUiState) {
+        composeRule.runOnUiThread {
+            state = next
+            Snapshot.sendApplyNotifications()
+        }
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        composeRule.waitForIdle()
+    }
+
+    private fun assertCounterNotAnnounced(visible: String) {
+        composeRule
+            .onNodeWithText(visible)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+    }
+
+    @Test
+    fun gallery_selectionMode_selectItemsFromTheMenu() {
+        show(testContent)
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Select Items").performClick()
+
+        assertEquals(listOf<GalleryAction>(SelectionAction.Start), actions)
+    }
+
+    @Test
+    fun gallery_selectionMode_cardsToggleAndTheRestIsUnavailable() {
+        selected = persistentSetOf()
+        show(testContent)
+        composeRule.onNodeWithText("Delete All").assertExists()
+        composeRule.onNodeWithText("Designs", useUnmergedTree = true).assertExists() // the title only
+        composeRule.onNodeWithText("Scans").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add new design or scan").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Open guide").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More options").assertDoesNotExist()
+        composeRule.onNodeWithText("Search").assertIsNotEnabled()
+
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertIsOff().performClick()
+        assertEquals(listOf<GalleryAction>(SelectionAction.Toggle("1")), actions)
+
+        selected = persistentSetOf("1")
+        composeRule.onNodeWithContentDescription("Kitchen, ", substring = true).assertIsOn()
+        composeRule.onNodeWithText("1 item selected").assertExists()
+        composeRule.onNodeWithText("Delete").assertExists()
+    }
+
+    @Test
+    fun gallery_selectionMode_doneAndBackLeave() {
+        selected = persistentSetOf("1")
+        show(testContent)
+
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.runOnUiThread { back!!.onBackPressed() }
+
+        assertEquals(listOf<GalleryAction>(SelectionAction.End, SelectionAction.End), actions)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_counterTakesTheFocusAfterADeletion() {
+        show(testContent)
+
+        deletion = DeletionState(finished = true)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("2 items").assertIsFocused()
+        assertEquals(listOf<GalleryAction>(DeletionAction.CounterFocused), actions)
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_bottomBarIsReadLast() {
+        show(testContent)
+
+        composeRule
+            .onNode(
+                SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 1f) and
+                    hasAnyDescendant(hasText("Scans")),
+            ).assertExists()
+    }
+
+    @Test
+    fun gallery_galleryAccessibility_touchTargets() {
+        show(testContent)
+
+        listOf("Open guide", "More options", "Add new design or scan").forEach {
+            composeRule.onNodeWithContentDescription(it).assertTouchHeightIsEqualOrMore()
+        }
+        composeRule.onNodeWithText("Scans").assertTouchHeightIsEqualOrMore()
+        composeRule.onNode(hasSetTextAction()).performTextInput("kit")
+        composeRule.onNodeWithText("Cancel").assertTouchHeightIsEqualOrMore()
+        composeRule.onNodeWithContentDescription("Clear search").assertTouchHeightIsEqualOrMore()
+
+        selected = persistentSetOf()
+        composeRule.onNodeWithText("Done").assertTouchHeightIsEqualOrMore()
+        composeRule.onNodeWithText("Delete All").assertTouchHeightIsEqualOrMore()
+    }
+
+    private fun SemanticsNodeInteraction.assertTouchHeightIsEqualOrMore() {
+        assertTouchHeightIsEqualTo(maxOf(48.dp, getUnclippedBoundsInRoot().height))
+    }
+
+    @Test
+    fun gallery_galleryMainScreen_bannerInsetIsNotZeroBeforeTheUpperPartIsMeasured() {
+        val inset = TopBannerInsetState()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalTopBannerInset provides inset) {
+                PublishTopBannerInset(56.dp)
+                HeaderBannerInset(remember { mutableIntStateOf(0) })
+            }
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(56.dp, inset.inset)
+    }
+
+    @Test
+    fun gallery_contentLoading_refreshMessageCanBeSwipedAwayAgainAfterANewFailure() {
+        show(testContent.copy(refreshFailure = 1))
+        composeRule.onNodeWithText(REFRESH_FAILED).performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+
+        state = testContent // a later read succeeded
+        composeRule.onNodeWithText(REFRESH_FAILED).assertDoesNotExist()
+        state = testContent.copy(refreshFailure = 2)
+        composeRule.onNodeWithText(REFRESH_FAILED).performTouchInput { swipeRight() }
+        composeRule.waitForIdle()
+
+        assertEquals(List(2) { GalleryAction.RefreshErrorDismissed }, actions.toList<GalleryAction>())
     }
 
     @Test

@@ -7,10 +7,13 @@ import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.data.repository.GalleryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -41,7 +44,16 @@ class GalleryViewModel
         private val tab = savedState.getStateFlow(TAB_KEY, GalleryTab.Designs)
         private val grid = savedState.getStateFlow(GRID_KEY, false)
 
+        private val selection = GallerySelection()
+        private val deletion = GalleryDeletion(repository, viewModelScope)
+
         private val launching = MutableStateFlow(false)
+
+        private var guideOpened = false
+        private val screens = Channel<Unit>(Channel.BUFFERED)
+
+        /** One element for every screen to open: further taps give none until the gallery is shown again. */
+        val openScreen: Flow<Unit> = screens.receiveAsFlow()
 
         private val checkingAr = MutableStateFlow(true)
 
@@ -55,13 +67,14 @@ class GalleryViewModel
 
         val page: StateFlow<GalleryPage> =
             combine(
-                combine(tab, grid, ::Pair),
+                combine(tab, grid, selection.ids, deletion.state, ::Choices),
                 designs.state,
                 scans.state,
                 launching,
                 checkingAr,
-            ) { (tab, grid), designs, scans, launching, checking ->
-                GalleryPage(tab, if (tab == GalleryTab.Designs) designs else scans, launching, checking, grid)
+            ) { (tab, grid, ids, deletion), designs, scans, launching, checking ->
+                val content = if (tab == GalleryTab.Designs) designs else scans
+                GalleryPage(tab, content, launching, checking, grid, ids.shownIn(content), deletion)
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -71,11 +84,16 @@ class GalleryViewModel
         private val selected: GalleryTabReader
             get() = if (tab.value == GalleryTab.Designs) designs else scans
 
-        /** True for one caller only until the gallery is shown again: it may open the next screen. */
-        fun startLaunch(): Boolean = launching.compareAndSet(expect = false, update = true)
-
         fun onAction(action: GalleryAction) {
             when (action) {
+                is SelectionAction -> {
+                    selection.onAction(action)
+                }
+
+                is DeletionAction -> {
+                    onDeletion(action)
+                }
+
                 is GalleryAction.SelectTab -> {
                     savedState[TAB_KEY] = action.tab
                 }
@@ -93,11 +111,16 @@ class GalleryViewModel
                 }
 
                 GalleryAction.Open -> {
-                    startLaunch()
+                    open()
+                }
+
+                GalleryAction.OpenGuide -> {
+                    openGuide()
                 }
 
                 GalleryAction.ScreenShown -> {
                     launching.value = false
+                    guideOpened = false
                     designs.readAgain()
                     scans.readAgain()
                 }
@@ -107,6 +130,40 @@ class GalleryViewModel
                 }
             }
         }
+
+        /** A card or "+": the launch shows its "Starting" state until the gallery is back. */
+        private fun open() {
+            if (!guideOpened && launching.compareAndSet(expect = false, update = true)) screens.trySend(Unit)
+        }
+
+        /** Nothing starts in AR, so there is no "Starting" state; still one screen only. */
+        private fun openGuide() {
+            if (guideOpened || launching.value) return
+            guideOpened = true
+            screens.trySend(Unit)
+        }
+
+        private fun onDeletion(action: DeletionAction) {
+            when (action) {
+                DeletionAction.Request -> deletion.request(page.value)
+
+                DeletionAction.Dismiss -> deletion.dismiss()
+
+                // Selection mode is over as soon as the deletion is confirmed.
+                DeletionAction.Confirm -> if (deletion.confirm()) selection.onAction(SelectionAction.End)
+
+                DeletionAction.FailureShown -> deletion.failureShown()
+
+                DeletionAction.CounterFocused -> deletion.counterFocused()
+            }
+        }
+
+        private data class Choices(
+            val tab: GalleryTab,
+            val grid: Boolean,
+            val selected: Set<String>?,
+            val deletion: DeletionState,
+        )
 
         private companion object {
             const val STOP_TIMEOUT_MILLIS = 5_000L

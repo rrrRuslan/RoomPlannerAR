@@ -1,6 +1,7 @@
 package com.roomplannerar.feature.gallery
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,12 +45,12 @@ internal fun EmptyTab(
 @Composable
 internal fun StorageError(
     texts: TabTexts,
-    bottomPadding: Dp,
+    bottomPadding: PaddingValues,
     onRetry: () -> Unit,
 ) {
     MessageState(
-        modifier = Modifier.padding(bottom = bottomPadding),
-        title = stringResource(R.string.gallery_error_title),
+        modifier = Modifier.padding(bottomPadding),
+        title = stringResource(CoreUiR.string.core_ui_error_title),
         message = stringResource(texts.error),
         actionLabel = stringResource(R.string.gallery_retry),
         onAction = onRetry,
@@ -64,14 +65,14 @@ internal fun NoResults(
     texts: TabTexts,
     itemCount: Int,
     formats: DeviceFormats,
-    bottomPadding: Dp,
+    bottomPadding: PaddingValues,
 ) {
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = bottomPadding),
+                .padding(bottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ItemCounter(itemCount, formats, Modifier.fillMaxWidth().padding(horizontal = Spacing.lg), matched = 0)

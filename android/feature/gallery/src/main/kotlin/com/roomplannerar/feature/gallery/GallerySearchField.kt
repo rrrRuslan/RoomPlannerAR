@@ -57,7 +57,8 @@ internal fun GallerySearchField(
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        // Names are searched as typed: the keyboard must not rewrite the query.
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         // The keyboard goes away, the query stays.
         onKeyboardAction = { focus.clearFocus() },
         decorator =

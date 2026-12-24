@@ -11,7 +11,6 @@
   <string name="gallery_retry">Retry</string>
   <string name="gallery_empty_designs_title">There are no designs here!</string>
   <string name="gallery_empty_designs_hint">Press the + button and create your new design</string>
-  <string name="gallery_error_title">Something went wrong</string>
   <string name="gallery_error_designs">Could not load your designs.</string>
   <string name="gallery_refresh_failed_designs">Could not refresh your designs.</string>
   <!-- Screen reader: name of the card, then the date and time of saving. -->
@@ -45,4 +44,55 @@
   <string name="gallery_no_results_designs">No designs found</string>
   <string name="gallery_no_results_scans">No scans found</string>
   <string name="gallery_no_results_hint">Please enter another search query</string>
+  <string name="gallery_select_items">Select Items</string>
+  <string name="gallery_done">Done</string>
+  <string name="gallery_delete">Delete</string>
+  <string name="gallery_delete_all">Delete All</string>
+  <plurals name="gallery_selected_count">
+    <item quantity="one">%1$s item selected</item>
+    <item quantity="other">%1$s items selected</item>
+  </plurals>
+  <string name="gallery_selected">Selected</string>
+  <string name="gallery_not_selected">Not selected</string>
+  <plurals name="gallery_delete_designs">
+    <item quantity="one">Delete %1$s design?</item>
+    <item quantity="other">Delete %1$s designs?</item>
+  </plurals>
+  <plurals name="gallery_delete_all_designs">
+    <item quantity="one">Delete %1$s design?</item>
+    <item quantity="other">Delete all %1$s designs?</item>
+  </plurals>
+  <plurals name="gallery_delete_found_designs">
+    <item quantity="one">Delete %1$s found design?</item>
+    <item quantity="other">Delete %1$s found designs?</item>
+  </plurals>
+  <plurals name="gallery_delete_failed_designs">
+    <item quantity="one">%1$s design could not be deleted</item>
+    <item quantity="other">%1$s designs could not be deleted</item>
+  </plurals>
+  <plurals name="gallery_delete_scans">
+    <item quantity="one">Delete %1$s scan?</item>
+    <item quantity="other">Delete %1$s scans?</item>
+  </plurals>
+  <plurals name="gallery_delete_all_scans">
+    <item quantity="one">Delete %1$s scan?</item>
+    <item quantity="other">Delete all %1$s scans?</item>
+  </plurals>
+  <plurals name="gallery_delete_found_scans">
+    <item quantity="one">Delete %1$s found scan?</item>
+    <item quantity="other">Delete %1$s found scans?</item>
+  </plurals>
+  <plurals name="gallery_delete_failed_scans">
+    <item quantity="one">%1$s scan could not be deleted</item>
+    <item quantity="other">%1$s scans could not be deleted</item>
+  </plurals>
+  <plurals name="gallery_delete_message">
+    <item quantity="one">It will be permanently deleted and cannot be recovered.</item>
+    <item quantity="other">They will be permanently deleted and cannot be recovered.</item>
+  </plurals>
+  <plurals name="gallery_delete_message_found">
+    <item quantity="one">It will be permanently deleted and cannot be recovered. Items hidden by your search will be kept.</item>
+    <item quantity="other">They will be permanently deleted and cannot be recovered. Items hidden by your search will be kept.</item>
+  </plurals>
+  <string name="gallery_deleting">Loading</string>
 </resources>

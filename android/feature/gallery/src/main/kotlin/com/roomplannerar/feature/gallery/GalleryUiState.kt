@@ -3,6 +3,7 @@ package com.roomplannerar.feature.gallery
 import androidx.compose.runtime.Immutable
 import com.roomplannerar.core.data.gallery.DateGroup
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import java.time.Instant
 
 @Immutable
@@ -34,6 +35,9 @@ data class GalleryPage(
     val checkingAr: Boolean = false,
     /** Grid instead of list; one choice for both tabs. */
     val grid: Boolean = false,
+    /** The chosen items of selection mode; null outside of it. */
+    val selected: ImmutableSet<String>? = null,
+    val deletion: DeletionState = DeletionState(),
 )
 
 sealed interface GalleryUiState {
@@ -82,9 +86,40 @@ sealed interface GalleryAction {
     /** A card or an item of the "+" menu was chosen. */
     data object Open : GalleryAction
 
+    /** The guide button: it opens a screen, but nothing starts in AR. */
+    data object OpenGuide : GalleryAction
+
     /** The screen became visible: the storage is read again, and dates are grouped by the current day. */
     data object ScreenShown : GalleryAction
 
     /** The message about a failed refresh was swiped away. */
     data object RefreshErrorDismissed : GalleryAction
+}
+
+sealed interface SelectionAction : GalleryAction {
+    /** "Select Items". */
+    data object Start : SelectionAction
+
+    /** "Done" or "Back": the choice is dropped. */
+    data object End : SelectionAction
+
+    data class Toggle(
+        val id: String,
+    ) : SelectionAction
+}
+
+sealed interface DeletionAction : GalleryAction {
+    /** "Delete" or "Delete All": opens the dialog. */
+    data object Request : DeletionAction
+
+    /** "Cancel", "Back" or a tap outside the dialog. */
+    data object Dismiss : DeletionAction
+
+    data object Confirm : DeletionAction
+
+    /** The message about items that could not be deleted is gone. */
+    data object FailureShown : DeletionAction
+
+    /** The counter was given the focus after a deletion. */
+    data object CounterFocused : DeletionAction
 }

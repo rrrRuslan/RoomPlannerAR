@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,9 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +49,7 @@ import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.text.safePluralStringResource
 import com.roomplannerar.core.ui.text.safeStringResource
+import kotlinx.collections.immutable.ImmutableSet
 import com.roomplannerar.core.ui.R as CoreUiR
 
 private val SkeletonHeaderWidth = 141.dp
@@ -66,16 +70,20 @@ internal fun ItemCounter(
     matched: Int? = null,
 ) {
     val text = counterText(count, matched, formats)
-    val spoken = counterText(count, LocalSpokenMatches.current, formats)
+    val focus = LocalCounterFocus.current
+    val focusable = if (focus == null) Modifier else Modifier.focusRequester(focus).focusable()
+    // Until then the node has only its visible text and is not a live region: typing is not read out.
+    val announce = matched != null && LocalCounterSettled.current
+    // The margin comes before the focus: the frame of the screen reader goes around the text only.
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
-            modifier.padding(top = Spacing.lg).semantics {
-                if (matched != null) {
+            modifier.padding(top = Spacing.lg).then(focusable).semantics {
+                if (announce) {
                     liveRegion = LiveRegionMode.Polite
-                    contentDescription = spoken
+                    contentDescription = text
                 }
             },
     )
@@ -102,18 +110,20 @@ internal fun GalleryList(
     content: GalleryUiState.Content,
     formats: DeviceFormats,
     state: LazyListState,
-    bottomPadding: Dp,
+    bottomPadding: PaddingValues,
     onOpen: (() -> Unit)?,
     checkingAr: Boolean,
     modifier: Modifier = Modifier,
     asGrid: Boolean = false,
+    /** Selection mode: a tap toggles the mark instead of opening. */
+    selection: CardSelection? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val columns = if (asGrid) gridColumns(maxWidth) else 1
         val gap = if (asGrid) Spacing.sm else Spacing.lg
         val tileWidth = (maxWidth - Spacing.lg * 2 - gap * (columns - 1)) / columns
         val grid = Grid(columns, with(LocalDensity.current) { tileWidth.roundToPx() }).takeIf { asGrid }
-        ItemRows(content, formats, state, bottomPadding, onOpen, checkingAr, columns, gap, grid)
+        ItemRows(content, formats, state, bottomPadding, onOpen, checkingAr, selection, columns, gap, grid)
     }
 }
 
@@ -122,9 +132,10 @@ private fun ItemRows(
     content: GalleryUiState.Content,
     formats: DeviceFormats,
     state: LazyListState,
-    bottomPadding: Dp,
+    bottomPadding: PaddingValues,
     onOpen: (() -> Unit)?,
     checkingAr: Boolean,
+    selection: CardSelection?,
     columns: Int,
     gap: Dp,
     grid: Grid?,
@@ -133,7 +144,10 @@ private fun ItemRows(
         modifier = Modifier.fillMaxSize(),
         state = state,
         // The last card scrolls above the bottom panel.
-        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomPadding + Spacing.lg),
+        contentPadding =
+            remember(bottomPadding) {
+                BottomPadding(side = Spacing.lg) { bottomPadding.calculateBottomPadding() + Spacing.lg }
+            },
     ) {
         item(key = "counter") { ItemCounter(content.itemCount, formats, matched = content.matched) }
         content.sections.forEachIndexed { index, section ->
@@ -159,8 +173,9 @@ private fun ItemRows(
                         previewPath = item.previewPath,
                         savedAt = item.savedAt,
                         modifier = Modifier.padding(top = top(index)),
-                        onClick = onOpen.takeUnless { checkingAr },
+                        onClick = selection.tap(item.id, onOpen.takeUnless { checkingAr }),
                         checkingAr = checkingAr,
+                        selected = selection?.let { item.id in it.ids },
                     )
                 } else {
                     // Tiles of one row have the height of the tallest one.
@@ -178,8 +193,9 @@ private fun ItemRows(
                                 savedAt = item.savedAt,
                                 previewWidthPx = grid.tileWidthPx,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                                onClick = onOpen.takeUnless { checkingAr },
+                                onClick = selection.tap(item.id, onOpen.takeUnless { checkingAr }),
                                 checkingAr = checkingAr,
+                                selected = selection?.let { item.id in it.ids },
                             )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -189,6 +205,21 @@ private fun ItemRows(
         }
     }
 }
+
+internal class CardSelection(
+    val ids: ImmutableSet<String>,
+    val onToggle: (String) -> Unit,
+)
+
+private fun CardSelection?.tap(
+    id: String,
+    open: (() -> Unit)?,
+): (() -> Unit)? =
+    if (this == null) {
+        open
+    } else {
+        { onToggle(id) }
+    }
 
 /** Columns of the grid and the width of a tile. */
 private class Grid(

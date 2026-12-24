@@ -3,14 +3,22 @@ package com.roomplannerar.feature.gallery
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.data.gallery.DateGroup
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +48,8 @@ class GalleryScreenScreenshotTest {
         checkingAr: Boolean = false,
         grid: Boolean = false,
         query: String = "",
+        selected: ImmutableSet<String>? = null,
+        launching: Boolean = false,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // freeze the skeleton pulse
@@ -54,6 +64,8 @@ class GalleryScreenScreenshotTest {
                         checkingAr = checkingAr,
                         grid = grid,
                         query = query,
+                        selected = selected,
+                        launching = launching,
                     )
                 }
             }
@@ -218,4 +230,139 @@ class GalleryScreenScreenshotTest {
     @Test
     fun gallery_galleryAccessibility_noResultsLargestFont() =
         snapshot("gallery_no_results_font", noResults, fontScale = 2f, query = "garage")
+
+    private val chosen = persistentSetOf("1")
+
+    @Test
+    fun gallery_selectionMode_list() = snapshot("gallery_selection", testContent, selected = chosen)
+
+    @Test
+    fun gallery_selectionMode_listDark() =
+        snapshot(
+            "gallery_selection_dark",
+            testContent,
+            dark = true,
+            selected = chosen,
+        )
+
+    @Test
+    fun gallery_galleryAccessibility_selectionLargestFont() =
+        snapshot("gallery_selection_font", testContent, fontScale = 2f, selected = chosen)
+
+    @Test
+    fun gallery_selectionMode_grid() = snapshot("gallery_selection_grid", gridContent, grid = true, selected = chosen)
+
+    @Test
+    fun gallery_selectionMode_gridDark() =
+        snapshot("gallery_selection_grid_dark", gridContent, dark = true, grid = true, selected = chosen)
+
+    @Test
+    fun gallery_galleryAccessibility_selectionGridLargestFont() =
+        snapshot("gallery_selection_grid_font", gridContent, fontScale = 2f, grid = true, selected = persistentSetOf())
+
+    @Test
+    fun gallery_galleryAccessibility_collapsedWithCancelLargestFont() {
+        val items = List(8) { GalleryItemUi("$it", "Room $it", testSavedAt) }.toImmutableList()
+        val long = GalleryUiState.Content(persistentListOf(GallerySectionUi(DateGroup.Older, items)), items.size)
+        RuntimeEnvironment.setFontScale(2f)
+        composeRule.setContent {
+            RoomPlannerTheme { Surface { GalleryScreen(long, onAction = {}, formats = testFormats, query = "room") } }
+        }
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/gallery_collapsed_cancel_font.png")
+    }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_starting() = snapshot("gallery_starting", testContent, launching = true)
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_startingDark() =
+        snapshot("gallery_starting_dark", testContent, dark = true, launching = true)
+
+    @Test
+    fun gallery_galleryAccessibility_startingLargestFont() =
+        snapshot("gallery_starting_font", testContent, fontScale = 2f, launching = true)
+
+    /**
+     * For the snapshots of the open menu only: one pixel may differ. With the popup open, the screen capture on macOS
+     * leaves a single fully transparent pixel in the middle of the "+" button, and Linux (CI) paints it. It is not
+     * there when the same screen is captured with the menu closed. Antialiasing differences between the two platforms
+     * stay within the default colour distance.
+     */
+    private val oneTransparentPixel =
+        RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(resultValidator = { it.pixelDifferences <= 1 }),
+        )
+
+    /** The menu is a window of its own, so the whole screen is captured. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun snapshotAddMenu(
+        name: String,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.setContent {
+            RoomPlannerTheme(darkTheme = dark) {
+                Surface { GalleryScreen(testContent, onAction = {}, formats = testFormats) }
+            }
+        }
+        composeRule.onNodeWithContentDescription("Add new design or scan").performClick()
+        composeRule.onNodeWithText("Add new scan").assertExists()
+        captureScreenRoboImage("src/test/snapshots/$name.png", roborazziOptions = oneTransparentPixel)
+    }
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_addMenu() = snapshotAddMenu("gallery_add_menu")
+
+    @Test
+    fun gallery_createActionsOnTheMainScreen_addMenuDark() = snapshotAddMenu("gallery_add_menu_dark", dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_addMenuLargestFont() = snapshotAddMenu("gallery_add_menu_font", fontScale = 2f)
+
+    /** A dialog is a window of its own over the gallery. The clock is stopped: the spinner never comes to rest. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun snapshotDeletion(
+        name: String,
+        deletion: DeletionState,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            RoomPlannerTheme(darkTheme = dark) {
+                Surface { GalleryScreen(testContent, onAction = {}, formats = testFormats, deletion = deletion) }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        captureScreenRoboImage("src/test/snapshots/$name.png")
+    }
+
+    private val deleteAll =
+        DeletionState(DeleteConfirmation(persistentSetOf("1", "2"), DeleteScope.All, GalleryTab.Designs))
+
+    @Test
+    fun gallery_deleteConfirmation_deleteAll() = snapshotDeletion("gallery_delete_all", deleteAll)
+
+    @Test
+    fun gallery_deleteConfirmation_deleteAllDark() =
+        snapshotDeletion("gallery_delete_all_dark", deleteAll, dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_deleteAllLargestFont() =
+        snapshotDeletion("gallery_delete_all_font", deleteAll, fontScale = 2f)
+
+    @Test
+    fun gallery_galleryUpdatesAfterDeletion_spinner() =
+        snapshotDeletion("gallery_deleting", DeletionState(blocking = true))
+
+    @Test
+    fun gallery_galleryUpdatesAfterDeletion_spinnerDark() =
+        snapshotDeletion("gallery_deleting_dark", DeletionState(blocking = true), dark = true)
+
+    @Test
+    fun gallery_galleryAccessibility_spinnerLargestFont() =
+        snapshotDeletion("gallery_deleting_font", DeletionState(blocking = true), fontScale = 2f)
 }

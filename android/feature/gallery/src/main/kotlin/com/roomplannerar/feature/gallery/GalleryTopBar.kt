@@ -8,17 +8,20 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -32,7 +35,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.MinTouchTarget
@@ -58,28 +63,43 @@ internal fun GalleryTopBar(
     leading: @Composable () -> Unit,
     search: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** Set in selection mode: "Done" takes the place of the buttons. */
+    onDone: (() -> Unit)? = null,
     reduceMotion: Boolean = rememberReduceMotion(),
 ) {
     val collapsed by remember(state, collapsible) {
         derivedStateOf { collapsible && state.heightOffsetLimit < 0 && state.heightOffset <= state.heightOffsetLimit }
     }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = TopBarHeight), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = TopBarHeight).semantics { isTraversalGroup = true },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             leading()
             // The title takes what "Cancel" and the buttons leave.
-            Box(Modifier.weight(1f)) { CollapsedTitle(title, collapsed, reduceMotion) }
+            // Read after the buttons on both sides of it.
+            Box(
+                Modifier.weight(1f).semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 1f
+                },
+            ) { CollapsedTitle(title, collapsed, reduceMotion) }
             Row(
                 modifier = Modifier.padding(end = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                IconButton(onClick = onGuide) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_help_outline),
-                        contentDescription = stringResource(R.string.gallery_open_guide),
-                        tint = AppTheme.extraColors.textAction,
-                    )
+                if (onDone != null) {
+                    DoneButton(onDone)
+                } else {
+                    IconButton(onClick = onGuide) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_help_outline),
+                            contentDescription = stringResource(R.string.gallery_open_guide),
+                            tint = AppTheme.extraColors.textAction,
+                        )
+                    }
+                    more()
                 }
-                more()
             }
         }
         LargeTitle(title, state, collapsible, hidden = collapsed)
@@ -137,6 +157,23 @@ private fun LargeTitle(
             text = title,
             style = MaterialTheme.typography.displayMedium,
             modifier = Modifier.padding(horizontal = Spacing.lg).then(semantics),
+        )
+    }
+}
+
+@Composable
+private fun DoneButton(onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = MinTouchTarget),
+        shape = MaterialTheme.shapes.large,
+        colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        contentPadding = PaddingValues(horizontal = Spacing.lg),
+    ) {
+        Text(
+            text = stringResource(R.string.gallery_done),
+            style = MaterialTheme.typography.titleMedium,
+            color = AppTheme.extraColors.textAction,
         )
     }
 }

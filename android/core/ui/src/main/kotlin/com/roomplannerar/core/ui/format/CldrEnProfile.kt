@@ -14,6 +14,8 @@ internal class CldrEnProfile(
     val decimalSeparator: Char,
     val groupingSeparator: Char,
     val numberPattern: String,
+    /** The date (`{1}`) joined with the time (`{0}`); the same in every English profile. */
+    val dateTimeJoin: String = "{1} 'at' {0}",
 )
 
 private val profiles =

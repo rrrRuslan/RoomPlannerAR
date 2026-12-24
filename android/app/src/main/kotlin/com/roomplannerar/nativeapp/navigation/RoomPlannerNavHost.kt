@@ -14,6 +14,10 @@ import androidx.navigation.compose.rememberNavController
 import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
 
+/**
+ * The screens of the app, inside the system bars and the display cutout. The keyboard is not part of this padding: a
+ * screen with a text field handles `WindowInsets.ime` itself.
+ */
 @Composable
 fun RoomPlannerNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()

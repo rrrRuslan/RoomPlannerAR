@@ -41,8 +41,10 @@ internal fun GalleryFab(
     @StringRes busy: Int?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** For previews of the open menu. */
+    initiallyExpanded: Boolean = false,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val description = stringResource(busy ?: R.string.gallery_add)
     Box(modifier) {
         Box(
@@ -73,9 +75,9 @@ internal fun GalleryFab(
                 expanded = false
                 onOpen()
             }
-            GalleryMenuRow(R.string.gallery_add_design, R.drawable.ic_weekend, choose)
+            GalleryMenuRow(R.string.gallery_add_design, R.drawable.ic_weekend, onClick = choose)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            GalleryMenuRow(R.string.gallery_add_scan, R.drawable.ic_view_in_ar, choose)
+            GalleryMenuRow(R.string.gallery_add_scan, R.drawable.ic_view_in_ar, onClick = choose)
         }
     }
 }

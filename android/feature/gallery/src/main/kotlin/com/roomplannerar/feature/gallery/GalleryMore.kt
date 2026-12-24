@@ -17,11 +17,13 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 
 private val MoreMenuWidth = 250.dp
 
-/** "More": the view switch. Inactive while there is nothing to apply it to (loading, storage error). */
+/** "More": the view switch and "Select Items". Inactive during loading and after a storage error. */
 @Composable
 internal fun GalleryMore(
     enabled: Boolean,
     grid: Boolean,
+    canSelect: Boolean,
+    onSelectItems: () -> Unit,
     onToggleView: () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -45,6 +47,10 @@ internal fun GalleryMore(
             ) {
                 expanded = false
                 onToggleView()
+            }
+            GalleryMenuRow(R.string.gallery_select_items, R.drawable.ic_check_box, enabled = canSelect) {
+                expanded = false
+                onSelectItems()
             }
         }
     }

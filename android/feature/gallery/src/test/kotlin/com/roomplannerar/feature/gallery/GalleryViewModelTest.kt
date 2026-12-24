@@ -2,6 +2,7 @@ package com.roomplannerar.feature.gallery
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import app.cash.turbine.turbineScope
 import com.roomplannerar.core.ar.capability.ArSupport
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -193,17 +195,41 @@ class GalleryViewModelTest {
     @Test
     fun gallery_createActionsOnTheMainScreen_onlyOneLaunchUntilTheScreenIsShownAgain() =
         runTest {
-            viewModel.page.test {
-                skipItems(1)
+            turbineScope {
+                val page = viewModel.page.testIn(backgroundScope)
+                val screens = viewModel.openScreen.testIn(backgroundScope)
                 repository.emit(emptyList())
                 testScheduler.advanceUntilIdle()
-                expectMostRecentItem()
+                assertFalse(page.expectMostRecentItem().launching)
 
-                assertTrue(viewModel.startLaunch())
-                assertFalse(viewModel.startLaunch())
-                assertTrue(awaitItem().launching)
+                viewModel.onAction(GalleryAction.Open)
+                viewModel.onAction(GalleryAction.Open)
+                viewModel.onAction(GalleryAction.OpenGuide)
+                testScheduler.advanceUntilIdle()
+                assertTrue(page.expectMostRecentItem().launching)
+                screens.awaitItem()
+                screens.expectNoEvents()
 
                 viewModel.onAction(GalleryAction.ScreenShown)
+                testScheduler.advanceUntilIdle()
+                assertFalse(page.expectMostRecentItem().launching)
+                viewModel.onAction(GalleryAction.Open)
+                screens.awaitItem()
+            }
+        }
+
+    @Test
+    fun gallery_galleryMainScreen_guideOpensOnceWithoutTheStartingState() =
+        runTest {
+            viewModel.page.test {
+                repository.emit(emptyList())
+                viewModel.openScreen.test {
+                    viewModel.onAction(GalleryAction.OpenGuide)
+                    viewModel.onAction(GalleryAction.OpenGuide)
+                    viewModel.onAction(GalleryAction.Open)
+                    awaitItem()
+                    expectNoEvents()
+                }
                 testScheduler.advanceUntilIdle()
                 assertFalse(expectMostRecentItem().launching)
             }
@@ -264,6 +290,60 @@ class GalleryViewModelTest {
                 testScheduler.advanceUntilIdle()
                 assertEquals(GalleryUiState.Empty(), expectMostRecentItem().content)
                 assertEquals("garage", viewModel.savedQuery)
+            }
+        }
+
+    @Test
+    fun gallery_selectionMode_onlyFoundItemsStaySelectedAndDoneDropsTheChoice() =
+        runTest {
+            viewModel.page.test {
+                val items =
+                    listOf(
+                        "Kitchen",
+                        "Bedroom",
+                    ).map { GalleryItem(it, GalleryItemKind.Design, it, Instant.EPOCH) }
+                repository.emit(items)
+                viewModel.onAction(SelectionAction.Start)
+                viewModel.onAction(SelectionAction.Toggle("Kitchen"))
+                viewModel.onAction(SelectionAction.Toggle("Bedroom"))
+                testScheduler.advanceUntilIdle()
+                assertEquals(setOf("Kitchen", "Bedroom"), expectMostRecentItem().selected)
+
+                viewModel.onAction(GalleryAction.SetQuery("kitch"))
+                testScheduler.advanceUntilIdle()
+                assertEquals(setOf("Kitchen"), expectMostRecentItem().selected)
+
+                viewModel.onAction(SelectionAction.End)
+                testScheduler.advanceUntilIdle()
+                assertEquals(null, expectMostRecentItem().selected)
+            }
+        }
+
+    @Test
+    fun gallery_contentLoading_aNewFailureAfterASuccessfulReadIsShownAgain() =
+        runTest {
+            val items = listOf(GalleryItem("1", GalleryItemKind.Design, "Living room", Instant.EPOCH))
+            viewModel.page.test {
+                suspend fun failureAfter(event: suspend () -> Unit): Int? {
+                    event()
+                    testScheduler.advanceUntilIdle()
+                    return (viewModel.page.value.content as GalleryUiState.Loaded).refreshFailure
+                }
+                repository.emit(items)
+                testScheduler.advanceUntilIdle()
+
+                val first = failureAfter { repository.emitError() }
+                assertNull(failureAfter { viewModel.onAction(GalleryAction.RefreshErrorDismissed) })
+                assertNull(
+                    failureAfter {
+                        repository.emit(items)
+                        viewModel.onAction(GalleryAction.ScreenShown)
+                    },
+                )
+                val second = failureAfter { repository.emitError() }
+
+                assertEquals(1 to 2, first to second)
+                cancelAndIgnoreRemainingEvents()
             }
         }
 

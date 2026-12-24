@@ -47,11 +47,13 @@ internal fun GalleryMenu(
 internal fun GalleryMenuRow(
     @StringRes text: Int,
     @DrawableRes icon: Int,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         text = { Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) },
         trailingIcon = { Icon(painterResource(icon), contentDescription = null, Modifier.size(MenuIconSize)) },
+        enabled = enabled,
         onClick = onClick,
     )
 }

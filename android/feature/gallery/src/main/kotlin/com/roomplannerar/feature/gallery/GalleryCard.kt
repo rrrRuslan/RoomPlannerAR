@@ -20,9 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,10 +42,13 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.designsystem.theme.AppTheme
+import com.roomplannerar.core.designsystem.theme.MinTouchTarget
 import com.roomplannerar.core.designsystem.theme.Spacing
 import java.time.Instant
 import kotlin.math.max
@@ -68,6 +73,8 @@ internal fun GalleryCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     checkingAr: Boolean = false,
+    /** Null outside of selection mode. */
+    selected: Boolean? = null,
 ) {
     BoxWithConstraints(
         modifier =
@@ -75,13 +82,18 @@ internal fun GalleryCard(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .galleryItem(description, onClick, checkingAr, AppTheme.extraColors.onImage),
+                .galleryItem(description, onClick, checkingAr, AppTheme.extraColors.onImage, selected),
     ) {
         val preview = rememberPreview(previewPath, savedAt, constraints.maxWidth)
         preview?.image?.let {
             Image(it, contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
-        CardBody(name, date, placeholder = preview != null && preview.image == null)
+        if (selected == true) Box(Modifier.matchParentSize().background(AppTheme.extraColors.selectedTint))
+        CardBody(name, date, placeholder = preview != null && preview.image == null, selecting = selected != null)
+        if (selected != null) {
+            val corner = Modifier.align(Alignment.BottomEnd).padding(Spacing.lg)
+            SelectionMark(selected, AppTheme.extraColors.onImage, corner)
+        }
         if (checkingAr) CheckingSpinner(Modifier.align(Alignment.TopEnd))
     }
 }
@@ -93,15 +105,23 @@ internal fun Modifier.galleryItem(
     onClick: (() -> Unit)?,
     checkingAr: Boolean,
     pressColor: Color,
+    selected: Boolean? = null,
 ): Modifier {
     val checking = stringResource(R.string.gallery_checking_ar)
+    val selection =
+        selected?.let {
+            stringResource(
+                if (it) R.string.gallery_selected else R.string.gallery_not_selected,
+            )
+        }
     return clickable(enabled = onClick != null, interactionSource = null, indication = ripple(color = pressColor)) {
         onClick?.invoke()
     }.clearAndSetSemantics {
         contentDescription = description
-        role = Role.Button
+        role = if (selected == null) Role.Button else Role.Checkbox
+        if (selected != null) toggleableState = ToggleableState(selected)
         if (onClick == null) disabled()
-        if (checkingAr) stateDescription = checking
+        (selection ?: checking.takeIf { checkingAr })?.let { stateDescription = it }
         onClick?.let { open ->
             onClick {
                 open()
@@ -143,12 +163,13 @@ internal fun rememberPreview(
     widthPx: Int,
 ): Preview? {
     val loader = LocalPreviewLoader.current
-    val initial =
-        remember(path, savedAt, widthPx) {
-            if (path == null) Preview(null) else loader.cached(path, widthPx)?.let(::Preview)
+    // New keys start a new state: the picture of another file must not stay on the card.
+    var preview by
+        remember(path, savedAt, widthPx, loader) {
+            mutableStateOf(if (path == null) Preview(null) else loader.cached(path, widthPx)?.let(::Preview))
         }
-    val preview by produceState(initial, path, savedAt, widthPx) {
-        value = Preview(path?.let { loader.load(it, widthPx) })
+    LaunchedEffect(path, savedAt, widthPx, loader) {
+        preview = Preview(path?.let { loader.load(it, widthPx) })
     }
     return preview
 }
@@ -162,9 +183,10 @@ private fun CardBody(
     name: String,
     date: String,
     placeholder: Boolean,
+    selecting: Boolean,
 ) {
     Layout(
-        contents = listOf({ FreePart(placeholder) }, { CardText(name, date) }),
+        contents = listOf({ FreePart(placeholder) }, { CardText(name, date, selecting) }),
         modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight),
     ) { (free, text), constraints ->
         val textBlock = text.first().measure(constraints.copy(minHeight = 0))
@@ -204,9 +226,17 @@ private fun FreePart(placeholder: Boolean) {
 private fun CardText(
     name: String,
     date: String,
+    selecting: Boolean,
 ) {
     val colors = AppTheme.extraColors
-    Column(Modifier.fillMaxWidth().background(colors.imageScrim).padding(Spacing.lg)) {
+    // The mark has its own place at the right of the text.
+    val end = if (selecting) Spacing.lg + MinTouchTarget else Spacing.lg
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.imageScrim)
+            .padding(start = Spacing.lg, top = Spacing.lg, end = end, bottom = Spacing.lg),
+    ) {
         Text(
             text = name,
             style = MaterialTheme.typography.titleMedium,

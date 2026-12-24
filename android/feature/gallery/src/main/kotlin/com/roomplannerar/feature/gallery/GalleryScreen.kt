@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.gallery
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,27 +16,23 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.max
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.roomplannerar.core.data.gallery.DateGroup
-import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
-import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 @Composable
 fun GalleryRoute(
@@ -48,21 +45,18 @@ fun GalleryRoute(
         viewModel.onAction(GalleryAction.ScreenShown)
         onPauseOrDispose {}
     }
-    val onAction = { action: GalleryAction ->
-        if (action != GalleryAction.Open) {
-            viewModel.onAction(action)
-        } else if (viewModel.startLaunch()) {
-            onOpenComingSoon()
-        }
-    }
+    val openScreen by rememberUpdatedState(onOpenComingSoon)
+    LaunchedEffect(viewModel) { viewModel.openScreen.collect { openScreen() } }
     GalleryScreen(
         page.content,
-        onAction,
+        viewModel::onAction,
         modifier,
         tab = page.tab,
         launching = page.launching,
         checkingAr = page.checkingAr,
         grid = page.grid,
+        selected = page.selected,
+        deletion = page.deletion,
         query = viewModel.savedQuery,
     )
 }
@@ -79,7 +73,11 @@ fun GalleryScreen(
     checkingAr: Boolean = false,
     grid: Boolean = false,
     query: String = "",
+    selected: ImmutableSet<String>? = null,
+    deletion: DeletionState = DeletionState(),
 ) {
+    val selecting = selected != null
+    EndSelectionOnBack(selecting, onAction)
     val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
     val texts = tab.texts
@@ -99,23 +97,28 @@ fun GalleryScreen(
     val collapse = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(scroll.bar)
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
-    var barHeight by remember { mutableIntStateOf(0) }
-    var headerHeight by remember { mutableIntStateOf(0) }
+    val barHeight = remember { mutableIntStateOf(0) }
+    val headerHeight = remember { mutableIntStateOf(0) }
     // The connection banner sits below the upper part as it is now.
-    PublishTopBannerInset(inset = with(LocalDensity.current) { headerHeight.toDp() })
-    // The bar stays under the keyboard; what scrolls ends above whichever is higher.
-    val barPadding = max(with(LocalDensity.current) { barHeight.toDp() }, keyboardHeight())
+    HeaderBannerInset(headerHeight)
+    val barPadding = rememberBottomPadding(barHeight)
     HideKeyboardOnDrag(scroll.list)
-    val spoken = rememberSpokenMatches((uiState as? GalleryUiState.Content)?.matched)
+    val counterFocus = rememberCounterFocus(deletion.finished, scroll.list, onAction)
+    val counterSettled = rememberCounterSettled((uiState as? GalleryUiState.Content)?.matched)
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
             GalleryTopBar(
                 title = stringResource(texts.title),
                 state = scroll.bar,
                 collapsible = collapsible,
-                onGuide = open,
+                onGuide = { onAction(GalleryAction.OpenGuide) },
                 more = {
-                    GalleryMore(enabled = uiState is GalleryUiState.Loaded, grid = grid) {
+                    GalleryMore(
+                        enabled = uiState is GalleryUiState.Loaded,
+                        grid = grid,
+                        canSelect = uiState is GalleryUiState.Content && uiState.matched != 0,
+                        onSelectItems = { onAction(SelectionAction.Start) },
+                    ) {
                         onAction(GalleryAction.ToggleView)
                         // The other view starts from the top.
                         scope.launch {
@@ -124,66 +127,78 @@ fun GalleryScreen(
                         }
                     }
                 },
-                leading = { CancelSearch(search) },
+                leading = { if (!selecting) CancelSearch(search) },
+                onDone = { onAction(SelectionAction.End) }.takeIf { selecting },
                 search = {
                     GallerySearchField(
                         field = search.input,
-                        enabled = uiState is GalleryUiState.Loaded,
+                        enabled = uiState is GalleryUiState.Loaded && !selecting,
                         onFocusChange = { search.focused = it },
                     )
                 },
-                modifier = Modifier.onSizeChanged { headerHeight = it.height },
+                modifier = Modifier.onSizeChanged { headerHeight.intValue = it.height },
             )
-            CompositionLocalProvider(LocalSpokenMatches provides spoken) {
-                when (uiState) {
-                    GalleryUiState.Loading -> {
-                        GallerySkeleton(asGrid = grid)
-                    }
-
-                    is GalleryUiState.Empty -> {
-                        EmptyTab(texts, formats, Modifier.padding(bottom = barPadding))
-                    }
-
-                    is GalleryUiState.Content -> {
-                        if (uiState.matched == 0) {
-                            NoResults(tab.texts, uiState.itemCount, formats, barPadding)
-                            return@CompositionLocalProvider
-                        }
-                        GalleryList(
-                            uiState,
-                            formats,
-                            scroll.list,
-                            barPadding,
-                            asGrid = grid,
-                            modifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
-                            onOpen = open.takeUnless { launching },
-                            // A design opens in AR; a scan opens as a plan of the room.
-                            checkingAr = checkingAr && tab == GalleryTab.Designs,
-                        )
-                    }
-
-                    GalleryUiState.Error -> {
-                        StorageError(texts, barPadding) { onAction(GalleryAction.Retry) }
-                    }
-                }
+            CompositionLocalProvider(
+                LocalCounterSettled provides counterSettled,
+                LocalCounterFocus provides counterFocus,
+            ) {
+                GalleryBody(
+                    uiState,
+                    tab,
+                    formats,
+                    scroll.list,
+                    barPadding,
+                    grid = grid,
+                    launching = launching,
+                    checkingAr = checkingAr,
+                    selected = selected,
+                    listModifier = Modifier.nestedScroll(collapse.nestedScrollConnection),
+                    onAction = onAction,
+                )
             }
         }
-        GalleryBottomBar(
-            selected = tab,
-            onSelect = { chosen ->
-                if (chosen != tab) {
-                    onAction(GalleryAction.SelectTab(chosen))
-                } else {
-                    // A tap on the selected tab goes back to the start of its list.
-                    scope.launch { scroll.toStart(animate = !reduceMotion) }
+        // Last for the screen reader, although it lies over the list.
+        val bottom =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { barHeight.intValue = it.height }
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 1f
                 }
-            },
-            busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },
-            onOpen = open,
-            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
-        )
-        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barPadding))
+        if (selected != null) {
+            val delete = { onAction(DeletionAction.Request) }
+            GallerySelectionBar(selected.size, formats, onDelete = delete, modifier = bottom)
+        } else {
+            GalleryBottomBar(
+                selected = tab,
+                onSelect = { chosen ->
+                    if (chosen != tab) {
+                        onAction(GalleryAction.SelectTab(chosen))
+                    } else {
+                        // A tap on the selected tab goes back to the start of its list.
+                        scope.launch { scroll.toStart(animate = !reduceMotion) }
+                    }
+                },
+                busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },
+                onOpen = open,
+                modifier = bottom,
+            )
+        }
+        GalleryDeletionHost(deletion, formats, snackbar, onAction)
+        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(barPadding))
     }
+}
+
+/** "Back" leaves selection mode; choosing needs no keyboard. */
+@Composable
+private fun EndSelectionOnBack(
+    selecting: Boolean,
+    onAction: (GalleryAction) -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    LaunchedEffect(selecting) { if (selecting) focus.clearFocus() }
+    BackHandler(enabled = selecting) { onAction(SelectionAction.End) }
 }
 
 /** Stays until "Retry", a swipe, or a successful read. */
@@ -201,51 +216,4 @@ private fun RefreshFailedMessage(
     LaunchedEffect(failure, message) {
         if (failure != null) currentOnAction(snackbar.showRetry(message, retry))
     }
-}
-
-private val previewContent =
-    GalleryUiState.Content(
-        sections =
-            persistentListOf(
-                GallerySectionUi(
-                    DateGroup.Previous7Days,
-                    persistentListOf(GalleryItemUi("1", "Living room", Instant.parse("2026-12-12T15:05:00Z"))),
-                ),
-            ),
-        itemCount = 1,
-    )
-
-@Composable
-private fun PreviewScreen(uiState: GalleryUiState) {
-    RoomPlannerTheme { GalleryScreen(uiState, onAction = {}) }
-}
-
-@Preview(showBackground = true, name = "Loading")
-@Composable
-private fun GalleryLoadingPreview() = PreviewScreen(GalleryUiState.Loading)
-
-@Preview(showBackground = true, name = "Empty")
-@Composable
-private fun GalleryEmptyPreview() = PreviewScreen(GalleryUiState.Empty())
-
-@Preview(showBackground = true, name = "Content")
-@Composable
-private fun GalleryContentPreview() = PreviewScreen(previewContent)
-
-@Preview(showBackground = true, name = "Content, refresh failed")
-@Composable
-private fun GalleryRefreshFailedPreview() = PreviewScreen(previewContent.copy(refreshFailure = 1))
-
-@Preview(showBackground = true, name = "Search, no results")
-@Composable
-private fun GalleryNoResultsPreview() = PreviewScreen(previewContent.copy(sections = persistentListOf(), matched = 0))
-
-@Preview(showBackground = true, name = "Error")
-@Composable
-private fun GalleryErrorPreview() = PreviewScreen(GalleryUiState.Error)
-
-@Preview(showBackground = true, name = "Scans, empty")
-@Composable
-private fun GalleryScansPreview() {
-    RoomPlannerTheme { GalleryScreen(GalleryUiState.Empty(), onAction = {}, tab = GalleryTab.Scans) }
 }
