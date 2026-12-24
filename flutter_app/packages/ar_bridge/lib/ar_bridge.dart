@@ -7,6 +7,7 @@ library;
 export 'src/ar_bridge.dart';
 export 'src/ar_bridge_channels.dart';
 export 'src/ar_services_install_result.dart';
+export 'src/ar_session.dart' show ArSession;
 export 'src/ar_session_state.dart';
 export 'src/ar_view.dart';
 export 'src/device_capability_profile.dart';
