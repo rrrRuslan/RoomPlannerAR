@@ -320,6 +320,7 @@ Skeleton замість вмісту (рішення ui-designer; без спі�
 Ресурси озвучення: «Open guide», «More options», «Clear search», «Add new design or scan», «Add new design», «Starting», «Checking AR support», «Selected», «Not selected», «Loading».
 
 - Android: `Role.Tab`, `toggleable` зі `stateDescription`; Flutter: `Semantics(selected: …)`, `header: true`.
+- Стан картки у виборі звучить один раз. Нативний Android: текст «Selected» / «Not selected» у `stateDescription`, він замінює системний. Flutter: лише `Semantics(checked: …)` без тексту в `value`, бо стан озвучує сама система.
 - Лічильник: polite live region, озвучується після паузи у введенні 500 мс і після видалення. Snackbar озвучується без переносу фокуса; дію «Retry» має бути досяжно свайпом.
 - Після закриття меню фокус повертається на кнопку, що його відкрила. Діалог утримує фокус, починає з заголовка. Після «Cancel» фокус на «Delete» / «Delete All». Після видалення: на лічильнику.
 - Порожній стан, «немає результатів» і помилка: текст, не зображення; іконки приховані.
