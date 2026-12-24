@@ -56,7 +56,7 @@
 | AR requirement declared in stores | device-support | KAN-22 | must | 15 | — | ❌ | ❌ | ❌ |
 | Unsupported device state | device-support | KAN-22 | must | 6 | — | ❌ | ❌ | ❌ |
 | Designs mode on every supported device | device-support | KAN-22 | must | 6 | — | ❌ | ❌ | ❌ |
-| Scans mode availability | device-support | KAN-22 | must | 3 | — | ❌ | ❌ | ❌ |
+| Scans mode availability | device-support | KAN-22 | must | 3 | — | 🟡 | ❌ | 🟡 |
 | Scan method by device capability | device-support | KAN-22 | must | 8 | — | ❌ | ❌ | ❌ |
 | Depth-dependent occlusion | device-support | KAN-22 | must | 7b | — | ❌ | ❌ | ❌ |
 | Lower-accuracy warning eligibility | device-support | KAN-22 | must | 8 | — | ❌ | ❌ | ❌ |
@@ -89,9 +89,9 @@
 | Non-fatal error reporting | analytics | KAN-23 | must | 5 | — | ❌ | ❌ | ❌ |
 | Externalized interface strings | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
 | Fallback to English for unsupported languages | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
-| Plural and parameterized strings | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
-| Locale-aware number formatting | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
-| Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | ❌ | ❌ | ❌ |
+| Plural and parameterized strings | localization | KAN-24 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Locale-aware number formatting | localization | KAN-24 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Locale-aware date and time formatting | localization | KAN-24 | must | 3 | — | 🟡 | ❌ | 🟡 |
 | Measurement system follows the device region | localization | KAN-24 | must | 8 | — | ❌ | ❌ | ❌ |
 | Measurement display formats | localization | KAN-24 | must | 12 | — | ❌ | ❌ | ❌ |
 | Locale-independent saved data | localization | KAN-24 | must | 11 | — | ❌ | ❌ | ❌ |
@@ -133,22 +133,22 @@
 | Catalog entry and exit | model-catalog | KAN-27 | must | 7a | — | ❌ | ❌ | ❌ |
 | Model replacement selection | model-catalog | KAN-27 | must | 7b | — | ❌ | ❌ | ❌ |
 | Catalog screens are accessible | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Gallery main screen | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Designs and Scans tabs | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
+| Gallery main screen | gallery | KAN-28 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Designs and Scans tabs | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
 | Create actions on the main screen | gallery | KAN-28 | must | 6 | — | ❌ | ❌ | ❌ |
-| Gallery item card | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Grouping by date | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Gallery content loading | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Empty tab state | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Search by name | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| List and grid views | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
+| Gallery item card | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
+| Grouping by date | gallery | KAN-28 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Gallery content loading | gallery | KAN-28 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Empty tab state | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
+| Search by name | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
+| List and grid views | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
 | Open a saved design | gallery | KAN-28 | must | 11 | — | ❌ | ❌ | ❌ |
 | Open a saved scan | gallery | KAN-28 | must | 9 | — | ❌ | ❌ | ❌ |
-| Selection mode | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Delete confirmation | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Deleted items are removed completely | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Gallery updates after deletion | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
-| Gallery accessibility | gallery | KAN-28 | must | 3 | — | ❌ | ❌ | ❌ |
+| Selection mode | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
+| Delete confirmation | gallery | KAN-28 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Deleted items are removed completely | gallery | KAN-28 | must | 3 | — | 🟡 | ❌ | 🟡 |
+| Gallery updates after deletion | gallery | KAN-28 | must | 3 | — | ✅ | ❌ | ✅ |
+| Gallery accessibility | gallery | KAN-28 | must | 3 | — | 🟡 | ❌ | 🟡 |
 | Start a new scan | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
 | Scan session start states | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
 | Pre-scan tips | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
