@@ -1,10 +1,13 @@
 package com.roomplannerar.feature.arsession
 
+import android.content.res.Configuration
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +38,7 @@ class ArSessionRouteTest {
     private var shown by mutableStateOf(true)
     private var exits = 0
     private lateinit var view: View
+    private var fontScale = 0f
 
     private lateinit var model: ArSessionViewModel
 
@@ -43,6 +47,7 @@ class ArSessionRouteTest {
         composeRule.mainClock.autoAdvance = false // the spinner never stops
         composeRule.setContent {
             view = LocalView.current
+            fontScale = LocalDensity.current.fontScale
             RoomPlannerTheme { if (shown) ArSessionRoute(onExit = { exits++ }, viewModel = model) }
         }
         composeRule.mainClock.advanceTimeByFrame()
@@ -80,6 +85,31 @@ class ArSessionRouteTest {
     }
 
     @Test
+    fun arSessionSetup_arSessionStartStates_statusBarIconsStayLightAfterAFontChange() {
+        show()
+        composeRule.runOnUiThread { (model.session as FakeArSession).emit(SceneSetupState.Instruction) }
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+        assertFalse(lightStatusBar())
+
+        // What MainActivity does when the configuration changes and it is not recreated.
+        composeRule.runOnUiThread {
+            val activity = composeRule.activity
+            val changed = Configuration(activity.resources.configuration).apply { fontScale = LARGE_FONT_SCALE }
+            // RuntimeEnvironment does not reach the resources of a running activity.
+            @Suppress("DEPRECATION")
+            activity.resources.updateConfiguration(changed, activity.resources.displayMetrics)
+            activity.onConfigurationChanged(changed)
+            activity.enableEdgeToEdge()
+            view.dispatchConfigurationChanged(changed)
+        }
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+        composeRule.waitForIdle()
+
+        assertEquals(LARGE_FONT_SCALE, fontScale, 0f)
+        assertFalse(lightStatusBar())
+    }
+
+    @Test
     fun arSessionSetup_exitBeforeTheSessionIsReady_cancelLeaves() {
         show()
 
@@ -98,5 +128,6 @@ class ArSessionRouteTest {
 
     private companion object {
         const val TRANSITION_MILLIS = 1_000L
+        const val LARGE_FONT_SCALE = 2f
     }
 }

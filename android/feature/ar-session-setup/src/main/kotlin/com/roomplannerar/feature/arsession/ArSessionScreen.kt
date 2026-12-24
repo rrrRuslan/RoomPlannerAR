@@ -12,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -236,9 +236,9 @@ private val trackingHints = setOf(ArCard.MovePhone, ArCard.SlowDown, ArCard.Turn
 private fun StatusBarShade() {
     val view = LocalView.current
     val window = LocalActivity.current?.window
-    // Keyed by the theme: the activity sets the icons again when the theme changes under this screen.
-    val theme = isSystemInDarkTheme()
-    DisposableEffect(window, view, theme) {
+    // Keyed by the whole configuration: on every change of it the activity sets the icons again, under this screen.
+    val configuration = LocalConfiguration.current
+    DisposableEffect(window, view, configuration) {
         val bars = window?.let { WindowCompat.getInsetsController(it, view) }
         bars?.isAppearanceLightStatusBars = false
         // Back to what the theme of this moment asks for, not to what was there on entry.
