@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/app_lifecycle.dart';
@@ -6,11 +9,16 @@ import 'package:room_planner_ar/core/platform/scan_support.dart';
 import 'package:room_planner_ar/core/platform/wall_clock.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
+import 'package:room_planner_ar/features/gallery/domain/gallery_query.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_controller.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_delete_dialog.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_delete_progress.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_search_query.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_selection.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_selection_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
@@ -43,6 +51,17 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   /// Height of the top part below the safe area: the connection banner sits
   /// under it.
   final _topExtent = ValueNotifier<double>(kToolbarHeight);
+
+  /// Where a screen reader goes after the delete dialog.
+  final _deleteKey = GlobalKey();
+  final _counterKey = GlobalKey();
+
+  /// The message on screen is about a failed refresh, which a successful read
+  /// takes away; the one about a deletion stays for its time.
+  bool _refreshMessage = false;
+
+  /// Items are being deleted.
+  bool _deleting = false;
 
   /// Something is being opened: further taps must not open a second screen.
   bool _launching = false;
@@ -130,6 +149,86 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     }
   }
 
+  /// Picked items that are still there: a re-read may have taken some away.
+  int _picked(GalleryState? state, Set<String> selected) => switch (state) {
+    GalleryContent(:final items) || GalleryOffline(:final items) =>
+      items.where((item) => selected.contains(item.id)).length,
+    _ => 0,
+  };
+
+  /// Moves a screen reader to [key] once the screen shows it.
+  void _readFrom(GlobalKey key) {
+    if (!mounted) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        key.currentContext?.findRenderObject()?.sendSemanticsEvent(
+          const FocusSemanticEvent(),
+        );
+      })
+      ..scheduleFrame();
+  }
+
+  /// Asks, deletes and tells what could not be deleted.
+  Future<void> _delete(GalleryItemKind kind) async {
+    final items = switch (ref.read(galleryControllerProvider(kind)).value) {
+      GalleryContent(:final items) || GalleryOffline(:final items) => items,
+      _ => const <GalleryItem>[],
+    };
+    final query = ref.read(gallerySearchProvider);
+    final visible = query.isEmpty ? items : searchByName(items, query);
+    final selected = ref.read(gallerySelectionProvider) ?? const {};
+    final picked = {
+      for (final item in visible)
+        if (selected.contains(item.id)) item.id,
+    };
+    // Fixed now: what the dialog says is what is deleted.
+    final ids = idsToDelete(visible: visible, selected: picked);
+    if (ids.isEmpty) return;
+    final answer = await confirmDeletion(
+      context,
+      kind: kind,
+      scope: picked.isNotEmpty
+          ? DeleteScope.selected
+          : query.isNotEmpty
+          ? DeleteScope.found
+          : DeleteScope.all,
+      count: ids.length,
+      formats: ref.read(deviceFormattingProvider),
+    );
+    if (!mounted) return;
+    if (!answer.confirmed) {
+      // Only then is the screen back for a screen reader.
+      await answer.closed;
+      _readFrom(_deleteKey);
+      return;
+    }
+    ref.read(gallerySelectionProvider.notifier).stop();
+    setState(() => _deleting = true);
+    var failed = const <String>{};
+    try {
+      failed = await _controller(kind).delete(ids);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+    unawaited(answer.closed.then((_) => _readFrom(_counterKey)));
+    final messenger = _messenger.currentState;
+    if (failed.isEmpty || !mounted || messenger == null) return;
+    final l10n = AppLocalizations.of(context);
+    final number = ref
+        .read(deviceFormattingProvider)
+        .formatNumber(failed.length);
+    messenger.removeCurrentSnackBar();
+    _refreshMessage = false;
+    messenger.showSnackBar(
+      gallerySnackBar(
+        context,
+        message: kind == GalleryItemKind.scan
+            ? l10n.galleryDeleteFailedScans(failed.length, number)
+            : l10n.galleryDeleteFailedDesigns(failed.length, number),
+      ),
+    );
+  }
+
   void _showFailure(GalleryItemKind kind, GalleryState? state) {
     final messenger = _messenger.currentState;
     if (messenger == null) return;
@@ -139,6 +238,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       final l10n = AppLocalizations.of(context);
       final controller = _controller(kind);
       messenger.removeCurrentSnackBar();
+      _refreshMessage = true;
       messenger
           .showSnackBar(
             gallerySnackBar(
@@ -163,6 +263,10 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
 
   void _onState(GalleryItemKind kind, AsyncValue<GalleryState> next) {
     if (kind != _kind) return;
+    // Nothing left to select.
+    if (next.value is GalleryEmpty) {
+      ref.read(gallerySelectionProvider.notifier).stop();
+    }
     switch (next.value) {
       // The message stays while a read runs.
       case GalleryContent(refreshing: true) || GalleryEmpty(refreshing: true):
@@ -172,32 +276,35 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
         _showFailure(kind, next.value);
       default:
         // A read that succeeded, or nothing to keep on screen.
-        if (!next.isLoading) _messenger.currentState?.hideCurrentSnackBar();
+        if (!next.isLoading && _refreshMessage) {
+          _messenger.currentState?.hideCurrentSnackBar();
+        }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final scans = ref.watch(scansAvailableProvider).value ?? false;
-    final selected = ref.watch(galleryTabProvider);
+    final tab = ref.watch(galleryTabProvider);
     final checkingAr = ref.watch(arSupportCheckProvider).isLoading;
-    final kind = scans ? selected : GalleryItemKind.design;
+    final kind = scans ? tab : GalleryItemKind.design;
     // Both tabs stay read, so switching shows no loading again.
-    for (final tab in [
+    for (final each in [
       GalleryItemKind.design,
       if (scans) GalleryItemKind.scan,
     ]) {
       ref
         ..listen(
-          galleryControllerProvider(tab),
-          (_, next) => _onState(tab, next),
+          galleryControllerProvider(each),
+          (_, next) => _onState(each, next),
         )
-        ..watch(galleryControllerProvider(tab));
+        ..watch(galleryControllerProvider(each));
     }
     ref.listen(appLifecycleProvider, (_, next) {
       if (next == AppLifecycleState.resumed && _visible) _readAgain();
     });
     final state = ref.watch(galleryControllerProvider(kind));
+    final selected = ref.watch(gallerySelectionProvider);
     // A retry after the error shows loading again; the value of the error is
     // kept by the provider meanwhile.
     final value = state.isLoading && state.value is GalleryError
@@ -207,40 +314,64 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       valueListenable: _topExtent,
       builder: (context, extent, child) =>
           BannerInsetScope(extent: extent, child: child!),
-      child: GalleryMessenger(
-        messengerKey: _messenger,
-        child: GalleryView(
-          state:
-              value ??
-              (state.isLoading
-                  ? const GalleryState.loading()
-                  // The controller maps every Exception to a state; only an
-                  // Error reaches here.
-                  : const GalleryState.error()),
-          kind: kind,
-          onRetry: _controller(kind).reload,
-          onGuide: _launching ? null : _openGuide,
-          onTopExtent: (extent) => _topExtent.value = extent,
-          checkingAr: checkingAr,
-          grid: ref.watch(galleryGridViewProvider),
-          onToggleView: _toggleView,
-          query: ref.watch(gallerySearchProvider),
-          onQueryChanged: ref.read(gallerySearchProvider.notifier).change,
-          now: ref.watch(wallClockProvider)(),
-          formats: ref.watch(deviceFormattingProvider),
-          scrollController: _scroll[kind],
-          onOpen: _launching ? null : (_) => _open(),
-          bottomBar: GalleryBottomBar(
-            selected: scans ? kind : null,
-            onSelect: _select,
-            action: GalleryFab(
-              scans: scans,
-              launching: _launching,
-              checking: checkingAr,
-              onAddDesign: _open,
-              onAddScan: _open,
+      child: PopScope(
+        canPop: !_deleting,
+        child: Stack(
+          children: [
+            GalleryMessenger(
+              messengerKey: _messenger,
+              child: GalleryView(
+                busy: _deleting,
+                counterKey: _counterKey,
+                state:
+                    value ??
+                    (state.isLoading
+                        ? const GalleryState.loading()
+                        // The controller maps every Exception to a state; only an
+                        // Error reaches here.
+                        : const GalleryState.error()),
+                kind: kind,
+                onRetry: _controller(kind).reload,
+                onGuide: _launching ? null : _openGuide,
+                onTopExtent: (extent) => _topExtent.value = extent,
+                checkingAr: checkingAr,
+                grid: ref.watch(galleryGridViewProvider),
+                onToggleView: _toggleView,
+                query: ref.watch(gallerySearchProvider),
+                onQueryChanged: ref.read(gallerySearchProvider.notifier).change,
+                now: ref.watch(wallClockProvider)(),
+                formats: ref.watch(deviceFormattingProvider),
+                scrollController: _scroll[kind],
+                onOpen: _launching ? null : (_) => _open(),
+                selected: selected,
+                onSelectItems: ref
+                    .read(gallerySelectionProvider.notifier)
+                    .start,
+                onDone: ref.read(gallerySelectionProvider.notifier).stop,
+                onToggleItem: (item) =>
+                    ref.read(gallerySelectionProvider.notifier).toggle(item.id),
+                bottomBar: selected != null
+                    ? GallerySelectionBar(
+                        count: _picked(value, selected),
+                        formats: ref.watch(deviceFormattingProvider),
+                        onDelete: () => _delete(kind),
+                        deleteKey: _deleteKey,
+                      )
+                    : GalleryBottomBar(
+                        selected: scans ? kind : null,
+                        onSelect: _select,
+                        action: GalleryFab(
+                          scans: scans,
+                          launching: _launching,
+                          checking: checkingAr,
+                          onAddDesign: _open,
+                          onAddScan: _open,
+                        ),
+                      ),
+              ),
             ),
-          ),
+            if (_deleting) const GalleryDeleteProgress(),
+          ],
         ),
       ),
     );

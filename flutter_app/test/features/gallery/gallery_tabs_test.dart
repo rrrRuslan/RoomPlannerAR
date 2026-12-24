@@ -152,11 +152,19 @@ void main() {
         hint: 'Tab 1 of 2',
         role: SemanticsRole.tab,
         isSelected: true,
+        hasEnabledState: true,
+        isEnabled: true,
       ),
     );
     expect(
       tester.getSemantics(tab('Scans')),
-      isSemantics(label: 'Scans', hint: 'Tab 2 of 2', isSelected: false),
+      isSemantics(
+        label: 'Scans',
+        hint: 'Tab 2 of 2',
+        isSelected: false,
+        hasEnabledState: true,
+        isEnabled: true,
+      ),
     );
     semantics.dispose();
   });

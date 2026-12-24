@@ -120,6 +120,57 @@ void main() {
     );
   });
 
+  group('a dismissed refresh failure', () {
+    for (final (name, items, failed, dismissed) in [
+      (
+        'content',
+        [_item],
+        GalleryState.content([_item], refreshFailed: true),
+        GalleryState.content([_item]),
+      ),
+      (
+        'emptyTab',
+        <GalleryItem>[],
+        const GalleryState.empty(refreshFailed: true),
+        const GalleryState.empty(),
+      ),
+    ]) {
+      test(
+        'gallery_galleryContentLoading_dismissedFailureReturnsWithNext_$name',
+        () async {
+          final repo = _MockRepo();
+          when(() => repo.list(GalleryItemKind.design))
+              .thenAnswer((_) async => items);
+          final container = _container(repo)..listen(_provider, (_, _) {});
+          await container.read(_provider.future);
+          when(() => repo.list(GalleryItemKind.design))
+              .thenThrow(Exception('boom'));
+          final controller = container.read(_provider.notifier);
+          await controller.reload();
+          expect(container.read(_provider).value, failed);
+
+          controller.dismissRefreshFailure();
+          expect(container.read(_provider).value, dismissed);
+
+          await controller.reload();
+          expect(container.read(_provider).value, failed);
+        },
+      );
+    }
+
+    test('gallery_galleryContentLoading_dismissKeepsErrorState', () async {
+      final repo = _MockRepo();
+      when(() => repo.list(GalleryItemKind.design))
+          .thenThrow(Exception('boom'));
+      final container = _container(repo)..listen(_provider, (_, _) {});
+      await container.read(_provider.future);
+
+      container.read(_provider.notifier).dismissRefreshFailure();
+
+      expect(container.read(_provider).value, const GalleryState.error());
+    });
+  });
+
   group('after a deletion', () {
     final items = [
       for (final id in ['1', '2', '3']) _item.copyWith(id: id),

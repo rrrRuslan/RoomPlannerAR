@@ -16,8 +16,12 @@ class GalleryCounter extends StatelessWidget {
     required this.count,
     required this.formats,
     this.total,
+    this.textKey,
     super.key,
   });
+
+  /// On the text, to move a screen reader to it.
+  final Key? textKey;
 
   /// Shown items; with a search, the matching ones.
   final int count;
@@ -39,6 +43,7 @@ class GalleryCounter extends StatelessWidget {
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: _Announced(
+          key: textKey,
           text: _text(AppLocalizations.of(context)),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
@@ -64,7 +69,7 @@ class GalleryCounter extends StatelessWidget {
 /// own only after it has not changed for 500 ms, so that typing in the search
 /// is not talked over.
 class _Announced extends StatefulWidget {
-  const _Announced({required this.text, this.style});
+  const _Announced({required this.text, this.style, super.key});
 
   final String text;
   final TextStyle? style;
@@ -107,6 +112,7 @@ class _AnnouncedState extends State<_Announced> {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     liveRegion: _settled,
     label: widget.text,
     excludeSemantics: true,
@@ -126,8 +132,12 @@ class GalleryList extends StatelessWidget {
     this.grid = false,
     this.total,
     this.checkingAr = false,
+    this.selected,
+    this.counterKey,
     super.key,
   });
+
+  final Key? counterKey;
 
   final List<GalleryItem> items;
   final DeviceFormats formats;
@@ -141,6 +151,9 @@ class GalleryList extends StatelessWidget {
 
   /// Designs cannot be opened until the AR support is checked.
   final bool checkingAr;
+
+  /// The selection mode: the picked ids, null outside it.
+  final Set<String>? selected;
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +184,7 @@ class GalleryList extends StatelessWidget {
       itemBuilder: (context, index) {
         if (index == 0) {
           return GalleryCounter(
+            textKey: counterKey,
             count: items.length,
             total: total,
             formats: formats,
@@ -246,6 +260,7 @@ class GalleryList extends StatelessWidget {
     date: formats.formatDateTime(item.savedAt),
     grid: grid,
     checking: checkingAr && item.kind == GalleryItemKind.design,
+    selected: selected?.contains(item.id),
     onTap: onOpen == null ? null : () => onOpen!(item),
   );
 }

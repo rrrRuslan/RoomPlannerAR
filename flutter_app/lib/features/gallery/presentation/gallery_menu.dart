@@ -1,12 +1,21 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 
 /// A row of a gallery menu.
-typedef GalleryMenuItem = ({
-  String label,
-  IconData icon,
-  VoidCallback onSelected,
-});
+class GalleryMenuItem {
+  const GalleryMenuItem({
+    required this.label,
+    required this.icon,
+    required this.onSelected,
+    this.enabled = true,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onSelected;
+  final bool enabled;
+}
 
 /// Told up the tree when a gallery menu opens or closes.
 class GalleryMenuNotification extends Notification {
@@ -23,6 +32,7 @@ class GalleryMenu extends StatefulWidget {
     required this.builder,
     required this.width,
     this.above = false,
+    this.validFor,
     super.key,
   });
 
@@ -42,6 +52,9 @@ class GalleryMenu extends StatefulWidget {
   /// Over the button instead of under it.
   final bool above;
 
+  /// What the items were offered for; an open menu closes when it changes.
+  final Object? validFor;
+
   @override
   State<GalleryMenu> createState() => _GalleryMenuState();
 }
@@ -53,6 +66,16 @@ class _GalleryMenuState extends State<GalleryMenu> {
 
   /// The menu is in the overlay; "back" must close it first.
   bool _open = false;
+
+  @override
+  void didUpdateWidget(GalleryMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_open || widget.validFor == oldWidget.validFor) return;
+    // The overlay cannot be hidden during a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _open) _close();
+    });
+  }
 
   @override
   void dispose() {
@@ -70,8 +93,15 @@ class _GalleryMenuState extends State<GalleryMenu> {
     _portal.hide();
     setState(() => _open = false);
     const GalleryMenuNotification(open: false).dispatch(context);
-    // Back to the button that opened the menu.
+    // Back to the button that opened the menu, for the keyboard and, once the
+    // menu is gone, for a screen reader.
     _focus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focus.context?.findRenderObject()?.sendSemanticsEvent(
+        const FocusSemanticEvent(),
+      );
+    });
   }
 
   @override
@@ -97,13 +127,18 @@ class _GalleryMenuState extends State<GalleryMenu> {
     final above = widget.above;
     final corner = above ? Alignment.bottomRight : Alignment.topRight;
 
+    final disabled = context.extraColors.textTertiary;
+
     Widget row(GalleryMenuItem item) => Semantics(
       button: true,
+      enabled: item.enabled,
       child: InkWell(
-        onTap: () {
-          _close();
-          item.onSelected();
-        },
+        onTap: item.enabled
+            ? () {
+                _close();
+                item.onSelected();
+              }
+            : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: kMinTouchTarget),
           child: Padding(
@@ -114,10 +149,19 @@ class _GalleryMenuState extends State<GalleryMenu> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(item.label, style: theme.textTheme.bodyLarge),
+                  child: Text(
+                    item.label,
+                    style: item.enabled
+                        ? theme.textTheme.bodyLarge
+                        : theme.textTheme.bodyLarge?.copyWith(color: disabled),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Icon(item.icon, size: 24),
+                Icon(
+                  item.icon,
+                  size: 24,
+                  color: item.enabled ? null : disabled,
+                ),
               ],
             ),
           ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/formats/device_formats.dart';
@@ -9,8 +10,10 @@ import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_state.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_bottom_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_fab.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_header.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_list.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_snackbar.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_selection_bar.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -46,6 +49,8 @@ Widget _app(
   bool grid = false,
   String query = '',
   bool checkingAr = false,
+  Set<String>? selected,
+  ScrollController? controller,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
@@ -55,7 +60,14 @@ Widget _app(
   home: GalleryView(
     state: state,
     kind: kind,
-    bottomBar: tabs
+    scrollController: controller,
+    bottomBar: selected != null
+        ? GallerySelectionBar(
+            count: selected.length,
+            formats: DeviceFormats(region: 'US'),
+            onDelete: () {},
+          )
+        : tabs
         ? GalleryBottomBar(
             selected: scans ? kind : null,
             action: GalleryFab(
@@ -75,6 +87,8 @@ Widget _app(
     onToggleView: () {},
     query: query,
     checkingAr: checkingAr,
+    selected: selected,
+    onDone: () {},
   ),
 );
 
@@ -348,5 +362,83 @@ void main() {
         );
       },
     );
+  }
+
+  for (final (name, grid, count) in [
+    ('selection', false, 2),
+    ('selectionNone', false, 0),
+    ('selectionGrid', true, 2),
+  ]) {
+    for (final (suffix, dark, scale) in [
+      ('', false, 1.0),
+      ('_dark', true, 1.0),
+      ('_largestFont', false, 2.0),
+    ]) {
+      testWidgets('gallery_selectionMode_$name${suffix}Golden', (tester) async {
+        await _golden(
+          tester,
+          _app(
+            GalleryState.content(_items),
+            dark: dark,
+            grid: grid,
+            selected: {for (final item in _items.take(count)) item.id},
+          ),
+          '$name$suffix',
+          textScale: scale,
+        );
+      });
+    }
+  }
+
+  // The bar is the tightest with the largest font: "Cancel" of a search next to
+  // the title, which iOS centres.
+  for (final (suffix, platform, query) in [
+    ('', TargetPlatform.android, ''),
+    ('_ios', TargetPlatform.iOS, ''),
+    ('_search_ios', TargetPlatform.iOS, 'item'),
+  ]) {
+    testWidgets('gallery_galleryMainScreen_collapsedLargestFont$suffix'
+        'StateGolden', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await _golden(
+        tester,
+        _app(
+          GalleryState.content([
+            for (var i = 0; i < 8; i++)
+              _item('Item $i', DateTime.utc(2026, 12, 12, 15, 5)),
+          ]),
+          query: query,
+          controller: controller,
+        ),
+        'collapsedLargestFont$suffix',
+        textScale: 2,
+        beforeCapture: () async {
+          controller.jumpTo(400);
+          await tester.pumpAndSettle();
+          final header = find.byType(GalleryHeader);
+          final title = tester.getRect(
+            find.descendant(of: header, matching: find.text('Designs')),
+          );
+          // Within the bar, clear of the buttons at both sides.
+          expect(title.top, greaterThanOrEqualTo(0));
+          expect(title.bottom, lessThanOrEqualTo(56));
+          expect(
+            title.right,
+            lessThanOrEqualTo(
+              tester.getRect(find.byTooltip('Open guide')).left,
+            ),
+          );
+          if (query.isNotEmpty) {
+            expect(
+              title.left,
+              greaterThanOrEqualTo(tester.getRect(find.text('Cancel')).right),
+            );
+          }
+        },
+      );
+      debugDefaultTargetPlatformOverride = null;
+    });
   }
 }

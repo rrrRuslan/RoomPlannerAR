@@ -70,8 +70,18 @@ class GallerySearchField extends StatelessWidget {
                     enabled: enabled,
                     onChanged: onChanged,
                     textInputAction: TextInputAction.search,
+                    // A name is searched as typed: the keyboard changes
+                    // nothing by itself.
+                    autocorrect: false,
+                    smartDashesType: SmartDashesType.disabled,
+                    smartQuotesType: SmartQuotesType.disabled,
                     style: style,
-                    decoration: InputDecoration.collapsed(
+                    // The field itself is the whole touch area: 13 above and
+                    // below a line of 22.
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                      border: InputBorder.none,
                       hintText: l10n.gallerySearch,
                       hintStyle: style?.copyWith(color: secondary),
                     ),

@@ -25,6 +25,7 @@ class GalleryCard extends StatefulWidget {
     this.onTap,
     this.grid = false,
     this.checking = false,
+    this.selected,
     super.key,
   });
 
@@ -41,6 +42,10 @@ class GalleryCard extends StatefulWidget {
 
   /// The AR support is still being checked, and the card opens AR.
   final bool checking;
+
+  /// In the selection mode: picked or not; null outside it. A tap then only
+  /// picks, also while AR is being checked.
+  final bool? selected;
 
   @override
   State<GalleryCard> createState() => _GalleryCardState();
@@ -72,12 +77,17 @@ class _GalleryCardState extends State<GalleryCard> {
     final item = widget.item;
     final path = item.previewPath;
     final placeholder = path == null || _unreadable;
+    final selected = widget.selected;
+    final l10n = AppLocalizations.of(context);
     return Semantics(
       container: true,
-      label: AppLocalizations.of(context)
-          .galleryCardLabel(item.name, widget.date),
+      label: l10n.galleryCardLabel(item.name, widget.date),
       excludeSemantics: true,
-      button: true,
+      button: selected == null,
+      checked: selected,
+      // Without it iOS reads an item with a checked state as disabled. Outside
+      // the selection a card does not open while AR is being checked.
+      enabled: selected != null || !widget.checking,
       onTap: _onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(
@@ -93,6 +103,8 @@ class _GalleryCardState extends State<GalleryCard> {
                       child: placeholder ? null : _preview(path),
                     ),
                   ),
+                  // Under the scrim of the text.
+                  if (selected ?? false) _tint(context),
                   // The part above the text takes what the text leaves of the
                   // smallest height; the card grows with the text.
                   IntrinsicHeight(
@@ -108,7 +120,15 @@ class _GalleryCardState extends State<GalleryCard> {
                           ColoredBox(
                             color: colors.imageScrim,
                             child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              padding: EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                AppSpacing.lg,
+                                // The mark is right of the text.
+                                selected == null
+                                    ? AppSpacing.lg
+                                    : AppSpacing.lg + kMinTouchTarget,
+                                AppSpacing.lg,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -135,6 +155,12 @@ class _GalleryCardState extends State<GalleryCard> {
                     ),
                   ),
                   if (widget.checking) _checking(context),
+                  if (selected != null)
+                    Positioned(
+                      right: AppSpacing.lg,
+                      bottom: AppSpacing.lg,
+                      child: _Mark(selected: selected, border: colors.onImage),
+                    ),
                   Positioned.fill(child: _press(context)),
                 ],
               ),
@@ -196,6 +222,15 @@ class _GalleryCardState extends State<GalleryCard> {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (widget.selected case final selected?) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Center(
+                          child: _Mark(
+                            selected: selected,
+                            border: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -203,11 +238,16 @@ class _GalleryCardState extends State<GalleryCard> {
             ),
           ),
         ),
+        if (widget.selected ?? false) _tint(context),
         if (widget.checking) _checking(context),
         Positioned.fill(child: _press(context)),
       ],
     );
   }
+
+  Widget _tint(BuildContext context) => Positioned.fill(
+    child: ColoredBox(color: context.extraColors.selectedTint),
+  );
 
   /// Progress in the top right corner of the preview.
   Widget _checking(BuildContext context) => Positioned(
@@ -228,7 +268,8 @@ class _GalleryCardState extends State<GalleryCard> {
     ),
   );
 
-  VoidCallback? get _onTap => widget.checking ? null : widget.onTap;
+  VoidCallback? get _onTap =>
+      widget.checking && widget.selected == null ? null : widget.onTap;
 
   /// Android answers a press with a ripple, iOS with a flat overlay.
   Widget _press(BuildContext context) {
@@ -305,4 +346,31 @@ class _GalleryCardState extends State<GalleryCard> {
       },
     ),
   );
+}
+
+/// The 24 × 24 mark of the selection mode (`gallery.md`, 4.3).
+class _Mark extends StatelessWidget {
+  const _Mark({required this.selected, required this.border});
+
+  final bool selected;
+
+  /// Colour of the frame of a mark that is not picked.
+  final Color border;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4),
+        color: selected ? scheme.primary : null,
+        border: selected ? null : Border.all(color: border, width: 2),
+      ),
+      child: selected
+          ? Icon(Icons.check, size: 20, color: scheme.onPrimary)
+          : null,
+    );
+  }
 }
