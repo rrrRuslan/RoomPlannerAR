@@ -11,28 +11,22 @@ import com.google.ar.core.TrackingState as ArCoreTrackingState
 class ArCoreMappingTest {
     @Test
     fun arSessionSetup_trackingGuidanceHints_everyArCoreReasonHasAHint() {
-        val reasons =
-            TrackingFailureReason.entries.associateWith { trackingState(ArCoreTrackingState.PAUSED, it) }
-
         assertEquals(
             mapOf(
-                TrackingFailureReason.NONE to TrackingLimitedReason.INITIALIZING,
-                TrackingFailureReason.BAD_STATE to TrackingLimitedReason.UNKNOWN,
-                TrackingFailureReason.INSUFFICIENT_LIGHT to TrackingLimitedReason.INSUFFICIENT_LIGHT,
-                TrackingFailureReason.EXCESSIVE_MOTION to TrackingLimitedReason.EXCESSIVE_MOTION,
-                TrackingFailureReason.INSUFFICIENT_FEATURES to TrackingLimitedReason.INSUFFICIENT_FEATURES,
-                TrackingFailureReason.CAMERA_UNAVAILABLE to TrackingLimitedReason.UNKNOWN,
-            ).mapValues { TrackingState.Limited(it.value) },
-            reasons,
+                TrackingFailureReason.NONE to ArTracking.INITIALIZING,
+                TrackingFailureReason.BAD_STATE to ArTracking.INITIALIZING,
+                TrackingFailureReason.INSUFFICIENT_LIGHT to ArTracking.INSUFFICIENT_LIGHT,
+                TrackingFailureReason.EXCESSIVE_MOTION to ArTracking.EXCESSIVE_MOTION,
+                TrackingFailureReason.INSUFFICIENT_FEATURES to ArTracking.INSUFFICIENT_FEATURES,
+                TrackingFailureReason.CAMERA_UNAVAILABLE to ArTracking.INITIALIZING,
+            ),
+            TrackingFailureReason.entries.associateWith { arTracking(ArCoreTrackingState.PAUSED, it) },
         )
     }
 
     @Test
     fun arSessionSetup_trackingGuidanceHints_hintDisappearsAfterRecovery() {
-        assertEquals(
-            TrackingState.Tracking,
-            trackingState(ArCoreTrackingState.TRACKING, TrackingFailureReason.NONE),
-        )
+        assertEquals(ArTracking.NORMAL, arTracking(ArCoreTrackingState.TRACKING, TrackingFailureReason.NONE))
     }
 
     @Test
