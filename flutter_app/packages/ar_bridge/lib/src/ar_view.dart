@@ -6,10 +6,9 @@ import 'ar_bridge_channels.dart';
 
 /// Native AR camera view embedded as a platform view.
 ///
-/// Stub: the native side shows an empty view for now. Session control and
-/// creation parameters arrive with the AR changes (`add-ar-session-setup`,
-/// `add-room-scan`, `add-ar-placement`). On platforms other than Android and
-/// iOS it renders nothing.
+/// Shows the camera and the scan grid of the session opened with
+/// `ArBridge.openSession`; black without one. Everything else on the screen is
+/// Flutter. On platforms other than Android and iOS it renders nothing.
 class ArView extends StatelessWidget {
   const ArView({super.key});
 
