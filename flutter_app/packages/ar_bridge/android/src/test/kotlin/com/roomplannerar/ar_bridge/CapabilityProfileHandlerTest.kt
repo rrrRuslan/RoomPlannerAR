@@ -64,13 +64,6 @@ class CapabilityProfileHandlerTest {
         }
     }
 
-    private fun Any.toKotlin(): Any =
-        when (this) {
-            is JSONObject -> keys().asSequence().associateWith { get(it).toKotlin() }
-            is JSONArray -> List(length()) { get(it).toKotlin() }
-            else -> this
-        }
-
     private fun handler(checker: DeviceCapabilityChecker) =
         CapabilityProfileHandler(checker, CoroutineScope(Dispatchers.Unconfined))
 
@@ -87,3 +80,11 @@ class CapabilityProfileHandlerTest {
         depth: DepthSupport,
     ) = DeviceCapabilityProfile(ArSupport.SUPPORTED, services, depth)
 }
+
+/** JSON of the shared wire examples as the maps and lists of the channel. */
+internal fun Any.toKotlin(): Any =
+    when (this) {
+        is JSONObject -> keys().asSequence().associateWith { get(it).toKotlin() }
+        is JSONArray -> List(length()) { get(it).toKotlin() }
+        else -> this
+    }
