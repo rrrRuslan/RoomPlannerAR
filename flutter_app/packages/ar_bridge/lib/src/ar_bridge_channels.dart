@@ -17,4 +17,5 @@ abstract final class ArBridgeChannels {
 /// Method names on [ArBridgeChannels.methods].
 abstract final class ArBridgeMethods {
   static const String getCapabilityProfile = 'getCapabilityProfile';
+  static const String installArServices = 'installArServices';
 }
