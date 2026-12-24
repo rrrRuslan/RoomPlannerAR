@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'ar_bridge_channels.dart';
+import 'ar_services_install_result.dart';
 import 'ar_session_state.dart';
 import 'device_capability_profile.dart';
 
@@ -33,6 +34,26 @@ class ArBridge {
       );
     } on Exception catch (error, stackTrace) {
       Error.throwWithStackTrace(CapabilityProfileException(error), stackTrace);
+    }
+  }
+
+  /// Installs or updates the AR services through the official ARCore flow on
+  /// Google Play. Call it when the profile has [ArServicesState.notInstalled] or
+  /// [ArServicesState.outdated], also on "Retry". iOS never reports them.
+  ///
+  /// Completes when the user is back in the app, so show a loading state.
+  /// Never throws: a broken answer is [ArServicesInstallResult.failed].
+  Future<ArServicesInstallResult> installArServices() async {
+    try {
+      final result = await _methods.invokeMethod<Object?>(
+        ArBridgeMethods.installArServices,
+      );
+      return ArServicesInstallResult.values.firstWhere(
+        (value) => value.name == result,
+        orElse: () => ArServicesInstallResult.failed,
+      );
+    } on Exception {
+      return ArServicesInstallResult.failed;
     }
   }
 
