@@ -43,6 +43,8 @@ fun GalleryRoute(
     modifier: Modifier = Modifier,
     /** Those steps are running: the actions show "Checking AR support" and ignore taps. */
     creating: Boolean = false,
+    /** The steps are done and the AR screen is opening: "Starting" instead. */
+    opening: Boolean = false,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val page by viewModel.page.collectAsStateWithLifecycle()
@@ -57,7 +59,7 @@ fun GalleryRoute(
         viewModel::onAction,
         modifier,
         tab = page.tab,
-        launching = page.launching || creating,
+        launching = page.launching || creating || opening,
         onCreate = onCreate,
         checkingAr = page.checkingAr || creating,
         grid = page.grid,
@@ -85,7 +87,6 @@ fun GalleryScreen(
 ) {
     val selecting = selected != null
     EndSelectionOnBack(selecting, onAction)
-    val open = { onAction(GalleryAction.Open) }
     val snackbar = remember { SnackbarHostState() }
     val texts = tab.texts
     RefreshFailedMessage((uiState as? GalleryUiState.Loaded)?.refreshFailure, texts, snackbar, onAction)

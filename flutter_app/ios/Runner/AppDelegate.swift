@@ -1,3 +1,4 @@
+import AVFoundation
 import Flutter
 import Network
 import UIKit
@@ -16,6 +17,40 @@ import UIKit
     connectivity.register(with: engineBridge.applicationRegistrar.messenger())
     registerStorageChannel(with: engineBridge.applicationRegistrar.messenger())
     registerDeviceSettingsChannel(with: engineBridge.applicationRegistrar.messenger())
+    registerPermissionsChannel(with: engineBridge.applicationRegistrar.messenger())
+  }
+
+  /// Camera access (spec permissions). The system asks only once, so there is
+  /// no rationale: after a denial only Settings can help.
+  private func registerPermissionsChannel(with messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(
+      name: "com.roomplannerar.flutter/permissions", binaryMessenger: messenger
+    ).setMethodCallHandler { call, result in
+      let facts = { () -> [String: Bool] in
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        return [
+          "granted": status == .authorized,
+          "denied": status == .denied,
+          "restricted": status == .restricted,
+        ]
+      }
+      switch call.method {
+      case "cameraFacts":
+        result(facts())
+      case "requestCamera":
+        AVCaptureDevice.requestAccess(for: .video) { _ in
+          DispatchQueue.main.async { result(facts()) }
+        }
+      case "openSettings":
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+          result(false)
+          return
+        }
+        UIApplication.shared.open(url, options: [:]) { result($0) }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   /// Region and 12/24h setting of the device (spec localization): `j` in a
