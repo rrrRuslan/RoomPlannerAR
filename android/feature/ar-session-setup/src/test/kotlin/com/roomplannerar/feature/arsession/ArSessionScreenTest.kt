@@ -19,7 +19,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.ar.session.ArSessionError
 import com.roomplannerar.core.ar.session.ArSessionState
@@ -92,7 +94,20 @@ class ArSessionScreenTest {
         settle()
     }
 
-    private fun snapshot(name: String) = composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png")
+    private fun snapshot(
+        name: String,
+        options: RoborazziOptions = RoborazziOptions(),
+    ) = composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png", roborazziOptions = options)
+
+    /**
+     * For the start position only: the capture on macOS leaves a single fully transparent pixel in the middle of the
+     * "Scan" button, and Linux (CI) paints it. The gallery menu has the same.
+     */
+    @OptIn(ExperimentalRoborazziApi::class)
+    private val oneTransparentPixel =
+        RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(resultValidator = { it.pixelDifferences <= 1 }),
+        )
 
     @Test
     fun arSessionSetup_arSessionStartStates_startingThenStartPosition() {
@@ -114,7 +129,7 @@ class ArSessionScreenTest {
         press("Cancel")
 
         assertEquals(listOf(ArSessionAction.Scan, ArSessionAction.Skip, ArSessionAction.Cancel), actions)
-        snapshot("screen_start_position")
+        snapshot("screen_start_position", oneTransparentPixel)
     }
 
     @Test
