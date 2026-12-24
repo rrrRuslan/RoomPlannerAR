@@ -159,6 +159,77 @@ class ArSessionModelTest {
     }
 
     @Test
+    fun arSessionSetup_startPositionStep_nothingStartsWithoutTracking() {
+        frame(ArTracking.INITIALIZING)
+
+        model.scan()
+        model.skip()
+
+        assertEquals(startPosition(ArTracking.INITIALIZING, actionsEnabled = false), model.state.value)
+        assertNull(model.grid)
+        assertFalse(model.needsSnapshot)
+    }
+
+    @Test
+    fun arSessionSetup_readyForPlacementState_okAfterSuccess() {
+        completeScan()
+        model.scan()
+        assertEquals(Running(ArTracking.NORMAL, SceneSetupState.Completed), model.state.value)
+
+        model.confirm()
+
+        assertEquals(Running(ArTracking.NORMAL, SceneSetupState.ReadyForPlacement), model.state.value)
+    }
+
+    @Test
+    fun arSessionSetup_limitedTrackingInTheEditor_noRestartInTheEditor() {
+        completeScan()
+        model.restart()
+        assertEquals(Running(ArTracking.NORMAL, SceneSetupState.Completed), model.state.value)
+        model.confirm()
+        frame(ArTracking.INSUFFICIENT_FEATURES)
+
+        model.restart()
+
+        val editor = Running(ArTracking.INSUFFICIENT_FEATURES, SceneSetupState.ReadyForPlacement)
+        assertEquals(editor, model.state.value)
+        assertArrayEquals(SNAPSHOT, model.startViewSnapshot())
+    }
+
+    @Test
+    fun arSessionSetup_backgroundingAndReturning_newArCoreSessionLeavesTheEditor() {
+        completeScan()
+        model.confirm()
+
+        model.onWorldCreated()
+
+        assertEquals(startPosition(ArTracking.INITIALIZING, actionsEnabled = false), model.state.value)
+        assertNull(model.startViewSnapshot())
+    }
+
+    @Test
+    fun arSessionSetup_arSessionFailure_newSessionMayHaveAnEarlierClock() {
+        time = 1_000_000
+        frame()
+        model.onFailed(ArSessionError.RUNTIME_FAILED)
+        model.retry()
+        time = 0
+        frame()
+        assertEquals(startPosition(ArTracking.NORMAL, actionsEnabled = true), model.state.value)
+
+        // The same when Android recreates the activity: the new images count, so the camera is not lost.
+        time = 1_000_000
+        frame()
+        model.onWorldCreated()
+        time = 0
+        repeat(20) {
+            second()
+            frame()
+        }
+        assertEquals(startPosition(ArTracking.NORMAL, actionsEnabled = true), model.state.value)
+    }
+
+    @Test
     fun permissions_cameraAccessLostWhileTheArScreenIsOpen_sessionFails() {
         frame()
         model.onPaused()
@@ -185,6 +256,8 @@ class ArSessionModelTest {
             model.scan()
             assertTrue(model.needsSnapshot)
             model.onSnapshot(SNAPSHOT)
+            // A change by the caller stays with the caller.
+            model.startViewSnapshot()?.fill(0)
             assertArrayEquals(SNAPSHOT, model.startViewSnapshot())
             assertFalse("$name: one image is enough", model.needsSnapshot)
 
@@ -196,7 +269,7 @@ class ArSessionModelTest {
     }
 
     @Test
-    fun arSessionSetup_exitDuringScanning_closedSessionDoesNothing() {
+    fun arSessionSetup_exitBeforeTheSessionIsReady_closedSessionDoesNothing() {
         frame()
         model.skip()
         val last = model.state.value
@@ -219,6 +292,22 @@ class ArSessionModelTest {
     private fun frame(tracking: ArTracking = ArTracking.NORMAL) {
         time += 100
         model.onFrame(time, AHEAD, tracking)
+    }
+
+    /** Skip, a snapshot, and the centre of the screen along eight rows of the grid. */
+    private fun completeScan() {
+        frame()
+        model.skip()
+        model.onSnapshot(SNAPSHOT)
+        repeat(8) { row ->
+            val ends = if (row % 2 == 0) listOf(-1.95, 1.95) else listOf(1.95, -1.95)
+            ends.forEach { x ->
+                val target = Vector3(x, 0.5 * row - 0.75, -2.5)
+                time += 100
+                model.onFrame(time, AHEAD.copy(forward = target - AHEAD.position), ArTracking.NORMAL)
+            }
+        }
+        assertEquals(Running(ArTracking.NORMAL, SceneSetupState.Completed), model.state.value)
     }
 
     private fun second() = model.onSecond()
