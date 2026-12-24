@@ -48,6 +48,10 @@ AR-дизайн, сканування кімнати й збереження з�
 - Транзитивні дозволи Android в allowlist: `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`com.roomplannerar.native` для нативного Android і `com.roomplannerar.flutter` для Flutter, ADR-009), `android.permission.WAKE_LOCK`, `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`.
 - Відображення станів у `result`: «більше не питати» → `permanently_denied`; блокування політикою пристрою чи адміністратором → `restricted`.
 
+## Оновлення 2026-12-24 (KAN-83)
+
+Рішення техліда 2026-12-24: на Android попередження про нижчу точність показується після надання доступу до камери, перед AR-екраном, бо наявність Depth API стає відомою лише тоді. На iOS порядок не змінюється: до пояснення камери.
+
 ## Capabilities
 
 ### New Capabilities

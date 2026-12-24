@@ -120,3 +120,4 @@ Letter spacing 0. Шрифт: `FontFamily.Default` (Compose), без `fontFamily
 Нові або доповнені екрани описані у `docs/design/screens/`. Наявність в макетах Design:
 - Є: gallery (Designs/Scans, пошук, сітка/список, вибір, видалення, empty; повний опис і відсутні в макетах стани: [`screens/gallery.md`](screens/gallery.md)), каталог і фільтри, AR-редактор (New session), Saved session, скан і Scan report.
 - Немає або частково: запуск і оновлення застосунку (`launch.md`), онбординг і згода, налаштування й гайд, банери зʼєднання, стани error/offline/loading, вирівнювання за кутами, план скану з Designs. Файли в `screens/`.
+- Підготовка AR-сесії (перед AR, стартова позиція, сканування оточення, підказки трекінгу): [`screens/ar-session.md`](screens/ar-session.md). Поверхні поверх камери: `background` @75% («overlay»), тема системна.

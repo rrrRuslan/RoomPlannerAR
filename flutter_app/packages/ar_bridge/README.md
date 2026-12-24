@@ -2,7 +2,7 @@
 
 Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and, later, `RoomModel` values (`contracts/room-model.schema.json`, not in the repository yet). Owner: `ar-dev`.
 
-Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the platform view and session events are stubs (KAN-56). The AR session itself comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
+Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the session API for Dart is ready (KAN-86), the native sessions are not: on both platforms `openSession()` ends in `ArSessionFailed` and `ArView` is black. The AR session itself comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
 
 ## Dart API
 
@@ -10,8 +10,8 @@ Status: the device capability profile works on both platforms (KAN-63), Android 
 | --- | --- | --- | --- |
 | `ArBridge().readCapabilityProfile()` | `DeviceCapabilityProfile`: AR support, AR services, depth, designs, scan methods, occlusion | `android/core/ar` (ARCore) | ARKit: world tracking and LiDAR |
 | `ArBridge().installArServices()` | `ArServicesInstallResult`: `ready`, `declined`, `failed`, `offline` | official ARCore flow on Google Play | not needed: the profile never asks for it |
-| `ArBridge().sessionStates` | `Stream<ArSessionState>`: `initializing`, `tracking`, `limited`, `interrupted`, `stopped`, `failed` | no events yet | no events yet |
-| `ArView()` | Native AR view (`AndroidView` / `UiKitView`, `ArView.viewType`) | black placeholder | black placeholder |
+| `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | not yet (needs the SceneView decision) | not yet |
+| `ArView()` | Camera and scan grid of the open session (`AndroidView` / `UiKitView`) | black placeholder | black placeholder |
 
 The profile is one value and is not cached: read it at launch, before every entry into AR, after the camera permission is granted and on "Retry", and show a loading state meanwhile. If it cannot be read, the call throws `CapabilityProfileException`; do not treat that as "not supported".
 
@@ -26,7 +26,44 @@ The profile is one value and is not cached: read it at launch, before every entr
 
 `depth` is `unknown` on Android until the AR services are installed and the camera permission is granted: ARCore answers only through a session. With `com.google.ar.core` = `required` in the app manifest ARCore assumes a compatible device; see `android/core/ar/README.md`.
 
-Session events with an unknown state are skipped (forward compatibility). The session states do not depend on the scanning or restore strategy; domain events (scan started, plan ready, model placed) are added together with `RoomModel`.
+### AR session of a new design
+
+```dart
+final session = ArBridge().openSession();   // the camera starts; show ArView()
+session.state;                               // latest ArSessionState
+session.states;                              // changes, without the current value
+await session.scan();                        // skip, confirm, restart, retry
+await session.close();                       // on every exit from the screen
+```
+
+| `ArSessionState` | Show |
+| --- | --- |
+| `ArSessionStarting` | "Starting" |
+| `ArSessionRunning(tracking, setup)` | the step in `setup`; when `tracking` is not `normal`, its hint instead of the card of the step |
+| `ArSessionFailed(error)` | Retry (`retry()`) and Close; `runtimeFailed` is a session that stopped, the rest did not start |
+
+| `setup` | Commands |
+| --- | --- |
+| `SetupStartPosition(actionsEnabled)` | `scan()`, `skip()`, both only while `actionsEnabled` |
+| `SetupInstruction` | none; the native side counts the 5 seconds and pauses them, no timer in Dart |
+| `SetupScanning(progressPercent, gridHint)` | `restart()` with `offerRestart` |
+| `SetupCompleted` ("Success") | `confirm()` (OK) |
+| `SetupReadyForPlacement` | the editor (`ar-placement`) |
+
+- Before opening: read the profile and get the camera permission. The plugin never asks for it; without it the session is `cameraPermissionDenied`.
+- One session at a time: opening another closes the previous one. A command that does not fit the step does nothing and never throws.
+- Background and calls need nothing from Dart: the session goes on with the same `setup` and `tracking` = `initializing`. The native side also keeps the screen on until `close()`.
+- `startViewSnapshot()`: JPEG in memory, for the editor hint of a later slice. Never write it to a file, a log or a report.
+- The plugin draws the camera and the grid; the reticle, cards and buttons are Flutter.
+- Events of an unknown shape are skipped, an unknown error code is `unknown`.
+
+Without a phone use `FakeArSession` from `package:ar_bridge/testing.dart`: commands move the steps, `emit` / `emitSetup` play the phone. Give the screen its `ArSession` through a provider and override it.
+
+```dart
+final session = FakeArSession()..emitSetup(const SetupStartPosition(actionsEnabled: true));
+await session.scan();                                          // SetupInstruction
+session.emitSetup(const SetupScanning(progressPercent: 25));
+```
 
 ## Channels
 
@@ -35,7 +72,8 @@ Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` a
 | Kind | Name | Payload |
 | --- | --- | --- |
 | Method channel | `com.roomplannerar.ar_bridge/methods` | `getCapabilityProfile` -> map, examples in `test/fixtures/capability_profiles.json`; `installArServices` (Android) -> string, `test/fixtures/ar_services_install_results.json` |
-| Event channel | `com.roomplannerar.ar_bridge/session_events` | `{"state": "<ArSessionState.wireName>"}` |
+| | | `openSession`, `closeSession`, `scan`, `skip`, `confirm`, `restart` -> null; `startViewSnapshot` -> bytes or null. `openSession` on a failed session is the retry |
+| Event channel | `com.roomplannerar.ar_bridge/session_events` | the whole state on every change, `test/fixtures/ar_session_states.json`; nothing is replayed on listen, `openSession` sends `starting` first |
 | Platform view | `com.roomplannerar.ar_bridge/ar_view` | no creation params yet |
 
 Plain method/event channels are used instead of the Pigeon setup from the Flutter 3.50 plugin template: the surface is small and no generated code has to be kept in sync.
