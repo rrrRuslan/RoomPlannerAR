@@ -1,6 +1,6 @@
 # Підготовка AR-сесії (KAN-84, зріз 6)
 
-Опис для нативного Android і Flutter (iOS і Android). Figma лише для читання. Токени: [`../README.md`](../README.md). Одиниці: dp і sp. **(П)**: пропозиція ui-designer (тексту, вигляду чи поведінки немає ні в специфікації, ні в макеті); це не рішення техліда.
+Опис для нативного Android і Flutter (iOS і Android). Figma лише для читання. Токени: [`../README.md`](../README.md). Одиниці: dp і sp. **(П)**: пропозиція ui-designer (тексту, вигляду чи поведінки немає ні в специфікації, ні в макеті). Техлід прийняв їх 2026-12-24 (KAN-84); тексти ще вичитати перед релізом.
 
 ## Мета й вимоги OpenSpec
 - `ar-session-setup`: «New design opens the AR session», «AR session start states», «Start position step», «Surroundings scan progress», «Looking away from the scan grid», «Exit before the session is ready», «Ready for placement state», «Tracking guidance hints», «Backgrounding and returning to the AR session», «AR session failure», «Screen stays on during AR design sessions», «AR session hints are accessible», «Start view snapshot stays private».
@@ -31,7 +31,7 @@
 
 Порядок після «Add new design» (або FAB на iPhone без LiDAR):
 - iOS: перевірка пристрою → попередження про точність → камера → AR-екран;
-- Android **(П)**: перевірка пристрою → сервіси ARCore → камера → попередження про точність → AR-екран. ARCore повідомляє про Depth API лише після дозволу камери, тож показати попередження раніше неможливо. `onboarding` («Lower-accuracy warning before the first AR session») зараз ставить його до камери на обох платформах: потрібні рішення техліда і правка специфікації.
+- Android **(П)**: перевірка пристрою → сервіси ARCore → камера → попередження про точність → AR-екран. ARCore повідомляє про Depth API лише після дозволу камери, тож показати попередження раніше неможливо. `onboarding` («Lower-accuracy warning before the first AR session») ставив його до камери на обох платформах; техлід прийняв новий порядок 2026-12-24, специфікацію править KAN-83.
 
 Крок, умову якого вже виконано, не показується. До AR-екрана користувач лишається на головному.
 
