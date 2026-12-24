@@ -104,6 +104,16 @@ class ArEntryScreenTest {
         warning("lower_accuracy_font", fontScale = 2f)
 
     @Test
+    fun arSessionSetup_exitBeforeTheSessionIsReady_systemBackDuringTheDeviceCheck() {
+        val actions = mutableListOf<ArEntryAction>()
+        composeRule.setContent { ArEntryScreen(ArEntryUiState.Busy) { actions += it } }
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+
+        assertEquals(listOf<ArEntryAction>(ArEntryAction.Cancel), actions)
+    }
+
+    @Test
     fun deviceSupport_LowerAccuracyWarningEligibility_shownBeforeArOpens() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.CAMERA)
@@ -117,7 +127,7 @@ class ArEntryScreenTest {
         val opened = mutableListOf<GalleryItemKind>()
         composeRule.setContent {
             RoomPlannerTheme {
-                ArEntryRoute(onOpenAr = { opened += it }, viewModel = viewModel) { _, start ->
+                ArEntryRoute(onOpenAr = { opened += it }, viewModel = viewModel) { _, _, start ->
                     TextButton(onClick = { start(GalleryItemKind.Design) }) { Text("Create") }
                 }
             }
@@ -140,7 +150,7 @@ class ArEntryScreenTest {
             ArEntryViewModel(missing, installer, CameraPermission(FakeFlag(), FakeFlag()), FakeFlag())
         composeRule.setContent {
             RoomPlannerTheme {
-                ArEntryRoute(onOpenAr = {}, viewModel = viewModel) { _, start ->
+                ArEntryRoute(onOpenAr = {}, viewModel = viewModel) { _, _, start ->
                     TextButton(onClick = { start(GalleryItemKind.Design) }) { Text("Create") }
                 }
             }

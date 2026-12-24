@@ -30,10 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomplannerar.core.data.model.GalleryItemKind
 import kotlinx.coroutines.flow.first
 
-private const val UNASKED_MILLIS = 500L
-
 /**
- * [content] with the steps before AR over it. It gets `creating` (the create action shows progress) and `start`.
+ * [content] with the steps before AR over it. It gets `checking` and `opening` (the create action shows progress:
+ * of the device check, then of the start of the AR screen) and `start`.
  * [onOpenAr] is called once, when every step is done.
  */
 @Composable
@@ -41,7 +40,7 @@ fun ArEntryRoute(
     onOpenAr: (GalleryItemKind) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ArEntryViewModel = hiltViewModel(),
-    content: @Composable (creating: Boolean, start: (GalleryItemKind) -> Unit) -> Unit,
+    content: @Composable (checking: Boolean, opening: Boolean, start: (GalleryItemKind) -> Unit) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ArEntryEffects(viewModel, onOpenAr)
@@ -59,9 +58,8 @@ fun ArEntryRoute(
         val hidden =
             if (covered) Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false } else Modifier
         Box(Modifier.fillMaxSize().then(hidden)) {
-            content(uiState == ArEntryUiState.Busy || uiState is ArEntryUiState.Installing) {
-                viewModel.onAction(ArEntryAction.Start(it))
-            }
+            val checking = uiState == ArEntryUiState.Busy || uiState is ArEntryUiState.Installing
+            content(checking, uiState == ArEntryUiState.Opening) { viewModel.onAction(ArEntryAction.Start(it)) }
         }
         ArEntryScreen(uiState, viewModel::onAction)
     }
@@ -89,9 +87,8 @@ private fun ArEntryEffects(
     var askedAt by rememberSaveable { mutableLongStateOf(0L) }
     val request =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            // Android does not say whether it showed the request. No person answers it this fast.
-            val unasked = SystemClock.elapsedRealtime() - askedAt < UNASKED_MILLIS
-            viewModel.onAction(ArEntryAction.CameraResult(activity.cameraFacts(), unasked))
+            val answerMillis = SystemClock.elapsedRealtime() - askedAt
+            viewModel.onAction(ArEntryAction.CameraResult(activity.cameraFacts(), answerMillis))
         }
     LaunchedEffect(viewModel, activity) {
         viewModel.effects.collect { effect ->

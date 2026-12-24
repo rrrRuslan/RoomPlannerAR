@@ -32,7 +32,10 @@ class GalleryRouteTest {
     private val repository = FakeGalleryRepository()
     private var opened = 0
 
-    private fun show(creating: Boolean = false) {
+    private fun show(
+        creating: Boolean = false,
+        opening: Boolean = false,
+    ) {
         val viewModel =
             GalleryViewModel(
                 repository,
@@ -47,6 +50,7 @@ class GalleryRouteTest {
                     onCreate = {},
                     onOpenComingSoon = { opened++ },
                     creating = creating,
+                    opening = opening,
                     viewModel = viewModel,
                 )
             }
@@ -75,6 +79,18 @@ class GalleryRouteTest {
         show(creating = true)
 
         composeRule.onNodeWithContentDescription("Checking AR support").assertIsNotEnabled()
+    }
+
+    @Test
+    fun arSessionSetup_newDesignOpensTheArSession_openingActionIsReadAsStarting() {
+        composeRule.mainClock.autoAdvance = false // the spinner never stops
+        show(opening = true)
+        // The gallery's own device check has to answer first.
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Starting").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Checking AR support").assertDoesNotExist()
     }
 
     @Test
