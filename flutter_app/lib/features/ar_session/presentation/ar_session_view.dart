@@ -1,12 +1,13 @@
 import 'package:ar_bridge/ar_bridge.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
 import 'package:room_planner_ar/features/ar_session/domain/ar_screen_state.dart';
+import 'package:room_planner_ar/features/ar_session/presentation/ar_announce.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_controls.dart';
+import 'package:room_planner_ar/features/ar_session/presentation/ar_hint_card.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -74,13 +75,54 @@ class ArSessionView extends StatelessWidget {
                     ? const _Starting()
                     : const SizedBox.shrink(),
               ),
-              SafeArea(
-                child: Column(children: [const Spacer(), _controls(context)]),
-              ),
+              SafeArea(child: _overCamera(context, still: still)),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// The card in the middle of the screen over the control row.
+  Widget _overCamera(BuildContext context, {required bool still}) {
+    final card = arCardOf(state);
+    final large = arLargeFont(context);
+    final ready = state.setup is SetupReadyForPlacement;
+    final fade = Duration(milliseconds: still ? 100 : 200);
+    return Column(
+      children: [
+        // As much above as the controls take below: the card is centered.
+        if (!large) const SizedBox(height: 68 + AppSpacing.sm),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            child: AnimatedSwitcher(
+              duration: fade,
+              reverseDuration: Duration(milliseconds: still ? 100 : 150),
+              transitionBuilder: (child, animation) {
+                final faded = FadeTransition(opacity: animation, child: child);
+                if (still || child.key != const ValueKey(ArCard.success)) {
+                  return faded;
+                }
+                return ScaleTransition(
+                  scale: Tween(begin: 0.9, end: 1.0).animate(animation),
+                  child: faded,
+                );
+              },
+              child: card == null
+                  ? const SizedBox.shrink()
+                  : Center(
+                      key: ValueKey(card),
+                      child: ArHintCard(card: card, quiet: state.quietHint),
+                    ),
+            ),
+          ),
+        ),
+        AnimatedSwitcher(
+          duration: fade,
+          child: KeyedSubtree(key: ValueKey(ready), child: _controls(context)),
+        ),
+      ],
     );
   }
 
@@ -123,9 +165,9 @@ class ArSessionView extends StatelessWidget {
       extent: 0,
       child: Scaffold(
         body: SafeArea(
-          child: Semantics(
-            liveRegion: true,
-            explicitChildNodes: true,
+          child: ArAnnounced(
+            keepContent: true,
+            message: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
             child: StateView(
               icon: Icons.warning,
               iconColor: Theme.of(context).colorScheme.error,
@@ -156,9 +198,8 @@ class _Starting extends StatelessWidget {
     return ColoredBox(
       color: theme.colorScheme.surface,
       child: Center(
-        child: Semantics(
-          sortKey: const OrdinalSortKey(1),
-          liveRegion: true,
+        child: ArAnnounced(
+          message: text,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

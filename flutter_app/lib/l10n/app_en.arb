@@ -144,5 +144,15 @@
   "arStoppedTitle": "AR session stopped",
   "arStoppedMessage": "Something went wrong. Please try again.",
   "arScanningProgress": "Scanning progress, {percent} percent",
-  "@arScanningProgress": {"placeholders": {"percent": {"type": "int"}}}
+  "@arScanningProgress": {"placeholders": {"percent": {"type": "int"}}},
+  "arStartPosition": "Stand in the center of the room",
+  "arInstruction": "Move your phone over the grid to scan the room",
+  "arLookAtScanned": "Look at the area you've already scanned",
+  "arRestartOffer": "Can't find the grid? Restart the scan.",
+  "arSlowDown": "Slow down",
+  "arLowLight": "Turn on the lights",
+  "arLowDetail": "Point the camera at a surface with more detail",
+  "arMoveSlowly": "Move your phone slowly",
+  "arSuccess": "Success",
+  "arSceneReady": "Your scene is ready"
 }

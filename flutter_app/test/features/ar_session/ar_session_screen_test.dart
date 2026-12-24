@@ -3,6 +3,7 @@ import 'package:ar_bridge/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/scan_support.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
@@ -49,13 +50,20 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  /// Not "settled": the animation of the instruction runs for ever.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> step(
     WidgetTester tester,
     SceneSetup setup, [
     ArTracking tracking = ArTracking.normal,
   ]) async {
     session().emitSetup(setup, tracking: tracking);
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   testWidgets('arSessionSetup_arSessionStartStates_sessionStarts', (
@@ -80,8 +88,12 @@ void main() {
     expect(session().commands, isEmpty);
     await step(tester, const SetupStartPosition(actionsEnabled: true));
     await tester.tap(find.text('Scan'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(session().commands, ['scan']);
+    expect(
+      find.text('Move your phone over the grid to scan the room'),
+      findsOneWidget,
+    );
     // The instruction: 0 % and no "Skip".
     expect(find.text('0%'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
@@ -192,5 +204,169 @@ void main() {
     expect(bridge.sessions, hasLength(2));
     expect(bridge.sessions.first.isClosed, isTrue);
     expect(bridge.sessions.last.isClosed, isFalse);
+  });
+
+  testWidgets('arSessionSetup_trackingGuidanceHints_replaceTheCard', (
+    tester,
+  ) async {
+    await open(tester);
+    const position = SetupStartPosition(actionsEnabled: false);
+    for (final (tracking, text) in [
+      (ArTracking.initializing, 'Move your phone slowly'),
+      (ArTracking.excessiveMotion, 'Slow down'),
+      (ArTracking.insufficientLight, 'Turn on the lights'),
+      (
+        ArTracking.insufficientFeatures,
+        'Point the camera at a surface with more detail',
+      ),
+    ]) {
+      await step(tester, position, tracking);
+      expect(find.text(text), findsOneWidget);
+      expect(find.text('Stand in the center of the room'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await step(tester, const SetupStartPosition(actionsEnabled: true));
+    expect(find.text('Stand in the center of the room'), findsOneWidget);
+  });
+
+  testWidgets('arSessionSetup_lookingAwayFromTheScanGrid_cards', (
+    tester,
+  ) async {
+    await open(tester);
+    for (final (hint, text) in [
+      (GridHint.lookAtScannedArea, "Look at the area you've already scanned"),
+      (GridHint.offerRestart, "Can't find the grid? Restart the scan."),
+    ]) {
+      await step(tester, SetupScanning(progressPercent: 40, gridHint: hint));
+      expect(find.text(text), findsOneWidget);
+    }
+    await step(tester, const SetupScanning(progressPercent: 41));
+    expect(find.text("Can't find the grid? Restart the scan."), findsNothing);
+  });
+
+  testWidgets('arSessionSetup_readyForPlacementState_yourSceneIsReady', (
+    tester,
+  ) async {
+    await open(tester);
+    await step(tester, const SetupCompleted());
+    expect(find.text('Success'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.text('Your scene is ready'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+    expect(find.text('Your scene is ready'), findsNothing);
+    expect(find.text('Close'), findsOneWidget);
+  });
+
+  testWidgets('arSessionSetup_arSessionHintsAreAccessible_focusOrder', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    await step(tester, const SetupStartPosition(actionsEnabled: true));
+    final order = tester.semantics
+        .simulatedAccessibilityTraversal()
+        .map((node) => node.label)
+        .where((label) => label.isNotEmpty)
+        .toList();
+    expect(order, [
+      'Stand in the center of the room',
+      'Cancel',
+      'Scan',
+      'Skip',
+    ]);
+    semantics.dispose();
+  });
+
+  testWidgets('arSessionSetup_arSessionHintsAreAccessible_androidLiveRegion', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    await step(tester, const SetupScanning(progressPercent: 10));
+    await step(
+      tester,
+      const SetupScanning(progressPercent: 10),
+      ArTracking.excessiveMotion,
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Slow down')),
+      isSemantics(isLiveRegion: true),
+    );
+    // The same reason again within 5 s is not said again.
+    await tester.pump(const Duration(seconds: 1));
+    await step(tester, const SetupScanning(progressPercent: 10));
+    await step(
+      tester,
+      const SetupScanning(progressPercent: 10),
+      ArTracking.excessiveMotion,
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Slow down')),
+      isSemantics(isLiveRegion: false),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('arSessionSetup_arSessionHintsAreAccessible_iosAnnounces', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final semantics = tester.ensureSemantics();
+    List<String> said() => [
+      for (final a in tester.takeAnnouncements()) a.message,
+    ];
+    await open(tester);
+    expect(said(), ['Starting']);
+    await step(tester, const SetupScanning(progressPercent: 10));
+    await step(tester, const SetupScanning(progressPercent: 24));
+    expect(said(), isEmpty);
+    await step(tester, const SetupScanning(progressPercent: 27));
+    expect(said(), ['Scanning progress, 25 percent']);
+    await step(tester, const SetupScanning(progressPercent: 76));
+    expect(said(), ['Scanning progress, 75 percent']);
+    await step(tester, const SetupCompleted());
+    expect(said(), ['Success']);
+    session().emit(const ArSessionFailed(ArSessionError.runtimeFailed));
+    await settle(tester);
+    expect(said(), ['AR session stopped']);
+    semantics.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('arSessionSetup_arSessionHintsAreAccessible_largestFont', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await open(tester);
+    await step(tester, const SetupStartPosition(actionsEnabled: true));
+    expect(tester.takeException(), isNull);
+    final card = tester.getRect(find.text('Stand in the center of the room'));
+    final scan = tester.getRect(find.text('Scan'));
+    final skip = tester.getRect(find.text('Skip'));
+    // "Scan" has its own row above the two others, the card is above it.
+    expect(scan.bottom, lessThan(skip.top));
+    expect(card.top, lessThan(scan.top));
+    await tester.tap(find.text('Skip'));
+    expect(session().commands, ['skip']);
+  });
+
+  testWidgets('arSessionSetup_startPositionStep_reducedMotionStillPhone', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await open(tester);
+    await step(tester, const SetupInstruction());
+    expect(
+      tester.widget<LottieBuilder>(find.byType(LottieBuilder)).animate,
+      isFalse,
+    );
   });
 }

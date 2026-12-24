@@ -144,6 +144,16 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'arStoppedTitle',
     'arStoppedMessage',
     'arScanningProgress',
+    'arStartPosition',
+    'arInstruction',
+    'arLookAtScanned',
+    'arRestartOffer',
+    'arSlowDown',
+    'arLowLight',
+    'arLowDetail',
+    'arMoveSlowly',
+    'arSuccess',
+    'arSceneReady',
   };
 
   @override
@@ -402,6 +412,26 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String arScanningProgress(int percent) =>
       pseudo(super.arScanningProgress(percent));
+  @override
+  String get arStartPosition => pseudo(super.arStartPosition);
+  @override
+  String get arInstruction => pseudo(super.arInstruction);
+  @override
+  String get arLookAtScanned => pseudo(super.arLookAtScanned);
+  @override
+  String get arRestartOffer => pseudo(super.arRestartOffer);
+  @override
+  String get arSlowDown => pseudo(super.arSlowDown);
+  @override
+  String get arLowLight => pseudo(super.arLowLight);
+  @override
+  String get arLowDetail => pseudo(super.arLowDetail);
+  @override
+  String get arMoveSlowly => pseudo(super.arMoveSlowly);
+  @override
+  String get arSuccess => pseudo(super.arSuccess);
+  @override
+  String get arSceneReady => pseudo(super.arSceneReady);
 }
 
 class PseudoLocalizationsDelegate

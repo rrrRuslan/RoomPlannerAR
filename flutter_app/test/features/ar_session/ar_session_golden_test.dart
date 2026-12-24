@@ -2,9 +2,11 @@ import 'package:ar_bridge/ar_bridge.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/ar_session/domain/ar_screen_state.dart';
+import 'package:room_planner_ar/features/ar_session/presentation/ar_hint_card.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_view.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
@@ -55,14 +57,18 @@ Future<void> _golden(
       ),
     ),
   );
+  // Loaded before the card asks for it.
+  await tester.runAsync(() => AssetLottie(arInstructionAsset).load());
   await tester.pumpWidget(screen());
   // Images are decoded outside the fake time of the test.
   await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     for (final element in find.byType(Image).evaluate()) {
       await precacheImage((element.widget as Image).image, element);
     }
   });
   // The spinner of "Starting" never settles.
+  // Twice the time of the animation: every golden shows the same frame.
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pump(const Duration(milliseconds: 500));
   expect(tester.takeException(), isNull);
@@ -155,6 +161,72 @@ void main() {
     (
       'success',
       _at(const SetupCompleted()),
+      TargetPlatform.android,
+      false,
+      1.0,
+    ),
+    for (final (name, tracking) in [
+      ('slowDown', ArTracking.excessiveMotion),
+      ('lowLight', ArTracking.insufficientLight),
+      ('lowDetail', ArTracking.insufficientFeatures),
+      ('moveSlowly', ArTracking.initializing),
+    ])
+      (
+        name,
+        ArScreenState(
+          session: ArSessionRunning(
+            tracking: tracking,
+            setup: const SetupScanning(progressPercent: 40),
+          ),
+          hint: tracking,
+        ),
+        TargetPlatform.android,
+        false,
+        1.0,
+      ),
+    (
+      'instruction',
+      _at(const SetupInstruction()),
+      TargetPlatform.android,
+      false,
+      1.0,
+    ),
+    (
+      'instruction_dark',
+      _at(const SetupInstruction()),
+      TargetPlatform.iOS,
+      true,
+      1.0,
+    ),
+    (
+      'lookAtScannedArea',
+      _at(
+        const SetupScanning(
+          progressPercent: 40,
+          gridHint: GridHint.lookAtScannedArea,
+        ),
+      ),
+      TargetPlatform.android,
+      false,
+      1.0,
+    ),
+    (
+      'success_dark',
+      _at(const SetupCompleted()),
+      TargetPlatform.iOS,
+      true,
+      1.0,
+    ),
+    (
+      'success_largestFont',
+      _at(const SetupCompleted()),
+      TargetPlatform.android,
+      false,
+      2.0,
+    ),
+    (
+      'sceneReady',
+      _at(const SetupReadyForPlacement()).copyWith(readyNotice: true),
       TargetPlatform.android,
       false,
       1.0,

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
+import 'package:room_planner_ar/features/ar_session/presentation/ar_announce.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// Background of the cards and buttons over the camera.
@@ -210,38 +211,87 @@ class _Center extends StatelessWidget {
           filled: true,
         ),
       ),
-      ArCenterProgress(:final percent) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: arOverlay(context),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(2),
-              child: CircularProgressIndicator(
-                value: percent / 100,
-                strokeWidth: 4,
-                color: extra.textAction,
-                backgroundColor: scheme.outline,
-                semanticsLabel: l10n.arScanningProgress(percent),
-              ),
-            ),
-            ExcludeSemantics(
-              child: Center(
-                child: label(
-                  NumberFormat.percentPattern(l10n.localeName)
-                      .format(percent / 100),
-                  scheme.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
+      ArCenterProgress(:final percent) => _Milestones(
+        percent: percent,
+        size: size,
+        child: _progress(context, percent, size, label),
       ),
     };
   }
+
+  Widget _progress(
+    BuildContext context,
+    int percent,
+    double size,
+    Widget Function(String text, Color color) label,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final extra = context.extraColors;
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: arOverlay(context),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(2),
+            child: CircularProgressIndicator(
+              value: percent / 100,
+              strokeWidth: 4,
+              color: extra.textAction,
+              backgroundColor: scheme.outline,
+              semanticsLabel: l10n.arScanningProgress(percent),
+            ),
+          ),
+          ExcludeSemantics(
+            child: Center(
+              child: label(
+                NumberFormat.percentPattern(l10n.localeName)
+                    .format(percent / 100),
+                scheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Announces the progress at 25, 50 and 75 percent.
+class _Milestones extends StatefulWidget {
+  const _Milestones({
+    required this.percent,
+    required this.size,
+    required this.child,
+  });
+
+  final int percent;
+  final double size;
+  final Widget child;
+
+  @override
+  State<_Milestones> createState() => _MilestonesState();
+}
+
+class _MilestonesState extends State<_Milestones> {
+  @override
+  void didUpdateWidget(_Milestones oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final reached = widget.percent ~/ 25;
+    if (reached > oldWidget.percent ~/ 25 && reached < 4) {
+      arAnnounce(
+        context,
+        AppLocalizations.of(context).arScanningProgress(reached * 25),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

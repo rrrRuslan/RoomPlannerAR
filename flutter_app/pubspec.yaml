@@ -45,6 +45,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/animations/transition.json
+    - assets/animations/initialization.json
     - assets/images/ar/
     - assets/images/splash_last_frame.png
   generate: true
