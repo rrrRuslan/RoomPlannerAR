@@ -2,7 +2,7 @@
 
 Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and, later, `RoomModel` values (`contracts/room-model.schema.json`, not in the repository yet). Owner: `ar-dev`.
 
-Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the session API for Dart (KAN-86) and the Android session with its view (KAN-85) are ready but not yet checked on a phone. On iOS `openSession()` ends in `ArSessionFailed` and `ArView` is black. The AR session itself comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
+Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the AR session of a new design with its view is ready on iOS (KAN-86) and Android (KAN-85), not checked on an iPhone or an Android phone yet. The rest of AR comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
 
 ## Dart API
 
@@ -10,8 +10,8 @@ Status: the device capability profile works on both platforms (KAN-63), Android 
 | --- | --- | --- | --- |
 | `ArBridge().readCapabilityProfile()` | `DeviceCapabilityProfile`: AR support, AR services, depth, designs, scan methods, occlusion | `android/core/ar` (ARCore) | ARKit: world tracking and LiDAR |
 | `ArBridge().installArServices()` | `ArServicesInstallResult`: `ready`, `declined`, `failed`, `offline` | official ARCore flow on Google Play | not needed: the profile never asks for it |
-| `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | `android/core/ar` (`ArSessionModel`) | not yet |
-| `ArView()` | Camera and scan grid of the open session (platform view) | `ArSessionView` of `android/core/ar` on SceneView | black placeholder |
+| `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | `android/core/ar` (`ArSessionModel`) | ARKit; in the simulator `arNotAvailable` |
+| `ArView()` | Camera and scan grid of the open session (platform view) | `ArSessionView` of `android/core/ar` on SceneView | RealityKit `ARView` |
 
 The profile is one value and is not cached: read it at launch, before every entry into AR, after the camera permission is granted and on "Retry", and show a loading state meanwhile. If it cannot be read, the call throws `CapabilityProfileException`; do not treat that as "not supported".
 
@@ -53,6 +53,8 @@ await session.close();                       // on every exit from the screen
 - Before opening: read the profile and get the camera permission. The plugin never asks for it; without it the session is `cameraPermissionDenied`.
 - One session at a time: opening another closes the previous one. A command that does not fit the step does nothing and never throws.
 - Background and calls need nothing from Dart: the session goes on with the same `setup` and `tracking` = `initializing`. The native side also keeps the screen on until `close()`.
+- No camera image for 10 seconds is an error: `cameraUnavailable` at the start (another app holds the camera), `runtimeFailed` later. Time in the background or in a call does not count.
+- iOS needs `NSCameraUsageDescription` in the app's `Info.plist`: iOS ends an app that uses the camera without it.
 - `startViewSnapshot()`: JPEG in memory, for the editor hint of a later slice. Never write it to a file, a log or a report.
 - The plugin draws the camera and the grid; the reticle, cards and buttons are Flutter.
 - Events of an unknown shape are skipped, an unknown error code is `unknown`.
