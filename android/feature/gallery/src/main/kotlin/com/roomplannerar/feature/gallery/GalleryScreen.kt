@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.designsystem.theme.TopBarHeight
@@ -32,6 +32,9 @@ import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.LoadingState
 import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
+import com.roomplannerar.core.ui.format.rememberDeviceFormats
+import com.roomplannerar.core.ui.text.safePluralStringResource
+import com.roomplannerar.core.ui.text.safeStringResource
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -42,6 +45,10 @@ fun GalleryRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // The gallery header stands for the top bar: the connection banner sits below it.
     PublishTopBannerInset(inset = TopBarHeight)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onAction(GalleryAction.ScreenShown)
+        onPauseOrDispose {}
+    }
     GalleryScreen(uiState = uiState, onAction = viewModel::onAction, modifier = modifier)
 }
 
@@ -96,8 +103,9 @@ private fun GalleryHeader(itemCount: Int?) {
             modifier = Modifier.semantics { heading() },
         )
         if (itemCount != null) {
+            val count = rememberDeviceFormats().number(itemCount.toLong())
             Text(
-                text = pluralStringResource(R.plurals.gallery_item_count, itemCount, itemCount),
+                text = safePluralStringResource(R.plurals.gallery_item_count, itemCount, count),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -127,7 +135,7 @@ private fun RefreshFailedBanner(onRetry: () -> Unit) {
 private fun GalleryList(items: List<GalleryItemUi>) {
     LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
         items(items, key = { it.id }) { item ->
-            val description = stringResource(R.string.gallery_item_description, item.name)
+            val description = safeStringResource(R.string.gallery_item_description, item.name)
             Text(
                 text = item.name,
                 style = MaterialTheme.typography.bodyLarge,

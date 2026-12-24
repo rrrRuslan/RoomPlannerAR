@@ -27,4 +27,7 @@ sealed interface GalleryUiState {
 
 sealed interface GalleryAction {
     data object Retry : GalleryAction
+
+    /** The screen became visible: the storage is read again. */
+    data object ScreenShown : GalleryAction
 }

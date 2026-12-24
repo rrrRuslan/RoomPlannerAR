@@ -2,8 +2,8 @@
 <resources>
   <string name="gallery_title">Designs</string>
   <plurals name="gallery_item_count">
-    <item quantity="one">%d item</item>
-    <item quantity="other">%d items</item>
+    <item quantity="one">%s item</item>
+    <item quantity="other">%s items</item>
   </plurals>
   <string name="gallery_empty_title">No designs yet</string>
   <string name="gallery_empty_hint">Create your first design to see it here.</string>
