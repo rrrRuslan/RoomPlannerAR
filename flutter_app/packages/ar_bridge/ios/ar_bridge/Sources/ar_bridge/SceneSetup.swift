@@ -71,10 +71,16 @@ struct SceneSetup {
     if step == .completed { step = .readyForPlacement }
   }
 
-  /// Back to the start position with 0 %.
+  /// The user goes back to the start position with 0 %. Not after "Success":
+  /// the editor has no restart.
   mutating func restart() {
-    grid = nil
-    step = .startPosition(actionsEnabled: camera != nil)
+    switch step {
+    case .instruction, .scanning:
+      grid = nil
+      step = .startPosition(actionsEnabled: camera != nil)
+    case .startPosition, .completed, .readyForPlacement:
+      break
+    }
   }
 
   private mutating func showGrid(_ camera: CameraPose) {

@@ -53,7 +53,7 @@ final class ArSessionModel {
   func onFailed(_ error: ArSessionError) {
     guard !hasFailed else { return }
     startViewSnapshot = nil
-    setup.restart()
+    setup = SceneSetup()
     state = .failed(error)
   }
 
@@ -85,8 +85,10 @@ final class ArSessionModel {
   }
 
   func restart() {
-    startViewSnapshot = nil
-    command { $0.restart() }
+    command {
+      $0.restart()
+      if case .startPosition = $0.step { startViewSnapshot = nil }
+    }
   }
 
   func close() {

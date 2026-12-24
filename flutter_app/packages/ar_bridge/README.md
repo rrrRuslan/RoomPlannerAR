@@ -45,19 +45,19 @@ await session.close();                       // on every exit from the screen
 | `setup` | Commands |
 | --- | --- |
 | `SetupStartPosition(actionsEnabled)` | `scan()`, `skip()`, both only while `actionsEnabled` |
-| `SetupInstruction` | none; the native side counts the 5 seconds and pauses them, no timer in Dart |
+| `SetupInstruction` | `restart()`; the native side counts the 5 seconds and pauses them, no timer in Dart |
 | `SetupScanning(progressPercent, gridHint)` | `restart()` with `offerRestart` |
 | `SetupCompleted` ("Success") | `confirm()` (OK) |
 | `SetupReadyForPlacement` | the editor (`ar-placement`) |
 
 - Before opening: read the profile and get the camera permission. The plugin never asks for it; without it the session is `cameraPermissionDenied`.
-- One session at a time: opening another closes the previous one. A command that does not fit the step does nothing and never throws.
+- One session at a time: opening another closes the previous one. A command that does not fit the step does nothing and never throws: after "Success" and in the editor there is no `restart()`.
 - Background and calls need nothing from Dart: the session goes on with the same `setup` and `tracking` = `initializing`. The native side also keeps the screen on until `close()`.
 - No camera image for 10 seconds is an error: `cameraUnavailable` at the start (another app holds the camera), `runtimeFailed` later. Time in the background or in a call does not count.
 - iOS needs `NSCameraUsageDescription` in the app's `Info.plist`: iOS ends an app that uses the camera without it.
 - `startViewSnapshot()`: JPEG in memory, for the editor hint of a later slice. Never write it to a file, a log or a report.
 - The plugin draws the camera and the grid; the reticle, cards and buttons are Flutter.
-- Events of an unknown shape are skipped, an unknown error code is `unknown`.
+- Events of an unknown shape are skipped; an unknown error code is `unknown`, an unknown tracking is `initializing`.
 
 Without a phone use `FakeArSession` from `package:ar_bridge/testing.dart`: commands move the steps, `emit` / `emitSetup` play the phone. Give the screen its `ArSession` through a provider and override it.
 

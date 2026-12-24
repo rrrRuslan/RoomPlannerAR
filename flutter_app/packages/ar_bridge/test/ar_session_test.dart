@@ -120,7 +120,10 @@ void main() {
       examples['startPosition'],
       examples['startPosition'],
       {'session': 'futureState'},
-      {...examples['startPosition']! as Map, 'tracking': 'futureReason'},
+      {
+        ...examples['startPosition']! as Map,
+        'setup': {'step': 'futureStep'},
+      },
       'not a map',
       null,
       examples['scanning'],
@@ -134,6 +137,36 @@ void main() {
       running(const SetupScanning(progressPercent: 25)),
     ]);
     expect(session.state, states.last);
+  });
+
+  test('arSessionSetup_trackingGuidanceHints_unknownReasonKeepsTheStep', () {
+    final wire = examples['scanning']! as Map<String, Object?>;
+    final expected = running(
+      const SetupScanning(progressPercent: 25),
+      ArTracking.initializing,
+    );
+
+    expect(
+      ArSessionState.fromWire({...wire, 'tracking': 'futureReason'}),
+      expected,
+    );
+    expect(ArSessionState.fromWire({...wire}..remove('tracking')), expected);
+  });
+
+  test('arSessionSetup_arSessionStartStates_equalStatesWithoutConst', () {
+    // ignore_for_file: prefer_const_constructors
+    final pairs = <(Object, Object)>[
+      (ArSessionStarting(), ArSessionStarting()),
+      (SetupInstruction(), SetupInstruction()),
+      (SetupCompleted(), SetupCompleted()),
+      (SetupReadyForPlacement(), SetupReadyForPlacement()),
+    ];
+    for (final (first, second) in pairs) {
+      expect(identical(first, second), isFalse);
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
+    }
+    expect(pairs.map((pair) => pair.$1).toSet(), hasLength(pairs.length));
   });
 
   test('arSessionSetup_startPositionStep_commandsReachTheNativeSide', () async {
@@ -160,6 +193,28 @@ void main() {
       expect(await session.startViewSnapshot(), isNull);
     },
   );
+
+  test('arSessionSetup_arSessionFailure_channelErrorIsAFailure', () async {
+    final session = await open();
+
+    sink!.error(code: 'broken');
+    await pumpEventQueue();
+
+    expect(session.state, const ArSessionFailed(ArSessionError.unknown));
+  });
+
+  test('arSessionSetup_arSessionFailure_noRetryAfterClose', () async {
+    final session = await open();
+    sink!.success(examples['runtimeFailed']);
+    await pumpEventQueue();
+    await session.close();
+    calls.clear();
+
+    await session.retry();
+
+    expect(session.state, const ArSessionFailed(ArSessionError.runtimeFailed));
+    expect(calls, isEmpty);
+  });
 
   test('arSessionSetup_arSessionFailure_retryAfterFailure', () async {
     final session = await open();
