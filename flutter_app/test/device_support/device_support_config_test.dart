@@ -50,13 +50,6 @@ void main() {
     );
   });
 
-  test('deviceSupport_arRequirementDeclaredInStores_noCameraPermissionYet', () {
-    // Nothing uses the camera in this slice; the permission arrives with the
-    // feature that needs it (permissions change).
-    expect(manifest, isNot(contains('android.permission.CAMERA')));
-    expect(plist, isNot(contains('NSCameraUsageDescription')));
-  });
-
   test('deviceSupport_phonesOnly_iphoneOnlyDeviceFamily', () {
     final families = RegExp(r'TARGETED_DEVICE_FAMILY = ([\d,"]+);')
         .allMatches(pbxproj)

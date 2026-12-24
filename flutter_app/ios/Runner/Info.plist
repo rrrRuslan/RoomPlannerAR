@@ -30,6 +30,8 @@
 	<array>
 		<string>en</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access lets you scan rooms and place furniture in augmented reality.</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

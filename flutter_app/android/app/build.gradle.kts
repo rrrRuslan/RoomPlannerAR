@@ -46,3 +46,47 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// permissions, "Undeclared permission is rejected before release": the merged
+// manifest of every build may hold only these (openspec add-permissions,
+// tasks.md). A new one needs the tech lead's consent first.
+val allowedPermissions = setOf(
+    "android.permission.CAMERA",
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "com.roomplannerar.flutter.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "android.permission.WAKE_LOCK",
+    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+)
+
+abstract class CheckPermissions : DefaultTask() {
+    @get:InputFile
+    abstract val manifest: RegularFileProperty
+
+    @get:Input
+    abstract val allowed: SetProperty<String>
+
+    @TaskAction
+    fun check() {
+        val declared = Regex("""<uses-permission(?:-sdk-23)?\s[^>]*?android:name="([^"]+)\"""")
+            .findAll(manifest.get().asFile.readText())
+            .map { it.groupValues[1] }
+            .toSet()
+        val extra = declared - allowed.get()
+        if (extra.isNotEmpty()) {
+            throw GradleException("Permissions outside the allowlist: ${extra.joinToString()}")
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val check = tasks.register<CheckPermissions>("check${name}Permissions") {
+            manifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
+            allowed.set(allowedPermissions)
+        }
+        tasks.matching { it.name == "assemble$name" || it.name == "bundle$name" }
+            .configureEach { dependsOn(check) }
+    }
+}

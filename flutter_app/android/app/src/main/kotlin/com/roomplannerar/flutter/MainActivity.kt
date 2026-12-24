@@ -1,15 +1,22 @@
 package com.roomplannerar.flutter
 
+import android.Manifest
 import android.app.LocaleManager
+import android.app.admin.DevicePolicyManager
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.format.DateFormat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -21,6 +28,7 @@ class MainActivity : FlutterActivity() {
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var sink: EventChannel.EventSink? = null
     private var connectivityManager: ConnectivityManager? = null
+    private var cameraRequest: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -39,6 +47,25 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 } else {
                     result.notImplemented()
+                }
+            }
+
+        MethodChannel(messenger, "com.roomplannerar.flutter/storage")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "noBackupDirectory") {
+                    result.success(noBackupFilesDir.absolutePath)
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(messenger, "com.roomplannerar.flutter/permissions")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "cameraFacts" -> result.success(cameraFacts())
+                    "requestCamera" -> requestCamera(result)
+                    "openSettings" -> result.success(openAppSettings())
+                    else -> result.notImplemented()
                 }
             }
 
@@ -95,6 +122,48 @@ class MainActivity : FlutterActivity() {
             })
     }
 
+    private fun cameraFacts(): Map<String, Boolean> {
+        val permission = Manifest.permission.CAMERA
+        val policy = getSystemService(DevicePolicyManager::class.java)
+        return mapOf(
+            "granted" to (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED),
+            "rationale" to shouldShowRequestPermissionRationale(permission),
+            "restricted" to
+                (policy?.getCameraDisabled(null) == true ||
+                    packageManager.isPermissionRevokedByPolicy(permission, packageName)),
+        )
+    }
+
+    private fun requestCamera(result: MethodChannel.Result) {
+        // One request at a time: a second caller learns what is true now.
+        if (cameraRequest != null) {
+            result.success(cameraFacts())
+            return
+        }
+        cameraRequest = result
+        requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != CAMERA_REQUEST) return
+        cameraRequest?.success(cameraFacts())
+        cameraRequest = null
+    }
+
+    private fun openAppSettings(): Boolean =
+        try {
+            val page = Uri.fromParts("package", packageName, null)
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, page))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+
     // Also called when the engine or activity goes away, so the callback does
     // not outlive the Flutter side.
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -150,5 +219,9 @@ class MainActivity : FlutterActivity() {
         if (network == except) return false
         val caps = manager.getNetworkCapabilities(network) ?: return false
         return isValidated(caps)
+    }
+
+    private companion object {
+        const val CAMERA_REQUEST = 1
     }
 }

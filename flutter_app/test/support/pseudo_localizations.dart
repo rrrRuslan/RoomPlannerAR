@@ -106,6 +106,20 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'updateAvailableMessage',
     'updateStoreCouldNotOpen',
     'updateInstallFromTestChannel',
+    'cameraExplanationTitle',
+    'cameraExplanationMessage',
+    'cameraExplanationMessageNoScans',
+    'cameraContinue',
+    'cameraSettingsTitle',
+    'cameraSettingsMessage',
+    'cameraCancel',
+    'cameraOpenSettings',
+    'cameraSettingsFailedTitle',
+    'cameraSettingsFailedMessageIos',
+    'cameraSettingsFailedMessageAndroid',
+    'cameraRestrictedTitle',
+    'cameraRestrictedMessage',
+    'cameraOk',
   };
 
   @override
@@ -275,6 +289,38 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String get updateInstallFromTestChannel =>
       pseudo(super.updateInstallFromTestChannel);
+  @override
+  String get cameraExplanationTitle => pseudo(super.cameraExplanationTitle);
+  @override
+  String get cameraExplanationMessage => pseudo(super.cameraExplanationMessage);
+  @override
+  String get cameraExplanationMessageNoScans =>
+      pseudo(super.cameraExplanationMessageNoScans);
+  @override
+  String get cameraContinue => pseudo(super.cameraContinue);
+  @override
+  String get cameraSettingsTitle => pseudo(super.cameraSettingsTitle);
+  @override
+  String get cameraSettingsMessage => pseudo(super.cameraSettingsMessage);
+  @override
+  String get cameraCancel => pseudo(super.cameraCancel);
+  @override
+  String get cameraOpenSettings => pseudo(super.cameraOpenSettings);
+  @override
+  String get cameraSettingsFailedTitle =>
+      pseudo(super.cameraSettingsFailedTitle);
+  @override
+  String get cameraSettingsFailedMessageIos =>
+      pseudo(super.cameraSettingsFailedMessageIos);
+  @override
+  String get cameraSettingsFailedMessageAndroid =>
+      pseudo(super.cameraSettingsFailedMessageAndroid);
+  @override
+  String get cameraRestrictedTitle => pseudo(super.cameraRestrictedTitle);
+  @override
+  String get cameraRestrictedMessage => pseudo(super.cameraRestrictedMessage);
+  @override
+  String get cameraOk => pseudo(super.cameraOk);
 }
 
 class PseudoLocalizationsDelegate
