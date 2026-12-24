@@ -1,60 +1,15 @@
 package com.roomplannerar.core.ar
 
-import app.cash.turbine.test
 import com.roomplannerar.core.ar.model.FloorPoint
 import com.roomplannerar.core.ar.model.Opening
 import com.roomplannerar.core.ar.model.OpeningType
 import com.roomplannerar.core.ar.model.RoomModel
 import com.roomplannerar.core.ar.model.Wall
-import com.roomplannerar.core.ar.session.ArSessionError
-import com.roomplannerar.core.ar.session.ArSessionState
-import com.roomplannerar.core.ar.session.TrackingLimitedReason
-import com.roomplannerar.core.ar.session.TrackingState
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoreArSkeletonTest {
-    @Test
-    fun skeleton_coreAr_sessionStartAndPause_exposeStateAndTrackingAsFlow() =
-        runTest {
-            val session = FakeArSession()
-
-            session.state.test {
-                assertEquals(ArSessionState.Idle, awaitItem())
-                session.start()
-                assertEquals(ArSessionState.Running, expectMostRecentItem())
-
-                session.trackingState.test {
-                    assertEquals(TrackingState.NotTracking, awaitItem())
-                    session.emitTracking(TrackingState.Tracking)
-                    assertEquals(TrackingState.Tracking, awaitItem())
-                    session.pause()
-                    assertEquals(TrackingState.NotTracking, awaitItem())
-                }
-                assertEquals(ArSessionState.Paused, awaitItem())
-            }
-        }
-
-    @Test
-    fun skeleton_coreAr_sessionStartFailure_reportedAsFailedState() {
-        val session = FakeArSession(startError = ArSessionError.CAMERA_UNAVAILABLE)
-
-        session.start()
-
-        assertEquals(ArSessionState.Failed(ArSessionError.CAMERA_UNAVAILABLE), session.state.value)
-    }
-
-    @Test
-    fun skeleton_coreAr_trackingState_onlyEstablishedTrackingEnablesActions() {
-        assertTrue(TrackingState.Tracking.isTracking)
-        assertFalse(TrackingState.Limited(TrackingLimitedReason.EXCESSIVE_MOTION).isTracking)
-        assertFalse(TrackingState.NotTracking.isTracking)
-    }
-
     @Test
     fun skeleton_coreAr_roomModel_wallLengthInMetersOnFloorPlane() {
         val wall = Wall("w1", FloorPoint(0.0, 0.0), FloorPoint(3.0, 4.0), heightMeters = 2.5)

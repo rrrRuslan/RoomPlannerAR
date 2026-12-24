@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.roomplannerar.feature.arentry.ArEntryRoute
 import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
 
@@ -31,7 +32,11 @@ fun RoomPlannerNavHost(modifier: Modifier = Modifier) {
             ),
     ) {
         composable<GalleryDestination> {
-            GalleryRoute(onOpenComingSoon = { navController.navigate(ComingSoonDestination) })
+            val openStub = { navController.navigate(ComingSoonDestination) }
+            // TODO(KAN-87, second PR): the AR screen instead of the stub.
+            ArEntryRoute(onOpenAr = { openStub() }) { creating, start ->
+                GalleryRoute(onOpenComingSoon = openStub, onCreate = start, creating = creating)
+            }
         }
         composable<ComingSoonDestination> {
             // Back to the gallery by name: a second tap must not remove the gallery as well.
