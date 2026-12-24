@@ -24,7 +24,7 @@ void main() {
       'android.permission.INTERNET',
       'android.permission.ACCESS_NETWORK_STATE',
     });
-    expect(permissions(removed: true), hasLength(15));
+    expect(permissions(removed: true), hasLength(16));
     expect(
       permissions(removed: true),
       contains('android.permission.RECORD_AUDIO'),
@@ -33,13 +33,24 @@ void main() {
 
   test('${name}_buildAllowlistForbidsWhatIsRemoved', () {
     final allowlist = gradle.substring(
-      gradle.indexOf('val allowedPermissions'),
+      gradle.indexOf('val requiredPermissions'),
       gradle.indexOf('abstract class CheckPermissions'),
     );
     for (final permission in permissions(removed: true)) {
       expect(allowlist, isNot(contains('"$permission"')));
     }
     expect(allowlist, contains('"android.permission.CAMERA"'));
+  });
+
+  test('${name}_buildRequiresWhatIsDeclared', () {
+    final start = gradle.indexOf('val requiredPermissions');
+    final required = RegExp(r'"([^"]+)"')
+        .allMatches(
+          gradle.substring(start, gradle.indexOf('val allowedPermissions')),
+        )
+        .map((match) => match.group(1))
+        .toSet();
+    expect(required, permissions(removed: false));
   });
 
   test('${name}_iOSPurposeDescriptions', () {
