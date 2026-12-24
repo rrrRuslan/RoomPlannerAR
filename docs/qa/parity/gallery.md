@@ -291,7 +291,7 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 | SC-2 | iPhone without LiDAR hides scans | Головний екран | Жодного елемента про скани | — | — | ✅ |
 | SC-3 | Android phone without Depth API shows scans | Телефон без Depth API | Вкладки є, сканування запускається | не перевірено: потрібен телефон | не перевірено: потрібен телефон | — |
 | SC-4 | Scans tab while ARCore services are missing | Емулятор без сервісів ARCore, «Add new scan» | Вкладка видима; запуск веде до встановлення ARCore | ✅ вкладка видима; встановлення ARCore — зріз 6 | ✅ так само | — |
-| SC-5 | Scans tab offline | Без мережі відкрити Scans | Локальні скани, можна почати сканування | не перевірено: офлайн вкладку Scans не відкривали | 🟡 скани видно; сканування — заглушка | не перевірено: потрібен iPhone з LiDAR |
+| SC-5 | Scans tab offline | Без мережі відкрити Scans | Локальні скани, можна почати сканування | 🟡 скани видно (прогін координатора 2026-12-24, режим «літак» на емуляторі); сканування — заглушка | 🟡 скани видно; сканування — заглушка | не перевірено: потрібен iPhone з LiDAR |
 
 Автотести:
 
@@ -378,7 +378,7 @@ DT-7 на Flutter iOS: прогін координатора 2026-12-24 на т�
 
 | Вимога | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|
-| Scans mode availability | SC-3: телефон без Depth API; SC-5: офлайн вкладку Scans не відкривали | SC-3: телефон без Depth API | SC-1, SC-5: iPhone з LiDAR |
+| Scans mode availability | SC-3: телефон без Depth API | SC-3: телефон без Depth API | SC-1, SC-5: iPhone з LiDAR |
 | Gallery accessibility | A-1…A-5: TalkBack | A-1…A-5: TalkBack | A-1…A-5: VoiceOver |
 | Gallery main screen | ✅ | ✅ | MS-2: iPhone з LiDAR; MS-4: офлайн на iPhone |
 | Designs and Scans tabs | ✅ | ✅ | вкладки на iOS вручну ще не бачили: iPhone з LiDAR |
