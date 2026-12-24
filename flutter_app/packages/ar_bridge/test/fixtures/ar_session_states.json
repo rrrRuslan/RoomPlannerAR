@@ -1,0 +1,53 @@
+{
+  "starting": {"session": "starting"},
+  "waitingForTracking": {
+    "session": "running",
+    "tracking": "initializing",
+    "setup": {"step": "startPosition", "actionsEnabled": false}
+  },
+  "startPosition": {
+    "session": "running",
+    "tracking": "normal",
+    "setup": {"step": "startPosition", "actionsEnabled": true}
+  },
+  "instructionMovingTooFast": {
+    "session": "running",
+    "tracking": "excessiveMotion",
+    "setup": {"step": "instruction"}
+  },
+  "scanning": {
+    "session": "running",
+    "tracking": "normal",
+    "setup": {"step": "scanning", "progressPercent": 25, "gridHint": "none"}
+  },
+  "scanningInTheDark": {
+    "session": "running",
+    "tracking": "insufficientLight",
+    "setup": {"step": "scanning", "progressPercent": 40, "gridHint": "none"}
+  },
+  "offTheGrid": {
+    "session": "running",
+    "tracking": "normal",
+    "setup": {"step": "scanning", "progressPercent": 40, "gridHint": "lookAtScannedArea"}
+  },
+  "restartOffered": {
+    "session": "running",
+    "tracking": "normal",
+    "setup": {"step": "scanning", "progressPercent": 40, "gridHint": "offerRestart"}
+  },
+  "completedAtAWhiteWall": {
+    "session": "running",
+    "tracking": "insufficientFeatures",
+    "setup": {"step": "completed"}
+  },
+  "readyForPlacement": {
+    "session": "running",
+    "tracking": "normal",
+    "setup": {"step": "readyForPlacement"}
+  },
+  "cameraUnavailable": {"session": "failed", "error": "cameraUnavailable"},
+  "cameraPermissionDenied": {"session": "failed", "error": "cameraPermissionDenied"},
+  "arNotAvailable": {"session": "failed", "error": "arNotAvailable"},
+  "runtimeFailed": {"session": "failed", "error": "runtimeFailed"},
+  "unknown": {"session": "failed", "error": "unknown"}
+}
