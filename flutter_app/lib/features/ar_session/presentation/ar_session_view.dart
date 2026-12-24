@@ -40,42 +40,52 @@ class ArSessionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = state.session;
-    if (session is ArSessionFailed) return _failed(context, session.error);
+    final failed = session is ArSessionFailed;
+    final light = Theme.of(context).brightness == Brightness.light;
     final scheme = Theme.of(context).colorScheme;
     final top = MediaQuery.paddingOf(context).top;
     final still = MediaQuery.disableAnimationsOf(context);
     return BannerInsetScope(
       extent: 0,
-      darkBanner: true,
+      darkBanner: !failed,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: failed && light
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
         child: Scaffold(
           body: Stack(
             fit: StackFit.expand,
             children: [
+              // In the tree for as long as the screen: "Starting" ends with
+              // the first camera frame, which only a view on screen gets.
+              // Opaque states lie over it.
               ExcludeSemantics(child: camera),
-              Align(
-                alignment: Alignment.topCenter,
-                child: IgnorePointer(
-                  child: Container(
-                    height: top + AppSpacing.xl,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [scheme.scrim, scheme.scrim.withAlpha(0)],
+              if (session is ArSessionFailed)
+                _failed(context, session.error)
+              else ...[
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: IgnorePointer(
+                    child: Container(
+                      height: top + AppSpacing.xl,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [scheme.scrim, scheme.scrim.withAlpha(0)],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              AnimatedSwitcher(
-                duration: Duration(milliseconds: still ? 100 : 200),
-                child: session is ArSessionStarting
-                    ? const _Starting()
-                    : const SizedBox.shrink(),
-              ),
-              SafeArea(child: _overCamera(context, still: still)),
+                AnimatedSwitcher(
+                  duration: Duration(milliseconds: still ? 100 : 200),
+                  child: session is ArSessionStarting
+                      ? const _Starting()
+                      : const SizedBox.shrink(),
+                ),
+                SafeArea(child: _overCamera(context, still: still)),
+              ],
             ],
           ),
         ),
@@ -161,25 +171,23 @@ class ArSessionView extends StatelessWidget {
   Widget _failed(BuildContext context, ArSessionError error) {
     final l10n = AppLocalizations.of(context);
     final stopped = error == ArSessionError.runtimeFailed;
-    return BannerInsetScope(
-      extent: 0,
-      child: Scaffold(
-        body: SafeArea(
-          child: ArAnnounced(
-            keepContent: true,
-            message: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
-            child: StateView(
-              icon: Icons.warning,
-              iconColor: Theme.of(context).colorScheme.error,
-              title: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
-              message: stopped
-                  ? l10n.arStoppedMessage
-                  : l10n.arStartFailedMessage,
-              primaryLabel: l10n.stateRetry,
-              onPrimary: onRetry,
-              secondaryLabel: l10n.arEntryClose,
-              onSecondary: onExit,
-            ),
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: ArAnnounced(
+          keepContent: true,
+          message: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
+          child: StateView(
+            icon: Icons.warning,
+            iconColor: Theme.of(context).colorScheme.error,
+            title: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
+            message: stopped
+                ? l10n.arStoppedMessage
+                : l10n.arStartFailedMessage,
+            primaryLabel: l10n.stateRetry,
+            onPrimary: onRetry,
+            secondaryLabel: l10n.arEntryClose,
+            onSecondary: onExit,
           ),
         ),
       ),
