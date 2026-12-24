@@ -34,6 +34,16 @@
       ]
     },
     {
+      "name": "arSessionSetup_startPositionStep_restartDuringTheInstruction",
+      "steps": [
+        {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "scan"},
+        {"expect": {"step": "instruction"}},
+        {"do": "restart"},
+        {"expect": {"step": "startPosition", "actionsEnabled": true}}
+      ]
+    },
+    {
       "name": "arSessionSetup_startPositionStep_instructionCountdownPauses",
       "steps": [
         {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
@@ -176,8 +186,10 @@
         },
         {"expect": {"step": "completed"}},
         {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},
+        {"do": "restart"},
         {"expect": {"step": "completed"}},
         {"do": "confirm"},
+        {"do": "restart"},
         {"expect": {"step": "readyForPlacement"}},
         {"do": "loseTracking", "seconds": 1},
         {"do": "track", "seconds": 1, "position": [0, 1.5, 0], "targets": [[0, 1.0, -2.5]]},

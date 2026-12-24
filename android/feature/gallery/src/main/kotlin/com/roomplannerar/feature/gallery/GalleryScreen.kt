@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
@@ -37,7 +38,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun GalleryRoute(
     onOpenComingSoon: () -> Unit,
+    /** An item of the "+" menu: the steps before AR are not the gallery's. */
+    onCreate: (GalleryItemKind) -> Unit,
     modifier: Modifier = Modifier,
+    /** Those steps are running: the actions show "Checking AR support" and ignore taps. */
+    creating: Boolean = false,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val page by viewModel.page.collectAsStateWithLifecycle()
@@ -52,8 +57,9 @@ fun GalleryRoute(
         viewModel::onAction,
         modifier,
         tab = page.tab,
-        launching = page.launching,
-        checkingAr = page.checkingAr,
+        launching = page.launching || creating,
+        onCreate = onCreate,
+        checkingAr = page.checkingAr || creating,
         grid = page.grid,
         selected = page.selected,
         deletion = page.deletion,
@@ -75,6 +81,7 @@ fun GalleryScreen(
     query: String = "",
     selected: ImmutableSet<String>? = null,
     deletion: DeletionState = DeletionState(),
+    onCreate: (GalleryItemKind) -> Unit = {},
 ) {
     val selecting = selected != null
     EndSelectionOnBack(selecting, onAction)
@@ -181,7 +188,7 @@ fun GalleryScreen(
                     }
                 },
                 busy = if (checkingAr) R.string.gallery_checking_ar else R.string.gallery_starting.takeIf { launching },
-                onOpen = open,
+                onCreate = onCreate,
                 modifier = bottom,
             )
         }

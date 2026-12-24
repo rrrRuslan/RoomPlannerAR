@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.designsystem.theme.Spacing
 
 private val FabSize = 56.dp
@@ -39,7 +40,7 @@ private val MenuMinWidth = 220.dp
 @Composable
 internal fun GalleryFab(
     @StringRes busy: Int?,
-    onOpen: () -> Unit,
+    onCreate: (GalleryItemKind) -> Unit,
     modifier: Modifier = Modifier,
     /** For previews of the open menu. */
     initiallyExpanded: Boolean = false,
@@ -71,13 +72,13 @@ internal fun GalleryFab(
             minWidth = MenuMinWidth,
             offset = DpOffset(0.dp, -Spacing.sm),
         ) {
-            val choose = {
+            val choose = { kind: GalleryItemKind ->
                 expanded = false
-                onOpen()
+                onCreate(kind)
             }
-            GalleryMenuRow(R.string.gallery_add_design, R.drawable.ic_weekend, onClick = choose)
+            GalleryMenuRow(R.string.gallery_add_design, R.drawable.ic_weekend) { choose(GalleryItemKind.Design) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            GalleryMenuRow(R.string.gallery_add_scan, R.drawable.ic_view_in_ar, onClick = choose)
+            GalleryMenuRow(R.string.gallery_add_scan, R.drawable.ic_view_in_ar) { choose(GalleryItemKind.Scan) }
         }
     }
 }

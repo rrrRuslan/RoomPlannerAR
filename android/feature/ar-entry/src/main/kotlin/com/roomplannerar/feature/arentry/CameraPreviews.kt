@@ -24,6 +24,12 @@ private fun CameraSettingsNotOpenedPreview() {
 
 @Preview
 @Composable
+private fun ServicesNeededPreview() {
+    RoomPlannerTheme { CameraDialogContent(CameraDialog.ServicesNeeded, onDismiss = {}, onOpenSettings = {}) }
+}
+
+@Preview
+@Composable
 private fun CameraBlockedPreview() {
     RoomPlannerTheme { CameraDialogContent(CameraDialog.BlockedByPolicy, onDismiss = {}, onOpenSettings = {}) }
 }

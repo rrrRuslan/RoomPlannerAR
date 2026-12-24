@@ -26,7 +26,7 @@ private fun GalleryStartingPreview() {
 private fun GalleryAddMenuPreview() {
     RoomPlannerTheme {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-            GalleryFab(busy = null, onOpen = {}, initiallyExpanded = true)
+            GalleryFab(busy = null, onCreate = {}, initiallyExpanded = true)
         }
     }
 }

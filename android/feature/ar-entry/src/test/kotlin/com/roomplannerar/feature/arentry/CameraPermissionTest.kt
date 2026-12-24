@@ -13,12 +13,14 @@ class CameraPermissionTest {
 
     private val flag by lazy { FileFlag(folder.root.resolve("flags/camera-denied")) }
 
-    /** A new object every time: nothing but the flag survives between actions. */
+    private val refused by lazy { FileFlag(folder.root.resolve("flags/camera-refused")) }
+
+    /** A new object every time: nothing but the flags survives between actions. */
     private fun status(
         granted: Boolean = false,
         rationale: Boolean = false,
         policy: Boolean = false,
-    ) = CameraPermission(flag).status(CameraFacts(granted, rationale, policy))
+    ) = CameraPermission(flag, refused).status(CameraFacts(granted, rationale, policy))
 
     @Test
     fun permissions_ExplanationPrecedesTheFirstSystemRequest_neverAskedIsRequestable() {
