@@ -138,7 +138,7 @@
 | Create actions on the main screen | gallery | KAN-28 | must | 6 | — | ✅ | ✅ | ✅ |
 | Gallery item card | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
 | Grouping by date | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
-| Gallery content loading | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
+| Gallery content loading | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Empty tab state | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Search by name | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | List and grid views | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
