@@ -9,6 +9,18 @@
   <string name="catalog_tap_to_retry">Tap to retry</string>
   <string name="catalog_offline_download">Internet connection is required to download this model</string>
   <string name="catalog_no_space">Not enough storage space to download this model</string>
+  <string name="catalog_filter">Filter</string>
+  <string name="catalog_filter_any">Any</string>
+  <string name="catalog_select_all">Select all</string>
+  <string name="catalog_clear_all">Clear All</string>
+  <string name="catalog_show">Show (%1$d)</string>
+  <string name="catalog_save">Save</string>
+  <string name="catalog_chip">%1$s: %2$s</string>
+  <string name="catalog_chip_count">%1$s: %2$d</string>
+  <string name="catalog_filter_empty_title">There are no items here!</string>
+  <string name="catalog_filter_empty_hint">Remove selected filters to view all items in the category</string>
+  <string name="catalog_replace_unavailable_title">No replacements available</string>
+  <string name="catalog_replace_unavailable_hint">There is no model that can take the place of this one.</string>
 
   <!-- Screen reader only. -->
   <string name="catalog_a11y_download_required">%1$s, download required</string>
@@ -17,4 +29,18 @@
   <string name="catalog_a11y_failed">%1$s, download failed</string>
   <string name="catalog_a11y_retry">Retry download</string>
   <string name="catalog_a11y_coming_soon">%1$s, coming soon</string>
+  <string name="catalog_a11y_type_any">%1$s, any</string>
+  <string name="catalog_a11y_remove_filter">Remove %1$s filter, %2$s</string>
+  <plurals name="catalog_a11y_type_selected">
+    <item quantity="one">%1$s, %2$d selected</item>
+    <item quantity="other">%1$s, %2$d selected</item>
+  </plurals>
+  <plurals name="catalog_a11y_tag_count">
+    <item quantity="one">%1$d tag</item>
+    <item quantity="other">%1$d tags</item>
+  </plurals>
+  <plurals name="catalog_a11y_results">
+    <item quantity="one">%1$d model shown</item>
+    <item quantity="other">%1$d models shown</item>
+  </plurals>
 </resources>

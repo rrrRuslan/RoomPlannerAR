@@ -13,26 +13,35 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.data.catalog.ModelCardState
+import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.LoadingState
+import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.OfflineState
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.snackbar.AppSnackbarHost
@@ -50,15 +59,21 @@ fun CategoryScreen(
     announcement: String? = null,
     listState: LazyListState = rememberLazyListState(),
 ) {
+    // The screen reader returns to "Filter" after the sheet.
+    val filterFocus = remember { FocusRequester() }
     val content = uiState as? CategoryUiState.Content
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             var barHeight by remember { mutableStateOf(0) }
             Column(Modifier.onSizeChanged { barHeight = it.height }) {
                 CatalogTopBar(
-                    title = content?.title.orEmpty(),
+                    title = content?.title ?: fallbackTitle(uiState),
                     onBack = { onAction(CategoryAction.Back) },
+                    actions = {
+                        if (content?.canFilter == true) FilterButton(filterFocus, onAction)
+                    },
                 )
+                if (content != null && content.chips.isNotEmpty()) FilterChips(content.chips, onAction)
             }
             // The banner stays below the lowest of the top controls.
             PublishTopBannerInset(with(LocalDensity.current) { barHeight.toDp() })
@@ -95,6 +110,56 @@ fun CategoryScreen(
         }
         AppSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
+    content?.sheet?.let { FilterSheet(it, onAction) }
+    FocusAfterSheet(content?.sheet != null, filterFocus)
+}
+
+/** Replacement without a category to name. */
+@Composable
+private fun fallbackTitle(state: CategoryUiState): String =
+    when (state) {
+        is CategoryUiState.Offline, CategoryUiState.Error, CategoryUiState.Unavailable -> {
+            stringResource(R.string.catalog_title)
+        }
+
+        else -> {
+            ""
+        }
+    }
+
+@Composable
+private fun FilterButton(
+    focus: FocusRequester,
+    onAction: (CategoryAction) -> Unit,
+) {
+    IconButton(onClick = { onAction(CategoryAction.OpenFilter) }, modifier = Modifier.focusRequester(focus)) {
+        Icon(
+            painter = painterResource(R.drawable.ic_catalog_filter_list),
+            contentDescription = stringResource(R.string.catalog_filter),
+            tint = AppTheme.extraColors.textAction,
+        )
+    }
+}
+
+@Composable
+private fun FocusAfterSheet(
+    open: Boolean,
+    focus: FocusRequester,
+) {
+    var wasOpen by remember { mutableStateOf(false) }
+    if (open) SideEffect { wasOpen = true }
+    ScreenReaderFocus(focus, key = open, enabled = !open && wasOpen)
+}
+
+@Composable
+private fun NoFilterResults(onAction: (CategoryAction) -> Unit) {
+    MessageState(
+        title = stringResource(R.string.catalog_filter_empty_title),
+        message = stringResource(R.string.catalog_filter_empty_hint),
+        iconRes = R.drawable.ic_catalog_search_off,
+        secondaryActionLabel = stringResource(R.string.catalog_clear_all),
+        onSecondaryAction = { onAction(CategoryAction.ClearApplied) },
+    )
 }
 
 @Composable

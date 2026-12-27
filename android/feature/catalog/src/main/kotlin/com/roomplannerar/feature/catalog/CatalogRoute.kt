@@ -14,8 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -27,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.roomplannerar.core.data.catalog.ModelInsertionTarget
+import com.roomplannerar.core.data.catalog.Surface
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -39,22 +42,41 @@ internal data object RoomsDestination
 internal data class CategoryDestination(
     val categoryId: String,
     val roomId: String? = null,
+    /** A [Surface] name: set for a replacement. */
+    val surface: String? = null,
+    val holdsItems: Boolean = false,
+    val standsOnAnother: Boolean = false,
+)
+
+/** What the editor knows about the placed model that is replaced ("Model replacement selection"). */
+data class ReplacementRequest(
+    /** The category of the placed model. */
+    val categoryId: String,
+    val surface: Surface,
+    /** Other models stand on it. */
+    val holdsItems: Boolean = false,
+    /** It stands on another model. */
+    val standsOnAnother: Boolean = false,
 )
 
 /**
  * The catalog: rooms and categories, then the models of a category. A chosen model goes to [target] once its file is
  * ready, and [onClose] follows; [onClose] is also "Back" without a choice.
+ *
+ * With [replacement] the catalog is one list: the models that can take the place of a placed one.
  */
 @Composable
 fun CatalogRoute(
     target: ModelInsertionTarget,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    replacement: ReplacementRequest? = null,
 ) {
     CatalogHost(
         target = target,
         onClose = onClose,
         modifier = modifier,
+        replacement = replacement,
         catalogViewModel = { hiltViewModel() },
         categoryViewModel = { hiltViewModel() },
     )
@@ -68,12 +90,24 @@ internal fun CatalogHost(
     catalogViewModel: @Composable () -> CatalogViewModel,
     categoryViewModel: @Composable () -> CategoryViewModel,
     modifier: Modifier = Modifier,
+    replacement: ReplacementRequest? = null,
 ) {
     val navController = rememberNavController()
     val reduceMotion = rememberReduceMotion()
+    val start: Any =
+        replacement?.let {
+            CategoryDestination(
+                categoryId = it.categoryId,
+                surface = it.surface.name,
+                holdsItems = it.holdsItems,
+                standsOnAnother = it.standsOnAnother,
+            )
+        } ?: RoomsDestination
+    // The card the screen reader returns to.
+    var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
     NavHost(
         navController = navController,
-        startDestination = RoomsDestination,
+        startDestination = start,
         modifier = modifier,
         enterTransition = { if (reduceMotion) EnterTransition.None else fadeIn() },
         exitTransition = { if (reduceMotion) ExitTransition.None else fadeOut() },
@@ -81,9 +115,11 @@ internal fun CatalogHost(
         composable<RoomsDestination> {
             CatalogDestinationContent(
                 viewModel = catalogViewModel(),
+                returnFocusId = lastOpened,
                 onOpenCategory = { categoryId, roomId ->
                     // A second tap during the transition opens nothing more.
                     if (navController.currentDestination?.hasRoute<RoomsDestination>() == true) {
+                        lastOpened = categoryId
                         navController.navigate(CategoryDestination(categoryId, roomId))
                     }
                 },
@@ -94,7 +130,13 @@ internal fun CatalogHost(
             CategoryDestinationContent(
                 viewModel = categoryViewModel(),
                 target = target,
-                onBack = { navController.popBackStack(RoomsDestination, inclusive = false) },
+                onBack = {
+                    if (replacement == null) {
+                        navController.popBackStack(RoomsDestination, inclusive = false)
+                    } else {
+                        onClose()
+                    }
+                },
                 onInserted = onClose,
             )
         }
@@ -104,15 +146,20 @@ internal fun CatalogHost(
 @Composable
 private fun CatalogDestinationContent(
     viewModel: CatalogViewModel,
+    returnFocusId: String?,
     onOpenCategory: (categoryId: String, roomId: String) -> Unit,
     onClose: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(onBack = onClose)
+    val returnFocus = remember { FocusRequester() }
+    ScreenReaderFocus(returnFocus, key = Unit, enabled = returnFocusId != null && state is CatalogUiState.Content)
     CompositionLocalProvider(LocalPictureLoader provides rememberPictureLoader(viewModel)) {
         CatalogScreen(
             uiState = state,
             listState = rememberLazyListState(),
+            returnFocus = returnFocus,
+            returnFocusId = returnFocusId,
             onAction = { action ->
                 when (action) {
                     CatalogAction.Back -> {
@@ -176,9 +223,19 @@ private fun CategoryDestinationContent(
             viewModel.messages.collect { message ->
                 val text =
                     when (message) {
-                        CategoryMessage.OfflineDownload -> resources.getString(R.string.catalog_offline_download)
-                        CategoryMessage.NoSpace -> resources.getString(R.string.catalog_no_space)
-                        is CategoryMessage.ResultsShown -> null
+                        CategoryMessage.OfflineDownload -> {
+                            resources.getString(R.string.catalog_offline_download)
+                        }
+
+                        CategoryMessage.NoSpace -> {
+                            resources.getString(R.string.catalog_no_space)
+                        }
+
+                        is CategoryMessage.ResultsShown -> {
+                            val count = message.count
+                            announcement = resources.getQuantityString(R.plurals.catalog_a11y_results, count, count)
+                            null
+                        }
                     }
                 if (text != null) {
                     // One at a time: a new one replaces the shown one.
@@ -196,7 +253,11 @@ private fun CategoryDestinationContent(
             cards = readCards,
             snackbar = snackbar,
             announcement = announcement,
-            onAction = { action -> if (action == CategoryAction.Back) leave() else viewModel.onAction(action) },
+            onAction = { action ->
+                // Said again when the next change gives the same number.
+                if (action !is CategoryAction.SelectModel) announcement = null
+                if (action == CategoryAction.Back) leave() else viewModel.onAction(action)
+            },
         )
     }
 }
