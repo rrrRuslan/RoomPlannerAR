@@ -193,4 +193,77 @@ void main() {
       then: (s) => s.open(tester, 'Sofas'),
     );
   });
+
+  testWidgets('modelCatalog_golden_noReplacements', (tester) async {
+    await golden(
+      tester,
+      CatalogScreens(
+        replacement: (
+          surface: PlacementSurface.ceiling,
+          holdsItems: false,
+          standsOnItem: false,
+        ),
+        replacedCategory: sofas,
+      ),
+      'replacement_unavailable',
+    );
+  });
+
+  testWidgets('modelCatalog_golden_noCategories', (tester) async {
+    final menu = menuJson(rooms: [roomJson(kitchen, 'Kitchen')]);
+    await golden(
+      tester,
+      CatalogScreens(state: CatalogState.content(testCatalog(menu: menu))),
+      'catalog_noCategories',
+    );
+  });
+
+  for (final (suffix, mode) in [
+    ('', ThemeMode.light),
+    ('_dark', ThemeMode.dark),
+  ]) {
+    testWidgets('modelCatalog_golden_tagIcons$suffix', (tester) async {
+      final tags = tagsJson();
+      for (final tag in (tags['tags'] as List).cast<Map<String, dynamic>>()) {
+        tag['iconUrl'] = 'https://files.example/icon/${tag['id']}';
+      }
+      await golden(
+        tester,
+        CatalogScreens(
+          themeMode: mode,
+          state: CatalogState.content(testCatalog(tags: tags)),
+          pictures: {
+            for (final id in [tKitchen, tBedroom, tOffice])
+              'icon/$id': pictures.values.first,
+          },
+        ),
+        'filter_tagIcons$suffix',
+        then: (s) async {
+          await s.open(tester, 'Sofas');
+          await tap(tester, find.byTooltip('Filter'));
+          await tap(tester, find.text('Room'));
+        },
+      );
+    });
+  }
+
+  testWidgets('modelCatalog_golden_errorDark', (tester) async {
+    await golden(
+      tester,
+      CatalogScreens(
+        state: const CatalogState.error(),
+        themeMode: ThemeMode.dark,
+      ),
+      'catalog_error_dark',
+    );
+  });
+
+  testWidgets('modelCatalog_golden_longTitleIos', (tester) async {
+    await golden(
+      tester,
+      CatalogScreens(platform: TargetPlatform.iOS),
+      'catalog_longTitle_ios',
+      textScale: 3,
+    );
+  });
 }

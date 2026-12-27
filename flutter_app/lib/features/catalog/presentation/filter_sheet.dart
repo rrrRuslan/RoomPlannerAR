@@ -304,7 +304,8 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             Container(
               width: 24,
               height: 24,
-              clipBehavior: Clip.antiAlias,
+              // Room icons are line art, not a swatch: no circle to clip to.
+              clipBehavior: type.isRoom ? Clip.none : Clip.antiAlias,
               // Colours and materials are round, with a rim so that white
               // and black do not vanish.
               foregroundDecoration: type.isRoom

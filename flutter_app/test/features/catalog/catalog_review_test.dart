@@ -450,4 +450,21 @@ void main() {
       greaterThan(tester.getSize(find.byType(AspectRatio).at(1)).height),
     );
   });
+
+  testWidgets('modelCatalog_tagFiltering_roomTagsWithIcons', (tester) async {
+    final tags = tagsJson();
+    for (final tag in (tags['tags'] as List).cast<Map<String, dynamic>>()) {
+      tag['iconUrl'] = 'https://files.example/icon/${tag['id']}';
+    }
+    await openSofas(
+      tester,
+      CatalogScreens(state: CatalogState.content(testCatalog(tags: tags))),
+    );
+    await openFilter(tester);
+
+    await tap(tester, find.text('Room'));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('kitchen'), findsOneWidget);
+  });
 }
