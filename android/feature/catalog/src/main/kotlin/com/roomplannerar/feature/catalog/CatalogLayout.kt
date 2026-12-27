@@ -60,7 +60,7 @@ internal fun gridColumns(
 ): Int =
     when {
         fontScale > ONE_COLUMN_FONT_SCALE -> 1
-        fontScale > TWO_COLUMNS_FONT_SCALE || width < NarrowWidth -> 2
+        fontScale >= TWO_COLUMNS_FONT_SCALE || width < NarrowWidth -> 2
         else -> COLUMNS
     }
 

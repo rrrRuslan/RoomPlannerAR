@@ -138,9 +138,15 @@ class NamePlateTest {
     fun modelCatalog_categoryModelList_modelNamesKeepTheirWords() = none(1f, Spacing.sm)
 
     @Test
-    fun modelCatalog_catalogScreensAreAccessible_modelNamesInThreeColumnsAtTheLargestScale() {
-        // At 1.3 "Contemporary" is wider than the tile even at 80 %: the only word of the catalog that still breaks.
-        assertEquals(listOf("Contemporary Sleek"), broken(1.3f, Spacing.sm))
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale115() = none(1.15f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesInTwoColumnsFromScale13() = none(1.3f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_twoColumnsStartAtScale13() {
+        assertEquals(3, gridColumns(1.29f, SCREEN))
+        assertEquals(2, gridColumns(1.3f, SCREEN))
     }
 
     @Test
