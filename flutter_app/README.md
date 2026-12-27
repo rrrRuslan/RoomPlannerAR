@@ -25,6 +25,17 @@ Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not co
 
 The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (iOS simulator); on the Android emulator use `http://10.0.2.2:8080`.
 
+Local HTTPS (Caddy): `--dart-define=API_BASE_URL=https://localhost:8443` together with `--dart-define=DEV_CA_BASE64=<PEM of the local CA in base64>`; commands and the export of `root.crt` are in [`docs/runbooks/backend-dev.md`](../docs/runbooks/backend-dev.md). Debug and profile builds add this CA to the system ones (`lib/core/network/dev_ca.dart`); a wrong value stops the app at startup; verification is never turned off.
+
+A release build ignores the define. Checked on the build (tests always run in debug): with the define given, the first command must print `0`, and the second, a control, must not.
+
+```sh
+CA=$(base64 -i ~/Desktop/roomplanner-dev-root.crt | tr -d '\n')
+flutter build apk --release --dart-define=API_BASE_URL=https://release-check.invalid --dart-define=DEV_CA_BASE64=$CA
+unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c "${CA:0:40}"
+unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c 'release-check.invalid'
+```
+
 ## Backup and cleartext (Android)
 
 - Auto Backup to the cloud is off; device-to-device transfer (Android 12+) is allowed (`res/xml/data_extraction_rules.xml`). Android 11 and older use `res/xml/backup_rules.xml`, which excludes everything, so transfer there is not available.
