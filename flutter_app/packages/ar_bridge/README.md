@@ -10,6 +10,7 @@ Status: the device capability profile works on both platforms (KAN-63), Android 
 | --- | --- | --- | --- |
 | `ArBridge().readCapabilityProfile()` | `DeviceCapabilityProfile`: AR support, AR services, depth, designs, scan methods, occlusion | `android/core/ar` (ARCore) | ARKit: world tracking and LiDAR |
 | `ArBridge().installArServices()` | `ArServicesInstallResult`: `ready`, `declined`, `failed`, `offline` | official ARCore flow on Google Play | not needed: the profile never asks for it |
+| `ArBridge().checkModelFile(path)` | `ModelFileCheck`: `ready`, `damaged`, `notChecked` | GLB, `android/core/ar` (Filament) | USDZ, RealityKit; also in the simulator |
 | `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | `android/core/ar` (`ArSessionModel`) | ARKit; in the simulator `arNotAvailable` |
 | `ArView()` | Camera and scan grid of the open session (platform view) | `ArSessionView` of `android/core/ar` on SceneView | RealityKit `ARView` |
 
@@ -25,6 +26,24 @@ The profile is one value and is not cached: read it at launch, before every entr
 `installArServices()` completes when the user is back in the app and never throws. After it read the profile again; `declined` needs an explanation that AR needs the services, `failed` and `offline` need "Retry".
 
 `depth` is `unknown` on Android until the AR services are installed and the camera permission is granted: ARCore answers only through a session. With `com.google.ar.core` = `required` in the app manifest ARCore assumes a compatible device; see `android/core/ar/README.md`.
+
+### Check of a model file
+
+`checkModelFile(path)` says whether a downloaded catalog model opens as a 3D model. Call it after the SHA-256 check, before the file is kept as ready. It needs no AR and no camera and never throws.
+
+| `ModelFileCheck` | Do |
+| --- | --- |
+| `ready` | Keep the file; it can be inserted |
+| `damaged` | The problem is in the file: delete it, show the error with "Retry" |
+| `notChecked` | Not damage: the file could not be read, no memory, the engine did not start, or the app was in the background (iOS). Do not delete the file and do not report it as damaged; check later |
+
+- On iOS the name must end in `.usdz`, also for a temporary file: RealityKit refuses every other extension (`notChecked`).
+- Do not change the file until the call completes. Files are checked one after another. Dart cannot cancel a check: ignore the result.
+- Both sides check in the same order: the structure (lengths, offsets), every texture (JPEG or PNG, up to 4096 px), then the engine that will show the model: it must open the file, with a visible mesh and a size above zero on every axis.
+- The first two steps are needed because the engines do not report the problem: Filament ends the process on wrong lengths, RealityKit opens a file cut in half and leaves the textures out.
+- Only what the catalog contract allows is accepted (`contracts/catalog/README.md`).
+- Android runs nothing on the main thread. On iOS only the RealityKit call and the look at the finished entity run there, the reading and decoding do not.
+- Not found: small damage inside the pixels of a JPEG that still decodes. SHA-256 covers it.
 
 ### AR session of a new design
 
@@ -73,7 +92,7 @@ Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` a
 
 | Kind | Name | Payload |
 | --- | --- | --- |
-| Method channel | `com.roomplannerar.ar_bridge/methods` | `getCapabilityProfile` -> map, examples in `test/fixtures/capability_profiles.json`; `installArServices` (Android) -> string, `test/fixtures/ar_services_install_results.json` |
+| Method channel | `com.roomplannerar.ar_bridge/methods` | `getCapabilityProfile` -> map, examples in `test/fixtures/capability_profiles.json`; `installArServices` (Android) -> string, `test/fixtures/ar_services_install_results.json`; `checkModelFile` (path) -> string, `test/fixtures/model_file_checks.json` |
 | | | `openSession`, `closeSession`, `scan`, `skip`, `confirm`, `restart` -> null; `startViewSnapshot` -> bytes or null. `openSession` on a failed session is the retry |
 | Event channel | `com.roomplannerar.ar_bridge/session_events` | the whole state on every change, `test/fixtures/ar_session_states.json`; nothing is replayed on listen, `openSession` sends `starting` first |
 | Platform view | `com.roomplannerar.ar_bridge/ar_view` | no creation params yet |
@@ -87,7 +106,7 @@ Plain method/event channels are used instead of the Pigeon setup from the Flutte
 
 ### Android and core:ar
 
-`android/build.gradle.kts` compiles the directories `capability`, `session`, `setup` and `view` of `android/core/ar` as extra source directories, and its test fixtures (`FakeArSession`) in the tests: one implementation, no copy. `di` (Hilt) and `model` are left out. The alternatives cost more:
+`android/build.gradle.kts` compiles the directories `capability`, `modelfile`, `session`, `setup` and `view` of `android/core/ar` as extra source directories, and its test fixtures (`FakeArSession`) in the tests: one implementation, no copy. `di` (Hilt) and `model` are left out. The alternatives cost more:
 
 - The Gradle module cannot be included as is: it needs the convention plugins, the version catalog and the AGP / Kotlin versions of the `android/` build, which differ from the Flutter host.
 - An AAR has to be built and published before every Flutter build, and its version kept in sync.
@@ -146,5 +165,6 @@ AR does not run in the Android emulator or the iOS simulator. To check on device
 - iPhone without LiDAR: `supported`, depth `unsupported`, no scan methods, no occlusion.
 - Android with / without Depth API, camera permission granted: `supported`, `guidedCorners`, occlusion only with Depth API.
 - iOS simulator: `unsupported` (expected).
+- `checkModelFile` on both phones: catalog files are `ready`; on iOS also when the app goes to the background during the check.
 - Android AR session: the camera and the grid are visible under the Flutter controls, buttons get the touches, the grid stays in place after the background, no crash after closing and opening again.
 - Android without the AR services, and with an old version: install, decline, interrupt the download, no network; the result of `installArServices()` and the return to the app.

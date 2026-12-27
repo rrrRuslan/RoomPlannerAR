@@ -5,6 +5,7 @@ import 'ar_services_install_result.dart';
 import 'ar_session.dart';
 import 'ar_session_state.dart';
 import 'device_capability_profile.dart';
+import 'model_file_check.dart';
 
 /// Dart entry point of the native AR plugin.
 ///
@@ -54,6 +55,29 @@ class ArBridge {
       );
     } on Exception {
       return ArServicesInstallResult.failed;
+    }
+  }
+
+  /// Whether a downloaded catalog model opens as a 3D model: GLB on Android,
+  /// USDZ on iOS. Call it after the SHA-256 check, before the file is kept as
+  /// ready. No AR and no camera are needed.
+  ///
+  /// iOS opens only files whose name ends in `.usdz`: keep the extension on a
+  /// temporary file too. Do not change the file until the call completes; files
+  /// are checked one after another. A result nobody needs any more can be
+  /// ignored. Never throws: a broken answer is [ModelFileCheck.notChecked].
+  Future<ModelFileCheck> checkModelFile(String path) async {
+    try {
+      final result = await _methods.invokeMethod<Object?>(
+        ArBridgeMethods.checkModelFile,
+        path,
+      );
+      return ModelFileCheck.values.firstWhere(
+        (value) => value.name == result,
+        orElse: () => ModelFileCheck.notChecked,
+      );
+    } on Exception {
+      return ModelFileCheck.notChecked;
     }
   }
 

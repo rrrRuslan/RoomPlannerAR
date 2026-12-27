@@ -13,6 +13,8 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
   static let eventChannelName = "com.roomplannerar.ar_bridge/session_events"
   static let arViewType = "com.roomplannerar.ar_bridge/ar_view"
 
+  private let modelFiles = ModelFileChecker(
+    isInBackground: { UIApplication.shared.applicationState == .background })
   private var eventSink: FlutterEventSink?
   private var session: ArKitSession?
   private weak var viewContainer: ArViewContainer?
@@ -26,12 +28,26 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
       name: eventChannelName, binaryMessenger: registrar.messenger())
     events.setStreamHandler(instance)
     registrar.register(ArViewFactory(plugin: instance), withId: arViewType)
+    // Only a published plugin gets detachFromEngine.
+    registrar.publish(instance)
+  }
+
+  public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    modelFiles.cancelAll()
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "getCapabilityProfile":
       return result(DeviceCapabilityProfile.current().wire)
+    case "checkModelFile":
+      guard let path = call.arguments as? String else {
+        return result(ModelFileCheck.notChecked.rawValue)
+      }
+      Task { [modelFiles] in
+        result(await modelFiles.check(URL(fileURLWithPath: path)).rawValue)
+      }
+      return
     case "startViewSnapshot":
       return result(session?.startViewSnapshot.map(FlutterStandardTypedData.init(bytes:)))
     case "openSession": openSession()
