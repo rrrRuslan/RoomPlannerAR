@@ -54,21 +54,21 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 
 ## gallery / Create actions on the main screen
 
-Рядок зрізу 6: у матриці не оновлюється.
+Рядок зрізу 6. Прогін на телефонах 2026-12-24/25 (Pixel 6, iPhone 16 Pro); докази — [`ar-session-setup.md`](ar-session-setup.md).
 
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
-| CR-1 | Scans available | «+» → «Add new design»; «+» → «Add new scan» | Меню з двома пунктами; пункт запускає потік | 🟡 меню є; замість потоків заглушка | 🟡 так само | не перевірено: потрібен iPhone з LiDAR |
-| CR-2 | iPhone without LiDAR | «+» на iPhone без LiDAR | Одразу новий дизайн | — | — | ✅ одразу новий дизайн (заглушка, зріз 6); свайп від краю повертає |
-| CR-3 | Double tap while starting | Двічі поспіль натиснути пункт меню | Один екран; «+» показує стан виконання | 🟡 відкрився один екран; спінер не спостерігався | 🟡 так само | не перевірено |
-| CR-4 | Start fails before AR opens | Відхилити камеру, почати дизайн | Поведінка `permissions` і `device-support`, «+» знову доступна | зріз 6 | зріз 6 | зріз 6 |
+| CR-1 | Scans available | «+» → «Add new design»; «+» → «Add new scan» | Меню з двома пунктами; пункт запускає потік | ✅ меню, дизайн відкриває AR; потік скану — зріз 8 | ✅ так само | ✅ дизайн з «+» (слова техліда, меню окремо не фіксували); скан — зріз 8 |
+| CR-2 | iPhone without LiDAR | «+» на iPhone без LiDAR | Одразу новий дизайн | — | — | ✅ симулятор 2026-12-24 (тоді заглушка) |
+| CR-3 | Double tap while starting | Двічі поспіль натиснути пункт меню | Один екран; «+» показує стан виконання | ✅ один екран; спінер — авто | ✅ так само | авто |
+| CR-4 | Start fails before AR opens | Відхилити камеру, почати дизайн | Поведінка `permissions` і `device-support`, «+» знову доступна | ✅ | ✅ | ✅ слова техліда |
 
 Автотести:
 
 - CR-1: `UI` `gallery_createActionsOnTheMainScreen_menuOffersDesignAndScan`; Flutter `create`: `gallery_createActions_menuItemOpensStub_$item`
 - CR-2: Flutter `create`: `gallery_createActions_iPhoneWithoutLidarStartsAtOnce`
 - CR-3: `VM` `gallery_createActionsOnTheMainScreen_onlyOneLaunchUntilTheScreenIsShownAgain`, `UI` `gallery_createActionsOnTheMainScreen_nothingReactsWhileStarting`; Flutter `create`: `gallery_createActions_doubleTapOpensOneScreen`
-- CR-4: немає
+- CR-4: Flutter `ar_entry_host_test.dart` `gallery_createActions_progressWhileTheStepsRun` (відмова від сервісів ARCore, далі «+» доступна)
 
 ## gallery / Gallery item card
 
@@ -121,7 +121,7 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
 | EM-1 | No designs | «Delete All» на Designs | «0 items», «There are no designs here!» з підказкою, «+» доступна. Референс: текст вшитий у картинку (свідома відмінність 5) | ✅ | ✅ | ✅ |
-| EM-2 | No scans | Спорожнити Scans | Порожній стан саме про скани | ✅ | ✅ | авто |
+| EM-2 | No scans | Спорожнити Scans | Порожній стан саме про скани | ✅ | ✅ | 🟡 лише автотест; потрібен iPhone з LiDAR |
 | EM-3 | Last item deleted | На Scans лишити один елемент і видалити | Порожній стан цієї вкладки | ✅ | ✅ | ✅ «Delete All» |
 
 Автотести:
@@ -137,12 +137,12 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 | SR-1 | Matching items | Ввести «KITCH» | «Kitchen», «Old kitchen», лічильник M/N однаковий на всіх пристроях (свідома відмінність 6) | ✅ 2/7 | ✅ 2/6 | ✅ «Kit», 2/6 |
 | SR-2 | Single item in the tab | Один скан, ввести частину назви | «1/1 item matched your search» | ✅ | ✅ | авто |
 | SR-3 | No results | На Scans ввести «zzz» | «0/N …», «No scans found» і підказка | ✅ | ✅ | ✅ на Designs: «0/4 …», «No designs found» |
-| SR-4 | Query kept across tabs | Ввести «room», перейти на Scans | Запит і фільтр лишаються | ✅ | ✅ | авто; вручну потрібен iPhone з LiDAR |
-| SR-5 | Query kept, target tab empty | Спорожнити Scans, ввести «room» на Designs, перейти | Порожній стан вкладки, не «немає результатів» | ✅ | ✅ | авто; вручну потрібен iPhone з LiDAR |
+| SR-4 | Query kept across tabs | Ввести «room», перейти на Scans | Запит і фільтр лишаються | ✅ | ✅ | 🟡 лише автотест; потрібен iPhone з LiDAR |
+| SR-5 | Query kept, target tab empty | Спорожнити Scans, ввести «room» на Designs, перейти | Порожній стан вкладки, не «немає результатів» | ✅ | ✅ | 🟡 лише автотест; потрібен iPhone з LiDAR |
 | SR-6 | Back on Android during search | «Назад» двічі | Перше ховає клавіатуру, друге очищає запит | ✅ | ✅ | — |
 | SR-7 | Scrolling the results | Прокрутити список з клавіатурою | Клавіатура ховається, запит лишається | ✅ | ✅ | ✅ |
 | SR-8 | Query typed in a scrolled list | Прокрутити донизу, ввести «kit» | Список з початку: лічильник і перші збіги | ✅ | ✅ | ✅ (2026-12-23, попередня збірка; сьогодні авто) |
-| SR-9 | Search offline | Без мережі шукати | Працює | ✅ | ✅ | авто |
+| SR-9 | Search offline | Без мережі шукати | Працює | ✅ | ✅ | 🟡 лише автотест; потрібен iPhone офлайн |
 
 Автотести:
 
@@ -160,7 +160,7 @@ Android завжди має вкладки (`gallery.md` §1.4), тому їх �
 | Кейс | Сценарій OpenSpec | Кроки | Очікуваний результат і перевірки | Android | Flutter Android | Flutter iOS |
 |---|---|---|---|---|---|---|
 | VW-1 | Switch to grid | Меню → «View as Grid» | Сітка з тими самими групами; пункт стає «View as List» і навпаки | ✅ | ✅ | ✅ сітка, пункт стає «View as List»; назад — авто |
-| VW-2 | View kept across tabs | Увімкнути сітку, перейти на іншу вкладку | Теж сітка | ✅ | ✅ | авто; вручну потрібен iPhone з LiDAR |
+| VW-2 | View kept across tabs | Увімкнути сітку, перейти на іншу вкладку | Теж сітка | ✅ | ✅ | 🟡 лише автотест; потрібен iPhone з LiDAR |
 
 Автотести:
 
@@ -383,6 +383,9 @@ DT-7 на Flutter iOS: прогін координатора 2026-12-24 на т�
 | Gallery main screen | ✅ | ✅ | MS-2: iPhone з LiDAR; MS-4: офлайн на iPhone |
 | Designs and Scans tabs | ✅ | ✅ | вкладки на iOS вручну ще не бачили: iPhone з LiDAR |
 | Gallery updates after deletion | ✅ | ✅ | UP-3: офлайн на iPhone |
+| Search by name | ✅ | ✅ | SR-4, SR-5: iPhone з LiDAR; SR-9: офлайн на iPhone |
+| List and grid views | ✅ | ✅ | VW-2: iPhone з LiDAR |
+| Empty tab state | ✅ | ✅ | EM-2: iPhone з LiDAR |
 
 **Перенесені рядки** (ADR-011 п. 1.3 і п. 2, рішення техліда 2026-12-24), у матриці лишаються 🟡 і в підсумок зрізу 3 не входять:
 
@@ -421,12 +424,14 @@ DT-7 на Flutter iOS: прогін координатора 2026-12-24 на т�
 | 5 | Спорожнити Scans | Порожній стан саме про скани (EM-2) | |
 | 6 | Режим «літак», відкрити Scans, «+», «Add new scan» | Локальні скани видно, запуск не блокується мережею; зараз відкривається заглушка (SC-5) | |
 | 7 | VoiceOver на картці скану в режимі вибору | Назва, дата, «вибрано» (A-1) | |
+| 8 | Ввести «room» на Designs, перейти на Scans; потім те саме з порожніми Scans | Запит лишається; порожній стан вкладки (SR-4, SR-5) | |
 
 ### iPhone без LiDAR (Flutter)
 
 | № | Крок | Очікуваний результат | Результат |
 |---|---|---|---|
 | 1 | Режим «літак», перезапустити | Ті самі елементи, лише банер «Internet connection lost» (MS-4, LD-5) | |
+| 1а | Там же шукати за частиною назви | Пошук працює (SR-9) | |
 | 2 | Там же видалити один дизайн | Видалено, лічильник і групи оновились (UP-3) | |
 | 3 | VoiceOver, режим вибору, фокус на вибраній картці | Назва, дата, «вибрано» (A-1) | |
 | 4 | VoiceOver, «Delete All», підтвердити | Порожній стан озвучується, фокус на лічильнику (A-2, A-3) | |
