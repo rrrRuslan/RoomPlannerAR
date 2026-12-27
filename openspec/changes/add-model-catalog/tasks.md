@@ -16,8 +16,8 @@
 
 ## 2. backend-dev
 
-- [ ] 2.1 Видача даних каталогу за 1.1 у складі стартових даних: читання згенерованих документів за розділом 4 `contracts/catalog/README.md`; документ, файлів якого бракує на диску, не публікується. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
-- [ ] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_modelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл) і `modelCatalog_modelIsDownloadedOnFirstSelection_missingFileReturnsNotFound` (404 для відсутнього файлу)
+- [x] 2.1 Видача даних каталогу за 1.1 у складі стартових даних: читання згенерованих документів за розділом 4 `contracts/catalog/README.md`; документ, файлів якого бракує на диску, не публікується. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
+- [x] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_modelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл) і `modelCatalog_modelIsDownloadedOnFirstSelection_missingFileReturnsNotFound` (404 для відсутнього файлу)
 
 ## 3. ui-designer
 
