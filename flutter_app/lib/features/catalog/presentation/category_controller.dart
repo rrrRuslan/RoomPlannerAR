@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
+import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 import 'package:room_planner_ar/features/catalog/domain/tag_filter.dart';
+import 'package:room_planner_ar/features/catalog/presentation/model_downloads.dart';
 
 part 'category_controller.freezed.dart';
 part 'category_controller.g.dart';
@@ -31,11 +35,18 @@ sealed class CategoryState with _$CategoryState {
 /// category starts from the room tag again.
 @riverpod
 class CategoryController extends _$CategoryController {
+  late ModelList _list;
   Set<String> _applied = {};
   FilterDraft? _draft;
 
   @override
   CategoryState build(String categoryId, String roomId) {
+    final downloads = ref.read(modelDownloadsProvider.notifier);
+    final list = _list = downloads.openList(categoryId);
+    // Another provider must not change inside a life-cycle callback.
+    ref.onDispose(() => Future.microtask(() => downloads.closeList(list)));
+    Future.microtask(downloads.refresh).ignore();
+
     final catalog = ref.read(catalogProvider);
     final tagId = catalog is CatalogContent
         ? catalog.catalog.room(roomId)?.tagId
@@ -70,6 +81,13 @@ class CategoryController extends _$CategoryController {
           : filterModels(all, _draft!.current, types).length,
     );
   }
+
+  /// Call as soon as the user goes back: the screen is disposed only after
+  /// its exit transition, and a download may end during it.
+  void leave() => ref.read(modelDownloadsProvider.notifier).closeList(_list);
+
+  Future<SelectOutcome> select(CatalogModel model) =>
+      ref.read(modelDownloadsProvider.notifier).select(_list, model);
 
   /// "×" of a chip.
   void removeGroup(TagGroup group) {

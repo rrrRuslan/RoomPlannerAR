@@ -1,13 +1,24 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_planner_ar/core/files/sha256.dart';
+import 'package:room_planner_ar/core/network/dio_provider.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/core/storage/local_text.dart';
+import 'package:room_planner_ar/features/catalog/data/catalog_image_store.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
+import 'package:room_planner_ar/features/catalog/data/model_file_store.dart';
+import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
+import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
+import 'package:room_planner_ar/features/catalog/presentation/model_downloads.dart';
 import 'package:room_planner_ar/features/launch/data/launch_cache.dart';
 import 'package:room_planner_ar/features/launch/data/launch_providers.dart';
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
@@ -31,6 +42,86 @@ Future<void> until(bool Function() done, [String what = 'condition']) async {
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
 
+/// The smallest bytes the temporary verifier accepts.
+Uint8List glb([int size = 64]) {
+  final bytes = Uint8List(size);
+  ByteData.sublistView(bytes)
+    ..setUint32(0, 0x46546C67, Endian.little)
+    ..setUint32(4, 2, Endian.little)
+    ..setUint32(8, size, Endian.little);
+  return bytes;
+}
+
+Uint8List usdz([String entry = 'model.usdc']) {
+  final bytes = Uint8List(30 + entry.length);
+  ByteData.sublistView(bytes)
+    ..setUint32(0, 0x04034B50, Endian.little)
+    ..setUint16(26, entry.length, Endian.little);
+  bytes.setRange(30, bytes.length, entry.codeUnits);
+  return bytes;
+}
+
+String sha(List<int> bytes) => (Sha256()..add(bytes)).close();
+
+/// A real HTTP server on the loopback interface.
+class FileServer {
+  FileServer._(this._server) {
+    _server.listen((request) async {
+      final path = request.uri.path;
+      requests.add(path);
+      try {
+        await (routes[path] ?? status(404))(request);
+      } on Object {
+        // The client went away.
+      }
+    });
+  }
+
+  static Future<FileServer> start() async =>
+      FileServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+
+  final HttpServer _server;
+  final requests = <String>[];
+  final routes = <String, Future<void> Function(HttpRequest)>{};
+
+  Uri url(String path) => Uri.parse('http://127.0.0.1:${_server.port}$path');
+
+  int count(String path) => requests.where((p) => p == path).length;
+
+  static Future<void> Function(HttpRequest) body(List<int> bytes) => (r) async {
+    r.response.contentLength = bytes.length;
+    r.response.add(bytes);
+    await r.response.close();
+  };
+
+  static Future<void> Function(HttpRequest) status(int code) => (r) async {
+    r.response.statusCode = code;
+    await r.response.close();
+  };
+
+  /// Sends the first half, waits for [gate], then sends the rest, or drops
+  /// the connection when the gate answers `false`.
+  static Future<void> Function(HttpRequest) gated(
+    List<int> bytes,
+    Completer<bool> gate,
+  ) => (r) async {
+    r.response
+      ..bufferOutput = false
+      ..contentLength = bytes.length;
+    r.response.add(bytes.sublist(0, bytes.length ~/ 2));
+    await r.response.flush();
+    if (await gate.future) {
+      r.response.add(bytes.sublist(bytes.length ~/ 2));
+      await r.response.close();
+    } else {
+      // Destroys the socket of an unfinished response.
+      r.response.deadline = Duration.zero;
+    }
+  };
+
+  Future<void> close() => _server.close(force: true);
+}
+
 class MemoryText implements LocalText {
   MemoryText([this.value]);
   String? value;
@@ -42,7 +133,17 @@ class MemoryText implements LocalText {
   Future<void> write(String next) async => value = next;
 }
 
-/// The catalog over in-memory launch data. Create it inside a test.
+class RecordingInsertion implements ModelInsertion {
+  final inserted = <ReadyModel>[];
+
+  List<String> get ids => [for (final r in inserted) r.model.id];
+
+  @override
+  void insert(ReadyModel ready) => inserted.add(ready);
+}
+
+/// The catalog over in-memory launch data, a temporary directory and real
+/// HTTP for files. Create it inside a test.
 class CatalogHarness {
   CatalogHarness({
     bool online = true,
@@ -50,12 +151,19 @@ class CatalogHarness {
     Map<LaunchPart, Uint8List>? bodies,
     MemoryLaunchCache? cache,
     String? storedRoom,
+    bool watchDownloads = true,
+    Directory? directory,
     List<Override> overrides = const [],
   }) : source = FakeConnectivitySource(online: online),
        cache = cache ?? MemoryLaunchCache(),
        remote = FakeLaunchRemote(bodies: bodies ?? catalogBodies()),
-       room = MemoryText(storedRoom) {
+       room = MemoryText(storedRoom),
+       directory = directory ?? Directory.systemTemp.createTempSync('catalog') {
     TestWidgetsFlutterBinding.ensureInitialized();
+    // The test binding answers every request with 400 unless told not to.
+    HttpOverrides.global = null;
+    store = ModelFileStore(this.directory);
+    images = Directory('${this.directory.path}/images')..createSync();
     container = ProviderContainer(
       overrides: [
         connectivitySourceProvider.overrideWithValue(source),
@@ -65,13 +173,24 @@ class CatalogHarness {
         ),
         launchRemoteProvider.overrideWithValue(remote as LaunchRemote),
         selectedRoomStoreProvider.overrideWithValue(room),
+        modelFileStoreProvider.overrideWith((ref) async => store),
+        dioProvider.overrideWithValue(dio),
+        catalogImageStoreProvider.overrideWith(
+          (ref) async => CatalogImageStore(images, dio),
+        ),
+        modelInsertionProvider.overrideWithValue(insertion),
         ...overrides,
       ],
     );
     container.listen(reconnectRetryProvider, (_, _) {});
     container.listen(isOnlineProvider, (_, _) {});
+    if (watchDownloads) container.listen(modelDownloadsProvider, (_, _) {});
     addTearDown(() {
       container.dispose();
+      dio.close(force: true);
+      if (this.directory.existsSync()) {
+        this.directory.deleteSync(recursive: true);
+      }
     });
   }
 
@@ -80,7 +199,16 @@ class CatalogHarness {
   final MemoryLaunchCache cache;
   final FakeLaunchRemote remote;
   final MemoryText room;
+  final Directory directory;
+  final dio = Dio(BaseOptions(receiveTimeout: const Duration(seconds: 5)));
+  final insertion = RecordingInsertion();
+  late final ModelFileStore store;
+  late final Directory images;
   late final ProviderContainer container;
+
+  ModelDownloads get downloads =>
+      container.read(modelDownloadsProvider.notifier);
+  ModelDownloadsState get state => container.read(modelDownloadsProvider);
 
   Future<void> launch() async {
     await until(() => container.read(isOnlineProvider).hasValue);
@@ -91,4 +219,34 @@ class CatalogHarness {
     source.set(online: online);
     await until(() => container.read(isOnlineProvider).value == online);
   }
+
+  /// Files under the store, relative: finished ones and leftovers.
+  List<String> files() => [
+    for (final e in directory.listSync(recursive: true))
+      if (e is File) e.path.substring(directory.path.length + 1),
+  ]..sort();
 }
+
+/// A model whose file is [bytes] at [url].
+CatalogModel remoteModel(
+  int n,
+  Uri url,
+  List<int> bytes, {
+  int version = 1,
+  String? category,
+  int? size,
+  String? hash,
+  ModelFormat format = ModelFormat.glb,
+}) => CatalogModel(
+  id: id(n),
+  name: 'Model $n',
+  version: version,
+  categoryId: category ?? chairs,
+  surface: PlacementSurface.floor,
+  file: ModelFile(
+    url: url,
+    sizeBytes: size ?? bytes.length,
+    sha256: hash ?? sha(bytes),
+    format: format,
+  ),
+);
