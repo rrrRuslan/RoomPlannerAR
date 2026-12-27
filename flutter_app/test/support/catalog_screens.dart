@@ -14,6 +14,7 @@ import 'package:room_planner_ar/features/catalog/domain/catalog_builder.dart';
 import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_controller.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_flow.dart';
+import 'package:room_planner_ar/features/catalog/presentation/category_controller.dart';
 import 'package:room_planner_ar/features/catalog/presentation/model_downloads.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_overlay.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -110,6 +111,8 @@ class CatalogScreens {
     this.platform = TargetPlatform.android,
     this.themeMode = ThemeMode.light,
     this.pictures = const {},
+    this.replacement,
+    this.replacedCategory,
     this.room,
     this.home,
   }) : initial = state ?? CatalogState.content(testCatalog()),
@@ -125,6 +128,8 @@ class CatalogScreens {
 
   /// Picture files by the end of their address; others are missing.
   final Map<String, File> pictures;
+  final Replacement? replacement;
+  final String? replacedCategory;
   final String? room;
 
   /// Instead of the editor stub; nothing is opened then.
@@ -193,8 +198,18 @@ class CatalogScreens {
                     body: Center(
                       child: Builder(
                         builder: (context) => TextButton(
-                          onPressed: () async =>
-                              results.add(await openCatalog(context)),
+                          onPressed: () async {
+                            final replace = replacement;
+                            results.add(
+                              replace == null
+                                  ? await openCatalog(context)
+                                  : await openReplacement(
+                                      context,
+                                      categoryId: replacedCategory!,
+                                      replacement: replace,
+                                    ),
+                            );
+                          },
                           child: const Text('EDITOR'),
                         ),
                       ),

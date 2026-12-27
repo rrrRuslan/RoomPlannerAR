@@ -85,7 +85,32 @@ void main() {
         then: (s) => s.open(tester, 'Sofas'),
       );
     });
+
+    testWidgets('modelCatalog_golden_filter$suffix', (tester) async {
+      await golden(
+        tester,
+        CatalogScreens(themeMode: mode),
+        'filter_types$suffix',
+        then: (s) async {
+          await s.open(tester, 'Sofas');
+          await tap(tester, find.byTooltip('Filter'));
+        },
+      );
+    });
   }
+
+  testWidgets('modelCatalog_golden_filterTags', (tester) async {
+    await golden(
+      tester,
+      CatalogScreens(platform: TargetPlatform.iOS),
+      'filter_roomTags_ios',
+      then: (s) async {
+        await s.open(tester, 'Sofas');
+        await tap(tester, find.byTooltip('Filter'));
+        await tap(tester, find.text('Room'));
+      },
+    );
+  });
 
   testWidgets('modelCatalog_golden_categoryIos', (tester) async {
     await golden(
@@ -113,6 +138,24 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         await s.open(tester, 'Sofas');
+      },
+    );
+  });
+
+  testWidgets('modelCatalog_golden_filterLargestFont', (tester) async {
+    await golden(
+      tester,
+      CatalogScreens(),
+      'filter_largestFont',
+      textScale: 2,
+      then: (s) async {
+        await tester.scrollUntilVisible(
+          find.text('Sofas'),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await s.open(tester, 'Sofas');
+        await tap(tester, find.byTooltip('Filter'));
       },
     );
   });

@@ -5,27 +5,33 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/device_settings.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
+import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
 import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 import 'package:room_planner_ar/features/catalog/domain/tag_filter.dart';
+import 'package:room_planner_ar/features/catalog/presentation/catalog_state_body.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_ui.dart';
 import 'package:room_planner_ar/features/catalog/presentation/category_controller.dart';
+import 'package:room_planner_ar/features/catalog/presentation/filter_sheet.dart';
 import 'package:room_planner_ar/features/catalog/presentation/model_card.dart';
 import 'package:room_planner_ar/features/catalog/presentation/model_downloads.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
-/// The models of one category (`catalog.md`, 3).
+/// The models of one category (`catalog.md`, 3), for adding a model or for
+/// replacing a placed one.
 class CategoryScreen extends ConsumerStatefulWidget {
   const CategoryScreen({
     required this.categoryId,
     required this.insertion,
-    required this.roomId,
+    this.roomId,
+    this.replacement,
     super.key,
   });
 
   final String categoryId;
-  final String roomId;
+  final String? roomId;
   final ModelInsertion insertion;
+  final Replacement? replacement;
 
   @override
   ConsumerState<CategoryScreen> createState() => _CategoryScreenState();
@@ -37,8 +43,10 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     widget.categoryId,
     widget.roomId,
     widget.insertion,
+    replacement: widget.replacement,
   );
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _filterKey = GlobalKey();
 
   /// Stays on screen while it leaves.
   String _title = '';
@@ -103,6 +111,16 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     );
   }
 
+  Future<void> _filter() async {
+    final controller = _controller..openFilter();
+    final applied = await showFilterSheet(context, _opening);
+    if (!mounted) return;
+    // Closed any other way than "Show": the draft goes.
+    controller.closeFilter();
+    if (applied) _announceResults();
+    focusSemantics(_filterKey);
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = ref.watch(categoryControllerProvider(_opening));
@@ -110,8 +128,9 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     final state = _leaving ? _last ?? current : current;
     _last = state;
     ref.listen(modelDownloadsProvider.select((s) => s.failed), _onFailures);
+    final replacing = widget.replacement != null;
     if (state case CategoryOpen(:final name)) _title = name;
-    if (state is CategoryClosed) _close();
+    if (state is CategoryClosed && !replacing) _close();
     final l10n = AppLocalizations.of(context);
     final open = state is CategoryOpen ? state : null;
     return PopScope(
@@ -126,6 +145,15 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       child: CatalogPage(
         title: _title,
         messengerKey: _messenger,
+        action: open == null || open.tagTypes.isEmpty
+            ? null
+            : IconButton(
+                key: _filterKey,
+                onPressed: () => unawaited(_filter()),
+                tooltip: l10n.catalogFilter,
+                icon: const Icon(Icons.filter_list, size: 24),
+                color: context.extraColors.textAction,
+              ),
         pinned: open == null || open.groups.isEmpty
             ? null
             : _Chips(
@@ -136,7 +164,10 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                 },
               ),
         body: switch (state) {
-          CategoryClosed() => const SizedBox.shrink(),
+          CategoryClosed() =>
+            replacing
+                ? _Unavailable(state: ref.watch(catalogProvider))
+                : const SizedBox.shrink(),
           CategoryOpen(:final models) =>
             models.isEmpty
                 ? StateView(
@@ -154,6 +185,29 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                 : _Models(models: models, onSelect: _select),
         },
       ),
+    );
+  }
+}
+
+/// Replacing with nothing to choose from: no data, or no fitting model.
+class _Unavailable extends StatelessWidget {
+  const _Unavailable({required this.state});
+
+  final CatalogState state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state is! CatalogContent && state is! CatalogEmpty) {
+      return CatalogStateBody(state: state);
+    }
+    final l10n = AppLocalizations.of(context);
+    return StateView(
+      icon: Icons.weekend,
+      iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      title: l10n.catalogReplaceUnavailableTitle,
+      message: l10n.catalogReplaceUnavailableHint,
+      secondaryLabel: l10n.catalogBack,
+      onSecondary: () => unawaited(Navigator.of(context).maybePop()),
     );
   }
 }

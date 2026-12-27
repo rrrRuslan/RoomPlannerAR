@@ -424,6 +424,11 @@ void main() {
     final name = tester.renderObject<RenderParagraph>(find.text(long));
     expect(name.didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
+    final filter = tester.getSize(
+      find.widgetWithIcon(IconButton, Icons.filter_list),
+    );
+    expect(filter.width, greaterThanOrEqualTo(48));
+    expect(filter.height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('modelCatalog_categoryModelList_brokenPictureIsReloadedOnce', (
