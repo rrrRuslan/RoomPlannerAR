@@ -14,6 +14,7 @@ class ModelCard extends ConsumerWidget {
   const ModelCard({
     required this.model,
     required this.width,
+    required this.plateWidth,
     required this.onTap,
     this.list = false,
     super.key,
@@ -23,6 +24,9 @@ class ModelCard extends ConsumerWidget {
 
   /// Of the picture.
   final double width;
+
+  /// Of the title under or beside it.
+  final double plateWidth;
   final VoidCallback onTap;
 
   /// One column: the picture at the left.
@@ -54,6 +58,7 @@ class ModelCard extends ConsumerWidget {
       name: model.name,
       note: failed ? l10n.catalogTapToRetry : null,
       list: list,
+      width: plateWidth,
     );
     return Semantics(
       container: true,

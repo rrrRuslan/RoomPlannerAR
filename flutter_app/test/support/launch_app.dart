@@ -176,8 +176,13 @@ class LaunchApp {
 }
 
 /// Phone-sized surface with the given text scale.
-void phoneSurface(WidgetTester tester, {double textScale = 1}) {
-  tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+void phoneSurface(
+  WidgetTester tester, {
+  double textScale = 1,
+  double width = 390,
+  double height = 844,
+}) {
+  tester.view.physicalSize = Size(width * 2, height * 2);
   tester.view.devicePixelRatio = 2;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);

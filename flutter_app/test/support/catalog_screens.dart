@@ -158,8 +158,13 @@ class CatalogScreens {
   void setCatalog(CatalogState next) =>
       container.read(_catalog.notifier).set(next);
 
-  Future<void> pump(WidgetTester tester, {double textScale = 1}) async {
-    phoneSurface(tester, textScale: textScale);
+  Future<void> pump(
+    WidgetTester tester, {
+    double textScale = 1,
+    double width = 390,
+    double height = 844,
+  }) async {
+    phoneSurface(tester, textScale: textScale, width: width, height: height);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

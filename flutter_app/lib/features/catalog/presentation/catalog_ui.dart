@@ -55,11 +55,60 @@ void focusSemantics(GlobalKey key) {
 double fontScaleOf(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) / 10;
 
+/// The widths [text] needs as a `Text` draws it: `word` without breaking a
+/// word, `line` without breaking at all.
+({double word, double line}) textWidths(
+  BuildContext context,
+  String text,
+  TextStyle? style, {
+  TextScaler? scaler,
+}) {
+  var applied = DefaultTextStyle.of(context).style.merge(style);
+  if (MediaQuery.boldTextOf(context)) {
+    applied = applied.copyWith(fontWeight: FontWeight.bold);
+  }
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: applied),
+    textDirection: Directionality.of(context),
+    textScaler: scaler ?? MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+  )..layout();
+  final widths = (
+    word: painter.minIntrinsicWidth,
+    line: painter.maxIntrinsicWidth,
+  );
+  painter.dispose();
+  return widths;
+}
+
+/// The system scaling made smaller by [factor], also where it is not linear.
+@immutable
+class _Shrunk extends TextScaler {
+  const _Shrunk(this.system, this.factor);
+
+  final TextScaler system;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize) * factor;
+
+  @override
+  // ignore: deprecated_member_use, the base class still declares it.
+  double get textScaleFactor => system.textScaleFactor * factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Shrunk && other.system == system && other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(system, factor);
+}
+
 /// Columns of both grids (`catalog.md`, 2.3); 1 is the list layout.
 int catalogColumns(BuildContext context, double width) {
   final scale = fontScaleOf(context);
   if (scale > 1.6) return 1;
-  return scale > 1.3 || width < 340 ? 2 : 3;
+  return scale >= 1.3 || width < 340 ? 2 : 3;
 }
 
 /// The top bar, the optional row pinned under it and the content; publishes
@@ -485,10 +534,12 @@ class CatalogPicture extends ConsumerWidget {
   }
 }
 
-/// The name of a category or a model under its picture.
+/// The name under a picture. A word is never broken while a smaller font of
+/// this plate, down to 80 % of the usual one, lets it fit.
 class TitlePlate extends StatelessWidget {
   const TitlePlate({
     required this.name,
+    required this.width,
     this.note,
     this.list = false,
     super.key,
@@ -497,13 +548,40 @@ class TitlePlate extends StatelessWidget {
   final String name;
   final String? note;
 
+  /// Of the plate. Given, not measured: rows of the grid have the height of
+  /// their tallest card, which a `LayoutBuilder` cannot tell.
+  final double width;
+
   /// Beside the picture, in one column: the text starts at the left.
   final bool list;
+
+  static const _steps = [1.0, 0.95, 0.9, 0.85, 0.8];
+
+  TextScaler _scaler(BuildContext context, List<(String, TextStyle?)> texts) {
+    final system = MediaQuery.textScalerOf(context);
+    // The paddings around the text, on both sides.
+    final room = width - AppSpacing.xs * 4;
+    for (final factor in _steps) {
+      final scaler = factor == 1 ? system : _Shrunk(system, factor);
+      if (texts.every(
+        (t) =>
+            textWidths(context, t.$1, t.$2, scaler: scaler).word <= room + 0.01,
+      )) {
+        return scaler;
+      }
+    }
+    return _Shrunk(system, _steps.last);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final align = list ? TextAlign.start : TextAlign.center;
+    final texts = [
+      (name, theme.textTheme.titleSmall),
+      if (note case final note?) (note, theme.textTheme.labelMedium),
+    ];
+    final scaler = _scaler(context, texts);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xs),
       child: DecoratedBox(
@@ -517,13 +595,8 @@ class TitlePlate extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(name, textAlign: align, style: theme.textTheme.titleSmall),
-              if (note != null)
-                Text(
-                  note!,
-                  textAlign: align,
-                  style: theme.textTheme.labelMedium,
-                ),
+              for (final (text, style) in texts)
+                Text(text, textAlign: align, textScaler: scaler, style: style),
             ],
           ),
         ),
