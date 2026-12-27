@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.data.catalog.ImageState
@@ -88,6 +89,7 @@ class CatalogScreenshotTest {
         name: String,
         dark: Boolean = false,
         fontScale: Float = 1f,
+        options: RoborazziOptions = RoborazziOptions(),
         content: @androidx.compose.runtime.Composable () -> Unit,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
@@ -99,8 +101,18 @@ class CatalogScreenshotTest {
             }
         }
         composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
-        composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png")
+        composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png", roborazziOptions = options)
     }
+
+    /**
+     * For `catalog_font` only: one pixel may differ. macOS and Linux (CI) round the half transparent picture of a
+     * "coming soon" card differently. That is one level of 255, within the default colour distance, except for one
+     * pixel on its rounded corner (242, 1542), where it is two.
+     */
+    private val onePixelOfTheCorner =
+        RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(resultValidator = { it.pixelDifferences <= 1 }),
+        )
 
     private fun catalog(
         name: String,
@@ -124,11 +136,9 @@ class CatalogScreenshotTest {
 
     @Test
     fun modelCatalog_catalogScreensAreAccessible_catalogLargestFont() =
-        catalog(
-            "catalog_font",
-            sampleCatalog,
-            fontScale = 2f,
-        )
+        snapshot("catalog_font", fontScale = 2f, options = onePixelOfTheCorner) {
+            CatalogScreen(sampleCatalog, onAction = {})
+        }
 
     @Test
     fun modelCatalog_catalogScreensAreAccessible_catalogTwoColumns() =
