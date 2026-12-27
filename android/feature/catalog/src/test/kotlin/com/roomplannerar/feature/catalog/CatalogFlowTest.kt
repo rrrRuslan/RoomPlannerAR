@@ -1,6 +1,7 @@
 package com.roomplannerar.feature.catalog
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -18,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.roomplannerar.core.data.catalog.ReadyModel
+import com.roomplannerar.core.data.catalog.Surface
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,6 +31,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -35,7 +39,7 @@ private const val WAIT_MILLIS = 5_000L
 
 /** The catalog as a whole: real view models and catalog classes, a canned server. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35]) // Espresso input injection breaks on SDK 36+
+@Config(sdk = [35], qualifiers = "w411dp-h914dp-xhdpi") // Espresso input injection breaks on SDK 36+
 class CatalogFlowTest {
     @get:Rule(order = 0)
     val folder = TemporaryFolder()
@@ -55,7 +59,10 @@ class CatalogFlowTest {
 
     private fun env(create: () -> CatalogTestEnv = { CatalogTestEnv(folder.root) }) = create().also { env = it }
 
-    private fun show(env: CatalogTestEnv): StateRestorationTester {
+    private fun show(
+        env: CatalogTestEnv,
+        replacement: ReplacementRequest? = null,
+    ): StateRestorationTester {
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent {
             RoomPlannerTheme {
@@ -64,6 +71,7 @@ class CatalogFlowTest {
                 ) {
                     CatalogHost(
                         target = { inserted += it },
+                        replacement = replacement,
                         onClose = { closed++ },
                         catalogViewModel = { viewModel { env.catalogViewModel() } },
                         categoryViewModel = {
@@ -292,6 +300,97 @@ class CatalogFlowTest {
         env.release(101)
         awaitInsertion()
         assertEquals(before, composed.getValue(id(102)))
+    }
+
+    /** The system "Back" of the window of the sheet. */
+    private fun backInSheet() =
+        composeRule.runOnUiThread {
+            (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
+        }
+
+    private fun waitForText(text: String) =
+        composeRule.waitUntil(WAIT_MILLIS) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun waitGone(description: String) =
+        composeRule.waitUntil(WAIT_MILLIS) {
+            composeRule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isEmpty()
+        }
+
+    private fun openMaterial() {
+        openChairs()
+        tap("Filter")
+        tap("Material, any")
+        waitFor("leather")
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_applyFromTheSheet() {
+        show(env())
+        openMaterial()
+        composeRule.onNodeWithContentDescription("leather").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        waitFor("Material, 1 selected")
+        composeRule.onNodeWithText("Show (1)").performClick()
+        waitFor("Remove Material filter, leather")
+        waitGone("Oslo chair, download required")
+        composeRule.onNodeWithContentDescription("1 model shown").assertExists()
+
+        tap("Remove Material filter, leather")
+        waitFor("Oslo chair, download required")
+        composeRule.onNodeWithContentDescription("2 models shown").assertExists()
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_systemBackOnATypePageReturnsToTheMainPage() {
+        show(env())
+        openMaterial()
+        composeRule.onNodeWithContentDescription("leather").performClick()
+        backInSheet()
+        waitFor("Material, any")
+        backInSheet()
+        waitGone("Material, any")
+        composeRule.onNodeWithContentDescription("Remove Room filter, kitchen").assertExists()
+        composeRule.onNodeWithContentDescription("Oslo chair, download required").assertExists()
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_emptyResultOffersClearAll() {
+        show(env())
+        openMaterial()
+        composeRule.onNodeWithContentDescription("wood").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        waitForText("Show (0)")
+        composeRule.onNodeWithText("Show (0)").performClick()
+        waitForText("There are no items here!")
+        composeRule.onNodeWithText("Clear All").performClick()
+        waitFor("Tromso chair, download required")
+    }
+
+    @Test
+    fun modelCatalog_modelIsDownloadedOnFirstSelection_readyWithTheFilterOpenClosesTheCatalog() {
+        val env = env()
+        env.hold(101)
+        show(env)
+        openChairs()
+        tap("Oslo chair, download required")
+        waitFor("Oslo chair, downloading")
+        tap("Filter")
+        waitFor("Material, any")
+        env.release(101)
+        awaitInsertion()
+        settle()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_oneListAndBackReturnsToTheEditor() {
+        show(env(), ReplacementRequest(CHAIRS, Surface.Floor))
+        waitFor("Tromso chair, download required")
+        composeRule.onNodeWithContentDescription("Remove Room filter, kitchen").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, closed)
+        assertTrue(inserted.isEmpty())
     }
 
     private companion object {

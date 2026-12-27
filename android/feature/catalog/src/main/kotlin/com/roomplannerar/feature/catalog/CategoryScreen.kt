@@ -78,26 +78,7 @@ fun CategoryScreen(
             // The banner stays below the lowest of the top controls.
             PublishTopBannerInset(with(LocalDensity.current) { barHeight.toDp() })
             Box(Modifier.fillMaxSize()) {
-                when (uiState) {
-                    CategoryUiState.Starting, CategoryUiState.Gone, CategoryUiState.Unavailable -> {
-                    }
-
-                    CategoryUiState.Loading -> {
-                        LoadingState()
-                    }
-
-                    is CategoryUiState.Offline -> {
-                        OfflineState(onRetry = { onAction(CategoryAction.Retry) }, stillOffline = uiState.stillOffline)
-                    }
-
-                    CategoryUiState.Error -> {
-                        ErrorState(onRetry = { onAction(CategoryAction.Retry) })
-                    }
-
-                    is CategoryUiState.Content -> {
-                        ModelGrid(uiState, cards, onAction, listState)
-                    }
-                }
+                CategoryBody(uiState, cards, onAction, listState)
             }
         }
         if (announcement != null) {
@@ -112,6 +93,44 @@ fun CategoryScreen(
     }
     content?.sheet?.let { FilterSheet(it, onAction) }
     FocusAfterSheet(content?.sheet != null, filterFocus)
+}
+
+/** Everything under the top controls. */
+@Composable
+private fun CategoryBody(
+    uiState: CategoryUiState,
+    cards: () -> ImmutableMap<String, ModelCardState>,
+    onAction: (CategoryAction) -> Unit,
+    listState: LazyListState,
+) {
+    when (uiState) {
+        CategoryUiState.Starting, CategoryUiState.Gone -> {
+        }
+
+        CategoryUiState.Unavailable -> {
+            ReplacementUnavailable(onAction)
+        }
+
+        CategoryUiState.Loading -> {
+            LoadingState()
+        }
+
+        is CategoryUiState.Offline -> {
+            OfflineState(onRetry = { onAction(CategoryAction.Retry) }, stillOffline = uiState.stillOffline)
+        }
+
+        CategoryUiState.Error -> {
+            ErrorState(onRetry = { onAction(CategoryAction.Retry) })
+        }
+
+        is CategoryUiState.Content -> {
+            if (uiState.models.isEmpty()) {
+                NoFilterResults(onAction)
+            } else {
+                ModelGrid(uiState, cards, onAction, listState)
+            }
+        }
+    }
 }
 
 /** Replacement without a category to name. */
@@ -149,6 +168,17 @@ private fun FocusAfterSheet(
     var wasOpen by remember { mutableStateOf(false) }
     if (open) SideEffect { wasOpen = true }
     ScreenReaderFocus(focus, key = open, enabled = !open && wasOpen)
+}
+
+@Composable
+private fun ReplacementUnavailable(onAction: (CategoryAction) -> Unit) {
+    MessageState(
+        title = stringResource(R.string.catalog_replace_unavailable_title),
+        message = stringResource(R.string.catalog_replace_unavailable_hint),
+        iconRes = R.drawable.ic_catalog_weekend,
+        actionLabel = stringResource(R.string.catalog_back),
+        onAction = { onAction(CategoryAction.Back) },
+    )
 }
 
 @Composable

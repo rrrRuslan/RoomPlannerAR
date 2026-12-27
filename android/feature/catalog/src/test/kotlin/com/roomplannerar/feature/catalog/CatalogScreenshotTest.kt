@@ -8,8 +8,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.data.catalog.ImageState
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.persistentListOf
@@ -35,6 +37,7 @@ private const val SETTLE_MILLIS = 500L
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.Pixel7) // Espresso input injection breaks on SDK 36+
+@OptIn(ExperimentalRoborazziApi::class)
 class CatalogScreenshotTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -137,4 +140,55 @@ class CatalogScreenshotTest {
 
     @Test
     fun category_cards_font() = category("category_cards_font", sampleCategory, fontScale = 2f)
+
+    private fun sheet(
+        name: String,
+        state: FilterSheetUi,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) = snapshot(name, dark, fontScale) { FilterSheetContent(state, onAction = {}) }
+
+    @Test
+    fun filter_main() = sheet("filter_main", sampleSheet)
+
+    @Test
+    fun filter_main_font() = sheet("filter_main_font", sampleSheet, fontScale = 2f)
+
+    @Test
+    fun filter_type() = sheet("filter_type", sampleRoomPage)
+
+    @Test
+    fun filter_type_dark() = sheet("filter_type_dark", sampleRoomPage, dark = true)
+
+    @Test
+    fun filter_sheetOverTheGrid() {
+        composeRule.mainClock.autoAdvance = true
+        composeRule.setContent {
+            RoomPlannerTheme {
+                CategoryScreen(sampleCategory.copy(sheet = sampleSheet), cards = { sampleCards }, onAction = {})
+            }
+        }
+        composeRule.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/filter_sheet.png")
+    }
+
+    @Test
+    fun category_chips() = category("category_chips", sampleCategory.copy(chips = sampleChips, canFilter = true))
+
+    @Test
+    fun category_chips_font() =
+        category("category_chips_font", sampleCategory.copy(chips = sampleChips, canFilter = true), fontScale = 2f)
+
+    @Test
+    fun category_filteredEmpty() =
+        category(
+            "category_filtered_empty",
+            sampleCategory.copy(models = persistentListOf(), chips = sampleChips, canFilter = true),
+        )
+
+    @Test
+    fun category_offline() = category("category_offline", CategoryUiState.Offline())
+
+    @Test
+    fun category_replacementUnavailable() = category("category_unavailable", CategoryUiState.Unavailable)
 }

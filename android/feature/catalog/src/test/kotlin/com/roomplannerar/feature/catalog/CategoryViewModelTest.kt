@@ -53,6 +53,170 @@ class CategoryViewModelTest {
         }
     }
 
+    private fun CategoryViewModel.act(vararg actions: CategoryAction) = actions.forEach(::onAction)
+
+    private fun CategoryViewModel.names() = content().models.map { it.name }
+
+    private fun CategoryViewModel.pick(
+        type: String,
+        vararg tags: String,
+    ) {
+        onAction(CategoryAction.OpenType(type))
+        tags.forEach { onAction(CategoryAction.ToggleTag(it)) }
+        onAction(CategoryAction.SaveType)
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_applyTwoTags() {
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        viewModel.act(CategoryAction.OpenFilter)
+        viewModel.pick(MATERIAL_TYPE, LEATHER)
+        viewModel.pick(COLOR_TYPE, BLACK)
+        assertEquals(1, viewModel.content { it.sheet != null }.sheet?.results)
+        // The grid does not change before "Show (N)".
+        assertEquals(2, viewModel.content().models.size)
+
+        viewModel.act(CategoryAction.ShowResults)
+        val state = viewModel.content { it.sheet == null && it.models.size == 1 }
+        assertEquals(listOf("Room", "Material", "Color"), state.chips.map { it.typeName })
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_noModelMatchesTheFilter() {
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        viewModel.act(CategoryAction.OpenFilter)
+        viewModel.pick(MATERIAL_TYPE, WOOD)
+        viewModel.act(CategoryAction.ShowResults)
+        val state = viewModel.content { it.models.isEmpty() }
+        assertEquals(listOf("kitchen", "wood"), state.chips.map { it.value })
+
+        viewModel.act(CategoryAction.ClearApplied)
+        assertEquals(3, viewModel.content { it.chips.isEmpty() }.models.size)
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_closeTheFilterWithoutApplying() {
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        viewModel.act(CategoryAction.OpenFilter)
+        viewModel.pick(MATERIAL_TYPE, WOOD)
+        viewModel.act(CategoryAction.CloseFilter)
+        assertEquals(listOf("kitchen"), viewModel.content { it.sheet == null }.chips.map { it.value })
+
+        // "Back" of the page of a type drops the changes of that page only.
+        viewModel.act(CategoryAction.OpenFilter, CategoryAction.OpenType(MATERIAL_TYPE))
+        viewModel.act(CategoryAction.ToggleTag(WOOD), CategoryAction.DiscardType)
+        assertEquals(2, viewModel.content { it.sheet != null }.sheet?.results)
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_roomTagOfAnInactiveRoom() {
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        viewModel.act(CategoryAction.OpenFilter, CategoryAction.OpenType(ROOM_TYPE), CategoryAction.ToggleAll)
+        val page = viewModel.content { it.sheet?.type?.allSelected == true }.sheet?.type
+        assertEquals(
+            listOf("kitchen" to true, "home office" to false, "bedroom" to true),
+            page?.tags?.map { it.name to it.selected },
+        )
+        assertEquals(true, page?.tags?.single { it.name == "home office" }?.locked)
+    }
+
+    @Test
+    fun modelCatalog_appliedTagsAreShownAboveTheModelGrid_removeATagGroupAndReopen() {
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        viewModel.act(CategoryAction.OpenFilter)
+        viewModel.pick(COLOR_TYPE, BLACK, WHITE)
+        viewModel.act(CategoryAction.ShowResults)
+        assertEquals(
+            2,
+            viewModel
+                .content { it.chips.size == 2 }
+                .chips
+                .last()
+                .count,
+        )
+
+        viewModel.act(CategoryAction.RemoveChip(COLOR_TYPE))
+        assertEquals(listOf("kitchen"), viewModel.content { it.chips.size == 1 }.chips.map { it.value })
+
+        viewModel.act(CategoryAction.RemoveChip(ROOM_TYPE))
+        viewModel.content { it.chips.isEmpty() }
+        viewModel.leave()
+        // Opened again: the tag of the room only.
+        assertEquals(
+            listOf("kitchen"),
+            env
+                .categoryViewModel()
+                .content()
+                .chips
+                .map { it.value },
+        )
+    }
+
+    private fun replacement(
+        surface: String = "Floor",
+        holds: Boolean = false,
+        standsOn: Boolean = false,
+    ) = env.categoryViewModel(
+        saved =
+            SavedStateHandle(
+                mapOf(
+                    CATEGORY_ID_KEY to CHAIRS,
+                    SURFACE_KEY to surface,
+                    HOLDS_ITEMS_KEY to holds,
+                    STANDS_ON_ANOTHER_KEY to standsOn,
+                ),
+            ),
+    )
+
+    private val mixed =
+        listOf(
+            Item(101, "Plain"),
+            Item(102, "Holder", holds = true),
+            Item(103, "Stander", standsOn = true, tags = listOf(TAG_BEDROOM)),
+            Item(104, "Mirror", surface = "wall"),
+        )
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_replaceAWallModel() {
+        env.data.snapshot.value = snapshot(mixed)
+        val state = replacement(surface = "Wall").content()
+        assertEquals(listOf("Mirror"), state.models.map { it.name })
+        assertTrue(state.chips.isEmpty())
+    }
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_replaceAModelThatHoldsOtherModels() {
+        env.data.snapshot.value = snapshot(mixed)
+        assertEquals(listOf("Holder"), replacement(holds = true).names())
+    }
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_replaceAModelThatStandsOnAnotherModel() {
+        env.data.snapshot.value = snapshot(mixed)
+        assertEquals(listOf("Stander"), replacement(standsOn = true).names())
+    }
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_categoryOfThePlacedModelIsNoLongerInTheCatalog() {
+        env.data.snapshot.value = snapshot(defaultItems.filterNot { it.category == CHAIRS })
+        replacement().uiState.await { it == CategoryUiState.Unavailable }
+    }
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_replacementModelNeedsADownload() {
+        val viewModel = replacement()
+        viewModel.content()
+        viewModel.shown()
+        viewModel.select(101)
+        until { inserted.isNotEmpty() }
+        assertEquals(listOf(id(101)), inserted.map { it.model.id })
+    }
+
     @Test
     fun modelCatalog_categoryModelList_openACategoryFromARoom() {
         val state = env.categoryViewModel().content()

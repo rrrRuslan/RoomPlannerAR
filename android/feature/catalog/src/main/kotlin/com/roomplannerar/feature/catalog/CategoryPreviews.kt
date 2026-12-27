@@ -35,6 +35,41 @@ internal val sampleCards =
 
 private const val PREVIEW_PERCENT = 40
 
+internal val sampleChips =
+    persistentListOf(
+        ChipUi("room", "Room", "kitchen", 1),
+        ChipUi("color", "Color", null, 2),
+    )
+
+internal val sampleSheet =
+    FilterSheetUi(
+        types =
+            persistentListOf(
+                FilterTypeUi("room", "Room", 1),
+                FilterTypeUi("material", "Material", 0),
+                FilterTypeUi("color", "Color", 2),
+            ),
+        results = 12,
+        canClear = true,
+    )
+
+internal val sampleRoomPage =
+    sampleSheet.copy(
+        type =
+            FilterTypePageUi(
+                id = "room",
+                name = "Room",
+                tintIcons = true,
+                allSelected = false,
+                tags =
+                    persistentListOf(
+                        FilterTagUi("kitchen", "kitchen", "icon-1", selected = true, locked = false),
+                        FilterTagUi("bedroom", "bedroom", "icon-2", selected = false, locked = false),
+                        FilterTagUi("office", "home office", "icon-3", selected = false, locked = true),
+                    ),
+            ),
+    )
+
 @Composable
 private fun CategoryPreview(state: CategoryUiState) {
     RoomPlannerTheme { CategoryScreen(state, cards = { sampleCards }, onAction = {}) }
@@ -59,3 +94,28 @@ private fun CardsPreview() = CategoryPreview(sampleCategory)
 @Preview(fontScale = 2f)
 @Composable
 private fun LargeFontPreview() = CategoryPreview(sampleCategory)
+
+@Preview
+@Composable
+private fun ChipsPreview() = CategoryPreview(sampleCategory.copy(chips = sampleChips, canFilter = true))
+
+@Preview
+@Composable
+private fun FilteredEmptyPreview() =
+    CategoryPreview(sampleCategory.copy(models = persistentListOf(), chips = sampleChips, canFilter = true))
+
+@Preview
+@Composable
+private fun UnavailablePreview() = CategoryPreview(CategoryUiState.Unavailable)
+
+@Preview(showBackground = true)
+@Composable
+private fun FilterMainPreview() {
+    RoomPlannerTheme { FilterSheetContent(sampleSheet, onAction = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FilterTypePreview() {
+    RoomPlannerTheme { FilterSheetContent(sampleRoomPage, onAction = {}) }
+}
