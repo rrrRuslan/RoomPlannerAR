@@ -8,22 +8,30 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
+import java.util.Locale
 
-/** Why a download did not produce a usable file. */
-enum class DownloadFailure {
-    /** The connection was lost, timed out or the response ended early. */
-    Network,
+/** Why a download did not produce a usable file; [errorCode] is from the list of `analytics`. */
+enum class DownloadFailure(
+    val errorCode: String,
+) {
+    /** No network. */
+    Offline("network_unavailable"),
 
-    /** A status other than 200. */
-    Server,
+    Timeout("timeout"),
 
-    NoSpace,
+    /** 404: the file is not published any more. */
+    NotFound("not_found"),
+
+    /** Any other status, and a response that broke off while the network is there. */
+    Server("server_error"),
+
+    NoSpace("storage_full"),
 
     /** Wrong size or checksum, or not a 3D model. */
-    Corrupted,
+    Corrupted("file_corrupted"),
 
     /** The file could not be written for another reason. */
-    Storage,
+    Storage("unknown"),
 }
 
 sealed interface TransferResult {
@@ -33,6 +41,8 @@ sealed interface TransferResult {
     data class Failed(
         val failure: DownloadFailure,
         val status: Int? = null,
+        /** No complete response: the caller decides whether the network was lost. */
+        val broken: Boolean = false,
     ) : TransferResult
 }
 
@@ -83,9 +93,26 @@ class ModelTransfer(
             val result = fetcher.fetch(spec.url) { input -> receive(input, file, spec, onProgress) }
             val failed =
                 when (result) {
-                    is AssetResult.HttpStatus -> TransferResult.Failed(DownloadFailure.Server, result.code)
-                    AssetResult.Network -> TransferResult.Failed(DownloadFailure.Network)
-                    is AssetResult.Ok -> result.value?.let { TransferResult.Failed(it) }
+                    is AssetResult.HttpStatus -> {
+                        val failure =
+                            if (result.code ==
+                                HTTP_NOT_FOUND
+                            ) {
+                                DownloadFailure.NotFound
+                            } else {
+                                DownloadFailure.Server
+                            }
+                        TransferResult.Failed(failure, result.code)
+                    }
+
+                    is AssetResult.Network -> {
+                        val failure = if (result.timedOut) DownloadFailure.Timeout else DownloadFailure.Server
+                        TransferResult.Failed(failure, broken = true)
+                    }
+
+                    is AssetResult.Ok -> {
+                        result.value?.let { TransferResult.Failed(it) }
+                    }
                 }
             if (failed != null) return failed
             onVerifying()
@@ -156,8 +183,13 @@ class ModelTransfer(
                 // The result is already decided; the temporary file is deleted.
             }
         }
-        val sha256 = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
-        return if (total == spec.sizeBytes && sha256 == spec.sha256) null else DownloadFailure.Corrupted
+        return if (total == spec.sizeBytes &&
+            digest.digest().toHex() == spec.sha256
+        ) {
+            null
+        } else {
+            DownloadFailure.Corrupted
+        }
     }
 
     private class WriteFailed(
@@ -188,5 +220,8 @@ class ModelTransfer(
     private companion object {
         const val BUFFER_SIZE = 64 * 1024
         const val PERCENT = 100
+        const val HTTP_NOT_FOUND = 404
     }
 }
+
+internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(Locale.ROOT, it) }

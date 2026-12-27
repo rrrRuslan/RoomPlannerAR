@@ -58,8 +58,17 @@ object CatalogFilesModule {
         fetcher: AssetFetcher,
         connectivity: ConnectivityMonitor,
         retries: ReconnectRetryCoordinator,
+        catalog: CatalogRepository,
         @ApplicationScope scope: CoroutineScope,
         @IoDispatcher io: CoroutineDispatcher,
     ): CatalogImages =
-        CatalogImages(File(context.noBackupFilesDir, "catalog-images"), fetcher, connectivity, retries, scope, io)
+        CatalogImages(
+            File(context.noBackupFilesDir, "catalog-images"),
+            fetcher,
+            connectivity,
+            retries,
+            catalog.picturesInUse,
+            scope,
+            io,
+        )
 }

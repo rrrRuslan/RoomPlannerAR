@@ -40,6 +40,9 @@ internal class Served(
     /** The connection ends at [holdAt] instead of sending the rest. */
     var breakAfterHold: Boolean = false,
     var chunked: Boolean = false,
+    var headers: Map<String, String> = emptyMap(),
+    /** The statuses of the first requests; [status] after them. */
+    var statuses: List<Int> = emptyList(),
 ) {
     val gate = CountDownLatch(1)
     val requests = AtomicInteger()
@@ -74,9 +77,11 @@ internal class AssetServer : AutoCloseable {
                 exchange.sendResponseHeaders(404, -1)
                 return
             }
-            file.requests.incrementAndGet()
-            if (file.status != 200) {
-                exchange.sendResponseHeaders(file.status, -1)
+            val number = file.requests.getAndIncrement()
+            val status = file.statuses.getOrNull(number) ?: file.status
+            file.headers.forEach { (name, value) -> exchange.responseHeaders.add(name, value) }
+            if (status != 200) {
+                exchange.sendResponseHeaders(status, -1)
                 return
             }
             exchange.sendResponseHeaders(200, if (file.chunked) 0 else file.body.size.toLong())

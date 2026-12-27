@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -18,9 +19,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -34,7 +41,7 @@ data class ReadyModel(
     val file: File,
 )
 
-/** Where a chosen model goes: the editor (slice 7a). May be called on any thread. */
+/** Where a chosen model goes: the editor (slice 7a). */
 fun interface ModelInsertionTarget {
     fun insert(model: ReadyModel)
 }
@@ -57,16 +64,16 @@ sealed interface ModelCardState {
 
 /** What a selection did at once. */
 enum class SelectResult {
-    /** The model was handed to the insertion target; the catalog closes. */
-    Delivered,
+    /** The model is ready: [ModelDownloads.ModelList.insertWhenReady] gets it now. */
+    Ready,
 
-    /** The model is downloading and is delivered when it is ready. */
+    /** The model is downloading and is inserted when it is ready. */
     Downloading,
 
     /** No file and no connection: show the message, nothing changed. */
     Offline,
 
-    /** The list is closed or has already delivered a model. */
+    /** The list is closed or its model is already inserted. */
     Ignored,
 }
 
@@ -80,9 +87,10 @@ fun interface CatalogDiagnostics {
 
 /**
  * The model downloads of the whole process. At most one runs per category; it belongs to the process, so it finishes
- * after the screen is gone. A screen uses it through its own [ModelList], which decides whether the finished model is
- * inserted. All transitions happen under one lock, so a new selection and the end of the previous download cannot
- * both win.
+ * after the screen is gone. A screen uses it through its own [ModelList].
+ *
+ * One selection in the whole process waits to be inserted: a new one replaces it. All transitions happen under one
+ * lock, which is never held for disk work of the main thread.
  */
 @Singleton
 class ModelDownloads
@@ -96,28 +104,45 @@ class ModelDownloads
         @IoDispatcher private val io: CoroutineDispatcher,
     ) {
         private val lock = Any()
+
+        /** Selections are applied in the order of the taps (the mutex is fair). */
+        private val order = Mutex()
         private val running = HashMap<String, Download>() // by category id
+
+        /** Jobs that may still hold a temporary file, by category id. */
+        private val unfinished = HashMap<String, MutableList<Job>>()
         private val lists = HashSet<ModelList>()
         private val activity = MutableStateFlow(Activity())
 
+        /** The selection that waits for its download. */
+        private var waiting: Waiting? = null
+
+        /** The model that its list has to insert. */
+        private val handoff = MutableStateFlow<Handoff?>(null)
+
         /** One per opened category screen; call [ModelList.close] when the category is left. */
-        fun openList(
-            categoryId: String,
-            target: ModelInsertionTarget,
-        ): ModelList = ModelList(categoryId, target).also { synchronized(lock) { lists += it } }
+        fun openList(categoryId: String): ModelList = ModelList(categoryId).also { synchronized(lock) { lists += it } }
 
         private data class Activity(
             /** Progress by model id. */
             val downloading: Map<String, Int?> = emptyMap(),
-            /** Error states by model id. */
-            val failed: Map<String, Failure> = emptyMap(),
+            /** Error states by category id, then model id. */
+            val failed: Map<String, Map<String, DownloadFailure>> = emptyMap(),
             /** Changed by every selection, so that the files are looked at again. */
             val revision: Int = 0,
+        ) {
+            fun without(model: CatalogModel) =
+                copy(failed = failed + (model.categoryId to failed[model.categoryId].orEmpty() - model.id))
+        }
+
+        private class Waiting(
+            val list: ModelList,
+            val modelId: String,
         )
 
-        private data class Failure(
-            val categoryId: String,
-            val failure: DownloadFailure,
+        private class Handoff(
+            val list: ModelList,
+            val ready: ReadyModel,
         )
 
         private class Download(
@@ -128,13 +153,11 @@ class ModelDownloads
         }
 
         inner class ModelList internal constructor(
-            private val categoryId: String,
-            private val target: ModelInsertionTarget,
+            internal val categoryId: String,
         ) {
-            private var selected: String? = null // guarded by `lock`, like the two flags
-            private var closed = false
-            private var delivered = false
-            private val messages = Channel<ListEvent>(Channel.BUFFERED)
+            private var closed = false // guarded by `lock`, like `inserted`
+            private var inserted = false
+            internal val messages = Channel<ListEvent>(Channel.BUFFERED)
 
             val events: Flow<ListEvent> = messages.receiveAsFlow()
 
@@ -143,12 +166,13 @@ class ModelDownloads
                 activity
                     .map { now ->
                         val stored = store.all()
+                        val failed = now.failed[categoryId].orEmpty()
                         models.associate { model ->
                             val id = model.id
                             id to
                                 when {
                                     id in now.downloading -> ModelCardState.Downloading(now.downloading[id])
-                                    id in now.failed -> ModelCardState.Failed(now.failed.getValue(id).failure)
+                                    id in failed -> ModelCardState.Failed(failed.getValue(id))
                                     id in stored -> ModelCardState.Downloaded
                                     else -> ModelCardState.NotDownloaded
                                 }
@@ -156,91 +180,101 @@ class ModelDownloads
                     }.distinctUntilChanged()
                     .flowOn(io)
 
-            /** A tap on a model. The last selection wins; the download of another category goes on. */
-            fun select(model: CatalogModel): SelectResult {
+            /**
+             * A tap on a model. The last selection wins; the download of another category goes on. Call it on the
+             * main thread: selections apply in the order of the calls.
+             */
+            suspend fun select(model: CatalogModel): SelectResult {
                 require(model.categoryId == categoryId)
-                var ready: ReadyModel? = null
-                val result =
-                    synchronized(lock) {
-                        if (closed || delivered) return SelectResult.Ignored
-                        activity.update { it.copy(revision = it.revision + 1) }
-                        val current = running[categoryId]
-                        if (current?.model?.id == model.id && current.model.file == model.file) {
-                            selected = model.id
-                            return@synchronized SelectResult.Downloading
-                        }
-                        val stored = store.find(model.id)
-                        val usable = stored != null && (stored.version >= model.version || !online())
-                        when {
-                            usable -> {
-                                cancel(current)
-                                ready = deliver(model, stored)
-                                SelectResult.Delivered
-                            }
-
-                            !online() -> {
-                                SelectResult.Offline
-                            }
-
-                            else -> {
-                                cancel(current)
-                                selected = model.id
-                                start(model)
-                                SelectResult.Downloading
-                            }
-                        }
-                    }
-                ready?.let(target::insert)
-                return result
+                return order.withLock {
+                    withContext(io) { store.find(model.id) } // the file may have been removed
+                    synchronized(lock) { apply(model) }
+                }
             }
 
-            /** The category is left: nothing is inserted any more, error states are forgotten, downloads go on. */
-            fun close() {
-                synchronized(lock) {
-                    closed = true
-                    selected = null
-                    lists -= this
-                    if (lists.none { it.categoryId == categoryId }) {
-                        activity.update { now ->
-                            now.copy(failed = now.failed.filterValues { it.categoryId != categoryId })
-                        }
+            /** Under `lock`. */
+            @Suppress("ReturnCount")
+            private fun apply(model: CatalogModel): SelectResult {
+                if (closed || inserted) return SelectResult.Ignored
+                activity.update { it.copy(revision = it.revision + 1) }
+                val current = running[categoryId]
+                if (current?.model?.id == model.id && current.model.file == model.file) {
+                    waitFor(model)
+                    return SelectResult.Downloading
+                }
+                val online = connectivity.isOnline.value
+                val stored = store.cached(model.id)
+                return when {
+                    stored != null && (stored.version >= model.version || !online) -> {
+                        cancel(current)
+                        waitFor(model)
+                        handToWaiting(model, stored)
+                        SelectResult.Ready
+                    }
+
+                    !online -> {
+                        SelectResult.Offline
+                    }
+
+                    else -> {
+                        cancel(current)
+                        waitFor(model)
+                        start(model)
+                        SelectResult.Downloading
                     }
                 }
             }
 
-            private fun deliver(
-                model: CatalogModel,
-                stored: StoredModel,
-            ): ReadyModel {
-                delivered = true
-                selected = null
-                activity.update { it.copy(failed = it.failed - model.id) }
-                return ReadyModel(model, stored.version, stored.file)
+            /** Under `lock`: this selection replaces whatever waited or was not inserted yet. */
+            private fun waitFor(model: CatalogModel) {
+                waiting = Waiting(this, model.id)
+                handoff.value = null
             }
 
-            /** Under `lock`. The insertion to run after it, when this list still waits for [model]. */
-            fun takeIfWaiting(
-                model: CatalogModel,
-                stored: StoredModel,
-            ): (() -> Unit)? {
-                if (selected != model.id || delivered) return null
-                val ready = deliver(model, stored)
-                return { target.insert(ready) }
+            /**
+             * Suspends until the selected model is ready, gives it to [target] and returns: close the catalog then.
+             * Collect it on the main thread: nothing can happen between the check that the screen is still open and
+             * the insertion.
+             */
+            suspend fun insertWhenReady(target: ModelInsertionTarget) {
+                target.insert(handoff.mapNotNull { take() }.first())
             }
 
-            /** Under `lock`. */
-            fun onFailed(
-                model: CatalogModel,
-                failure: DownloadFailure,
-            ) {
-                if (selected == model.id) selected = null
-                if (failure == DownloadFailure.NoSpace) messages.trySend(ListEvent.NoSpace)
-            }
+            private fun take(): ReadyModel? =
+                synchronized(lock) {
+                    val mine = handoff.value?.takeIf { it.list === this && !closed } ?: return null
+                    handoff.value = null
+                    inserted = true
+                    mine.ready
+                }
 
-            fun belongsTo(category: String) = category == categoryId
+            /**
+             * The category is left: nothing is inserted any more, error states are forgotten, downloads go on. Call it
+             * in the "Back" handler, not only in `onCleared`: the screen leaves before its ViewModel is cleared.
+             */
+            fun close() {
+                synchronized(lock) {
+                    closed = true
+                    lists -= this
+                    if (waiting?.list === this) waiting = null
+                    if (handoff.value?.list === this) handoff.value = null
+                    if (lists.none { it.categoryId == categoryId }) {
+                        activity.update { it.copy(failed = it.failed - categoryId) }
+                    }
+                }
+            }
         }
 
-        private fun online() = connectivity.isOnline.value
+        /** Under `lock`. */
+        private fun handToWaiting(
+            model: CatalogModel,
+            stored: StoredModel,
+        ) {
+            val mine = waiting?.takeIf { it.modelId == model.id } ?: return
+            waiting = null
+            activity.update { it.without(model) }
+            handoff.value = Handoff(mine.list, ReadyModel(model, stored.version, stored.file))
+        }
 
         /** Under `lock`. */
         private fun cancel(download: Download?) {
@@ -260,10 +294,19 @@ class ModelDownloads
         private fun start(model: CatalogModel) {
             val download = Download(model)
             running[model.categoryId] = download
-            activity.update {
-                it.copy(downloading = it.downloading + (model.id to 0), failed = it.failed - model.id)
-            }
-            download.job = scope.launch(io, start = CoroutineStart.LAZY) { run(download) }
+            activity.update { it.without(model).copy(downloading = it.downloading + (model.id to 0)) }
+            val jobs = unfinished.getOrPut(model.categoryId) { mutableListOf() }
+            jobs.removeAll { it.isCompleted }
+            val earlier = jobs.toList()
+            download.job =
+                scope.launch(io, start = CoroutineStart.LAZY) {
+                    // A cancelled download still holds its temporary file: the free space is checked without it.
+                    // Also waited for when this one is cancelled, so that the next one can rely on it.
+                    withContext(NonCancellable) { earlier.joinAll() }
+                    ensureActive()
+                    run(download)
+                }
+            jobs += download.job
             download.job.start()
         }
 
@@ -278,7 +321,12 @@ class ModelDownloads
                 ) {
                     TransferResult.Failed(DownloadFailure.Storage)
                 }
-            if (result is TransferResult.Failed) fail(download, result)
+            if (result !is TransferResult.Failed) return
+            // The socket error often arrives before the network event: wait briefly to name the reason.
+            val lost =
+                result.broken &&
+                    withTimeoutOrNull(STATE_WAIT_MILLIS) { connectivity.isOnline.first { !it } } != null
+            fail(download, if (lost) TransferResult.Failed(DownloadFailure.Offline) else result)
         }
 
         /** A lost connection ends the transfer at once instead of waiting for the read timeout. */
@@ -308,7 +356,7 @@ class ModelDownloads
                     @Suppress("SwallowedException") lost: CancellationException,
                 ) {
                     ensureActive() // cancelled by a new selection, not by the lost connection
-                    TransferResult.Failed(DownloadFailure.Network)
+                    TransferResult.Failed(DownloadFailure.Offline)
                 } finally {
                     watcher.cancel()
                 }
@@ -329,40 +377,50 @@ class ModelDownloads
             temporary: File,
         ) {
             val model = download.model
-            val insertions =
+            val replaced =
                 synchronized(lock) {
                     if (download.cancelled) return
-                    val file = store.commit(temporary, model.id, model.version)
+                    val (stored, replaced) = store.commit(temporary, model.id, model.version)
                     finish(download)
-                    lists.mapNotNull { it.takeIfWaiting(model, StoredModel(model.version, file)) }
+                    handToWaiting(model, stored)
+                    replaced
                 }
-            insertions.forEach { it() }
+            replaced?.delete()
         }
 
+        @Suppress("ReturnCount")
         private fun fail(
             download: Download,
             result: TransferResult.Failed,
         ) {
             val model = download.model
-            val insertions =
-                synchronized(lock) {
-                    if (download.cancelled) return
-                    finish(download)
-                    val stored = store.find(model.id)
-                    if (stored != null) {
-                        // "Model version updates": the stored version is inserted, no error and no report.
-                        lists.mapNotNull { it.takeIfWaiting(model, stored) }
-                    } else {
-                        diagnostics.log("model_download_failed type=${result.failure} code=${result.status ?: "-"}")
-                        val open = lists.filter { it.belongsTo(model.categoryId) }
-                        if (open.isNotEmpty()) {
-                            val failure = Failure(model.categoryId, result.failure)
-                            activity.update { it.copy(failed = it.failed + (model.id to failure)) }
-                            open.forEach { it.onFailed(model, result.failure) }
-                        }
-                        emptyList()
-                    }
+            store.find(model.id) // outside the lock: is the stored version still there?
+            synchronized(lock) {
+                if (download.cancelled) return
+                finish(download)
+                val stored = store.cached(model.id)
+                if (stored != null) {
+                    // "Model version updates": the stored version is inserted, no error and no report.
+                    handToWaiting(model, stored)
+                    return
                 }
-            insertions.forEach { it() }
+                if (waiting?.modelId == model.id) waiting = null
+                diagnostics.log(
+                    "model_download_failed error_code=${result.failure.errorCode} status=${result.status ?: "-"}",
+                )
+                val open = lists.filter { it.categoryId == model.categoryId }
+                if (open.isEmpty()) return
+                activity.update {
+                    val failed = it.failed[model.categoryId].orEmpty() + (model.id to result.failure)
+                    it.copy(failed = it.failed + (model.categoryId to failed))
+                }
+                if (result.failure == DownloadFailure.NoSpace) {
+                    open.forEach { it.messages.trySend(ListEvent.NoSpace) }
+                }
+            }
+        }
+
+        private companion object {
+            const val STATE_WAIT_MILLIS = 1_000L
         }
     }

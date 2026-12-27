@@ -3,6 +3,7 @@ package com.roomplannerar.core.data.catalog
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.ConcurrentHashMap
 
 /** A verified file on the device. */
 data class StoredModel(
@@ -14,31 +15,36 @@ data class StoredModel(
  * The verified model files: one per model id and version, never by the file name of the URL. Keep [directory] in
  * `noBackupFilesDir`: it is private, not backed up and not cleared by the system as a cache. There is no size limit
  * and nothing is removed, except older versions of a model that got a newer one.
+ *
+ * An index in memory answers [cached] without touching the disk. Everything else does disk work: call it off the main
+ * thread.
  */
 class ModelFileStore(
     private val directory: File,
+    private val usableSpace: (File) -> Long = File::getUsableSpace,
 ) {
-    private var cleaned = false
+    private val index = ConcurrentHashMap<String, StoredModel>()
+    private var loaded = false
 
-    /** Newest stored version of every model; a removed file is simply not listed. */
-    fun all(): Map<String, StoredModel> {
-        cleanOnce()
-        return directory
-            .listFiles()
-            .orEmpty()
-            .mapNotNull { file ->
-                val match = FILE_NAME.matchEntire(file.name) ?: return@mapNotNull null
-                val version = match.groupValues[2].toLongOrNull() ?: return@mapNotNull null
-                match.groupValues[1] to StoredModel(version, file)
-            }.sortedBy { it.second.version }
-            .toMap() // the last, newest, entry of an id wins
+    /** What the index says, without looking at the disk. */
+    fun cached(modelId: String): StoredModel? = index[modelId]
+
+    /** The stored version of the model if its file is still there; a removed file leaves the index. */
+    fun find(modelId: String): StoredModel? {
+        load()
+        return index.computeIfPresent(modelId) { _, stored -> stored.takeIf { it.file.isFile } }
     }
 
-    fun find(modelId: String): StoredModel? = all()[modelId]
+    /** Every model whose file is still there. */
+    fun all(): Map<String, StoredModel> {
+        load()
+        index.keys.forEach(::find)
+        return HashMap(index)
+    }
 
     /** A new empty temporary file for one download. */
     fun newTemporary(): File {
-        cleanOnce()
+        load()
         directory.mkdirs()
         return File.createTempFile("model-", TEMP_SUFFIX, directory)
     }
@@ -46,33 +52,48 @@ class ModelFileStore(
     /** Bytes the device can still give to this directory. */
     fun freeSpace(): Long {
         directory.mkdirs()
-        return directory.usableSpace
+        return usableSpace(directory)
     }
 
-    /** Publishes a verified [temporary] file atomically and drops the older versions of the model. */
+    /**
+     * Publishes a verified [temporary] file atomically. The second value is the file of the replaced version, which
+     * the caller deletes.
+     */
     fun commit(
         temporary: File,
         modelId: String,
         version: Long,
-    ): File {
+    ): Pair<StoredModel, File?> {
         val target = File(directory, "$modelId-v$version$SUFFIX")
         Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        val stored = StoredModel(version, target)
+        val replaced = index.put(modelId, stored)?.file
+        return stored to replaced?.takeIf { it != target }
+    }
+
+    /** Once per process, before the first temporary file: removes what a killed process left and reads the index. */
+    @Synchronized
+    private fun load() {
+        if (loaded) return
+        loaded = true
         directory
             .listFiles()
             .orEmpty()
-            .filter { file ->
+            .forEach { file ->
                 val match = FILE_NAME.matchEntire(file.name)
-                match != null && match.groupValues[1] == modelId && file.name != target.name
-            }.forEach { it.delete() }
-        return target
-    }
-
-    /** Leftovers of a killed process. Runs before this process creates its first temporary file. */
-    @Synchronized
-    private fun cleanOnce() {
-        if (cleaned) return
-        cleaned = true
-        directory.listFiles { file -> file.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+                val version = match?.groupValues?.get(2)?.toLongOrNull()
+                if (file.name.endsWith(TEMP_SUFFIX)) file.delete()
+                if (match == null || version == null) return@forEach
+                val id = match.groupValues[1]
+                val other = index[id]
+                // Two versions: the process was killed before the older one was deleted.
+                if (other == null || other.version < version) {
+                    index[id] = StoredModel(version, file)
+                    other?.file?.delete()
+                } else {
+                    file.delete()
+                }
+            }
     }
 
     private companion object {

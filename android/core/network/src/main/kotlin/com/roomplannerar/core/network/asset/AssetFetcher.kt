@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
 
 /** Outcome of one download. Only the kind and the status are kept: messages may contain URLs. */
 sealed interface AssetResult<out T> {
@@ -20,10 +21,14 @@ sealed interface AssetResult<out T> {
     /** A status other than 200; the body is not read. */
     data class HttpStatus(
         val code: Int,
+        /** The `Retry-After` header as sent, or null. */
+        val retryAfter: String? = null,
     ) : AssetResult<Nothing>
 
     /** No complete response: DNS, TLS, connection, a body that ended early. */
-    data object Network : AssetResult<Nothing>
+    data class Network(
+        val timedOut: Boolean = false,
+    ) : AssetResult<Nothing>
 }
 
 /**
@@ -53,7 +58,7 @@ class AssetFetcher(
             } catch (
                 @Suppress("SwallowedException") failure: IllegalArgumentException,
             ) {
-                return AssetResult.Network
+                return AssetResult.Network()
             }
         val call = client.newCall(request)
         return coroutineScope {
@@ -72,13 +77,13 @@ class AssetFetcher(
                             if (response.code == HTTP_OK) {
                                 AssetResult.Ok(read(response.body.byteStream()))
                             } else {
-                                AssetResult.HttpStatus(response.code)
+                                AssetResult.HttpStatus(response.code, response.header("Retry-After"))
                             }
                         }
                     } catch (
                         @Suppress("SwallowedException") failure: IOException,
                     ) {
-                        AssetResult.Network
+                        AssetResult.Network(timedOut = failure is InterruptedIOException)
                     }
                 }
             } finally {
