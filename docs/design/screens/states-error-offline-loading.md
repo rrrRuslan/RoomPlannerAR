@@ -1,4 +1,4 @@
-# Стани error, offline, loading: головний екран, каталог, деталі моделі, запуск
+# Стани error, offline, loading: головний екран, каталог, запуск
 
 ## Мета й вимоги OpenSpec
 - `connectivity`: «Failed loads show offline or error state», «Previously loaded data stays available offline», «Failed loads are retried after the connection is restored», «User network actions give feedback while offline», «Interrupted downloads end in a retryable state».
@@ -19,9 +19,7 @@
 
 ## Екрани
 - **Головний екран (gallery)**: усі стани й тексти в [`gallery.md`](gallery.md). Offline не застосовується (локальні дані).
-- **Каталог**: loading (плитки «Loading» зі спінерами, є в макеті), content, empty («There are no items here!» + «Remove selected filters to view all items in the category» для фільтрів; валідний порожній каталог: «No models yet»), offline зі «Retry» (і авто-повтор після відновлення), error зі «Retry», «coming soon» для недоступних кімнат (є в макеті). Збережений каталог показується офлайн як content.
-- **Картка моделі**: стани не завантажена (іконка download), завантажується (прогрес), готова, помилка з повтором (іконка retry на картці), нестача місця. Офлайн вибір не завантаженої моделі: Snackbar «Internet connection is required to download this model».
-- **Деталі моделі** (шторка Aurora 2D/3D у макеті): loading прев’ю, error прев’ю («Retry»), кнопка «Place in AR» неактивна, доки файл не готовий; офлайн без файлу: той самий Snackbar.
+- **Каталог і картка моделі**: усі стани й тексти в [`catalog.md`](catalog.md). Екрана деталей моделі немає: один вибір передає модель на вставку.
 - **Запуск**: loading (спінер, без кнопок), error («Retry» і «Continue»), offline («Retry» і «Continue», авто-повтор після відновлення). Повноекранні, прокрутка на великому шрифті. Повний опис: [`launch.md`](launch.md).
 - **План скану**: loading; помилка відкриття: повернення на Scans і Snackbar «The scan could not be opened».
 
@@ -33,5 +31,4 @@ Empty Main List `783:24135` (Dark), `783:24147` (Light); no results `1239:20918`
 
 ## Відкриті питання
 1. Затвердити тексти error/offline (пропозиції вище; у специфікаціях зафіксовані лише «Retry», «Continue»).
-2. Чи потрібен окремий вигляд «Retry» на картці моделі (іконка) чи тап по всій картці (рекомендація: тап по картці + іконка).
-3. Для галереї обрано skeleton (рішення ui-designer, KAN-77, [`gallery.md`](gallery.md)).
+2. Для галереї обрано skeleton (рішення ui-designer, KAN-77, [`gallery.md`](gallery.md)).
