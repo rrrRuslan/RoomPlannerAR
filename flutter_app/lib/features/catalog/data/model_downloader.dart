@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:ar_bridge/ar_bridge.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -41,7 +42,8 @@ class FileSink implements PartSink {
 }
 
 /// Streams one model file into a temporary file and checks it: size, SHA-256,
-/// opens as a model. The caller renames or deletes the file.
+/// opens as a model. The caller renames the file after a success and deletes it
+/// otherwise.
 class ModelDownloader {
   ModelDownloader(this._dio, this._verifier, {this.openSink = FileSink.open});
 
@@ -100,10 +102,17 @@ class ModelDownloader {
       sink = null;
       await out.close();
       hash.close();
-      if (received != file.sizeBytes ||
-          digest.toString() != file.sha256 ||
-          !await _verifier.isModel(target, file.format)) {
+      if (received != file.sizeBytes || digest.toString() != file.sha256) {
         throw const DownloadException(DownloadFailure.fileCorrupted);
+      }
+      switch (await _verifier(target)) {
+        case ModelFileCheck.ready:
+          break;
+        case ModelFileCheck.damaged:
+          throw const DownloadException(DownloadFailure.fileCorrupted);
+        // The phone, not the file: never reported as a damaged one.
+        case ModelFileCheck.notChecked:
+          throw const DownloadException(DownloadFailure.notChecked);
       }
     } on DownloadException {
       rethrow;

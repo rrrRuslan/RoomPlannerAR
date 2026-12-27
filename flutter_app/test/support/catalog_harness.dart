@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:ar_bridge/ar_bridge.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import 'package:room_planner_ar/core/network/dio_provider.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
+import 'package:room_planner_ar/core/platform/scan_support.dart';
 import 'package:room_planner_ar/core/storage/local_text.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_image_store.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
@@ -44,23 +46,25 @@ Future<void> until(bool Function() done, [String what = 'condition']) async {
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
 
-/// The smallest bytes the temporary verifier accepts.
+/// Bytes of a model file; the check of a 3D model is [CheckingBridge].
 Uint8List glb([int size = 64]) {
   final bytes = Uint8List(size);
-  ByteData.sublistView(bytes)
-    ..setUint32(0, 0x46546C67, Endian.little)
-    ..setUint32(4, 2, Endian.little)
-    ..setUint32(8, size, Endian.little);
+  ByteData.sublistView(bytes).setUint32(0, 0x46546C67, Endian.little);
   return bytes;
 }
 
-Uint8List usdz([String entry = 'model.usdc']) {
-  final bytes = Uint8List(30 + entry.length);
-  ByteData.sublistView(bytes)
-    ..setUint32(0, 0x04034B50, Endian.little)
-    ..setUint16(26, entry.length, Endian.little);
-  bytes.setRange(30, bytes.length, entry.codeUnits);
-  return bytes;
+/// The check of a model file by `ar_bridge`: `ready` unless [answer] is
+/// replaced.
+class CheckingBridge extends ArBridge {
+  Future<ModelFileCheck> Function(String path) answer = (_) async =>
+      ModelFileCheck.ready;
+  final paths = <String>[];
+
+  @override
+  Future<ModelFileCheck> checkModelFile(String path) {
+    paths.add(path);
+    return answer(path);
+  }
 }
 
 String sha(List<int> bytes) => sha256.convert(bytes).toString();
@@ -182,6 +186,7 @@ class CatalogHarness {
         ),
         launchRemoteProvider.overrideWithValue(remote as LaunchRemote),
         dioProvider.overrideWithValue(dio),
+        arBridgeProvider.overrideWithValue(bridge),
         if (!realStorage) ...[
           selectedRoomStoreProvider.overrideWithValue(room),
           modelFileStoreProvider.overrideWith((ref) async => store),
@@ -212,6 +217,7 @@ class CatalogHarness {
   final Directory directory;
   final dio = Dio(BaseOptions(receiveTimeout: const Duration(seconds: 5)));
   final insertion = RecordingInsertion();
+  final bridge = CheckingBridge();
   late final ModelFileStore store;
   late final Directory images;
   late final ProviderContainer container;
