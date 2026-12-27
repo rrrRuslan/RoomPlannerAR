@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +40,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 private const val WAIT_MILLIS = 5_000L
 
 /** The catalog as a whole: real view models and catalog classes, a canned server. */
+private const val NO_SPACE = "Not enough storage space to download this model"
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h914dp-xhdpi") // Espresso input injection breaks on SDK 36+
 class CatalogFlowTest {
@@ -81,7 +85,7 @@ class CatalogFlowTest {
                                     env.repository,
                                     env.downloads,
                                     env.catalogViewModel().images,
-                                )
+                                ).also { category = it }
                             }
                         },
                     )
@@ -90,6 +94,8 @@ class CatalogFlowTest {
         }
         return restoration
     }
+
+    private lateinit var category: CategoryViewModel
 
     private fun waitFor(description: String) {
         composeRule.waitUntil(WAIT_MILLIS) {
@@ -395,5 +401,45 @@ class CatalogFlowTest {
 
     private companion object {
         const val MODELS = 74
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_scrimTapOnATypePageClosesTheSheet() {
+        show(env())
+        openMaterial()
+        composeRule.onNodeWithContentDescription("leather").performClick()
+
+        composeRule.onNodeWithContentDescription("Close sheet").performClick()
+
+        waitGone("leather")
+        waitGone("Material, any")
+        composeRule.onNodeWithContentDescription("Remove Material filter, leather").assertDoesNotExist()
+    }
+
+    @Test
+    fun modelCatalog_tagFiltering_swipeOnATypePageReturnsToTheMainPage() {
+        show(env())
+        openMaterial()
+
+        composeRule.onNodeWithText("Material").performTouchInput { swipeDown(startY = top, endY = top + 1_500f) }
+
+        waitFor("Material, any")
+    }
+
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_noSpaceIsSaidOnceTheSheetIsClosed() {
+        val env = env()
+        show(env)
+        openChairs()
+        tap("Filter")
+        waitFor("Material, any")
+        env.freeSpace = 0
+
+        composeRule.runOnUiThread { category.onAction(CategoryAction.SelectModel(id(101))) }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onNodeWithText(NO_SPACE).assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Close sheet").performClick()
+        waitForText(NO_SPACE)
     }
 }

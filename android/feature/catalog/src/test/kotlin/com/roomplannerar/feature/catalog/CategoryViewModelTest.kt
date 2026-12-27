@@ -360,4 +360,32 @@ class CategoryViewModelTest {
         env.data.snapshot.value = snapshot(defaultItems.filterNot { it.category == CHAIRS })
         viewModel.uiState.await { it == CategoryUiState.Gone }
     }
+
+    @Test
+    fun modelCatalog_catalogAvailabilityStates_withoutTheTagDocumentAllModelsWithoutChips() {
+        env.data.snapshot.value = snapshot(withTags = false)
+        val viewModel = env.categoryViewModel()
+        val state = viewModel.content { !it.canFilter }
+
+        assertEquals(3, state.models.size)
+        assertTrue(state.chips.isEmpty())
+
+        // The tag of the room was remembered.
+        env.data.snapshot.value = snapshot()
+        assertEquals(listOf("kitchen"), viewModel.content { it.canFilter }.chips.map { it.value })
+    }
+
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_failureOfAHiddenCardIsSaid() {
+        env.failing["/model/103"] = 500
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        val said = CopyOnWriteArrayList<CategoryMessage>()
+        screen.launch { viewModel.messages.collect { said += it } }
+
+        // The kitchen chip hides the bedroom chair.
+        viewModel.select(103)
+
+        until { CategoryMessage.HiddenFailure("Tromso chair") in said }
+    }
 }

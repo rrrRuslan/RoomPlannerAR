@@ -10,15 +10,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -192,6 +195,10 @@ private fun CategoryDestinationContent(
     onInserted: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val shown = rememberShownState(state)
+    val listState = rememberLazyListState()
+    val sheetOpen = (shown as? CategoryUiState.Content)?.sheet != null
+    var noSpace by remember { mutableStateOf(false) }
     val cards = viewModel.cards.collectAsStateWithLifecycle()
     val readCards = remember(cards) { { cards.value } }
     val leave = {
@@ -228,7 +235,13 @@ private fun CategoryDestinationContent(
                         }
 
                         CategoryMessage.NoSpace -> {
-                            resources.getString(R.string.catalog_no_space)
+                            noSpace = true
+                            null
+                        }
+
+                        is CategoryMessage.HiddenFailure -> {
+                            announcement = resources.getString(R.string.catalog_a11y_failed, message.name)
+                            null
                         }
 
                         is CategoryMessage.ResultsShown -> {
@@ -246,18 +259,57 @@ private fun CategoryDestinationContent(
         }
     }
 
+    NoSpaceMessage(noSpace, sheetOpen, snackbar, onShown = { noSpace = false })
+
     val loader = remember(viewModel) { PictureLoader(viewModel.images.asPictureSource()) }
     CompositionLocalProvider(LocalPictureLoader provides loader) {
         CategoryScreen(
-            uiState = state,
+            uiState = shown,
+            listState = listState,
             cards = readCards,
             snackbar = snackbar,
             announcement = announcement,
             onAction = { action ->
                 // Said again when the next change gives the same number.
                 if (action !is CategoryAction.SelectModel) announcement = null
+                // Another set of models is read from its start.
+                if (action.changesResults()) listState.requestScrollToItem(0)
                 if (action == CategoryAction.Back) leave() else viewModel.onAction(action)
             },
         )
     }
 }
+
+/** A category that is gone leaves with what it showed last, without its sheet. */
+@Composable
+private fun rememberShownState(state: CategoryUiState): CategoryUiState {
+    var last by remember { mutableStateOf<CategoryUiState>(CategoryUiState.Starting) }
+    if (state != CategoryUiState.Gone) {
+        SideEffect { last = state }
+        return state
+    }
+    return (last as? CategoryUiState.Content)?.copy(sheet = null) ?: last
+}
+
+/** Under the sheet the message would time out unseen: it is shown once the sheet is closed. */
+@Composable
+private fun NoSpaceMessage(
+    pending: Boolean,
+    sheetOpen: Boolean,
+    snackbar: SnackbarHostState,
+    onShown: () -> Unit,
+) {
+    val text = stringResource(R.string.catalog_no_space)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(pending, sheetOpen) {
+        if (pending && !sheetOpen) {
+            onShown()
+            snackbar.currentSnackbarData?.dismiss()
+            // Not in this effect: it restarts as soon as nothing is pending.
+            scope.launch { snackbar.showSnackbar(text) }
+        }
+    }
+}
+
+private fun CategoryAction.changesResults(): Boolean =
+    this == CategoryAction.ShowResults || this == CategoryAction.ClearApplied || this is CategoryAction.RemoveChip

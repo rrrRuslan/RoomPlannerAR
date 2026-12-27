@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +52,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -68,6 +74,20 @@ private val CheckBoxSize = 24.dp
 private val CheckIcon = 16.dp
 private val CheckShape = RoundedCornerShape(4.dp)
 
+/** Where the sheet was when the last touch of it began. */
+@OptIn(ExperimentalMaterial3Api::class)
+private class DragStart {
+    private var state: SheetState? = null
+    private var offset = 0f
+
+    fun start(sheet: SheetState) {
+        state = sheet
+        offset = sheet.requireOffset()
+    }
+
+    fun moved(): Boolean = state?.let { it.requireOffset() > offset + 1f } == true
+}
+
 /** The bottom sheet of the filter. It works on a draft: the grid changes after "Show (N)" only. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,27 +97,37 @@ internal fun FilterSheet(
 ) {
     val onTypePage by rememberUpdatedState(sheet.type != null)
     val currentOnAction by rememberUpdatedState(onAction)
+    val drag = remember(sheet.type) { DragStart() }
+    val currentDrag by rememberUpdatedState(drag)
     val state =
         rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
-            // On the page of a type a swipe or "Back" returns to the main page instead of closing.
+            // On the page of a type a swipe returns to the main page instead of closing. A tap on the scrim asks
+            // the same question and closes: it is told apart by the sheet not having been moved.
             confirmValueChange = { value ->
-                val stays = value == SheetValue.Hidden && onTypePage
+                val stays = value == SheetValue.Hidden && onTypePage && currentDrag.moved()
                 if (stays) currentOnAction(CategoryAction.DiscardType)
                 !stays
             },
         )
+    // Both the handle and the content report where a touch found the sheet.
+    val touched =
+        Modifier.pointerInput(drag) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                drag.start(state)
+            }
+        }
     ModalBottomSheet(
-        onDismissRequest = {
-            currentOnAction(if (onTypePage) CategoryAction.DiscardType else CategoryAction.CloseFilter)
-        },
+        dragHandle = { Box(touched) { BottomSheetDefaults.DragHandle() } },
+        onDismissRequest = { currentOnAction(CategoryAction.CloseFilter) },
         sheetState = state,
         shape = RoundedCornerShape(topStart = Spacing.lg, topEnd = Spacing.lg),
         containerColor = AppTheme.extraColors.surfaceElevated,
         scrimColor = MaterialTheme.colorScheme.scrim,
     ) {
         BackHandler(enabled = sheet.type != null) { onAction(CategoryAction.DiscardType) }
-        FilterSheetContent(sheet, onAction)
+        FilterSheetContent(sheet, onAction, touched)
     }
 }
 

@@ -166,13 +166,15 @@ private fun tagsJson(): String {
 internal fun snapshot(
     items: List<Item> = defaultItems,
     menu: String = menuJson(),
+    withTags: Boolean = true,
 ): LaunchSnapshot =
     LaunchSnapshot(
         mapOf(
             LaunchPart.Menu to menu,
             LaunchPart.Models to """{"models":[${items.joinToString(",") { it.json() }}]}""",
             LaunchPart.Tags to tagsJson(),
-        ).mapValues { (_, body) -> PartSlot(body.toByteArray(), null, true, null) },
+        ).filterKeys { withTags || it != LaunchPart.Tags }
+            .mapValues { (_, body) -> PartSlot(body.toByteArray(), null, true, null) },
     )
 
 /** No documents at all: offline or a failing server. */
@@ -221,6 +223,10 @@ internal class CatalogTestEnv(
     private val gates = ConcurrentHashMap<String, CountDownLatch>()
     val failing = ConcurrentHashMap<String, Int>()
 
+    /** Free bytes on the device. */
+    @Volatile
+    var freeSpace = Long.MAX_VALUE
+
     private val client =
         OkHttpClient
             .Builder()
@@ -265,7 +271,7 @@ internal class CatalogTestEnv(
     var downloads = newDownloads()
 
     fun newDownloads(): ModelDownloads {
-        val store = ModelFileStore(File(directory, "models"))
+        val store = ModelFileStore(File(directory, "models")) { freeSpace }
         return ModelDownloads(
             ModelTransfer(AssetFetcher(client), store, { true }),
             store,

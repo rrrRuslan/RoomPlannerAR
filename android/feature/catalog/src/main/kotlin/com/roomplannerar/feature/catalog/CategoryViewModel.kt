@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -90,9 +91,6 @@ class CategoryViewModel
         private val own = Channel<CategoryMessage>(Channel.BUFFERED)
 
         /** Every message once; collected only while the screen is shown. */
-        val messages: Flow<CategoryMessage> =
-            merge(own.receiveAsFlow(), list.events.map { CategoryMessage.NoSpace })
-
         val uiState: StateFlow<CategoryUiState> =
             combine(repository.state, filter, openType, stillOffline, ::toUiState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CategoryUiState.Starting)
@@ -106,6 +104,26 @@ class CategoryViewModel
                 .map { it.toImmutableMap() }
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), persistentMapOf())
+
+        /** The failures already said, or shown by their cards. */
+        private var failed: Set<String> = emptySet()
+
+        /** A failed card that the filter hides is not there to be read out. */
+        private val hiddenFailures: Flow<CategoryMessage> =
+            cards.transform { states ->
+                val now = states.filterValues { it is ModelCardState.Failed }.keys
+                val new = now - failed
+                failed = now.toSet()
+                val applied = filter.value?.applied.orEmpty()
+                val visible = filterModels(models, types, applied).mapTo(HashSet()) { it.id }
+                models
+                    .filter { it.id in new && it.id !in visible }
+                    .forEach { emit(CategoryMessage.HiddenFailure(it.name)) }
+            }
+
+        /** Every message once; collected only while the screen is shown. */
+        val messages: Flow<CategoryMessage> =
+            merge(own.receiveAsFlow(), list.events.map { CategoryMessage.NoSpace }, hiddenFailures)
 
         fun onAction(action: CategoryAction) {
             when (action) {
@@ -270,16 +288,23 @@ class CategoryViewModel
         ): CategoryUiState =
             when {
                 state == CatalogState.Loading -> CategoryUiState.Loading
-                surface == null -> CategoryUiState.Gone
+                surface == null -> leaving()
                 state == CatalogState.Offline -> CategoryUiState.Offline(hint)
                 state == CatalogState.Error -> CategoryUiState.Error
                 else -> CategoryUiState.Unavailable
             }
 
         private fun gone(): CategoryUiState {
+            if (surface == null) return leaving()
             models = emptyList()
             shownModels.value = emptyList()
-            return if (surface == null) CategoryUiState.Gone else CategoryUiState.Unavailable
+            return CategoryUiState.Unavailable
+        }
+
+        /** Back to the catalog: the cards stay as they are while the screen goes away. */
+        private fun leaving(): CategoryUiState {
+            left = true
+            return CategoryUiState.Gone
         }
 
         /** "Model replacement selection": the same surface, and what the scene around the placed model needs. */

@@ -1,9 +1,11 @@
 package com.roomplannerar.feature.catalog
 
+import android.graphics.Bitmap
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,5 +56,19 @@ class PictureLoaderTest {
 
             assertTrue(loader.isBroken(url))
             assertEquals(3, discarded.size)
+        }
+
+    @Test
+    fun modelCatalog_categoryModelList_pictureDownloadedAgainIsShown() =
+        runBlocking {
+            val url = "https://example.test/repaired.png"
+            assertNull(loader.decode(url, brokenFile(1_000_000), 100))
+
+            val repaired = folder.newFile()
+            repaired.outputStream().use {
+                Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+
+            assertNotNull(loader.decode(url, repaired, 100))
         }
 }

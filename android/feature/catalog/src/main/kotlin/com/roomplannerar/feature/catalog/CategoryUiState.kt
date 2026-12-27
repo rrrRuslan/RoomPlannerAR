@@ -135,6 +135,10 @@ sealed interface CategoryMessage {
 
     data object NoSpace : CategoryMessage
 
+    data class HiddenFailure(
+        val name: String,
+    ) : CategoryMessage
+
     data class ResultsShown(
         val count: Int,
     ) : CategoryMessage
