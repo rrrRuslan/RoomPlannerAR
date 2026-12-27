@@ -122,12 +122,6 @@ class ModelStatusMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget circle(double size, Color color, Widget child) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Center(child: child),
-    );
     final elevated = context.extraColors.surfaceElevated;
     return switch (status) {
       ModelDownloaded() => const SizedBox.shrink(),
@@ -135,18 +129,18 @@ class ModelStatusMark extends StatelessWidget {
         alignment: Alignment.topRight,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xs),
-          child: circle(
-            28,
-            elevated,
-            Icon(Icons.download, size: 16, color: scheme.onSurface),
+          child: CircleBadge(
+            size: 28,
+            color: elevated,
+            child: Icon(Icons.download, size: 16, color: scheme.onSurface),
           ),
         ),
       ),
       ModelDownloading(:final percent) => Center(
-        child: circle(
-          48,
-          scheme.scrim,
-          SizedBox.square(
+        child: CircleBadge(
+          size: 48,
+          color: scheme.scrim,
+          child: SizedBox.square(
             dimension: 32,
             child: CircularProgressIndicator(
               strokeWidth: 3,
@@ -161,10 +155,10 @@ class ModelStatusMark extends StatelessWidget {
         ),
       ),
       ModelFailed() => Center(
-        child: circle(
-          48,
-          elevated,
-          Icon(Icons.refresh, size: 24, color: scheme.error),
+        child: CircleBadge(
+          size: 48,
+          color: elevated,
+          child: Icon(Icons.refresh, size: 24, color: scheme.error),
         ),
       ),
     };

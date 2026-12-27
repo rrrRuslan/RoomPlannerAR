@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_screen.dart';
@@ -50,16 +52,20 @@ Future<void> openCategory(
   String categoryId,
   String roomId,
   ModelInsertion insertion,
-) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
+) async {
+  final route = MaterialPageRoute<void>(
     settings: const RouteSettings(name: categoryRouteName),
     builder: (_) => CategoryScreen(
       categoryId: categoryId,
       roomId: roomId,
       insertion: insertion,
     ),
-  ),
-);
+  );
+  unawaited(Navigator.of(context).push(route));
+  // Not at the pop: the screen below is back for a screen reader only when
+  // this one has left.
+  await route.completed;
+}
 
 /// One visit of the catalog: keeps the chosen model and closes the screens.
 class _Session implements ModelInsertion {

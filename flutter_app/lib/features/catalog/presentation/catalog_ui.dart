@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -50,9 +50,14 @@ void focusSemantics(GlobalKey key) {
     ..scheduleFrame();
 }
 
+/// How much the system enlarges text. Measured at a small size: the scaling
+/// of Android 14 is not linear and barely grows 100 sp.
+double fontScaleOf(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) / 10;
+
 /// Columns of both grids (`catalog.md`, 2.3); 1 is the list layout.
 int catalogColumns(BuildContext context, double width) {
-  final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+  final scale = fontScaleOf(context);
   if (scale > 1.6) return 1;
   return scale > 1.3 || width < 340 ? 2 : 3;
 }
@@ -82,27 +87,29 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  final _top = GlobalKey();
   double _extent = 57;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ios = theme.platform == TargetPlatform.iOS;
-    final safeTop = MediaQuery.paddingOf(context).top;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final box = _top.currentContext?.findRenderObject();
-      if (!mounted || box is! RenderBox) return;
-      final extent = box.size.height - safeTop;
-      if (extent != _extent) setState(() => _extent = extent);
-    });
-    final back = _Back(ios: ios);
+    final back = Semantics(
+      sortKey: const OrdinalSortKey(0),
+      child: _Back(ios: ios),
+    );
+    final action = widget.action == null
+        ? null
+        : Semantics(sortKey: const OrdinalSortKey(2), child: widget.action);
     final title = Semantics(
       header: true,
-      child: Text(
-        widget.title,
-        textAlign: ios ? TextAlign.center : TextAlign.start,
-        style: theme.textTheme.titleLarge,
+      sortKey: const OrdinalSortKey(1),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        child: Text(
+          widget.title,
+          textAlign: ios ? TextAlign.center : TextAlign.start,
+          style: theme.textTheme.titleLarge,
+        ),
       ),
     );
     return BannerInsetScope(
@@ -113,53 +120,41 @@ class _CatalogPageState extends State<CatalogPage> {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Column(
-                key: _top,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SafeArea(
-                    bottom: false,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: Row(
-                        children: [
-                          back,
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                              ),
-                              child: title,
-                            ),
+              // The height follows the font, the chips and the title: the
+              // banner has to follow it.
+              _SizeReporter(
+                onSize: (size) {
+                  final extent =
+                      size.height - MediaQuery.paddingOf(context).top;
+                  if (extent != _extent) setState(() => _extent = extent);
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SafeArea(
+                      bottom: false,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => _bar(
+                            context,
+                            constraints.maxWidth,
+                            ios: ios,
+                            back: back,
+                            title: title,
+                            action: action,
                           ),
-                          if (ios)
-                            // As wide as "Back", so the title is centred.
-                            Stack(
-                              alignment: Alignment.centerRight,
-                              children: [
-                                Visibility(
-                                  visible: false,
-                                  maintainSize: true,
-                                  maintainAnimation: true,
-                                  maintainState: true,
-                                  child: back,
-                                ),
-                                ?widget.action,
-                              ],
-                            )
-                          else
-                            ?widget.action,
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: theme.colorScheme.outline,
-                  ),
-                  ?widget.pinned,
-                ],
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: theme.colorScheme.outline,
+                    ),
+                    ?widget.pinned,
+                  ],
+                ),
               ),
               Expanded(
                 child: MediaQuery.removePadding(
@@ -173,6 +168,125 @@ class _CatalogPageState extends State<CatalogPage> {
         ),
       ),
     );
+  }
+
+  /// One row; when a word of the title would not fit beside the controls, the
+  /// title gets a row of its own under them.
+  Widget _bar(
+    BuildContext context,
+    double width, {
+    required bool ios,
+    required Widget back,
+    required Widget title,
+    required Widget? action,
+  }) {
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    double measure(String text, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final result = painter.width;
+      painter.dispose();
+      return result;
+    }
+
+    final actionWidth = action == null ? 0.0 : kMinTouchTarget;
+    // Padding, the chevron and the word.
+    final backWidth = ios
+        ? AppSpacing.sm * 2 +
+              24 +
+              measure(
+                AppLocalizations.of(context).catalogBack,
+                theme.textTheme.bodyLarge,
+              )
+        : kMinTouchTarget;
+    final sides = ios
+        ? 2 * (backWidth > actionWidth ? backWidth : actionWidth)
+        : backWidth + actionWidth;
+    final free = width - sides - AppSpacing.sm * 2;
+    final fits = widget.title
+        .split(' ')
+        .every((w) => measure(w, theme.textTheme.titleLarge) <= free);
+    if (!fits) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [back, const Spacer(), ?action]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm,
+              0,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
+            child: title,
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        back,
+        Expanded(child: title),
+        if (ios)
+          // As wide as "Back", so the title is centred.
+          Stack(
+            alignment: Alignment.centerRight,
+            children: [
+              ExcludeSemantics(
+                child: Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: _Back(ios: ios),
+                ),
+              ),
+              ?action,
+            ],
+          )
+        else
+          ?action,
+      ],
+    );
+  }
+}
+
+/// Tells the size of [child] after every change of it.
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const _SizeReporter({required this.onSize, required super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSizeReporter renderObject,
+  ) => renderObject.onSize = onSize;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  _RenderSizeReporter(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _told;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _told) return;
+    final now = _told = size;
+    // Nothing may be rebuilt during layout.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) onSize(now);
+    });
   }
 }
 
@@ -267,9 +381,21 @@ class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
       FadeTransition(opacity: _opacity, child: widget.child);
 }
 
-/// Pictures that could not be decoded: each is loaded again only once.
+/// Pictures that could not be decoded: each is loaded again only once. The
+/// state counts the copies, so that the image of the next one is made anew:
+/// its path, and so its cache key, is the same.
 @Riverpod(keepAlive: true)
-Set<Uri> brokenPictures(Ref ref) => {};
+class PictureCopies extends _$PictureCopies {
+  final _tried = <Uri>{};
+
+  @override
+  Map<Uri, int> build() => const {};
+
+  /// Whether this is the first failure of [url].
+  bool claim(Uri url) => _tried.add(url);
+
+  void next(Uri url) => state = {...state, url: (state[url] ?? 0) + 1};
+}
 
 /// A picture of the catalog, decoded for [width]. Decorative.
 class CatalogPicture extends ConsumerWidget {
@@ -309,34 +435,48 @@ class CatalogPicture extends ConsumerWidget {
     final url = this.url;
     if (url == null) return _placeholder(context);
     final picture = ref.watch(catalogImageProvider(url));
+    final copy = ref.watch(pictureCopiesProvider.select((m) => m[url] ?? 0));
     final file = picture.value;
-    if (file == null) {
+    // While it loads again the old copy is not shown: the image of the same
+    // path would be kept instead of being decoded anew.
+    if (file == null || picture.isLoading) {
       return _placeholder(context, loading: picture.isLoading);
     }
-    return Image.file(
-      file,
+    final provider = ResizeImage(
+      FileImage(file),
+      width: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+    );
+    return Image(
+      key: ValueKey(copy),
+      image: provider,
       fit: fit,
       color: tint,
       width: double.infinity,
       height: double.infinity,
-      cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
       excludeFromSemantics: true,
       gaplessPlayback: true,
       errorBuilder: (context, _, _) {
-        if (ref.read(brokenPicturesProvider).add(url)) {
-          _reload(ProviderScope.containerOf(context), url);
+        if (ref.read(pictureCopiesProvider.notifier).claim(url)) {
+          _reload(ProviderScope.containerOf(context), url, provider);
         }
         return _placeholder(context);
       },
     );
   }
 
-  static void _reload(ProviderContainer container, Uri url) {
+  static void _reload(
+    ProviderContainer container,
+    Uri url,
+    ImageProvider broken,
+  ) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final store = await container.read(catalogImageStoreProvider.future);
         await store.discard(url);
+        // The next copy has the same path, so the same key.
+        await broken.evict();
         container.invalidate(catalogImageProvider(url));
+        container.read(pictureCopiesProvider.notifier).next(url);
       } on Object catch (error) {
         // The placeholder stays.
         debugPrint('catalog picture: ${error.runtimeType}');
@@ -386,26 +526,66 @@ class TitlePlate extends StatelessWidget {
   }
 }
 
-/// Ripple on Android, a 12% overlay on iOS.
+/// Ripple on Android, a 12% overlay on iOS, both over the content: a picture
+/// would hide them.
 class PressSurface extends StatelessWidget {
-  const PressSurface({required this.onTap, required this.child, super.key});
+  const PressSurface({
+    required this.onTap,
+    required this.child,
+    this.borderRadius,
+    super.key,
+  });
 
   final VoidCallback? onTap;
   final Widget child;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ios = theme.platform == TargetPlatform.iOS;
     final overlay = theme.colorScheme.onSurface.withValues(alpha: 0.12);
-    return InkWell(
-      onTap: onTap,
-      excludeFromSemantics: true,
-      splashFactory: ios ? NoSplash.splashFactory : null,
-      highlightColor: ios ? overlay : null,
-      child: child,
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        child,
+        Positioned.fill(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: borderRadius,
+              excludeFromSemantics: true,
+              splashFactory: ios ? NoSplash.splashFactory : null,
+              highlightColor: ios ? overlay : null,
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// A round mark over a picture.
+class CircleBadge extends StatelessWidget {
+  const CircleBadge({
+    required this.size,
+    required this.color,
+    required this.child,
+    super.key,
+  });
+
+  final double size;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    child: Center(child: child),
+  );
 }
 
 /// Rows of equal height, built as they are scrolled to.

@@ -45,14 +45,9 @@ class _CatalogStateBodyState extends ConsumerState<CatalogStateBody> {
       case CatalogLoading():
         return const CatalogSkeleton();
       case CatalogOffline():
-        final offline = StateView.offline(context, onRetry: _retry);
-        return StateView(
-          icon: offline.icon,
-          iconColor: offline.iconColor,
-          title: offline.title,
-          message: offline.message,
-          primaryLabel: offline.primaryLabel,
-          onPrimary: _retry,
+        return StateView.offline(
+          context,
+          onRetry: _retry,
           hint: _stillOffline ? l10n.catalogStillOffline : null,
         );
       case CatalogError():

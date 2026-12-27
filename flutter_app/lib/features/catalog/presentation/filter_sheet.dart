@@ -11,34 +11,80 @@ import 'package:room_planner_ar/features/catalog/presentation/catalog_ui.dart';
 import 'package:room_planner_ar/features/catalog/presentation/category_controller.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
-/// The filter of an open category (`catalog.md`, 5); `true` when it was
-/// closed with "Show".
-Future<bool> showFilterSheet(
+/// The filter of an open category (`catalog.md`, 5); completes with `true`
+/// when it was closed with "Show".
+ModalBottomSheetRoute<bool> filterRoute(
   BuildContext context,
   CategoryOpening opening,
-) async {
+) {
   final media = MediaQuery.of(context);
-  final applied = await showModalBottomSheet<bool>(
-    context: context,
-    routeSettings: const RouteSettings(name: filterRouteName),
-    isScrollControlled: true,
+  final localizations = MaterialLocalizations.of(context);
+  return _FilterRoute(
+    barrierLabel: localizations.scrimLabel,
+    barrierOnTapHint: localizations.scrimOnTapHint(
+      localizations.bottomSheetLabel,
+    ),
+    modalBarrierColor: Theme.of(context).colorScheme.scrim,
+    settings: const RouteSettings(name: filterRouteName),
     sheetAnimationStyle: media.disableAnimations
         ? AnimationStyle.noAnimation
         : null,
-    // Swipes go through [Navigator.maybePop], like "Back" of the system.
-    enableDrag: false,
     constraints: BoxConstraints(
       maxHeight: media.size.height - media.padding.top - AppSpacing.sm,
     ),
-    backgroundColor: context.extraColors.surfaceElevated,
-    barrierColor: Theme.of(context).colorScheme.scrim,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-    ),
-    clipBehavior: Clip.antiAlias,
-    builder: (context) => _FilterSheet(opening: opening),
+    // The surface is drawn inside, so that it follows a change of the theme.
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (context) {
+      const radius = BorderRadius.vertical(top: Radius.circular(AppRadius.lg));
+      return DecoratedBox(
+        decoration: const BoxDecoration(
+          borderRadius: radius,
+          boxShadow: AppElevation.dialog,
+        ),
+        child: Material(
+          color: context.extraColors.surfaceElevated,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: _FilterSheet(opening: opening),
+        ),
+      );
+    },
   );
-  return applied ?? false;
+}
+
+/// A tap on the scrim closes the whole sheet from either level, while "Back"
+/// of the system and a swipe go one level up.
+class _FilterRoute extends ModalBottomSheetRoute<bool> {
+  _FilterRoute({
+    required super.builder,
+    super.barrierLabel,
+    super.barrierOnTapHint,
+    super.modalBarrierColor,
+    super.settings,
+    super.sheetAnimationStyle,
+    super.constraints,
+    super.backgroundColor,
+    super.elevation,
+  }) : super(
+         isScrollControlled: true,
+         // Swipes go through [Navigator.maybePop], like "Back".
+         enableDrag: false,
+       );
+
+  @override
+  Widget buildModalBarrier() => AnimatedModalBarrier(
+    color: animation!.drive(
+      ColorTween(
+        begin: barrierColor.withValues(alpha: 0),
+        end: barrierColor,
+      ).chain(CurveTween(curve: barrierCurve)),
+    ),
+    onDismiss: () => navigator?.pop(false),
+    semanticsLabel: barrierLabel,
+    barrierSemanticsDismissible: semanticsDismissible,
+    semanticsOnTapHint: barrierOnTapHint,
+  );
 }
 
 class _FilterSheet extends ConsumerStatefulWidget {
@@ -160,6 +206,8 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   child: ListView(
                     key: ValueKey(type?.id),
                     shrinkWrap: true,
+                    // Content that fits must leave the swipe to the sheet.
+                    primary: false,
                     padding: EdgeInsets.zero,
                     children: type == null
                         ? [
@@ -407,7 +455,7 @@ class _Buttons extends StatelessWidget {
       scheme.onSurface,
     );
     final first = button(primary, onPrimary, scheme.primary, scheme.onPrimary);
-    final stacked = MediaQuery.textScalerOf(context).scale(100) > 130;
+    final stacked = fontScaleOf(context) > 1.3;
     return stacked
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

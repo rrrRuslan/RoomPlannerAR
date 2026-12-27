@@ -219,7 +219,7 @@ class _RoomsState extends ConsumerState<_Rooms> {
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+    final scale = fontScaleOf(context);
     final screen = MediaQuery.sizeOf(context).width;
     final width = scale > 1.3 ? (screen - 64).clamp(0.0, 200.0) : 144.0;
     return SingleChildScrollView(
@@ -290,6 +290,7 @@ class _RoomCard extends StatelessWidget {
         width: width,
         child: PressSurface(
           onTap: onTap,
+          borderRadius: radius,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -308,7 +309,7 @@ class _RoomCard extends StatelessWidget {
                     Positioned(
                       top: AppSpacing.sm,
                       right: AppSpacing.sm,
-                      child: _Circle(
+                      child: CircleBadge(
                         size: 24,
                         color: scheme.primary,
                         child: Icon(
@@ -391,22 +392,6 @@ class _ComingSoonPill extends StatelessWidget {
   );
 }
 
-class _Circle extends StatelessWidget {
-  const _Circle({required this.size, required this.color, required this.child});
-
-  final double size;
-  final Color color;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    child: Center(child: child),
-  );
-}
-
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.category,
@@ -440,7 +425,7 @@ class _CategoryCard extends StatelessWidget {
           ),
           if (!available)
             Center(
-              child: _Circle(
+              child: CircleBadge(
                 size: 32,
                 color: context.extraColors.surfaceElevated,
                 child: Icon(Icons.schedule, size: 20, color: scheme.onSurface),

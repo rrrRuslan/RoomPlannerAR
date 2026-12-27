@@ -39,6 +39,12 @@ grep -a -c "${CA:0:40}" build/ca-check/arm64-v8a/app.so
 grep -a -c 'release-check.invalid' build/ca-check/arm64-v8a/app.so
 ```
 
+The same build shows that the debug-only entry of the catalog is not in release: the count of its title must be `0` (a test can only check that the route appears and disappears with `debugEntriesProvider`, never the release build itself).
+
+```sh
+grep -a -c 'Catalog (debug)' build/ca-check/arm64-v8a/app.so
+```
+
 ## Backup and cleartext (Android)
 
 - Auto Backup to the cloud is off; device-to-device transfer (Android 12+) is allowed (`res/xml/data_extraction_rules.xml`). Android 11 and older use `res/xml/backup_rules.xml`, which excludes everything, so transfer there is not available.

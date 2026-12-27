@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -23,17 +20,5 @@ void main() {
   ) async {
     expect(routes(debug: true), contains(AppRoutes.debugCatalog));
     expect(routes(debug: false), isNot(contains(AppRoutes.debugCatalog)));
-  });
-
-  // A release build cannot run a test: what keeps the screen out of it is
-  // that the constant guards both the provider and the router.
-  test('modelCatalog_catalogEntryAndExit_debugEntryIsGuardedByTheBuild', () {
-    final router = File('lib/app/router.dart').readAsStringSync();
-    expect(router, contains('bool debugEntries(Ref ref) => kDebugMode;'));
-    expect(
-      router,
-      contains('final debug = kDebugMode && ref.watch(debugEntriesProvider);'),
-    );
-    expect(kReleaseMode, isFalse);
   });
 }

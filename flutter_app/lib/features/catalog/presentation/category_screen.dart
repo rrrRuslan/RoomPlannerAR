@@ -48,6 +48,13 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   final _filterKey = GlobalKey();
 
+  /// A new filter shows another list: it starts at the top.
+  final _scroll = ScrollController(keepScrollOffset: false);
+  bool _sheetOpen = false;
+
+  /// "Not enough space" that waits for the sheet to close.
+  bool _noSpace = false;
+
   /// Stays on screen while it leaves.
   String _title = '';
   bool _leaving = false;
@@ -71,23 +78,37 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
       ..scheduleFrame();
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Also for the cards the filter hides.
   void _onFailures(
     Map<String, DownloadFailure>? before,
     Map<String, DownloadFailure> now,
   ) {
-    final state = ref.read(categoryControllerProvider(_opening));
-    if (_leaving || state is! CategoryOpen) return;
+    final catalog = ref.read(catalogProvider);
+    if (_leaving || catalog is! CatalogContent) return;
     final l10n = AppLocalizations.of(context);
+    final models = catalog.catalog.modelsOf(widget.categoryId);
     for (final MapEntry(key: id, value: reason) in now.entries) {
       if (before?[id] == reason) continue;
-      final model = state.models.where((m) => m.id == id).firstOrNull;
+      final model = models.where((m) => m.id == id).firstOrNull;
       if (model == null) continue;
-      if (reason == DownloadFailure.storageFull) {
-        showCatalogMessage(context, _messenger, l10n.catalogNoSpace);
-      } else {
+      if (reason != DownloadFailure.storageFull) {
         catalogAnnounce(context, l10n.catalogA11yFailed(model.name));
+      } else if (_sheetOpen) {
+        _noSpace = true;
+      } else {
+        showCatalogMessage(context, _messenger, l10n.catalogNoSpace);
       }
     }
+  }
+
+  void _toTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   Future<void> _select(CatalogModel model) async {
@@ -113,24 +134,59 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
 
   Future<void> _filter() async {
     final controller = _controller..openFilter();
-    final applied = await showFilterSheet(context, _opening);
-    if (!mounted) return;
-    // Closed any other way than "Show": the draft goes.
-    controller.closeFilter();
-    if (applied) _announceResults();
+    final route = filterRoute(context, _opening);
+    _sheetOpen = true;
+    final applied = await Navigator.of(context).push(route) ?? false;
+    if (mounted) {
+      // Closed any other way than "Show": the draft goes.
+      controller.closeFilter();
+      if (applied) _toTop();
+    }
+    // The screen is back for a screen reader only when the sheet has left.
+    await route.completed;
+    _sheetOpen = false;
+    if (!mounted || _leaving) return;
     focusSemantics(_filterKey);
+    if (_noSpace) {
+      _noSpace = false;
+      showCatalogMessage(
+        context,
+        _messenger,
+        AppLocalizations.of(context).catalogNoSpace,
+      );
+    }
+    // After the focus, so that reading the button does not cut it off.
+    if (applied) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _announceResults();
+      });
+    }
+  }
+
+  /// Nothing is left to filter: the sheet would cover the explanation.
+  void _closeSheet() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || !_sheetOpen) return;
+        final route = ModalRoute.of(context);
+        Navigator.of(context).popUntil((r) => r == route);
+      })
+      ..scheduleFrame();
   }
 
   @override
   Widget build(BuildContext context) {
     final current = ref.watch(categoryControllerProvider(_opening));
-    // Once left, the screen keeps what it showed while it slides away.
-    final state = _leaving ? _last ?? current : current;
+    final replacing = widget.replacement != null;
+    final gone = current is CategoryClosed && !replacing;
+    // Once left, or with the category gone, the screen keeps what it showed
+    // while it slides away.
+    final state = _leaving || gone ? _last ?? current : current;
     _last = state;
     ref.listen(modelDownloadsProvider.select((s) => s.failed), _onFailures);
-    final replacing = widget.replacement != null;
     if (state case CategoryOpen(:final name)) _title = name;
-    if (state is CategoryClosed && !replacing) _close();
+    if (gone) _close();
+    if (current is CategoryClosed && replacing && _sheetOpen) _closeSheet();
     final l10n = AppLocalizations.of(context);
     final open = state is CategoryOpen ? state : null;
     return PopScope(
@@ -160,6 +216,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                 groups: open.groups,
                 onRemove: (group) {
                   _controller.removeGroup(group);
+                  _toTop();
                   _announceResults();
                 },
               ),
@@ -178,11 +235,17 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
                     secondaryLabel: l10n.catalogClearAll,
                     onSecondary: () {
                       _controller.clearFilter();
+                      _toTop();
                       _announceResults();
                     },
                     topAligned: true,
+                    topPadding: AppSpacing.xxl,
                   )
-                : _Models(models: models, onSelect: _select),
+                : _Models(
+                    models: models,
+                    controller: _scroll,
+                    onSelect: _select,
+                  ),
         },
       ),
     );
@@ -213,9 +276,14 @@ class _Unavailable extends StatelessWidget {
 }
 
 class _Models extends StatelessWidget {
-  const _Models({required this.models, required this.onSelect});
+  const _Models({
+    required this.models,
+    required this.controller,
+    required this.onSelect,
+  });
 
   final List<CatalogModel> models;
+  final ScrollController controller;
   final ValueChanged<CatalogModel> onSelect;
 
   @override
@@ -228,6 +296,7 @@ class _Models extends StatelessWidget {
               AppSpacing.sm * (columns - 1)) /
           columns;
       return CustomScrollView(
+        controller: controller,
         slivers: [
           SliverPadding(
             padding: EdgeInsets.fromLTRB(

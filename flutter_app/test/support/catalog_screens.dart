@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,9 +92,13 @@ Catalog testCatalog({
 /// Records the pictures the screens throw away.
 class FakePictureStore implements CatalogImageStore {
   final discarded = <Uri>[];
+  void Function()? onDiscard;
 
   @override
-  Future<void> discard(Uri url) async => discarded.add(url);
+  Future<void> discard(Uri url) async {
+    discarded.add(url);
+    onDiscard?.call();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -115,6 +118,7 @@ class CatalogScreens {
     this.replacedCategory,
     this.room,
     this.home,
+    this.textScaler,
   }) : initial = state ?? CatalogState.content(testCatalog()),
        source = FakeConnectivitySource(online: online),
        isOnline = online,
@@ -134,6 +138,9 @@ class CatalogScreens {
 
   /// Instead of the editor stub; nothing is opened then.
   final Widget? home;
+
+  /// Instead of the linear one of the platform, as on Android 14.
+  final TextScaler? textScaler;
 
   late ProviderContainer container;
   final results = <ReadyModel?>[];
@@ -190,8 +197,15 @@ class CatalogScreens {
               themeMode: themeMode,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
-              builder: (context, child) =>
-                  ConnectivityBannerOverlay(child: child!),
+              builder: (context, child) {
+                final banners = ConnectivityBannerOverlay(child: child!);
+                final scaler = textScaler;
+                if (scaler == null) return banners;
+                return MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: scaler),
+                  child: banners,
+                );
+              },
               home:
                   home ??
                   Scaffold(
@@ -240,7 +254,3 @@ Future<void> settleScreens(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
-
-/// The text of the semantics node of [finder] and what it says about itself.
-SemanticsData semanticsOf(WidgetTester tester, Finder finder) =>
-    tester.getSemantics(finder).getSemanticsData();
