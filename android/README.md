@@ -18,6 +18,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | `core/testing` | `MainDispatcherRule`, фейкові репозиторії |
 | `core/ar` | публічний AR API (заглушка: сесія, трекінг, доступність ARCore), тимчасова `RoomModel` (схема — KAN-51) |
 | `feature/launch` | запуск застосунку: splash, завантаження, помилка, офлайн, примусове й мʼяке оновлення, оверлей примусового оновлення в сеансі; шов `PostLaunchRouter` для онбордингу |
+| `feature/catalog` | каталог моделей: кімнати й категорії, сітка категорії, фільтр за тегами, режим заміни; вхід `CatalogRoute` |
 | `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
 | `build-logic` | convention plugins |
 
@@ -38,6 +39,9 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 ## Демо-дані галереї
 Debug-збірка показує демо-дизайни й скани з памʼяті (`core/data/src/debug`), частину з превʼю у `cacheDir/demo-previews`; release читає справжнє сховище. `assembleRelease` перевіряє за R8 mapping, що демо-даних у ньому немає (`verifyReleaseHasNoDemoData`).
 
+## Каталог у debug
+Поки редактора немає (зріз 7a), debug-збірка має другу іконку «Catalog debug»: додавання й заміна моделі, назва, версія та формат переданого файлу. У release її та `feature:catalog` немає.
+
 ## Клієнт API
 `core:network` генерує клієнт (openapi-generator `kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) у `core/network/build/generated/`, коли існує `contracts/openapi.yaml`; інакше генерацію пропущено. Інший файл: `-PcontractSpec=<шлях>`. Згенерований код не редагується.
 
@@ -45,6 +49,7 @@ Debug-збірка показує демо-дизайни й скани з па�
 Analytics і Crashlytics (ADR-009) додаються зміною `analytics`; потрібен `google-services.json` (секрет, не в репозиторії).
 
 ## Мережа і резервні копії
+- Локальний HTTPS (Caddy): `./gradlew installDebug -PapiBaseUrl=https://localhost:8443` після `adb reverse tcp:8443 tcp:8443`; без властивості debug ходить на `http://10.0.2.2:8080/`. Debug-збірка довіряє CA, встановленим користувачем (`<debug-overrides>`), release — ні. Запуск оточення, експорт і встановлення CA — [docs/runbooks/backend-dev.md](../docs/runbooks/backend-dev.md).
 - Cleartext HTTP (`10.0.2.2`, `localhost`) дозволено лише в debug (`app/src/debug`, network security config); release лише HTTPS (ADR-010), `API_BASE_URL` для release у `core/network/build.gradle.kts` перевіряється на `https://`.
 - Рішення техліда (design-persistence): хмарний Auto Backup вимкнено (`allowBackup="false"`, `dataExtractionRules`: cloud-backup нічого); перенесення між пристроями (Android 12+) дозволено (`device-transfer`).
 - Каталог (`core:data/catalog`): перевірені файли моделей у `noBackupFilesDir/catalog-models` (`<id>-v<версія>.glb`), картинки в `noBackupFilesDir/catalog-images`; без ліміту, не в резервних копіях, система їх не чистить як кеш. Файл за URL з каталогу завантажує `AssetFetcher` (не згенерований клієнт: контракт забороняє будувати шлях `getAsset`). Перевірка «файл відкривається як 3D-модель» поки тимчасова (`GlbHeaderInspector`, заголовок GLB), справжню дає `core:ar` (KAN-72).

@@ -100,6 +100,8 @@ dependencies {
     implementation(project(":feature:launch"))
     implementation(project(":feature:ar-entry"))
     implementation(project(":feature:ar-session-setup"))
+    // Until the editor (slice 7a) opens the catalog, only the debug entry (src/debug) does: not in release.
+    debugImplementation(project(":feature:catalog"))
     // :core:ar and :feature:room-scan are added by ar-dev (see settings.gradle.kts).
 
     implementation(libs.androidx.core.ktx)
