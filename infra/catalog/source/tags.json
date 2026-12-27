@@ -1,0 +1,178 @@
+{
+  "tagTypes": [
+    {
+      "id": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "key": "room",
+      "name": "Room",
+      "isRoom": true
+    },
+    {
+      "id": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "key": "material",
+      "name": "Material",
+      "isRoom": false
+    },
+    {
+      "id": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "key": "color",
+      "name": "Color",
+      "isRoom": false
+    }
+  ],
+  "tags": [
+    {
+      "id": "673b6a24-ddf9-4223-9a55-dea2fc584e2c",
+      "key": "kitchen",
+      "type": "room",
+      "name": "kitchen",
+      "icon": "Images/Icons/fi-sr-kitchen.png"
+    },
+    {
+      "id": "0fb1ba96-0c7d-4138-90d2-b4efe301b4e7",
+      "key": "living-room",
+      "type": "room",
+      "name": "living room",
+      "icon": "Images/Icons/fi-sr-sofa-alt.png"
+    },
+    {
+      "id": "40c2de8f-770e-4d6d-9a5c-e569b01c0ff2",
+      "key": "hallway",
+      "type": "room",
+      "name": "hallway",
+      "icon": "Images/Icons/fi-sr-drawers.png"
+    },
+    {
+      "id": "e966d3d3-eaff-4554-a1f4-5c37c3ab0a27",
+      "key": "bathroom",
+      "type": "room",
+      "name": "bathroom",
+      "icon": "Images/Icons/fi-sr-bath.png"
+    },
+    {
+      "id": "36de9cc6-6f68-4b3f-b0df-41a512331dcf",
+      "key": "bedroom",
+      "type": "room",
+      "name": "bedroom",
+      "icon": "Images/Icons/fi-sr-bed-alt.png"
+    },
+    {
+      "id": "9fc5953e-bf2c-4b42-8304-6e63cbe4237a",
+      "key": "home-office",
+      "type": "room",
+      "name": "home office",
+      "icon": "Images/Icons/fi-sr-chair.png"
+    },
+    {
+      "id": "b0ede045-5db7-49c7-b58d-17a48a6dccf4",
+      "key": "wood",
+      "type": "material",
+      "name": "wood",
+      "icon": "Images/Icons/wood.png"
+    },
+    {
+      "id": "86a73242-b1ac-42ef-abb1-0b3b671c0756",
+      "key": "metal",
+      "type": "material",
+      "name": "metal",
+      "icon": "Images/Icons/metal.png"
+    },
+    {
+      "id": "44a85e3a-4aaf-44f4-9989-9d6203e5462e",
+      "key": "plastic",
+      "type": "material",
+      "name": "plastic",
+      "icon": "Images/Icons/plastic.png"
+    },
+    {
+      "id": "0c03b787-a7d9-405a-a9b4-17f54f65207f",
+      "key": "rubber",
+      "type": "material",
+      "name": "rubber",
+      "icon": "Images/Icons/ruber.png"
+    },
+    {
+      "id": "d886a33c-4ee6-46d1-83d8-6ca087207f17",
+      "key": "leather",
+      "type": "material",
+      "name": "leather",
+      "icon": "Images/Icons/lather.png"
+    },
+    {
+      "id": "6e6fdaef-9ac6-4a6d-80e0-428b224134e6",
+      "key": "fabric",
+      "type": "material",
+      "name": "fabric",
+      "icon": "Images/Icons/fabric.png"
+    },
+    {
+      "id": "0edeb774-ad3d-4912-a3c0-97614e4650d3",
+      "key": "black",
+      "type": "color",
+      "name": "black",
+      "icon": "Images/Icons/black.png"
+    },
+    {
+      "id": "565c0a10-816e-4c19-a580-b25acbcd84ba",
+      "key": "brown",
+      "type": "color",
+      "name": "brown",
+      "icon": "Images/Icons/brown.png"
+    },
+    {
+      "id": "4be8057a-7235-4a1a-af9b-b2095d45e321",
+      "key": "gray",
+      "type": "color",
+      "name": "gray",
+      "icon": "Images/Icons/gray.png"
+    },
+    {
+      "id": "ffac8a4b-ea9f-4f84-b0ad-ecb482c6ba03",
+      "key": "white",
+      "type": "color",
+      "name": "white",
+      "icon": "Images/Icons/white.png"
+    },
+    {
+      "id": "b62497ee-b9bc-4a89-88ab-3f005df35784",
+      "key": "red",
+      "type": "color",
+      "name": "red",
+      "icon": "Images/Icons/red.png"
+    },
+    {
+      "id": "5a97cea0-fab6-4e0a-9830-2bde445dd998",
+      "key": "orange",
+      "type": "color",
+      "name": "orange",
+      "icon": "Images/Icons/orange.png"
+    },
+    {
+      "id": "4e5371e0-6c12-4846-8c97-f6b6472122b6",
+      "key": "yellow",
+      "type": "color",
+      "name": "yellow",
+      "icon": "Images/Icons/yellow.png"
+    },
+    {
+      "id": "271363aa-8ddc-44e8-ae2d-74b114aba861",
+      "key": "green",
+      "type": "color",
+      "name": "green",
+      "icon": "Images/Icons/green.png"
+    },
+    {
+      "id": "05ecb1d1-d63d-44d4-9086-5838edba163b",
+      "key": "blue",
+      "type": "color",
+      "name": "blue",
+      "icon": "Images/Icons/blue.png"
+    },
+    {
+      "id": "299c30d8-c8a5-4863-804a-e4a1be28158d",
+      "key": "purple",
+      "type": "color",
+      "name": "purple",
+      "icon": "Images/Icons/purple.png"
+    }
+  ]
+}

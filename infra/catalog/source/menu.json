@@ -1,0 +1,164 @@
+{
+  "rooms": [
+    {
+      "id": "68c247b6-4d13-48ea-95f4-ba9d84448755",
+      "key": "kitchen",
+      "name": "Kitchen",
+      "active": true,
+      "tag": "kitchen",
+      "categories": ["chairs", "tables", "wardrobes", "lights", "electronics", "islands"],
+      "poster": "Images/Posters/kitchen.jpg",
+      "icon": "Images/Icons/fi-sr-kitchen.png"
+    },
+    {
+      "id": "3d53b513-d5a2-42a5-a32c-8f079b848e47",
+      "key": "living-room",
+      "name": "Living room",
+      "active": true,
+      "tag": "living-room",
+      "categories": ["chairs", "sofas", "tables", "wardrobes", "lights", "plants", "electronics"],
+      "poster": "Images/Posters/living room.jpg",
+      "icon": "Images/Icons/fi-sr-sofa-alt.png"
+    },
+    {
+      "id": "4b00bd6d-96ff-4304-b6ce-35f7042a48d0",
+      "key": "bathroom",
+      "name": "Bathroom",
+      "active": false,
+      "tag": "bathroom",
+      "categories": ["sinks", "bathtub", "mirrors", "electronics", "lights"],
+      "poster": "Images/Posters/bathroom.jpg",
+      "icon": "Images/Icons/fi-sr-bath.png"
+    },
+    {
+      "id": "8be903c7-b77a-434e-9a4a-ea9a9b6324d2",
+      "key": "bedroom",
+      "name": "Bedroom",
+      "active": false,
+      "tag": "bedroom",
+      "categories": ["beds", "wardrobes", "vanity-tables", "lights", "plants", "electronics"],
+      "poster": "Images/Posters/bedroom.jpg",
+      "icon": "Images/Icons/fi-sr-bed-alt.png"
+    },
+    {
+      "id": "482d0a02-21d8-4549-8df0-4408ac641d5e",
+      "key": "hallway",
+      "name": "Hallway",
+      "active": false,
+      "tag": "hallway",
+      "categories": ["wardrobes", "lights", "hallway-poof", "mirrors"],
+      "poster": "Images/Posters/hallway.jpg",
+      "icon": "Images/Icons/fi-sr-drawers.png"
+    },
+    {
+      "id": "25f6210c-c4e7-455f-baf6-ffa57ed7ba7a",
+      "key": "home-office",
+      "name": "Home Office",
+      "active": true,
+      "tag": "home-office",
+      "categories": ["wardrobes", "lights", "plants", "chairs", "tables", "electronics"],
+      "poster": "Images/Posters/home office.jpg",
+      "icon": "Images/Icons/fi-sr-chair.png"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cbb1c8f8-88c1-4304-8751-12a685af1def",
+      "key": "chairs",
+      "name": "Chairs",
+      "active": true,
+      "poster": "Images/Categories/chair.png"
+    },
+    {
+      "id": "cf8b9ccd-6567-4ac7-ac0b-a2ab7f23bcc0",
+      "key": "sofas",
+      "name": "Sofas",
+      "active": true,
+      "poster": "Images/Categories/sofa.png"
+    },
+    {
+      "id": "7e1b4406-fbf9-477e-a7c7-c1fca160af35",
+      "key": "tables",
+      "name": "Tables",
+      "active": true,
+      "poster": "Images/Categories/table.png"
+    },
+    {
+      "id": "034a6e71-0693-4213-a835-de17ebd8ee1a",
+      "key": "wardrobes",
+      "name": "Wardrobes",
+      "active": true,
+      "poster": "Images/Categories/wardrobe bedroom.png"
+    },
+    {
+      "id": "fe521de3-874a-4332-a1d7-ba08d524ba37",
+      "key": "lights",
+      "name": "Lights",
+      "active": false,
+      "poster": "Images/Categories/lamp.png"
+    },
+    {
+      "id": "4735e693-e793-4a65-bd42-911cdbf3f17d",
+      "key": "plants",
+      "name": "Plants",
+      "active": false,
+      "poster": "Images/Categories/plant.png"
+    },
+    {
+      "id": "ef6b2143-7905-485f-be14-b64653807cad",
+      "key": "beds",
+      "name": "Beds",
+      "active": false,
+      "poster": "Images/Categories/bed.png"
+    },
+    {
+      "id": "fa7a0a34-7ac8-40af-b1cb-afb3b1bab113",
+      "key": "vanity-tables",
+      "name": "Vanity tables",
+      "active": false,
+      "poster": "Images/Categories/vanity table.png"
+    },
+    {
+      "id": "b2057e67-15f4-48f9-a23f-490c92340e84",
+      "key": "sinks",
+      "name": "Sinks",
+      "active": false,
+      "poster": "Images/Categories/silk.png"
+    },
+    {
+      "id": "a2dbb25a-ad20-4272-a699-e0f908b00254",
+      "key": "bathtub",
+      "name": "Bathtub",
+      "active": false,
+      "poster": "Images/Categories/bath.png"
+    },
+    {
+      "id": "57693e1c-1d5a-4e16-8689-728dbdd22324",
+      "key": "mirrors",
+      "name": "Mirrors",
+      "active": false,
+      "poster": "Images/Categories/mirror.png"
+    },
+    {
+      "id": "96cc3586-e627-4322-9e49-94392d1ef9c8",
+      "key": "hallway-poof",
+      "name": "Hallway poof",
+      "active": false,
+      "poster": "Images/Categories/hallway poof.png"
+    },
+    {
+      "id": "39592b0f-a4f9-429d-9eb7-5647334898a4",
+      "key": "islands",
+      "name": "Islands",
+      "active": false,
+      "poster": "Images/Categories/kitchen island.png"
+    },
+    {
+      "id": "8873865c-1535-4ceb-9861-65f971db52ae",
+      "key": "electronics",
+      "name": "Electronics",
+      "active": false,
+      "poster": "Images/Categories/accesories.png"
+    }
+  ]
+}
