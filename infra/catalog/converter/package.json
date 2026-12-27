@@ -1,0 +1,6 @@
+{
+  "name": "roomplannerar-catalog-converter",
+  "private": true,
+  "engines": { "node": ">=26" },
+  "dependencies": { "gltf-validator": "2.0.0-dev.3.10" }
+}
