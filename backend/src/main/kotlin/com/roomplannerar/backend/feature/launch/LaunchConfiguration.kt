@@ -1,8 +1,12 @@
 package com.roomplannerar.backend.feature.launch
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.roomplannerar.backend.feature.assets.data.DirectoryAssetStore
+import com.roomplannerar.backend.feature.assets.domain.AssetStore
 import com.roomplannerar.backend.feature.launch.data.ConfiguredLaunchContentSource
 import com.roomplannerar.backend.feature.launch.data.LaunchProperties
+import com.roomplannerar.backend.feature.launch.data.RepositoryCatalogContentSource
+import com.roomplannerar.backend.feature.launch.domain.CatalogFilesCheck
 import com.roomplannerar.backend.feature.launch.domain.LaunchContentSource
 import com.roomplannerar.backend.feature.launch.domain.LaunchDataService
 import com.roomplannerar.backend.feature.launch.domain.LaunchDocumentPublisher
@@ -13,6 +17,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
+import java.nio.file.Path
 
 /** Збирає `app-launch`: джерело -> перевірка й публікація -> видача. Домен лишається без Spring-анотацій. */
 @Configuration
@@ -23,15 +28,26 @@ class LaunchConfiguration {
     fun launchContentSource(
         properties: LaunchProperties,
         objectMapper: ObjectMapper,
-    ): LaunchContentSource = ConfiguredLaunchContentSource(properties, objectMapper)
+    ): LaunchContentSource =
+        RepositoryCatalogContentSource(properties, objectMapper, ConfiguredLaunchContentSource(properties, objectMapper))
 
     @Bean
     fun launchDocumentPublisher(
         source: LaunchContentSource,
         properties: LaunchProperties,
         objectMapper: ObjectMapper,
+        assetStore: AssetStore,
     ): LaunchDocumentPublisher =
-        LaunchDocumentPublisher(source, LaunchDocumentValidator(properties.publicBaseUrl, objectMapper), objectMapper)
+        LaunchDocumentPublisher(
+            source,
+            LaunchDocumentValidator(properties.publicBaseUrl, objectMapper),
+            objectMapper,
+            CatalogFilesCheck(assetStore),
+        )
+
+    @Bean
+    fun assetStore(properties: LaunchProperties): AssetStore =
+        DirectoryAssetStore(properties.assetsDir.takeIf { it.isNotBlank() }?.let { Path.of(it) })
 
     @Bean
     fun launchDataService(publisher: LaunchDocumentPublisher) = LaunchDataService(publisher)

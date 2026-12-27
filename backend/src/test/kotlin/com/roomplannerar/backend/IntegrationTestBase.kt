@@ -7,7 +7,11 @@ import org.testcontainers.junit.jupiter.Testcontainers
 
 /** Основа інтеграційних тестів: справжній PostgreSQL 16 у Testcontainers (не H2). Один контейнер на весь прогін. */
 @Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Контексти кешуються між класами: малий пул не вичерпує зʼєднання спільного PostgreSQL.
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = ["spring.datasource.hikari.maximum-pool-size=2"],
+)
 abstract class IntegrationTestBase {
     companion object {
         @ServiceConnection

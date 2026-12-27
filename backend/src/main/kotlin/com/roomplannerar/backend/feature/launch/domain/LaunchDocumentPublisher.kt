@@ -3,6 +3,8 @@ package com.roomplannerar.backend.feature.launch.domain
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.node.ObjectNode
+import com.roomplannerar.backend.feature.assets.domain.AssetFile
+import com.roomplannerar.backend.feature.assets.domain.PublishedAssets
 import org.slf4j.LoggerFactory
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -12,6 +14,8 @@ data class PublishedDocument(
     val kind: LaunchDocumentKind,
     val content: JsonNode,
     val etag: String,
+    /** Файли, на які посилається документ (`assetId` -> файл). */
+    val assets: Map<String, AssetFile> = emptyMap(),
 )
 
 /**
@@ -23,10 +27,13 @@ class LaunchDocumentPublisher(
     private val source: LaunchContentSource,
     private val validator: LaunchDocumentValidator,
     private val objectMapper: ObjectMapper,
-) {
+    private val files: CatalogFilesCheck,
+) : PublishedAssets {
     private val published = ConcurrentHashMap<LaunchDocumentKind, PublishedDocument>()
 
     fun published(kind: LaunchDocumentKind): PublishedDocument? = published[kind]
+
+    override fun find(assetId: String): AssetFile? = published.values.firstNotNullOfOrNull { it.assets[assetId] }
 
     /** Перечитує джерело й публікує валідні документи. Повертає перелік типів, що не пройшли перевірку. */
     fun refresh(): Set<LaunchDocumentKind> {
@@ -48,14 +55,36 @@ class LaunchDocumentPublisher(
                     },
                     { listOf("source failed: ${it.javaClass.simpleName}") },
                 )
-            if (problems.isEmpty()) {
-                publish(kind, result.getOrThrow())
-            } else {
+            if (problems.isNotEmpty()) {
                 rejected += kind
                 log.warn("Launch document {} is not published: {}", kind, problems.joinToString("; "))
+            } else if (!publishWithFiles(kind, result.getOrThrow())) {
+                rejected += kind
             }
         }
         return rejected
+    }
+
+    private fun publishWithFiles(
+        kind: LaunchDocumentKind,
+        content: JsonNode,
+    ): Boolean {
+        val checked =
+            runCatching { files.check(content, source.assets(kind)) }
+                .onFailure { log.error("Launch document {} is not published: asset list failed: {}", kind, it.javaClass.simpleName) }
+                .getOrNull()
+        val missing = checked?.missing.orEmpty()
+        if (missing.isNotEmpty()) {
+            log.error(
+                "Launch document {} is not published: {} files are missing or differ, assetIds: {}",
+                kind,
+                missing.size,
+                missing.take(MAX_LOGGED_ASSETS).joinToString(),
+            )
+        }
+        val publishable = checked != null && missing.isEmpty()
+        if (publishable) publish(kind, content, checked?.assets.orEmpty())
+        return publishable
     }
 
     private fun isValid(
@@ -81,10 +110,13 @@ class LaunchDocumentPublisher(
     private fun publish(
         kind: LaunchDocumentKind,
         content: JsonNode,
+        assets: Map<String, AssetFile>,
     ) {
         val canonical = canonicalize(content)
         val etag = "\"" + sha256Hex(objectMapper.writeValueAsBytes(canonical)).take(ETAG_HEX_LENGTH) + "\""
-        published.compute(kind) { _, current -> if (current?.etag == etag) current else PublishedDocument(kind, canonical, etag) }
+        published.compute(kind) { _, current ->
+            if (current?.etag == etag && current.assets == assets) current else PublishedDocument(kind, canonical, etag, assets)
+        }
     }
 
     /** Ключі обʼєктів у лексикографічному порядку: ETag не залежить від порядку полів у джерелі. */
@@ -108,6 +140,7 @@ class LaunchDocumentPublisher(
 
     private companion object {
         const val ETAG_HEX_LENGTH = 32
+        const val MAX_LOGGED_ASSETS = 20
         val log = LoggerFactory.getLogger(LaunchDocumentPublisher::class.java)
     }
 }

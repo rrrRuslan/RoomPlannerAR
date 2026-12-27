@@ -49,6 +49,7 @@ logging:
 launch:
   public-base-url: ${PUBLIC_BASE_URL:} # публічний HTTPS-хост API, на який мають вказувати URL файлів
   seed-enabled: ${LAUNCH_SEED_ENABLED:false} # dev-набір каталогу й гайду замість порожніх документів
+  assets-dir: ${ASSETS_DIR:} # готові файли каталогу (лише читання); порожньо = порожній каталог
   refresh-interval: ${LAUNCH_REFRESH_INTERVAL:PT1M}
   unavailable-retry-after: ${LAUNCH_UNAVAILABLE_RETRY_AFTER:PT1M}
   clients:
