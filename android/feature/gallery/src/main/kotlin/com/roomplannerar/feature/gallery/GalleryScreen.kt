@@ -32,6 +32,7 @@ import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.format.DeviceFormats
 import com.roomplannerar.core.ui.format.rememberDeviceFormats
+import com.roomplannerar.core.ui.snackbar.AppSnackbarHost
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.launch
 
@@ -194,7 +195,7 @@ fun GalleryScreen(
             )
         }
         GalleryDeletionHost(deletion, formats, snackbar, onAction)
-        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(barPadding))
+        AppSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(barPadding))
     }
 }
 

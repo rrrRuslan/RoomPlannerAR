@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- Debug only: cleartext to the local backend (emulator host alias). Release stays HTTPS-only (ADR-010). -->
-  <application android:networkSecurityConfig="@xml/network_security_config" />
+  <application android:networkSecurityConfig="@xml/network_security_config">
+    <!-- Debug only: opens the catalog until the editor does (add-model-catalog, slice 7a). -->
+    <activity
+        android:name=".debug.CatalogDebugActivity"
+        android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+        android:exported="true"
+        android:label="@string/debug_catalog_label"
+        android:screenOrientation="portrait"
+        android:taskAffinity="com.roomplannerar.native.debug.catalog">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
 </manifest>

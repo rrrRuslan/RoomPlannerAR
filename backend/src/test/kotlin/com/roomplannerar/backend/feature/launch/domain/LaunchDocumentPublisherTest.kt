@@ -2,6 +2,7 @@ package com.roomplannerar.backend.feature.launch.domain
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.roomplannerar.backend.feature.assets.data.DirectoryAssetStore
 import com.roomplannerar.backend.feature.launch.ASSET_BASE
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -45,7 +46,13 @@ class LaunchDocumentPublisherTest {
     }
 
     private val source = MutableSource(mapper)
-    private val publisher = LaunchDocumentPublisher(source, LaunchDocumentValidator(ASSET_BASE, mapper), mapper)
+    private val publisher =
+        LaunchDocumentPublisher(
+            source,
+            LaunchDocumentValidator(ASSET_BASE, mapper),
+            mapper,
+            CatalogFilesCheck(DirectoryAssetStore(null)),
+        )
 
     @Test
     fun `app-launch - Launch data parts are validated independently - nothing is published before the first refresh`() {

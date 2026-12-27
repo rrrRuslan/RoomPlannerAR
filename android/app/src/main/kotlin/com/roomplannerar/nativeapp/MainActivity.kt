@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun ConnectionBanner.toKind(): BannerKind? =
+internal fun ConnectionBanner.toKind(): BannerKind? =
     when (this) {
         ConnectionBanner.None -> null
         ConnectionBanner.Lost -> BannerKind.Lost

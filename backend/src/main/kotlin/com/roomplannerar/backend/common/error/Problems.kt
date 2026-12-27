@@ -11,6 +11,7 @@ object ProblemCodes {
     const val RATE_LIMITED = "rate_limited"
     const val INTERNAL_ERROR = "internal_error"
     const val SERVICE_UNAVAILABLE = "service_unavailable"
+    const val RANGE_NOT_SATISFIABLE = "range_not_satisfiable"
     const val METHOD_NOT_ALLOWED = "method_not_allowed"
     const val NOT_ACCEPTABLE = "not_acceptable"
 

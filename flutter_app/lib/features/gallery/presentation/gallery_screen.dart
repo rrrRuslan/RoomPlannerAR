@@ -32,8 +32,12 @@ class GalleryScreen extends ConsumerStatefulWidget {
     this.onOpenComingSoon,
     this.onCreate,
     this.creating = false,
+    this.onOpenDebugCatalog,
     super.key,
   });
+
+  /// Debug builds only: the catalog has no editor to open it from yet.
+  final VoidCallback? onOpenDebugCatalog;
 
   /// Opens the screen that stands for what later slices add.
   final VoidCallback? onOpenComingSoon;
@@ -352,6 +356,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                 kind: kind,
                 onRetry: _controller(kind).reload,
                 onGuide: _launching ? null : _openGuide,
+                onDebugCatalog: widget.onOpenDebugCatalog,
                 onTopExtent: (extent) => _topExtent.value = extent,
                 checkingAr: checkingAr,
                 grid: ref.watch(galleryGridViewProvider),

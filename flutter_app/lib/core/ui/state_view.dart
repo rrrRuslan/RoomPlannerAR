@@ -27,6 +27,8 @@ class StateView extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.topAligned = false,
+    this.topPadding,
+    this.hint,
     super.key,
   });
 
@@ -38,6 +40,7 @@ class StateView extends StatelessWidget {
     String? message,
     String? secondaryLabel,
     VoidCallback? onSecondary,
+    String? hint,
     Key? key,
   }) {
     final l10n = AppLocalizations.of(context);
@@ -51,6 +54,7 @@ class StateView extends StatelessWidget {
       onPrimary: onRetry,
       secondaryLabel: secondaryLabel,
       onSecondary: onSecondary,
+      hint: hint,
     );
   }
 
@@ -93,6 +97,12 @@ class StateView extends StatelessWidget {
   /// Under the top of the area instead of in its middle.
   final bool topAligned;
 
+  /// Above the icon when [topAligned]; `lg` without it.
+  final double? topPadding;
+
+  /// Feedback under the primary button, read when it appears.
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -105,9 +115,11 @@ class StateView extends StatelessWidget {
             child: Align(
               alignment: topAligned ? Alignment.topCenter : Alignment.center,
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xxl,
-                  vertical: topAligned ? AppSpacing.lg : AppSpacing.xl,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.xxl,
+                  topAligned ? topPadding ?? AppSpacing.lg : AppSpacing.xl,
+                  AppSpacing.xxl,
+                  topAligned ? AppSpacing.lg : AppSpacing.xl,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -151,8 +163,26 @@ class StateView extends StatelessWidget {
                           foreground: scheme.onPrimary,
                         ),
                       ],
-                      if (secondaryLabel != null) ...[
+                      if (hint != null) ...[
                         const SizedBox(height: AppSpacing.md),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            hint!,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (secondaryLabel != null) ...[
+                        SizedBox(
+                          // As far from the text as a primary button would be.
+                          height: primaryLabel == null
+                              ? AppSpacing.xl
+                              : AppSpacing.md,
+                        ),
                         _StateButton(
                           label: secondaryLabel!,
                           onPressed: onSecondary,

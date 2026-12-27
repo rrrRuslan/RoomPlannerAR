@@ -16,8 +16,8 @@
 
 ## 2. backend-dev
 
-- [ ] 2.1 Видача даних каталогу за 1.1 у складі стартових даних: читання згенерованих документів за розділом 4 `contracts/catalog/README.md`; документ, файлів якого бракує на диску, не публікується. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
-- [ ] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_modelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл) і `modelCatalog_modelIsDownloadedOnFirstSelection_missingFileReturnsNotFound` (404 для відсутнього файлу)
+- [x] 2.1 Видача даних каталогу за 1.1 у складі стартових даних: читання згенерованих документів за розділом 4 `contracts/catalog/README.md`; документ, файлів якого бракує на диску, не публікується. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
+- [x] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_modelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл) і `modelCatalog_modelIsDownloadedOnFirstSelection_missingFileReturnsNotFound` (404 для відсутнього файлу)
 
 ## 3. ui-designer
 
@@ -25,24 +25,24 @@
 
 ## 4. android-dev
 
-- [ ] 4.1 Модель і репозиторій каталогу на стартових даних: відкидання елементів без назви чи файлу для Android, оновлення в сеансі без втрати вибору. Перевірка: юніт-тести «Catalog content comes from launch data» і «Catalog items without required data are hidden»
-- [ ] 4.2 Екран каталогу: кімнати (активні першими, запамʼятовування за ідентифікатором, повернення до першої активної), категорії, «Coming soon», стани content/empty/offline/error з «Retry». Перевірка: Compose UI Test і Roborazzi на сценарії «Room selection», «Unavailable rooms and categories are shown as coming soon», «Catalog availability states»
-- [ ] 4.3 Екран категорії: сітка, превʼю із заглушкою й офлайн-копією, позначка завантаження, початковий тег кімнати. Перевірка: UI-тести «Category model list»
-- [ ] 4.4 Фільтр за тегами за 3.1: будь-який тег у межах типу, усі типи разом. Перевірка: юніт-тести логіки й UI-тести «Tag filtering» і «Applied tags are shown above the model grid»
-- [ ] 4.5 Завантаження при першому виборі з прогресом, перевірка розміру й суми, відкриття файлу як 3D-моделі (з 6.1), нестача місця; новий вибір скасовує поточне завантаження; після виходу з категорії чи каталогу завантаження завершується у фоні в кеш без вставки. Перевірка: юніт- і UI-тести «Model is downloaded on first selection» і «Model download failures are reported» з підробленими сховищем і мережею
-- [ ] 4.6 Кеш файлів за ідентифікатором і версією, без ліміту; файли моделей, яких немає в каталозі, не видаляються; невдале оновлення версії вставляє збережену без помилки; офлайн; видалений файл. Перевірка: юніт-тести «Downloaded models are cached on the device» і «Model version updates»
-- [ ] 4.7 Вхід з редактора, повернення з вибраною моделлю і режим заміни. Перевірка: UI-тести «Catalog entry and exit» і «Model replacement selection»
-- [ ] 4.8 Доступність: підписи TalkBack, найбільший шрифт. Перевірка: тест семантики й Roborazzi з максимальним шрифтом («Catalog screens are accessible»)
-- [ ] 4.9 Режим заміни з вхідною умовою редактора: на замінюваній моделі стоять предмети — лише моделі, на які можна ставити; вона стоїть на іншій — лише моделі, які можна ставити на іншу (KAN-40). Перевірка: тести `modelCatalog_modelReplacementSelection_*`, зокрема `replaceAModelThatHoldsOtherModels` і `replaceAModelThatStandsOnAnotherModel`
+- [x] 4.1 Модель і репозиторій каталогу на стартових даних: відкидання елементів без назви чи файлу для Android, оновлення в сеансі без втрати вибору. Перевірка: юніт-тести «Catalog content comes from launch data» і «Catalog items without required data are hidden» Виконано: KAN-73, `core:data/catalog`.
+- [x] 4.2 Екран каталогу: кімнати (активні першими, запамʼятовування за ідентифікатором, повернення до першої активної), категорії, «Coming soon», стани content/empty/offline/error з «Retry». Перевірка: Compose UI Test і Roborazzi на сценарії «Room selection», «Unavailable rooms and categories are shown as coming soon», «Catalog availability states» Виконано: KAN-73, `feature:catalog` (`CatalogScreen`).
+- [x] 4.3 Екран категорії: сітка, превʼю із заглушкою й офлайн-копією, позначка завантаження, початковий тег кімнати. Перевірка: UI-тести «Category model list» Виконано: KAN-73, `feature:catalog` (`CategoryScreen`, `Pictures`).
+- [x] 4.4 Фільтр за тегами за 3.1: будь-який тег у межах типу, усі типи разом. Перевірка: юніт-тести логіки й UI-тести «Tag filtering» і «Applied tags are shown above the model grid» Виконано: KAN-73, `core:data/catalog` (`CatalogFilter`), `feature:catalog` (`FilterSheet`, `FilterChips`).
+- [ ] 4.5 Завантаження при першому виборі з прогресом, перевірка розміру й суми, відкриття файлу як 3D-моделі (з 6.1), нестача місця; новий вибір скасовує поточне завантаження; після виходу з категорії чи каталогу завантаження завершується у фоні в кеш без вставки. Перевірка: юніт- і UI-тести «Model is downloaded on first selection» і «Model download failures are reported» з підробленими сховищем і мережею Частково: KAN-73, дані (`ModelDownloads`) і картки екрана готові та покриті тестами; не позначено, бо відкриття файлу як 3D-моделі чекає на 6.1 (KAN-72), поки перевіряється лише заголовок GLB.
+- [x] 4.6 Кеш файлів за ідентифікатором і версією, без ліміту; файли моделей, яких немає в каталозі, не видаляються; невдале оновлення версії вставляє збережену без помилки; офлайн; видалений файл. Перевірка: юніт-тести «Downloaded models are cached on the device» і «Model version updates» Виконано: KAN-73, `ModelDownloads` і `ModelFileStore`.
+- [x] 4.7 Вхід з редактора, повернення з вибраною моделлю і режим заміни. Перевірка: UI-тести «Catalog entry and exit» і «Model replacement selection» Виконано: KAN-73, `CatalogRoute` і `ReplacementRequest`; редактора ще немає (зріз 7a), інтерфейс перевірено тестовим двійником і debug-входом `CatalogDebugActivity`.
+- [x] 4.8 Доступність: підписи TalkBack, найбільший шрифт. Перевірка: тест семантики й Roborazzi з максимальним шрифтом («Catalog screens are accessible») Виконано: KAN-73; TalkBack на пристрої ще не перевірено (7.2).
+- [x] 4.9 Режим заміни з вхідною умовою редактора: на замінюваній моделі стоять предмети — лише моделі, на які можна ставити; вона стоїть на іншій — лише моделі, які можна ставити на іншу (KAN-40). Перевірка: тести `modelCatalog_modelReplacementSelection_*`, зокрема `replaceAModelThatHoldsOtherModels` і `replaceAModelThatStandsOnAnotherModel` Виконано: KAN-73.
 
 ## 5. flutter-dev
 
-- [ ] 5.1 Модель і репозиторій каталогу за 4.1 з вибором файлу для iOS чи Android. Перевірка: юніт-тести, зокрема «iOS client gets an iOS model file» і «Android client gets an Android model file»
-- [ ] 5.2 Екрани каталогу й категорії за 4.2–4.3. Перевірка: віджет-тести й golden на ті самі сценарії
-- [ ] 5.3 Фільтр за 4.4. Перевірка: юніт- і віджет-тести «Tag filtering»
+- [x] 5.1 Модель і репозиторій каталогу за 4.1 з вибором файлу для iOS чи Android. Перевірка: юніт-тести, зокрема «iOS client gets an iOS model file» і «Android client gets an Android model file». Виконано: KAN-74
+- [x] 5.2 Екрани каталогу й категорії за 4.2–4.3. Перевірка: віджет-тести й golden на ті самі сценарії. Виконано: KAN-74
+- [x] 5.3 Фільтр за 4.4. Перевірка: юніт- і віджет-тести «Tag filtering». Виконано: KAN-74
 - [ ] 5.4 Завантаження й кеш за 4.5–4.6 на iOS і Android. Перевірка: юніт-тести з підробленими сховищем і мережею
-- [ ] 5.5 Вхід, вихід і заміна за 4.7; доступність VoiceOver і TalkBack за 4.8. Перевірка: віджет-тести й golden з найбільшим шрифтом
-- [ ] 5.6 Вхідна умова заміни за 4.9 (KAN-40). Перевірка: віджет-тести `modelCatalog_modelReplacementSelection_*` для обох умов
+- [x] 5.5 Вхід, вихід і заміна за 4.7; доступність VoiceOver і TalkBack за 4.8. Перевірка: віджет-тести й golden з найбільшим шрифтом. Виконано: KAN-74
+- [x] 5.6 Вхідна умова заміни за 4.9 (KAN-40). Перевірка: віджет-тести `modelCatalog_modelReplacementSelection_*` для обох умов. Виконано: KAN-74
 
 ## 6. ar-dev
 
@@ -61,9 +61,9 @@
 
 ## 9. devops
 
-- [ ] 9.1 Конвертер в `infra/catalog/converter/` і workflow CI за розділом 3 `contracts/catalog/README.md`, runbook `docs/runbooks/catalog.md` (додати модель, скопіювати файли, rollback). Перевірка: обовʼязкові тести з розділу 3 зелені в CI на Linux і локально на macOS
-- [ ] 9.2 Перше наповнення `infra/catalog/source/` зі старого додатка за розділом 5: 6 кімнат, 14 категорій, 22 теги, 74 моделі. Конвертацію справжніх файлів запускає основна сесія або техлід. Перевірка: `convert`, `render --check` і `verify` без помилок для всіх 74 моделей
-- [ ] 9.3 Локальне оточення: каталог готових файлів у `compose.dev.yml` (`ASSETS_DIR`, лише читання) і TLS-проксі, бо URL файлів завжди HTTPS. Перевірка: файл моделі завантажується за URL з `getCatalogModels`, SHA-256 збігається
+- [x] 9.1 Конвертер в `infra/catalog/converter/` і workflow CI за розділом 3 `contracts/catalog/README.md`, runbook `docs/runbooks/catalog.md` (додати модель, скопіювати файли, rollback). Перевірка: обовʼязкові тести з розділу 3 зелені в CI на Linux і локально на macOS
+- [x] 9.2 Перше наповнення `infra/catalog/source/` зі старого додатка за розділом 5: 6 кімнат, 14 категорій, 22 теги, 74 моделі. Конвертацію справжніх файлів запускає основна сесія або техлід. Перевірка: `convert`, `render --check` і `verify` без помилок для всіх 74 моделей
+- [x] 9.3 Локальне оточення: каталог готових файлів у `compose.dev.yml` (`ASSETS_DIR`, лише читання) і TLS-проксі, бо URL файлів завжди HTTPS. Перевірка: файл моделі завантажується за URL з `getCatalogModels`, SHA-256 збігається
 
 ## Workflow follow-up
 

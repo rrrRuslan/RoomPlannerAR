@@ -1,0 +1,184 @@
+{
+  "rooms": [
+    {
+      "id": "68c247b6-4d13-48ea-95f4-ba9d84448755",
+      "name": "Kitchen",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/33d53340-9ff1-5c06-b71a-f5a6e00a3d90",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/839c32a5-6b83-5b69-91b4-bbad3977af1c",
+      "active": true,
+      "tagId": "673b6a24-ddf9-4223-9a55-dea2fc584e2c",
+      "categoryIds": [
+        "cbb1c8f8-88c1-4304-8751-12a685af1def",
+        "7e1b4406-fbf9-477e-a7c7-c1fca160af35",
+        "034a6e71-0693-4213-a835-de17ebd8ee1a",
+        "fe521de3-874a-4332-a1d7-ba08d524ba37",
+        "8873865c-1535-4ceb-9861-65f971db52ae",
+        "39592b0f-a4f9-429d-9eb7-5647334898a4"
+      ]
+    },
+    {
+      "id": "3d53b513-d5a2-42a5-a32c-8f079b848e47",
+      "name": "Living room",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/feab3374-e44a-5b27-baa4-edcaaa4042ef",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/bd9d7ac0-28b9-506a-841c-c68a40ff430d",
+      "active": true,
+      "tagId": "0fb1ba96-0c7d-4138-90d2-b4efe301b4e7",
+      "categoryIds": [
+        "cbb1c8f8-88c1-4304-8751-12a685af1def",
+        "cf8b9ccd-6567-4ac7-ac0b-a2ab7f23bcc0",
+        "7e1b4406-fbf9-477e-a7c7-c1fca160af35",
+        "034a6e71-0693-4213-a835-de17ebd8ee1a",
+        "fe521de3-874a-4332-a1d7-ba08d524ba37",
+        "4735e693-e793-4a65-bd42-911cdbf3f17d",
+        "8873865c-1535-4ceb-9861-65f971db52ae"
+      ]
+    },
+    {
+      "id": "4b00bd6d-96ff-4304-b6ce-35f7042a48d0",
+      "name": "Bathroom",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/d4e49c52-4624-58a5-94cd-d8c731891377",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/7c66d47d-8fb2-59e5-b50f-19902e04a093",
+      "active": false,
+      "tagId": "e966d3d3-eaff-4554-a1f4-5c37c3ab0a27",
+      "categoryIds": [
+        "b2057e67-15f4-48f9-a23f-490c92340e84",
+        "a2dbb25a-ad20-4272-a699-e0f908b00254",
+        "57693e1c-1d5a-4e16-8689-728dbdd22324",
+        "8873865c-1535-4ceb-9861-65f971db52ae",
+        "fe521de3-874a-4332-a1d7-ba08d524ba37"
+      ]
+    },
+    {
+      "id": "8be903c7-b77a-434e-9a4a-ea9a9b6324d2",
+      "name": "Bedroom",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/a679260b-6896-5ef5-890d-d0c17539dff2",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/7bd76c11-5cf3-5064-873f-b62fb9d0fb9c",
+      "active": false,
+      "tagId": "36de9cc6-6f68-4b3f-b0df-41a512331dcf",
+      "categoryIds": [
+        "ef6b2143-7905-485f-be14-b64653807cad",
+        "034a6e71-0693-4213-a835-de17ebd8ee1a",
+        "fa7a0a34-7ac8-40af-b1cb-afb3b1bab113",
+        "fe521de3-874a-4332-a1d7-ba08d524ba37",
+        "4735e693-e793-4a65-bd42-911cdbf3f17d",
+        "8873865c-1535-4ceb-9861-65f971db52ae"
+      ]
+    },
+    {
+      "id": "482d0a02-21d8-4549-8df0-4408ac641d5e",
+      "name": "Hallway",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/003dc690-ac81-5f8d-a885-839c4a55db60",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/0fa7fafc-2aed-5744-886a-7e9b7dc5393a",
+      "active": false,
+      "tagId": "40c2de8f-770e-4d6d-9a5c-e569b01c0ff2",
+      "categoryIds": [
+        "034a6e71-0693-4213-a835-de17ebd8ee1a",
+        "fe521de3-874a-4332-a1d7-ba08d524ba37",
+        "96cc3586-e627-4322-9e49-94392d1ef9c8",
+        "57693e1c-1d5a-4e16-8689-728dbdd22324"
+      ]
+    },
+    {
+      "id": "25f6210c-c4e7-455f-baf6-ffa57ed7ba7a",
+      "name": "Home Office",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/f7879784-e023-5186-b148-39e5079361c2",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/18c40d42-4a1e-573f-af52-2992c00326fc",
+      "active": true,
+      "tagId": "9fc5953e-bf2c-4b42-8304-6e63cbe4237a",
+      "categoryIds": [
+        "034a6e71-0693-4213-a835-de17ebd8ee1a",
+        "fe521de3-874a-4332-a1d7-ba08d524ba37",
+        "4735e693-e793-4a65-bd42-911cdbf3f17d",
+        "cbb1c8f8-88c1-4304-8751-12a685af1def",
+        "7e1b4406-fbf9-477e-a7c7-c1fca160af35",
+        "8873865c-1535-4ceb-9861-65f971db52ae"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "cbb1c8f8-88c1-4304-8751-12a685af1def",
+      "name": "Chairs",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/2d8ac6df-0d97-5c19-a1a2-6d9e576b804a",
+      "active": true
+    },
+    {
+      "id": "cf8b9ccd-6567-4ac7-ac0b-a2ab7f23bcc0",
+      "name": "Sofas",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/90e810cb-32d2-5ee7-af6c-968bacc72503",
+      "active": true
+    },
+    {
+      "id": "7e1b4406-fbf9-477e-a7c7-c1fca160af35",
+      "name": "Tables",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/110366bb-1ba7-5856-8208-c27c77caef0f",
+      "active": true
+    },
+    {
+      "id": "034a6e71-0693-4213-a835-de17ebd8ee1a",
+      "name": "Wardrobes",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/2df63ead-78ad-561f-a463-66dca8b4defd",
+      "active": true
+    },
+    {
+      "id": "fe521de3-874a-4332-a1d7-ba08d524ba37",
+      "name": "Lights",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/1720ee0b-1dc7-5ee3-bbea-234d98079ffe",
+      "active": false
+    },
+    {
+      "id": "4735e693-e793-4a65-bd42-911cdbf3f17d",
+      "name": "Plants",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/46b4873e-e6c2-5397-91fe-73393866046f",
+      "active": false
+    },
+    {
+      "id": "ef6b2143-7905-485f-be14-b64653807cad",
+      "name": "Beds",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/c86f846f-e4ea-5d28-a4ae-f4b7c5d870ae",
+      "active": false
+    },
+    {
+      "id": "fa7a0a34-7ac8-40af-b1cb-afb3b1bab113",
+      "name": "Vanity tables",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/fa496bfb-259f-5cf7-b069-aa14921f4eaa",
+      "active": false
+    },
+    {
+      "id": "b2057e67-15f4-48f9-a23f-490c92340e84",
+      "name": "Sinks",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/f35b1453-f652-52ed-923b-e8e4973b4549",
+      "active": false
+    },
+    {
+      "id": "a2dbb25a-ad20-4272-a699-e0f908b00254",
+      "name": "Bathtub",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/fd78f47f-478c-58e8-a269-d4ce625203c3",
+      "active": false
+    },
+    {
+      "id": "57693e1c-1d5a-4e16-8689-728dbdd22324",
+      "name": "Mirrors",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/3a7d926d-ef31-5f56-a4c4-228690fc1ba4",
+      "active": false
+    },
+    {
+      "id": "96cc3586-e627-4322-9e49-94392d1ef9c8",
+      "name": "Hallway poof",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/385ba33b-8cf2-5906-a19f-eecbc982dd23",
+      "active": false
+    },
+    {
+      "id": "39592b0f-a4f9-429d-9eb7-5647334898a4",
+      "name": "Islands",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/a27ea9aa-97cb-517b-9b24-7d1fd5f223f7",
+      "active": false
+    },
+    {
+      "id": "8873865c-1535-4ceb-9861-65f971db52ae",
+      "name": "Electronics",
+      "posterUrl": "{{assetBaseUrl}}/api/v1/assets/a58bf1c3-c619-5ee0-a0a2-725f978e6a23",
+      "active": false
+    }
+  ]
+}

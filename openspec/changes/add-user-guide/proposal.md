@@ -41,7 +41,7 @@
 
 ## Відкриті питання
 
-Немає.
+- Зріз 4: як відео гайду потрапляють у `getAsset`? Контракт дозволяє `video/mp4`, а `assets.json` ([contracts/catalog/README.md](../../../contracts/catalog/README.md)) знає лише usdz, glb, png і jpg.
 
 ## Capabilities
 

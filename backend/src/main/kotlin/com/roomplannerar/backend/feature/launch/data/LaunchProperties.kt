@@ -13,6 +13,10 @@ data class LaunchProperties(
     val publicBaseUrl: String = "",
     /** Видавати dev-набір каталогу й гайду з ресурсів замість порожніх (валідних) документів. Лише для dev і тестів. */
     val seedEnabled: Boolean = false,
+    /** Каталог готових файлів (`ASSETS_DIR`, лише читання). Порожньо — каталог з репозиторію не публікується. */
+    val assetsDir: String = "",
+    /** Де лежать `catalog-*.json` і `assets.json`; тести підміняють на тимчасовий каталог. */
+    val catalogLocation: String = "classpath:catalog",
     /** Як часто перечитувати джерело й публікувати змінені документи. */
     val refreshInterval: Duration = Duration.ofMinutes(1),
     /** `Retry-After` у 503, коли документ не опубліковано. */

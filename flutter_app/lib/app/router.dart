@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
+import 'package:room_planner_ar/features/catalog/presentation/catalog_debug_screen.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
@@ -14,10 +16,20 @@ abstract final class AppRoutes {
   static const gallery = '/';
   static const comingSoon = '/coming-soon';
   static const arDesign = '/ar/design';
+
+  /// Registered in debug builds only.
+  static const debugCatalog = '/debug/catalog';
 }
+
+/// Whether the entries that stand for later slices exist: debug builds only
+/// (`kDebugMode` is a constant, so a release build drops them).
+@Riverpod(keepAlive: true)
+bool debugEntries(Ref ref) => kDebugMode;
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
+  // The constant first: a release build drops the screens behind it.
+  final debug = kDebugMode && ref.watch(debugEntriesProvider);
   return GoRouter(
     initialLocation: AppRoutes.launch,
     routes: [
@@ -37,9 +49,17 @@ GoRouter appRouter(Ref ref) {
             onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
             onCreate: create,
             creating: creating,
+            onOpenDebugCatalog: debug
+                ? () => context.push(AppRoutes.debugCatalog)
+                : null,
           ),
         ),
       ),
+      if (debug)
+        GoRoute(
+          path: AppRoutes.debugCatalog,
+          builder: (context, state) => const CatalogDebugScreen(),
+        ),
       GoRoute(
         path: AppRoutes.arDesign,
         builder: (context, state) => ArSessionScreen(onExit: context.pop),

@@ -25,6 +25,26 @@ Generated files (`*.g.dart`, `*.freezed.dart`, `lib/l10n/generated/`) are not co
 
 The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (iOS simulator); on the Android emulator use `http://10.0.2.2:8080`.
 
+Local HTTPS (Caddy): `--dart-define=API_BASE_URL=https://localhost:8443` together with `--dart-define=DEV_CA_BASE64=<PEM of the local CA in base64>`; commands and the export of `root.crt` are in [`docs/runbooks/backend-dev.md`](../docs/runbooks/backend-dev.md). Debug and profile builds add this CA to the system ones (`lib/core/network/dev_ca.dart`); a wrong value stops the app at startup; verification is never turned off.
+
+A release build ignores the define. Checked on the compiled Dart code (tests always run in debug), with any certificate in `CA`: in `release` the first count is `0` and the control one is not; in `profile` both are not.
+
+```sh
+CA=$(base64 -i ~/Desktop/roomplanner-dev-root.crt | tr -d '\n')
+MODE=release
+flutter assemble --output=build/ca-check -dTargetPlatform=android-arm64 -dBuildMode=$MODE -dTargetFile=lib/main.dart \
+  --DartDefines=$(printf 'DEV_CA_BASE64=%s' "$CA" | base64 | tr -d '\n'),$(printf 'API_BASE_URL=https://release-check.invalid' | base64 | tr -d '\n') \
+  android_aot_bundle_${MODE}_android-arm64
+grep -a -c "${CA:0:40}" build/ca-check/arm64-v8a/app.so
+grep -a -c 'release-check.invalid' build/ca-check/arm64-v8a/app.so
+```
+
+The same build shows that the debug-only entry of the catalog is not in release: the count of its title must be `0` (a test can only check that the route appears and disappears with `debugEntriesProvider`, never the release build itself).
+
+```sh
+grep -a -c 'Catalog (debug)' build/ca-check/arm64-v8a/app.so
+```
+
 ## Backup and cleartext (Android)
 
 - Auto Backup to the cloud is off; device-to-device transfer (Android 12+) is allowed (`res/xml/data_extraction_rules.xml`). Android 11 and older use `res/xml/backup_rules.xml`, which excludes everything, so transfer there is not available.

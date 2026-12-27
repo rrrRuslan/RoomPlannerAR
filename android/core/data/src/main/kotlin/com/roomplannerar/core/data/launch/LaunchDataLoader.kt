@@ -45,6 +45,18 @@ fun interface LaunchDiagnostics {
     fun log(event: String)
 }
 
+/** The launch documents as seen by the features built on them (the catalog, later the guide). */
+interface LaunchData {
+    /** Null until the first attempt ends. */
+    val snapshot: StateFlow<LaunchSnapshot?>
+
+    /** True while an attempt runs. */
+    val attemptActive: StateFlow<Boolean>
+
+    /** A new attempt for the parts that are not fresh, or the result of the one already running. */
+    suspend fun refresh(): LaunchSnapshot
+}
+
 /**
  * Loads the five launch documents (design.md, sections 1, 2 and 6). One attempt at a time for the whole app: a new
  * request joins the running one. Each operation is called at most once per attempt, only for parts that are not
@@ -64,7 +76,7 @@ class LaunchDataLoader
         private val diagnostics: LaunchDiagnostics,
         @ApplicationScope private val scope: CoroutineScope,
         @IoDispatcher private val io: CoroutineDispatcher,
-    ) {
+    ) : LaunchData {
         private val lock = Any()
         private var active: Deferred<LaunchSnapshot>? = null
 
@@ -77,19 +89,16 @@ class LaunchDataLoader
         private val snapshotState = MutableStateFlow<LaunchSnapshot?>(null)
         private val activeState = MutableStateFlow(false)
 
-        /** Null until the first attempt ends. */
-        val snapshot: StateFlow<LaunchSnapshot?> = snapshotState.asStateFlow()
+        override val snapshot: StateFlow<LaunchSnapshot?> = snapshotState.asStateFlow()
 
-        /** True while an attempt runs. */
-        val attemptActive: StateFlow<Boolean> = activeState.asStateFlow()
+        override val attemptActive: StateFlow<Boolean> = activeState.asStateFlow()
 
         /** Starts the cold-start attempt (idempotent: later calls join the running or ended one). */
         fun start() {
             synchronized(lock) { if (attempts == 0) startAttemptLocked() }
         }
 
-        /** A new attempt for the parts that are not fresh, or the result of the one already running. */
-        suspend fun refresh(): LaunchSnapshot = synchronized(lock) { active ?: startAttemptLocked() }.await()
+        override suspend fun refresh(): LaunchSnapshot = synchronized(lock) { active ?: startAttemptLocked() }.await()
 
         private fun startAttemptLocked(): Deferred<LaunchSnapshot> {
             attempts++
