@@ -1,0 +1,66 @@
+name: catalog
+
+# contracts/catalog/README.md, розд. 3, «CI»: тести конвертера й перевірка згенерованих документів.
+# Без секретів і без справжніх моделей.
+
+on:
+  pull_request:
+    paths:
+      - "infra/catalog/**"
+      - "backend/src/main/resources/catalog/**"
+      - ".github/workflows/catalog.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/catalog/**"
+      - "backend/src/main/resources/catalog/**"
+      - ".github/workflows/catalog.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  converter:
+    name: Converter tests and catalog checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # check --base читає базовий коміт
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Install pinned dependencies
+        working-directory: infra/catalog/converter
+        run: |
+          set -euo pipefail
+          pip install --require-hashes -r requirements.txt
+          npm ci --ignore-scripts
+      - name: Converter tests
+        working-directory: infra/catalog/converter
+        run: python -m unittest discover -s tests
+      - name: Generated documents are up to date
+        if: hashFiles('infra/catalog/source/*.json') != ''
+        run: python infra/catalog/converter/cli.py render --check
+      - name: Ids and versions against the base branch
+        if: hashFiles('infra/catalog/source/*.json') != ''
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python infra/catalog/converter/cli.py check --base "$BASE_SHA"
+      - name: No model files in git
+        run: |
+          set -euo pipefail
+          found=$(git ls-files | grep -iE '\.(usdz|glb)$' || true)
+          if [ -n "$found" ]; then
+            echo "::error::Файли моделей не комітяться (репозиторій публічний):"
+            echo "$found"
+            exit 1
+          fi
