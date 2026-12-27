@@ -1,0 +1,18 @@
+# Локальний TLS перед бекендом (compose.dev.yml). Лише для розробки: docs/runbooks/backend-dev.md.
+{
+	admin off
+	persist_config off
+	# CA не ставиться ні в яке системне сховище; root.crt експортують вручну.
+	skip_install_trust
+	auto_https disable_redirects
+	# Клієнт, що звертається за IP, не надсилає SNI.
+	default_sni {$PROXY_HOST}
+}
+
+# PROXY_HOST: адреса LAN (режим Wi-Fi) або 127.0.0.1.
+https://localhost:8443, https://{$PROXY_HOST}:8443 {
+	tls internal
+	# X-Forwarded-For від клієнта не довіряється (trusted_proxies не задано):
+	# Caddy замінює його адресою зʼєднання.
+	reverse_proxy backend:8080
+}
