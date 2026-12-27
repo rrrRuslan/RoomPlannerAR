@@ -11,3 +11,4 @@ export 'src/ar_session.dart' show ArSession;
 export 'src/ar_session_state.dart';
 export 'src/ar_view.dart';
 export 'src/device_capability_profile.dart';
+export 'src/model_file_check.dart';
