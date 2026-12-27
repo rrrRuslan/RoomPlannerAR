@@ -15,7 +15,10 @@ android {
     buildTypes {
         // ADR-010: HTTPS only. Cleartext is allowed for the local backend in debug builds only (src/debug network config).
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+            // -PapiBaseUrl=https://localhost:8443 points to the local HTTPS proxy (docs/runbooks/backend-dev.md).
+            val debugUrl = providers.gradleProperty("apiBaseUrl").getOrElse("http://10.0.2.2:8080/")
+            // Retrofit needs the trailing slash.
+            buildConfigField("String", "API_BASE_URL", "\"${debugUrl.removeSuffix("/")}/\"")
         }
         release {
             // Placeholder until the production host exists (KAN-54); must stay https.
