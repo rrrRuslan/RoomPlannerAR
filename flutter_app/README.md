@@ -27,13 +27,16 @@ The backend URL is set with `--dart-define=API_BASE_URL=http://localhost:8080` (
 
 Local HTTPS (Caddy): `--dart-define=API_BASE_URL=https://localhost:8443` together with `--dart-define=DEV_CA_BASE64=<PEM of the local CA in base64>`; commands and the export of `root.crt` are in [`docs/runbooks/backend-dev.md`](../docs/runbooks/backend-dev.md). Debug and profile builds add this CA to the system ones (`lib/core/network/dev_ca.dart`); a wrong value stops the app at startup; verification is never turned off.
 
-A release build ignores the define. Checked on the build (tests always run in debug): with the define given, the first command must print `0`, and the second, a control, must not.
+A release build ignores the define. Checked on the compiled Dart code (tests always run in debug), with any certificate in `CA`: in `release` the first count is `0` and the control one is not; in `profile` both are not.
 
 ```sh
 CA=$(base64 -i ~/Desktop/roomplanner-dev-root.crt | tr -d '\n')
-flutter build apk --release --dart-define=API_BASE_URL=https://release-check.invalid --dart-define=DEV_CA_BASE64=$CA
-unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c "${CA:0:40}"
-unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c 'release-check.invalid'
+MODE=release
+flutter assemble --output=build/ca-check -dTargetPlatform=android-arm64 -dBuildMode=$MODE -dTargetFile=lib/main.dart \
+  --DartDefines=$(printf 'DEV_CA_BASE64=%s' "$CA" | base64 | tr -d '\n'),$(printf 'API_BASE_URL=https://release-check.invalid' | base64 | tr -d '\n') \
+  android_aot_bundle_${MODE}_android-arm64
+grep -a -c "${CA:0:40}" build/ca-check/arm64-v8a/app.so
+grep -a -c 'release-check.invalid' build/ca-check/arm64-v8a/app.so
 ```
 
 ## Backup and cleartext (Android)
