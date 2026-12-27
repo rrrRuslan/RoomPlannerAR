@@ -65,10 +65,11 @@ launch:
       min-version: ${LAUNCH_FLUTTER_ANDROID_MIN_VERSION:}
       recommended-version: ${LAUNCH_FLUTTER_ANDROID_RECOMMENDED_VERSION:}
 
-# Ліміт частоти за IP для /api/v1/** (429 + Retry-After). X-Forwarded-For береться лише від довірених проксі.
+# Ліміт частоти за IP для /api/v1/** (429 + Retry-After), файли рахуються окремо. X-Forwarded-For береться лише від довірених проксі.
 api:
   rate-limit:
     max-requests: ${RATE_LIMIT_MAX_REQUESTS:120}
+    assets-max-requests: ${RATE_LIMIT_ASSETS_MAX_REQUESTS:600} # окремий лічильник для /api/v1/assets/
     window: ${RATE_LIMIT_WINDOW:PT1M}
     max-tracked-clients: ${RATE_LIMIT_MAX_TRACKED_CLIENTS:10000}
     trusted-proxies: ${TRUSTED_PROXIES:} # CIDR через кому, напр. 10.0.0.0/8,172.16.0.0/12

@@ -25,7 +25,9 @@ class RateLimitConfiguration {
             )
         }
         val limiter = FixedWindowRateLimiter(properties.maxRequests, properties.window, properties.maxTrackedClients)
-        val filter = RateLimitFilter(limiter, ClientAddressResolver(properties.trustedProxies.filter { it.isNotBlank() }), objectMapper)
+        val assetsLimiter = FixedWindowRateLimiter(properties.assetsMaxRequests, properties.window, properties.maxTrackedClients)
+        val resolver = ClientAddressResolver(properties.trustedProxies.filter { it.isNotBlank() })
+        val filter = RateLimitFilter(limiter, assetsLimiter, resolver, objectMapper)
         return FilterRegistrationBean(filter).apply { order = Ordered.HIGHEST_PRECEDENCE }
     }
 }

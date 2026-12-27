@@ -97,6 +97,7 @@ class CatalogFixture {
     fun register(registry: DynamicPropertyRegistry) {
         val (name, value) = NO_RATE_LIMIT.split('=')
         registry.add(name) { value }
+        registry.add("api.rate-limit.assets-max-requests") { value }
         registry.add("launch.public-base-url") { ASSET_BASE }
         registry.add("launch.assets-dir") { assetsDir.toString() }
         registry.add("launch.catalog-location") { catalogDir.toUri().toString() }
