@@ -66,7 +66,8 @@ internal class CatalogParser(
                         active = dto.active == true,
                         models = shownModels[id].orEmpty(),
                     )
-                }.associateBy { it.id }
+                }.distinctBy { it.id }
+                .associateBy { it.id }
         val rooms = menuDocument.rooms.mapNotNull { room(it, categories) }.distinctBy { it.id }
         return Catalog(
             rooms = rooms.sortedByDescending { it.available }, // stable: the data order stays inside a group
@@ -109,6 +110,7 @@ internal class CatalogParser(
         val version = dto.version?.takeIf { it in 1..Int.MAX_VALUE } ?: return null
         val categoryId = dto.categoryId?.toString() ?: return null
         val surface = dto.placement?.surface?.let { SURFACES[it] } ?: return null
+        val floor = surface == Surface.Floor // the flags exist only for floor models (import rules)
         val file = dto.files?.android ?: return null
         val url = urls.accept(file.url) ?: return null
         val size = file.sizeBytes?.takeIf { it in 1..MAX_FILE_BYTES } ?: return null
@@ -123,8 +125,8 @@ internal class CatalogParser(
             placement =
                 Placement(
                     surface = surface,
-                    canHoldItems = dto.placement?.canHoldItems == true,
-                    canBePlacedOnItem = dto.placement?.canBePlacedOnItem == true,
+                    canHoldItems = floor && dto.placement?.canHoldItems == true,
+                    canBePlacedOnItem = floor && dto.placement?.canBePlacedOnItem == true,
                 ),
             file = ModelFileSpec(url, size, sha256),
         )
@@ -137,13 +139,14 @@ internal class CatalogParser(
         if (document == null) return emptyList()
         val open = rooms.filter { it.active == true }.mapNotNullTo(HashSet()) { it.tagId?.toString() }
         val locked = rooms.mapNotNullTo(HashSet()) { it.tagId?.toString() } - open
+        val roomTypes = document.tagTypes.filter { it.isRoom == true }.mapTo(HashSet()) { it.id.toString() }
         val tags =
             document.tags
                 .mapNotNull { dto ->
                     val name = dto.name.shownName(TAG_NAME_LENGTH) ?: return@mapNotNull null
                     val typeId = dto.typeId?.toString() ?: return@mapNotNull null
                     val id = dto.id.toString()
-                    CatalogTag(id, name, typeId, urls.accept(dto.iconUrl), locked = id in locked)
+                    CatalogTag(id, name, typeId, urls.accept(dto.iconUrl), locked = typeId in roomTypes && id in locked)
                 }.distinctBy { it.id }
                 .groupBy { it.typeId }
         return document.tagTypes

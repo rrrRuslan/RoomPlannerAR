@@ -94,8 +94,12 @@ data class CategoryFilter(
         types: List<CatalogTagType>,
     ): Int = filterModels(models, types, draft ?: applied).size
 
-    /** After new catalog data: tags that are gone (or became locked) leave the filter, the rest stays. */
+    /**
+     * After new catalog data: tags that are gone (or became locked) leave the filter, the rest stays. Without any
+     * types (`tags` not loaded yet) nothing is judged, so the tag of the room is applied once they appear.
+     */
     fun reconcile(types: List<CatalogTagType>): CategoryFilter {
+        if (types.isEmpty()) return this
         val existing = types.flatMapTo(HashSet()) { it.selectable }
 
         fun Set<String>.kept() = filterTo(LinkedHashSet()) { it in existing }
@@ -103,12 +107,15 @@ data class CategoryFilter(
     }
 
     companion object {
-        /** A category opened from [room] starts with the tag of the room, when that tag is shown. */
+        /**
+         * A category opened from [room] starts with the tag of the room, when that tag is shown. While there are no
+         * types the tag is remembered: it filters nothing until they arrive.
+         */
         fun forRoom(
             room: CatalogRoom?,
             types: List<CatalogTagType>,
         ): CategoryFilter {
-            val tag = room?.tagId?.takeIf { id -> types.any { type -> id in type.selectable } }
+            val tag = room?.tagId?.takeIf { id -> types.isEmpty() || types.any { type -> id in type.selectable } }
             return CategoryFilter(applied = setOfNotNull(tag))
         }
     }

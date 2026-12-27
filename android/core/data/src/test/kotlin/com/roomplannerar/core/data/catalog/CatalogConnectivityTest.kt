@@ -86,6 +86,7 @@ class CatalogConnectivityTest {
                 MemorySelection(),
                 ManualRetryPolicy(monitor),
                 ApiOrigin.of(HOST),
+                backgroundScope,
                 dispatcher,
             )
         loader.start()
@@ -127,6 +128,7 @@ class CatalogConnectivityTest {
             val app = launchApp()
             val before = app.catalog.state.first()
             app.loader.refresh()
+            settle()
             assertEquals(before, app.catalog.state.first())
             assertTrue(before is CatalogState.Content)
         }

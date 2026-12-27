@@ -15,6 +15,18 @@ data class Catalog(
     fun selectedRoom(rememberedId: String?): CatalogRoom? =
         rooms.firstOrNull { it.available && it.id == rememberedId } ?: rooms.firstOrNull { it.available }
 
+    fun pictureUrls(): Set<String> =
+        buildSet {
+            rooms.forEach { room ->
+                listOfNotNull(room.posterUrl, room.iconUrl).forEach(::add)
+                room.categories.forEach { category ->
+                    category.posterUrl?.let(::add)
+                    category.models.forEach { model -> model.previewUrl?.let(::add) }
+                }
+            }
+            tagTypes.forEach { type -> type.tags.forEach { tag -> tag.iconUrl?.let(::add) } }
+        }
+
     /** The category if it can be opened now, null when it is gone or "Coming soon". */
     fun openableCategory(categoryId: String): CatalogCategory? =
         rooms

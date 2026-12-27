@@ -21,5 +21,5 @@ object CatalogModule {
     @Singleton
     fun provideRoomSelection(
         @ApplicationContext context: Context,
-    ): RoomSelectionStore = FileRoomSelectionStore(File(context.filesDir, "catalog/selected-room"))
+    ): RoomSelectionStore = FileRoomSelectionStore(File(context.noBackupFilesDir, "catalog/selected-room"))
 }

@@ -125,4 +125,14 @@ class TagFilterTest {
         assertEquals(setOf(BLACK), kept.applied)
         assertEquals(setOf(WOOD), kept.draft)
     }
+
+    @Test
+    fun modelCatalog_categoryModelList_roomTagIsAppliedWhenTagsArriveLater() {
+        val kitchen = sofas.rooms.single { it.id == KITCHEN }
+        val early = CategoryFilter.forRoom(kitchen, emptyList()).reconcile(emptyList())
+        assertEquals(5, filterModels(models, emptyList(), early.applied).size)
+        val later = early.reconcile(types)
+        assertEquals(setOf(TAG_KITCHEN), later.applied)
+        assertEquals(listOf(uuid(1), uuid(2)), shown(later.applied))
+    }
 }
