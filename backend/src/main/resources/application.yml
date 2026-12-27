@@ -22,6 +22,11 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
+  tomcat:
+    threads:
+      max: 200 # api.rate-limit.assets-max-concurrent не більше половини (перевіряється на старті)
+    max-connections: 8192
+    connection-timeout: 20s # також обриває запис клієнту, який стільки часу нічого не читає
   error:
     include-message: never
     include-stacktrace: never
@@ -49,6 +54,7 @@ logging:
 launch:
   public-base-url: ${PUBLIC_BASE_URL:} # публічний HTTPS-хост API, на який мають вказувати URL файлів
   seed-enabled: ${LAUNCH_SEED_ENABLED:false} # dev-набір каталогу й гайду замість порожніх документів
+  assets-dir: ${ASSETS_DIR:} # готові файли каталогу (лише читання); порожньо = порожній каталог
   refresh-interval: ${LAUNCH_REFRESH_INTERVAL:PT1M}
   unavailable-retry-after: ${LAUNCH_UNAVAILABLE_RETRY_AFTER:PT1M}
   clients:
@@ -64,10 +70,13 @@ launch:
       min-version: ${LAUNCH_FLUTTER_ANDROID_MIN_VERSION:}
       recommended-version: ${LAUNCH_FLUTTER_ANDROID_RECOMMENDED_VERSION:}
 
-# Ліміт частоти за IP для /api/v1/** (429 + Retry-After). X-Forwarded-For береться лише від довірених проксі.
+# Ліміт частоти за IP для /api/v1/** (429 + Retry-After), файли рахуються окремо. X-Forwarded-For береться лише від довірених проксі.
 api:
   rate-limit:
     max-requests: ${RATE_LIMIT_MAX_REQUESTS:120}
+    assets-max-requests: ${RATE_LIMIT_ASSETS_MAX_REQUESTS:600} # окремий лічильник для /api/v1/assets/
+    assets-max-concurrent-per-client: ${RATE_LIMIT_ASSETS_MAX_CONCURRENT_PER_CLIENT:16} # одночасні завантаження, 429
+    assets-max-concurrent: ${RATE_LIMIT_ASSETS_MAX_CONCURRENT:100} # разом для всіх клієнтів, 503
     window: ${RATE_LIMIT_WINDOW:PT1M}
     max-tracked-clients: ${RATE_LIMIT_MAX_TRACKED_CLIENTS:10000}
     trusted-proxies: ${TRUSTED_PROXIES:} # CIDR через кому, напр. 10.0.0.0/8,172.16.0.0/12

@@ -88,7 +88,12 @@ class OpenApiContract(
             content.fieldNames().asSequence().firstOrNull { MediaType.parseMediaType(it).isCompatibleWith(type) }
                 ?: error("Content-Type $type is not documented; documented: ${content.fieldNames().asSequence().toList()}")
         val schema = content[media]["schema"] ?: return
-        validate(json.readTree(body), schemaOf(schema))
+        // Бінарне тіло файлу JSON Schema не перевіряє; байти звіряють самі тести.
+        if (type.subtype.endsWith("json")) {
+            validate(json.readTree(body), schemaOf(schema))
+        } else {
+            check(!body.isNullOrEmpty()) { "Binary response has no body" }
+        }
     }
 
     private fun typed(

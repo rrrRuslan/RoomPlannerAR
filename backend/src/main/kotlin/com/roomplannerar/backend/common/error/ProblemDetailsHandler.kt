@@ -18,8 +18,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * (схема `Problem` у `contracts/openapi.yaml`). Відповідь має Content-Type `application/problem+json`
  * і `X-Content-Type-Options: nosniff`, як вимагають відповіді помилок контракту.
  *
- * Коди з контракту: `not_found`, `internal_error`, `service_unavailable`, `method_not_allowed`, `not_acceptable`
- * (`rate_limited` віддає фільтр ліміту частоти, `range_not_satisfiable` — зріз `getAsset`). Для інших 4xx
+ * Коди з контракту: `not_found`, `range_not_satisfiable`, `internal_error`, `service_unavailable`,
+ * `method_not_allowed`, `not_acceptable` (`rate_limited` віддає фільтр ліміту частоти). Для інших 4xx
  * (400, 415: у публічних операціях v1 їх не буває, контракт їх не описує) лишається `bad_request`;
  * клієнт обробляє невідомий код за `status`.
  * TODO(security): після додавання Spring Security `AccessDeniedException` і `AuthenticationException`
@@ -33,6 +33,7 @@ class ProblemDetailsHandler : ResponseEntityExceptionHandler() {
     fun handleApi(ex: ApiException): ResponseEntity<Any> {
         val headers = HttpHeaders()
         if (ex is ServiceUnavailableException) headers.set(HttpHeaders.RETRY_AFTER, ex.retryAfterSeconds.toString())
+        if (ex is RangeNotSatisfiableException) headers.set(HttpHeaders.CONTENT_RANGE, "bytes */${ex.sizeBytes}")
         return problem(ex.status, ex.code, ex.detail, headers)
     }
 
