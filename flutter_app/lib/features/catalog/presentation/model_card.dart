@@ -50,17 +50,11 @@ class ModelCard extends ConsumerWidget {
         ],
       ),
     );
-    final retry = failed
-        ? Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Text(
-              l10n.catalogTapToRetry,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          )
-        : null;
-    final title = TitlePlate(name: model.name);
+    final title = TitlePlate(
+      name: model.name,
+      note: failed ? l10n.catalogTapToRetry : null,
+      list: list,
+    );
     return Semantics(
       container: true,
       button: true,
@@ -94,18 +88,13 @@ class ModelCard extends ConsumerWidget {
                     spacing: AppSpacing.md,
                     children: [
                       SizedBox(width: 96, child: picture),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [title, ?retry],
-                        ),
-                      ),
+                      Expanded(child: title),
                     ],
                   ),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [picture, title, ?retry],
+                  children: [picture, title],
                 ),
         ),
       ),

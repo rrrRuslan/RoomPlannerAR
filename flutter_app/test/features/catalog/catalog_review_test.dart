@@ -467,4 +467,41 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('kitchen'), findsOneWidget);
   });
+
+  for (final (scale, width) in [(2.0, 200.0), (3.0, 390.0 - 64)]) {
+    testWidgets('modelCatalog_catalogScreensAreAccessible_roomWidthAt$scale', (
+      tester,
+    ) async {
+      final screens = CatalogScreens();
+      await screens.pump(tester, textScale: scale);
+
+      expect(tester.getSize(find.bySemanticsLabel('Kitchen')).width, width);
+    });
+  }
+
+  testWidgets('modelCatalog_modelReplacementSelection_titleAndWayBack', (
+    tester,
+  ) async {
+    Future<CatalogScreens> replace(String category) async {
+      final screens = CatalogScreens(
+        replacement: (
+          surface: PlacementSurface.ceiling,
+          holdsItems: false,
+          standsOnItem: false,
+        ),
+        replacedCategory: category,
+      );
+      await screens.pump(tester);
+      return screens;
+    }
+
+    await replace(sofas);
+    expect(find.text('Sofas'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Back'), findsOneWidget);
+    await tap(tester, find.widgetWithText(FilledButton, 'Back'));
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    await replace(id(999));
+    expect(find.text('Catalog'), findsOneWidget);
+  });
 }

@@ -221,7 +221,12 @@ class _RoomsState extends ConsumerState<_Rooms> {
   Widget build(BuildContext context) {
     final scale = fontScaleOf(context);
     final screen = MediaQuery.sizeOf(context).width;
-    final width = scale > 1.3 ? (screen - 64).clamp(0.0, 200.0) : 144.0;
+    // Above 2 a single word no longer fits 200.
+    final width = scale > 2
+        ? screen - 64
+        : scale > 1.3
+        ? (screen - 64).clamp(0.0, 200.0)
+        : 144.0;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -437,6 +442,7 @@ class _CategoryCard extends StatelessWidget {
     final title = TitlePlate(
       name: category.name,
       note: available ? null : l10n.catalogComingSoon,
+      list: list,
     );
     return Semantics(
       container: true,

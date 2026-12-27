@@ -184,7 +184,14 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     final state = _leaving || gone ? _last ?? current : current;
     _last = state;
     ref.listen(modelDownloadsProvider.select((s) => s.failed), _onFailures);
-    if (state case CategoryOpen(:final name)) _title = name;
+    if (state case CategoryOpen(:final name)) {
+      _title = name;
+    } else if (replacing) {
+      // Nothing to choose from, but the category itself may still be there.
+      if (ref.watch(catalogProvider) case CatalogContent(:final catalog)) {
+        _title = catalog.category(widget.categoryId)?.name ?? _title;
+      }
+    }
     if (gone) _close();
     if (current is CategoryClosed && replacing && _sheetOpen) _closeSheet();
     final l10n = AppLocalizations.of(context);
@@ -199,7 +206,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
         }
       },
       child: CatalogPage(
-        title: _title,
+        title: _title.isEmpty ? l10n.catalogTitle : _title,
         messengerKey: _messenger,
         action: open == null || open.tagTypes.isEmpty
             ? null
@@ -269,8 +276,8 @@ class _Unavailable extends StatelessWidget {
       iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
       title: l10n.catalogReplaceUnavailableTitle,
       message: l10n.catalogReplaceUnavailableHint,
-      secondaryLabel: l10n.catalogBack,
-      onSecondary: () => unawaited(Navigator.of(context).maybePop()),
+      primaryLabel: l10n.catalogBack,
+      onPrimary: () => unawaited(Navigator.of(context).maybePop()),
     );
   }
 }

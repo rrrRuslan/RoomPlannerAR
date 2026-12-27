@@ -487,14 +487,23 @@ class CatalogPicture extends ConsumerWidget {
 
 /// The name of a category or a model under its picture.
 class TitlePlate extends StatelessWidget {
-  const TitlePlate({required this.name, this.note, super.key});
+  const TitlePlate({
+    required this.name,
+    this.note,
+    this.list = false,
+    super.key,
+  });
 
   final String name;
   final String? note;
 
+  /// Beside the picture, in one column: the text starts at the left.
+  final bool list;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final align = list ? TextAlign.start : TextAlign.center;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xs),
       child: DecoratedBox(
@@ -506,16 +515,13 @@ class TitlePlate extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.xs),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                name,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall,
-              ),
+              Text(name, textAlign: align, style: theme.textTheme.titleSmall),
               if (note != null)
                 Text(
                   note!,
-                  textAlign: TextAlign.center,
+                  textAlign: align,
                   style: theme.textTheme.labelMedium,
                 ),
             ],
