@@ -42,6 +42,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 private val OutlineInset = 8.dp
 private val CloseIcon = 16.dp
+private const val VALUE_MARK = "\u0000"
 
 /** The applied tags above the grid, pinned under the top bar (catalog.md, 3.1). */
 @Composable
@@ -68,11 +69,12 @@ private fun FilterChip(
     chip: ChipUi,
     onRemove: () -> Unit,
 ) {
-    val value = chip.value ?: pluralStringResource(R.plurals.catalog_a11y_tag_count, chip.count, chip.count)
-    val description = stringResource(R.string.catalog_a11y_remove_filter, chip.typeName, value)
-    val label =
-        chip.value?.let { stringResource(R.string.catalog_chip, chip.typeName, it) }
-            ?: stringResource(R.string.catalog_chip_count, chip.typeName, chip.count)
+    val spoken = chip.value ?: pluralStringResource(R.plurals.catalog_a11y_tag_count, chip.count, chip.count)
+    val description = stringResource(R.string.catalog_a11y_remove_filter, chip.typeName, spoken)
+    val value = chip.value ?: stringResource(R.string.catalog_count, chip.count)
+    // Where the template puts the value: the colour goes by that place, whatever the names contain.
+    val template = stringResource(R.string.catalog_chip, chip.typeName, VALUE_MARK)
+    val start = template.indexOf(VALUE_MARK)
     val typeColor = MaterialTheme.colorScheme.onSurfaceVariant
     val outline = AppTheme.extraColors.separatorTranslucent
     Row(
@@ -92,12 +94,12 @@ private fun FilterChip(
                 }.padding(start = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val typeLength = label.indexOf(": ") + 2
         Text(
             text =
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = typeColor)) { append(label.take(typeLength)) }
-                    append(label.drop(typeLength))
+                    withStyle(SpanStyle(color = typeColor)) { append(template.substring(0, start)) }
+                    append(value)
+                    withStyle(SpanStyle(color = typeColor)) { append(template.substring(start + VALUE_MARK.length)) }
                 },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,

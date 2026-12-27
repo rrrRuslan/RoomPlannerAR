@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,13 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -40,12 +45,13 @@ import com.roomplannerar.core.data.catalog.ModelCardState
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.ui.ErrorState
-import com.roomplannerar.core.ui.LoadingState
 import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.OfflineState
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
+import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.snackbar.AppSnackbarHost
 import kotlinx.collections.immutable.ImmutableMap
+import com.roomplannerar.core.ui.R as CoreUiR
 
 @Composable
 fun CategoryScreen(
@@ -69,6 +75,7 @@ fun CategoryScreen(
                 CatalogTopBar(
                     title = content?.title ?: fallbackTitle(uiState),
                     onBack = { onAction(CategoryAction.Back) },
+                    status = announcement,
                     actions = {
                         if (content?.canFilter == true) FilterButton(filterFocus, onAction)
                     },
@@ -80,14 +87,6 @@ fun CategoryScreen(
             Box(Modifier.fillMaxSize()) {
                 CategoryBody(uiState, cards, onAction, listState)
             }
-        }
-        if (announcement != null) {
-            Box(
-                Modifier.size(1.dp).semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = announcement
-                },
-            )
         }
         AppSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
@@ -107,12 +106,12 @@ private fun CategoryBody(
         CategoryUiState.Starting, CategoryUiState.Gone -> {
         }
 
-        CategoryUiState.Unavailable -> {
+        is CategoryUiState.Unavailable -> {
             ReplacementUnavailable(onAction)
         }
 
         CategoryUiState.Loading -> {
-            LoadingState()
+            ModelGridSkeleton()
         }
 
         is CategoryUiState.Offline -> {
@@ -133,16 +132,16 @@ private fun CategoryBody(
     }
 }
 
-/** Replacement without a category to name. */
+/** Without the grid of a category: its name when it is known, "Catalog" otherwise. */
 @Composable
 private fun fallbackTitle(state: CategoryUiState): String =
     when (state) {
-        is CategoryUiState.Offline, CategoryUiState.Error, CategoryUiState.Unavailable -> {
-            stringResource(R.string.catalog_title)
+        CategoryUiState.Starting, CategoryUiState.Gone -> {
+            ""
         }
 
         else -> {
-            ""
+            (state as? CategoryUiState.Unavailable)?.title ?: stringResource(R.string.catalog_title)
         }
     }
 
@@ -151,7 +150,7 @@ private fun FilterButton(
     focus: FocusRequester,
     onAction: (CategoryAction) -> Unit,
 ) {
-    IconButton(onClick = { onAction(CategoryAction.OpenFilter) }, modifier = Modifier.focusRequester(focus)) {
+    IconButton(onClick = { onAction(CategoryAction.OpenFilter) }, modifier = Modifier.screenReaderTarget(focus)) {
         Icon(
             painter = painterResource(R.drawable.ic_catalog_filter_list),
             contentDescription = stringResource(R.string.catalog_filter),
@@ -189,6 +188,8 @@ private fun NoFilterResults(onAction: (CategoryAction) -> Unit) {
         iconRes = R.drawable.ic_catalog_search_off,
         secondaryActionLabel = stringResource(R.string.catalog_clear_all),
         onSecondaryAction = { onAction(CategoryAction.ClearApplied) },
+        // Under the chips, not in the middle of the screen (catalog.md, 6.4).
+        alignTop = true,
     )
 }
 
@@ -209,7 +210,7 @@ private fun ModelGrid(
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             items(rows, key = { it.first().id }) { row ->
-                GridRow(items = row, columns = columns, spacing = Spacing.sm) { model, cell ->
+                GridRow(items = row, columns = columns, spacing = Spacing.sm, itemKey = { it.id }) { model, cell ->
                     ModelCard(
                         model = model,
                         cards = cards,
@@ -222,3 +223,43 @@ private fun ModelGrid(
         }
     }
 }
+
+/** Placeholders of a replacement that waits for the data: one element for the screen reader. */
+@Composable
+private fun ModelGridSkeleton() {
+    val description = stringResource(CoreUiR.string.core_ui_loading)
+    val color = MaterialTheme.colorScheme.surfaceVariant
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = gridColumns(LocalDensity.current.fontScale, maxWidth)
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .then(if (rememberReduceMotion()) Modifier else Modifier.pulse())
+                    .clearAndSetSemantics { contentDescription = description }
+                    .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            repeat(SKELETON_MODEL_ROWS) {
+                GridRow(
+                    items = List(columns) { it },
+                    columns = columns,
+                    spacing = Spacing.sm,
+                    itemKey = { it },
+                ) { _, cell ->
+                    Column(cell.clip(MaterialTheme.shapes.medium).background(color)) {
+                        if (columns == 1) {
+                            Spacer(Modifier.height(RowPictureWidth))
+                        } else {
+                            Box(Modifier.fillMaxWidth().aspectRatio(1f))
+                            Spacer(Modifier.height(SkeletonNameHeight))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val SKELETON_MODEL_ROWS = 3
+private val SkeletonNameHeight = 28.dp

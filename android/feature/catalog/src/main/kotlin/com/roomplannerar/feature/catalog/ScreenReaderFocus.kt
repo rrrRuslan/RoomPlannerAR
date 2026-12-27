@@ -4,7 +4,10 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
@@ -30,3 +33,10 @@ internal fun ScreenReaderFocus(
         runCatching { requester.requestFocus() }
     }
 }
+
+/**
+ * A clickable node takes no focus in touch mode, so a request for it would do nothing. The nodes the screen reader
+ * returns to must be focusable there.
+ */
+internal fun Modifier.screenReaderTarget(requester: FocusRequester): Modifier =
+    focusRequester(requester).focusProperties { canFocus = true }

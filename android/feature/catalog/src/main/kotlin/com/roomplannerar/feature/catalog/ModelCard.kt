@@ -31,12 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -142,8 +140,6 @@ private fun Modifier.cardSemantics(
                 percent?.let { ProgressBarRangeInfo(it / PERCENT, 0f..1f) } ?: ProgressBarRangeInfo.Indeterminate
         }
         if (value != null) stateDescription = value
-        // Said when the download fails, without moving the focus.
-        if (state is ModelCardState.Failed) liveRegion = LiveRegionMode.Polite
     }
 }
 

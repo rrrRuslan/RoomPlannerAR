@@ -195,7 +195,10 @@ private fun CategoryDestinationContent(
     onInserted: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val shown = rememberShownState(state)
+    // A model went to the editor: the sheet, a window of its own, must not stay over what comes next.
+    var inserted by remember { mutableStateOf(false) }
+    val last = rememberShownState(state)
+    val shown = if (inserted) (last as? CategoryUiState.Content)?.copy(sheet = null) ?: last else last
     val listState = rememberLazyListState()
     val sheetOpen = (shown as? CategoryUiState.Content)?.sheet != null
     var noSpace by remember { mutableStateOf(false) }
@@ -216,6 +219,7 @@ private fun CategoryDestinationContent(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.insertWhenReady { model ->
                 currentTarget.insert(model)
+                inserted = true
                 viewModel.leave()
                 currentOnInserted()
             }
@@ -239,7 +243,7 @@ private fun CategoryDestinationContent(
                             null
                         }
 
-                        is CategoryMessage.HiddenFailure -> {
+                        is CategoryMessage.DownloadFailed -> {
                             announcement = resources.getString(R.string.catalog_a11y_failed, message.name)
                             null
                         }
@@ -270,8 +274,8 @@ private fun CategoryDestinationContent(
             snackbar = snackbar,
             announcement = announcement,
             onAction = { action ->
-                // Said again when the next change gives the same number.
-                if (action !is CategoryAction.SelectModel) announcement = null
+                // Said again when the next change or failure reads the same.
+                announcement = null
                 // Another set of models is read from its start.
                 if (action.changesResults()) listState.requestScrollToItem(0)
                 if (action == CategoryAction.Back) leave() else viewModel.onAction(action)

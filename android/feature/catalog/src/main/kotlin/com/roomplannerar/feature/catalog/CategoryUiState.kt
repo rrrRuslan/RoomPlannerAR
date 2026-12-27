@@ -19,7 +19,10 @@ sealed interface CategoryUiState {
     data object Error : CategoryUiState
 
     /** Replacement: the category is gone, or nothing in it can take the place of the model. */
-    data object Unavailable : CategoryUiState
+    data class Unavailable(
+        /** The name of the category, when the data still has it. */
+        val title: String? = null,
+    ) : CategoryUiState
 
     /** The open category is gone or "Coming soon" now: the screen returns to "Catalog". */
     data object Gone : CategoryUiState
@@ -135,7 +138,7 @@ sealed interface CategoryMessage {
 
     data object NoSpace : CategoryMessage
 
-    data class HiddenFailure(
+    data class DownloadFailed(
         val name: String,
     ) : CategoryMessage
 

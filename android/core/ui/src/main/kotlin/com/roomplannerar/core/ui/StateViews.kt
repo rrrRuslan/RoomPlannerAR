@@ -72,6 +72,8 @@ fun MessageState(
     onSecondaryAction: (() -> Unit)? = null,
     actionLoading: Boolean = false,
     titleModifier: Modifier = Modifier,
+    /** The state hangs under what is above it instead of standing in the middle. */
+    alignTop: Boolean = false,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         Column(
@@ -80,8 +82,8 @@ fun MessageState(
                     .heightIn(min = maxHeight)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
-            verticalArrangement = Arrangement.Center,
+                    .padding(horizontal = Spacing.xxl, vertical = if (alignTop) Spacing.xxl else Spacing.xl),
+            verticalArrangement = if (alignTop) Arrangement.Top else Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (iconRes != null) {
@@ -146,7 +148,7 @@ fun MessageState(
                 }
             }
             if (secondaryActionLabel != null && onSecondaryAction != null) {
-                Spacer(Modifier.size(Spacing.md))
+                Spacer(Modifier.size(if (alignTop) Spacing.xl else Spacing.md))
                 Button(
                     onClick = onSecondaryAction,
                     shape = MaterialTheme.shapes.large,

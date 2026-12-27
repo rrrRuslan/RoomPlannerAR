@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -28,9 +29,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -145,6 +148,10 @@ private fun CatalogContent(
         val columns = gridColumns(LocalDensity.current.fontScale, screenWidth)
         val rows = remember(state.categories, columns) { state.categories.chunked(columns) }
         val reduceMotion = rememberReduceMotion()
+        if (rows.isEmpty()) {
+            NoCategories { RoomStrip(state.rooms, state.selectedRoomId, screenWidth, onAction) }
+            return@BoxWithConstraints
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -152,22 +159,12 @@ private fun CatalogContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             item(key = "rooms") { RoomStrip(state.rooms, state.selectedRoomId, screenWidth, onAction) }
-            if (rows.isEmpty()) {
-                item(key = "none") {
-                    Text(
-                        text = stringResource(R.string.catalog_no_categories),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-                    )
-                }
-            }
             items(rows, key = { "${state.selectedRoomId}:${it.first().id}" }) { row ->
                 // The categories of another room fade in.
                 val fade = if (reduceMotion) null else tween<Float>(ROOM_FADE_MILLIS)
                 GridRow(
                     items = row,
+                    itemKey = { it.id },
                     columns = columns,
                     spacing = Spacing.lg,
                     modifier =
@@ -180,9 +177,27 @@ private fun CatalogContent(
                         category = category,
                         asRow = columns == 1,
                         onClick = { onAction(CatalogAction.OpenCategory(category.id)) },
-                        modifier = if (focus == null) cell else cell.focusRequester(focus),
+                        modifier = if (focus == null) cell else cell.screenReaderTarget(focus),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoCategories(rooms: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val height = maxHeight
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = height)) {
+            rooms()
+            Box(Modifier.weight(1f).fillMaxWidth().padding(Spacing.lg), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.catalog_no_categories),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -220,8 +235,8 @@ private fun RoomStrip(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(scroll)
-                .padding(Spacing.lg)
-                .padding(bottom = 0.dp),
+                // Below the strip the space between the items of the list is the margin.
+                .padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         rooms.forEach { room ->
@@ -245,12 +260,19 @@ private fun RoomCard(
     val description =
         if (room.available) room.name else stringResource(R.string.catalog_a11y_coming_soon, room.name)
     val shape = MaterialTheme.shapes.large
+    // The whole card takes the tap, the ripple is drawn inside the poster: a clip of the card would cut the name.
+    val interactions = remember { MutableInteractionSource() }
     Column(
         modifier =
             modifier
-                .clip(shape)
-                .selectable(selected = selected, enabled = room.available, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = description },
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactions,
+                    indication = null,
+                    enabled = room.available,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).semantics { contentDescription = description },
     ) {
         Column(Modifier.clearAndSetSemantics {}) {
             Box(
@@ -259,6 +281,7 @@ private fun RoomCard(
                     .aspectRatio(POSTER_RATIO)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .indication(interactions, ripple())
                     .then(
                         if (selected) {
                             Modifier.border(SelectedBorder, MaterialTheme.colorScheme.primary, shape)
@@ -390,7 +413,7 @@ private fun CategoryCard(
                 NamePlate(
                     name = category.name,
                     label = label,
-                    modifier = Modifier.padding(Spacing.xs).fillMaxWidth().widthIn(min = 0.dp),
+                    modifier = Modifier.padding(Spacing.xs).fillMaxWidth(),
                 )
             }
         }
@@ -426,6 +449,7 @@ private fun CatalogSkeleton() {
         repeat(SKELETON_ROWS) {
             GridRow(
                 items = List(SKELETON_COLUMNS) { it },
+                itemKey = { it },
                 columns = SKELETON_COLUMNS,
                 spacing = Spacing.lg,
                 modifier = Modifier.padding(horizontal = Spacing.lg),

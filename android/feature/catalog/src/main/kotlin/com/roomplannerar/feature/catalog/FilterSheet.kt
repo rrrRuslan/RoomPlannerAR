@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -43,6 +44,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.MinTouchTarget
 import com.roomplannerar.core.designsystem.theme.Spacing
+import kotlinx.coroutines.launch
 
 private val TagIcon = 24.dp
 private val CheckBoxSize = 24.dp
@@ -118,16 +121,35 @@ internal fun FilterSheet(
                 drag.start(state)
             }
         }
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
+    // "Show (N)" and "Back" slide the sheet away first; nothing else is taken while it goes.
+    val act: (CategoryAction) -> Unit = { action ->
+        val closes = action == CategoryAction.ShowResults || action == CategoryAction.CloseFilter
+        if (!closing && closes) {
+            closing = true
+            scope.launch {
+                try {
+                    state.hide()
+                } finally {
+                    // Also when a touch interrupts the animation: the choice was made.
+                    currentOnAction(action)
+                }
+            }
+        } else if (!closing) {
+            currentOnAction(action)
+        }
+    }
     ModalBottomSheet(
         dragHandle = { Box(touched) { BottomSheetDefaults.DragHandle() } },
         onDismissRequest = { currentOnAction(CategoryAction.CloseFilter) },
         sheetState = state,
-        shape = RoundedCornerShape(topStart = Spacing.lg, topEnd = Spacing.lg),
+        shape = MaterialTheme.shapes.large.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)),
         containerColor = AppTheme.extraColors.surfaceElevated,
         scrimColor = MaterialTheme.colorScheme.scrim,
     ) {
         BackHandler(enabled = sheet.type != null) { onAction(CategoryAction.DiscardType) }
-        FilterSheetContent(sheet, onAction, touched)
+        FilterSheetContent(sheet, act, touched)
     }
 }
 
@@ -154,7 +176,7 @@ internal fun FilterSheetContent(
             }
             Rows {
                 items(sheet.types, key = { it.id }) { type ->
-                    val focus = if (type.id == lastType) Modifier.focusRequester(rowFocus) else Modifier
+                    val focus = if (type.id == lastType) Modifier.screenReaderTarget(rowFocus) else Modifier
                     TypeRow(type, focus) { onAction(CategoryAction.OpenType(type.id)) }
                 }
             }
@@ -287,7 +309,12 @@ private fun TypeRow(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = if (type.selected == 0) stringResource(R.string.catalog_filter_any) else "${type.selected}",
+                text =
+                    if (type.selected == 0) {
+                        stringResource(R.string.catalog_filter_any)
+                    } else {
+                        stringResource(R.string.catalog_count, type.selected)
+                    },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )

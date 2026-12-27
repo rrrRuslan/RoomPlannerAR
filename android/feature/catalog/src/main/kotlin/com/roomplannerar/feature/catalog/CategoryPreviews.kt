@@ -106,7 +106,7 @@ private fun FilteredEmptyPreview() =
 
 @Preview
 @Composable
-private fun UnavailablePreview() = CategoryPreview(CategoryUiState.Unavailable)
+private fun UnavailablePreview() = CategoryPreview(CategoryUiState.Unavailable("Chairs"))
 
 @Preview(showBackground = true)
 @Composable

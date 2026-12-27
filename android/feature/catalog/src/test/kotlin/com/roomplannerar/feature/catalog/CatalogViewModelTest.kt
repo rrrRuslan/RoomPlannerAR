@@ -38,7 +38,7 @@ class CatalogViewModelTest {
 
     @Test
     fun modelCatalog_roomSelection_switchRoom() {
-        val env = env { CatalogTestEnv(folder.root) }
+        val env = env { CatalogTestEnv(folder.root, snapshot(defaultItems.filterNot { it.category == TABLES })) }
         val viewModel = env.catalogViewModel()
         viewModel.content()
         viewModel.onAction(CatalogAction.SelectRoom(BEDROOM))
@@ -82,7 +82,10 @@ class CatalogViewModelTest {
         viewModel.uiState.await { it == CatalogUiState.Error }
         viewModel.onAction(CatalogAction.Retry)
         assertTrue(env.data.refreshes > 0)
+        env.data.attemptActive.value = true
+        viewModel.uiState.await { it == CatalogUiState.Loading }
         env.data.snapshot.value = snapshot()
+        env.data.attemptActive.value = false
         viewModel.content()
     }
 
@@ -101,7 +104,11 @@ class CatalogViewModelTest {
         viewModel.content { it.selectedRoomId == BEDROOM }
         val more = defaultItems + Item(106, "Vik sofa", category = SOFAS)
         env.data.snapshot.value = snapshot(more, menuJson())
-        assertEquals(BEDROOM, viewModel.content().selectedRoomId)
+        viewModel.onAction(CatalogAction.SelectRoom(KITCHEN))
+        // The table of the new data: its category is open now.
+        viewModel.content { state -> state.categories.any { it.name == "Tables" && !it.comingSoon } }
+        viewModel.onAction(CatalogAction.SelectRoom(BEDROOM))
+        viewModel.content { it.selectedRoomId == BEDROOM }
 
         env.data.snapshot.value = snapshot(more, menuJson(bedroomActive = false))
         viewModel.content { it.selectedRoomId == KITCHEN }

@@ -17,9 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -79,23 +80,27 @@ internal sealed interface Picture {
     ) : Picture
 }
 
-private data class Key(
-    val url: String,
+private class Cached(
+    val bitmap: Bitmap,
+    /** The width it was decoded for: a wider frame decodes the file again. */
     val widthPx: Int,
 )
 
-/** One for the process: a picture stays in memory when its screen is left and opened again. */
+/** One for the process, by URL: a picture is there for the first frame, before its frame is measured. */
 private val cache =
-    object : LruCache<Key, Bitmap>(PICTURE_CACHE_BYTES) {
+    object : LruCache<String, Cached>(
+        maxOf(PICTURE_CACHE_BYTES.toLong(), Runtime.getRuntime().maxMemory() / MEMORY_SHARE).toInt(),
+    ) {
         override fun sizeOf(
-            key: Key,
-            value: Bitmap,
-        ): Int = value.allocationByteCount
+            key: String,
+            value: Cached,
+        ): Int = value.bitmap.allocationByteCount
     }
 
 /** The files that could not be decoded, by URL: the time of the first one, or [BROKEN] after the second. */
 private val failures = ConcurrentHashMap<String, Long>()
 private const val BROKEN = -1L
+private const val MEMORY_SHARE = 8
 
 /**
  * Decodes picture files off the main thread, scaled down towards the width of the frame, and keeps the last ones in
@@ -106,10 +111,7 @@ internal class PictureLoader(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** Memory only, so that a card scrolled back into view does not blink. */
-    fun cached(
-        url: String,
-        widthPx: Int,
-    ): ImageBitmap? = cache.get(Key(url, widthPx))?.asImageBitmap()
+    fun cached(url: String): ImageBitmap? = cache.get(url)?.bitmap?.asImageBitmap()
 
     /** Downloaded again once and still not a picture: only the placeholder from now on. */
     fun isBroken(url: String): Boolean = failures[url] == BROKEN
@@ -124,8 +126,8 @@ internal class PictureLoader(
         widthPx: Int,
     ): ImageBitmap? =
         withContext(io) {
-            val kept = cache.get(Key(url, widthPx))
-            val bitmap = kept ?: decodeScaled(url, file, widthPx)?.also { cache.put(Key(url, widthPx), it) }
+            val kept = cache.get(url)?.takeIf { it.widthPx >= widthPx }?.bitmap
+            val bitmap = kept ?: decodeScaled(url, file, widthPx)?.also { cache.put(url, Cached(it, widthPx)) }
             bitmap?.asImageBitmap()
         }
 
@@ -153,8 +155,7 @@ internal class PictureLoader(
                 reject(url, file)
                 null
             } else {
-                val options = BitmapFactory.Options()
-                options.inSampleSize = (bounds.outWidth / widthPx.coerceAtLeast(1)).coerceAtLeast(1)
+                val options = scaledTo(bounds.outWidth, widthPx.coerceAtLeast(1))
                 BitmapFactory.decodeFile(file.path, options).also { if (it == null) reject(url, file) }
             }
         } catch (
@@ -163,6 +164,22 @@ internal class PictureLoader(
             cache.evictAll()
             null
         }
+}
+
+/** Down to the width of the frame, never up: by halves first, the rest by density. */
+private fun scaledTo(
+    width: Int,
+    widthPx: Int,
+): BitmapFactory.Options {
+    val options = BitmapFactory.Options()
+    var sample = 1
+    while (width / (sample * 2) >= widthPx) sample *= 2
+    options.inSampleSize = sample
+    if (width / sample > widthPx) {
+        options.inDensity = width / sample
+        options.inTargetDensity = widthPx
+    }
+    return options
 }
 
 internal val LocalPictureLoader = staticCompositionLocalOf { PictureLoader(NoPictures) }
@@ -174,33 +191,36 @@ private fun rememberPicture(
     widthPx: Int,
 ): Picture {
     val loader = LocalPictureLoader.current
-    val first =
-        when {
-            url == null || loader.isBroken(url) -> Picture.Missing
-            else -> loader.cached(url, widthPx)?.let(Picture::Shown) ?: Picture.Loading
+    // Tied to what it shows: another URL or width never starts with the picture of the one before.
+    var picture by
+        remember(loader, url, widthPx) {
+            val shown = url?.takeUnless(loader::isBroken)
+            mutableStateOf(
+                when {
+                    shown == null -> Picture.Missing
+                    else -> loader.cached(shown)?.let(Picture::Shown) ?: Picture.Loading
+                },
+            )
         }
-    val picture by
-        produceState(first, loader, url, widthPx) {
-            value = first
-            if (url == null || widthPx <= 0 || loader.isBroken(url)) return@produceState
-            loader.source.observe(url).collect { state ->
-                value =
-                    when (state) {
-                        ImageState.Loading -> {
-                            loader.cached(url, widthPx)?.let(Picture::Shown) ?: Picture.Loading
-                        }
-
-                        ImageState.Unavailable -> {
-                            Picture.Missing
-                        }
-
-                        is ImageState.Ready -> {
-                            val bitmap = loader.decode(url, state.file, widthPx)
-                            bitmap?.let(Picture::Shown) ?: Picture.Missing
-                        }
+    LaunchedEffect(loader, url, widthPx) {
+        if (url == null || widthPx <= 0 || loader.isBroken(url)) return@LaunchedEffect
+        loader.source.observe(url).collect { state ->
+            picture =
+                when (state) {
+                    ImageState.Loading -> {
+                        loader.cached(url)?.let(Picture::Shown) ?: Picture.Loading
                     }
-            }
+
+                    ImageState.Unavailable -> {
+                        Picture.Missing
+                    }
+
+                    is ImageState.Ready -> {
+                        loader.decode(url, state.file, widthPx)?.let(Picture::Shown) ?: Picture.Missing
+                    }
+                }
         }
+    }
     return picture
 }
 

@@ -4,10 +4,17 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -18,6 +25,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,6 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 private const val SETTLE_MILLIS = 500L
+private const val LONG_TITLE = "Entertainmentcentres"
 
 /**
  * The key looks of the catalog in Light, Dark and with the largest font.
@@ -106,40 +115,68 @@ class CatalogScreenshotTest {
     ) = snapshot(name, dark, fontScale) { CategoryScreen(state, cards = { sampleCards }, onAction = {}) }
 
     @Test
-    fun catalog() = catalog("catalog", sampleCatalog)
+    fun modelCatalog_roomSelection_catalogScreen() = catalog("catalog", sampleCatalog)
 
     @Test
-    fun catalog_dark() = catalog("catalog_dark", sampleCatalog, dark = true)
+    fun modelCatalog_roomSelection_catalogScreenDark() = catalog("catalog_dark", sampleCatalog, dark = true)
 
     @Test
-    fun catalog_font() = catalog("catalog_font", sampleCatalog, fontScale = 2f)
+    fun modelCatalog_catalogScreensAreAccessible_catalogLargestFont() =
+        catalog(
+            "catalog_font",
+            sampleCatalog,
+            fontScale = 2f,
+        )
 
     @Test
-    fun catalog_font15() = catalog("catalog_font15", sampleCatalog, fontScale = 1.5f)
+    fun modelCatalog_catalogScreensAreAccessible_catalogTwoColumns() =
+        catalog(
+            "catalog_font15",
+            sampleCatalog,
+            fontScale = 1.5f,
+        )
 
     @Test
-    fun catalog_noCategories() = catalog("catalog_no_categories", sampleCatalog.copy(categories = persistentListOf()))
+    fun modelCatalog_roomSelection_roomWithoutCategories() =
+        catalog(
+            "catalog_no_categories",
+            sampleCatalog.copy(categories = persistentListOf()),
+        )
 
     @Test
-    fun catalog_loading() = catalog("catalog_loading", CatalogUiState.Loading)
+    fun modelCatalog_catalogAvailabilityStates_loading() = catalog("catalog_loading", CatalogUiState.Loading)
 
     @Test
-    fun catalog_offline() = catalog("catalog_offline", CatalogUiState.Offline(stillOffline = true))
+    fun modelCatalog_catalogAvailabilityStates_offline() =
+        catalog(
+            "catalog_offline",
+            CatalogUiState.Offline(stillOffline = true),
+        )
 
     @Test
-    fun catalog_error_dark() = catalog("catalog_error_dark", CatalogUiState.Error, dark = true)
+    fun modelCatalog_catalogAvailabilityStates_errorDark() =
+        catalog(
+            "catalog_error_dark",
+            CatalogUiState.Error,
+            dark = true,
+        )
 
     @Test
-    fun catalog_empty() = catalog("catalog_empty", CatalogUiState.Empty)
+    fun modelCatalog_catalogAvailabilityStates_validEmptyCatalog() = catalog("catalog_empty", CatalogUiState.Empty)
 
     @Test
-    fun category_cards() = category("category_cards", sampleCategory)
+    fun modelCatalog_categoryModelList_cardStates() = category("category_cards", sampleCategory)
 
     @Test
-    fun category_cards_dark() = category("category_cards_dark", sampleCategory, dark = true)
+    fun modelCatalog_categoryModelList_cardStatesDark() = category("category_cards_dark", sampleCategory, dark = true)
 
     @Test
-    fun category_cards_font() = category("category_cards_font", sampleCategory, fontScale = 2f)
+    fun modelCatalog_catalogScreensAreAccessible_cardsLargestFont() =
+        category(
+            "category_cards_font",
+            sampleCategory,
+            fontScale = 2f,
+        )
 
     private fun sheet(
         name: String,
@@ -149,19 +186,24 @@ class CatalogScreenshotTest {
     ) = snapshot(name, dark, fontScale) { FilterSheetContent(state, onAction = {}) }
 
     @Test
-    fun filter_main() = sheet("filter_main", sampleSheet)
+    fun modelCatalog_tagFiltering_mainPage() = sheet("filter_main", sampleSheet)
 
     @Test
-    fun filter_main_font() = sheet("filter_main_font", sampleSheet, fontScale = 2f)
+    fun modelCatalog_catalogScreensAreAccessible_mainPageLargestFont() =
+        sheet(
+            "filter_main_font",
+            sampleSheet,
+            fontScale = 2f,
+        )
 
     @Test
-    fun filter_type() = sheet("filter_type", sampleRoomPage)
+    fun modelCatalog_tagFiltering_typePage() = sheet("filter_type", sampleRoomPage)
 
     @Test
-    fun filter_type_dark() = sheet("filter_type_dark", sampleRoomPage, dark = true)
+    fun modelCatalog_tagFiltering_typePageDark() = sheet("filter_type_dark", sampleRoomPage, dark = true)
 
     @Test
-    fun filter_sheetOverTheGrid() {
+    fun modelCatalog_tagFiltering_sheetOverTheGrid() {
         composeRule.mainClock.autoAdvance = true
         composeRule.setContent {
             RoomPlannerTheme {
@@ -173,22 +215,82 @@ class CatalogScreenshotTest {
     }
 
     @Test
-    fun category_chips() = category("category_chips", sampleCategory.copy(chips = sampleChips, canFilter = true))
+    fun modelCatalog_appliedTagsAreShownAboveTheModelGrid_chips() =
+        category(
+            "category_chips",
+            sampleCategory.copy(chips = sampleChips, canFilter = true),
+        )
 
     @Test
-    fun category_chips_font() =
+    fun modelCatalog_catalogScreensAreAccessible_chipsLargestFont() =
         category("category_chips_font", sampleCategory.copy(chips = sampleChips, canFilter = true), fontScale = 2f)
 
     @Test
-    fun category_filteredEmpty() =
+    fun modelCatalog_tagFiltering_noModelMatchesTheFilter() =
         category(
             "category_filtered_empty",
             sampleCategory.copy(models = persistentListOf(), chips = sampleChips, canFilter = true),
         )
 
     @Test
-    fun category_offline() = category("category_offline", CategoryUiState.Offline())
+    fun modelCatalog_catalogAvailabilityStates_replacementOffline() =
+        category(
+            "category_offline",
+            CategoryUiState.Offline(),
+        )
 
     @Test
-    fun category_replacementUnavailable() = category("category_unavailable", CategoryUiState.Unavailable)
+    fun modelCatalog_modelReplacementSelection_noReplacements() =
+        category(
+            "category_unavailable",
+            CategoryUiState.Unavailable("Chairs"),
+        )
+
+    @Test
+    fun modelCatalog_tagFiltering_noModelMatchesTheFilterDark() =
+        category(
+            "category_filtered_empty_dark",
+            sampleCategory.copy(models = persistentListOf(), chips = sampleChips, canFilter = true),
+            dark = true,
+        )
+
+    @Test
+    fun modelCatalog_appliedTagsAreShownAboveTheModelGrid_chipsDark() =
+        category("category_chips_dark", sampleCategory.copy(chips = sampleChips, canFilter = true), dark = true)
+
+    @Test
+    fun modelCatalog_modelReplacementSelection_noReplacementsDark() =
+        category("category_unavailable_dark", CategoryUiState.Unavailable("Chairs"), dark = true)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_typePageLargestFont() =
+        sheet("filter_type_font", sampleRoomPage, fontScale = 2f)
+
+    @Test
+    fun modelCatalog_roomSelection_roomWithoutIconAndWithALongName() =
+        catalog(
+            "catalog_room_names",
+            sampleCatalog.copy(
+                rooms =
+                    persistentListOf(
+                        RoomUi("studio", "Studio apartment with a sleeping area", "poster-studio", null, true),
+                        sampleRooms[1],
+                        sampleRooms[2],
+                    ),
+                selectedRoomId = "studio",
+            ),
+        )
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_longWordOfTheTitleGetsARowOfItsOwn() {
+        composeRule.setContent {
+            RoomPlannerTheme {
+                Box(Modifier.width(200.dp)) { CatalogTopBar(title = LONG_TITLE, onBack = {}) }
+            }
+        }
+
+        val back = composeRule.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        val title = composeRule.onNodeWithText(LONG_TITLE).getUnclippedBoundsInRoot()
+        assertTrue(title.top >= back.bottom)
+    }
 }

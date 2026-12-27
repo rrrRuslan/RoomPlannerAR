@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.roomplannerar.core.data.catalog.ModelCardState
 import com.roomplannerar.core.data.catalog.ReadyModel
+import com.roomplannerar.core.data.catalog.Surface
+import com.roomplannerar.core.data.launch.PartFailure
 import com.roomplannerar.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -204,7 +206,7 @@ class CategoryViewModelTest {
     @Test
     fun modelCatalog_modelReplacementSelection_categoryOfThePlacedModelIsNoLongerInTheCatalog() {
         env.data.snapshot.value = snapshot(defaultItems.filterNot { it.category == CHAIRS })
-        replacement().uiState.await { it == CategoryUiState.Unavailable }
+        replacement().uiState.await { it is CategoryUiState.Unavailable }
     }
 
     @Test
@@ -386,6 +388,38 @@ class CategoryViewModelTest {
         // The kitchen chip hides the bedroom chair.
         viewModel.select(103)
 
-        until { CategoryMessage.HiddenFailure("Tromso chair") in said }
+        until { CategoryMessage.DownloadFailed("Tromso chair") in said }
+    }
+
+    private fun replacement() =
+        env.categoryViewModel(
+            saved = SavedStateHandle(mapOf(CATEGORY_ID_KEY to CHAIRS, SURFACE_KEY to Surface.Floor.name)),
+        )
+
+    @Test
+    fun modelCatalog_catalogAvailabilityStates_replacementOfflineWithoutDataOffersRetry() {
+        env.monitor.isOnline.value = false
+        env.data.snapshot.value = emptySnapshot(PartFailure.Offline)
+        val viewModel = replacement()
+        viewModel.uiState.await { it == CategoryUiState.Offline() }
+
+        viewModel.act(CategoryAction.Retry)
+        viewModel.uiState.await { it == CategoryUiState.Offline(stillOffline = true) }
+
+        env.monitor.isOnline.value = true
+        env.data.snapshot.value = snapshot()
+        viewModel.content()
+    }
+
+    @Test
+    fun modelCatalog_catalogAvailabilityStates_replacementAfterAServerErrorOffersRetry() {
+        env.data.snapshot.value = emptySnapshot(PartFailure.Server)
+        val viewModel = replacement()
+        viewModel.uiState.await { it == CategoryUiState.Error }
+
+        viewModel.act(CategoryAction.Retry)
+        until { env.data.refreshes > 0 }
+        env.data.snapshot.value = snapshot()
+        viewModel.content()
     }
 }

@@ -3,6 +3,7 @@ package com.roomplannerar.feature.catalog
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.roomplannerar.core.data.catalog.Catalog
 import com.roomplannerar.core.data.catalog.CatalogCategory
 import com.roomplannerar.core.data.catalog.CatalogImages
 import com.roomplannerar.core.data.catalog.CatalogModel
@@ -90,7 +91,6 @@ class CategoryViewModel
 
         private val own = Channel<CategoryMessage>(Channel.BUFFERED)
 
-        /** Every message once; collected only while the screen is shown. */
         val uiState: StateFlow<CategoryUiState> =
             combine(repository.state, filter, openType, stillOffline, ::toUiState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CategoryUiState.Starting)
@@ -105,25 +105,22 @@ class CategoryViewModel
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), persistentMapOf())
 
-        /** The failures already said, or shown by their cards. */
+        /** The failures already said. */
         private var failed: Set<String> = emptySet()
 
-        /** A failed card that the filter hides is not there to be read out. */
-        private val hiddenFailures: Flow<CategoryMessage> =
+        /** Each failed download once, whether its card is on screen or not. */
+        private val newFailures: Flow<CategoryMessage> =
             cards.transform { states ->
-                val now = states.filterValues { it is ModelCardState.Failed }.keys
+                val now = states.filterValues { it is ModelCardState.Failed }.keys.toSet()
                 val new = now - failed
-                failed = now.toSet()
-                val applied = filter.value?.applied.orEmpty()
-                val visible = filterModels(models, types, applied).mapTo(HashSet()) { it.id }
-                models
-                    .filter { it.id in new && it.id !in visible }
-                    .forEach { emit(CategoryMessage.HiddenFailure(it.name)) }
+                failed = now
+                if (new.isEmpty()) return@transform
+                models.filter { it.id in new }.forEach { emit(CategoryMessage.DownloadFailed(it.name)) }
             }
 
         /** Every message once; collected only while the screen is shown. */
         val messages: Flow<CategoryMessage> =
-            merge(own.receiveAsFlow(), list.events.map { CategoryMessage.NoSpace }, hiddenFailures)
+            merge(own.receiveAsFlow(), list.events.map { CategoryMessage.NoSpace }, newFailures)
 
         fun onAction(action: CategoryAction) {
             when (action) {
@@ -254,7 +251,11 @@ class CategoryViewModel
             val catalog = state.catalog
             val category = catalog.openableCategory(categoryId)
             val eligible = category?.eligible().orEmpty()
-            if (category == null || (surface != null && eligible.isEmpty())) return gone()
+            if (category == null ||
+                (surface != null && eligible.isEmpty())
+            ) {
+                return gone(catalog.categoryName(categoryId))
+            }
             models = eligible
             types = catalog.tagTypes
             shownModels.value = eligible
@@ -291,14 +292,14 @@ class CategoryViewModel
                 surface == null -> leaving()
                 state == CatalogState.Offline -> CategoryUiState.Offline(hint)
                 state == CatalogState.Error -> CategoryUiState.Error
-                else -> CategoryUiState.Unavailable
+                else -> CategoryUiState.Unavailable()
             }
 
-        private fun gone(): CategoryUiState {
+        private fun gone(name: String?): CategoryUiState {
             if (surface == null) return leaving()
             models = emptyList()
             shownModels.value = emptyList()
-            return CategoryUiState.Unavailable
+            return CategoryUiState.Unavailable(name)
         }
 
         /** Back to the catalog: the cards stay as they are while the screen goes away. */
@@ -306,6 +307,9 @@ class CategoryViewModel
             left = true
             return CategoryUiState.Gone
         }
+
+        private fun Catalog.categoryName(id: String): String? =
+            rooms.flatMap { it.categories }.firstOrNull { it.id == id }?.name
 
         /** "Model replacement selection": the same surface, and what the scene around the placed model needs. */
         private fun CatalogCategory.eligible(): List<CatalogModel> =
