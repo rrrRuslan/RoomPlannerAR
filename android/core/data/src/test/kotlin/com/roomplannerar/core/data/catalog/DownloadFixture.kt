@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
 /** The real downloader, store and HTTP client against a local server. */
 internal class DownloadFixture(
     private val directory: File,
-    inspector: ModelFileInspector = GlbHeaderInspector(),
+    inspector: ModelFileInspector = glbInspector,
     sinks: FileSinks = SyncedFileSinks,
     usableSpace: (File) -> Long = File::getUsableSpace,
     client: OkHttpClient = OkHttpClient(),

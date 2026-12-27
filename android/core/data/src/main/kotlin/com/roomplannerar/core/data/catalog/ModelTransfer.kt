@@ -9,6 +9,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Why a download did not produce a usable file; [errorCode] is from the list of `analytics`. */
 enum class DownloadFailure(
@@ -32,6 +33,9 @@ enum class DownloadFailure(
 
     /** The file could not be written for another reason. */
     Storage("unknown"),
+
+    /** The phone could not check the file. Not [Corrupted]: nothing is known to be wrong with it. */
+    NotChecked("unknown"),
 }
 
 sealed interface TransferResult {
@@ -116,7 +120,7 @@ class ModelTransfer(
                 }
             if (failed != null) return failed
             onVerifying()
-            if (!inspect(file)) return TransferResult.Failed(DownloadFailure.Corrupted)
+            inspect(file)?.let { return TransferResult.Failed(it) }
             publish(file)
             return TransferResult.Published
         } catch (
@@ -128,16 +132,24 @@ class ModelTransfer(
         }
     }
 
-    private suspend fun inspect(file: File): Boolean =
-        try {
-            inspector.isReadableModel(file)
-        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
-            throw cancelled
-        } catch (
-            @Suppress("TooGenericExceptionCaught", "SwallowedException") failure: Exception,
-        ) {
-            false
+    /** Null when the file is a model. */
+    private suspend fun inspect(file: File): DownloadFailure? {
+        val found =
+            try {
+                inspector.inspect(file)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") failure: Exception,
+            ) {
+                ModelInspection.NotChecked // a failure of the check says nothing about the file
+            }
+        return when (found) {
+            ModelInspection.Ready -> null
+            ModelInspection.Damaged -> DownloadFailure.Corrupted
+            ModelInspection.NotChecked -> DownloadFailure.NotChecked
         }
+    }
 
     /**
      * Null when the file has exactly the declared size and checksum. A failure to read the response is thrown (the

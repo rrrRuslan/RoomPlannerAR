@@ -5,6 +5,7 @@ import com.roomplannerar.core.data.catalog.CatalogImages
 import com.roomplannerar.core.data.catalog.CatalogRepository
 import com.roomplannerar.core.data.catalog.ModelDownloads
 import com.roomplannerar.core.data.catalog.ModelFileStore
+import com.roomplannerar.core.data.catalog.ModelInspection
 import com.roomplannerar.core.data.catalog.ModelTransfer
 import com.roomplannerar.core.data.catalog.RoomSelectionStore
 import com.roomplannerar.core.data.connectivity.AppForegroundState
@@ -273,7 +274,7 @@ internal class CatalogTestEnv(
     fun newDownloads(): ModelDownloads {
         val store = ModelFileStore(File(directory, "models")) { freeSpace }
         return ModelDownloads(
-            ModelTransfer(AssetFetcher(client), store, { true }),
+            ModelTransfer(AssetFetcher(client), store, { ModelInspection.Ready }),
             store,
             monitor,
             { },

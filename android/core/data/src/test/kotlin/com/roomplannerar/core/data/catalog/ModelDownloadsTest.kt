@@ -1,6 +1,7 @@
 package com.roomplannerar.core.data.catalog
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -32,7 +33,7 @@ class ModelDownloadsTest {
     fun close() = fixtures.forEach { it.close() }
 
     private fun fixture(
-        inspector: ModelFileInspector = GlbHeaderInspector(),
+        inspector: ModelFileInspector = glbInspector,
         sinks: FileSinks = SyncedFileSinks,
         usableSpace: (File) -> Long = File::getUsableSpace,
         client: OkHttpClient = OkHttpClient(),
@@ -112,7 +113,7 @@ class ModelDownloadsTest {
                     verified.complete(Unit)
                     release.await()
                 }
-                true
+                ModelInspection.Ready
             }
         with(fixture(inspector)) {
             val (oslo, _) = model(1)
@@ -712,6 +713,68 @@ class ModelDownloadsTest {
     }
 
     @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_aFileThatCouldNotBeCheckedIsNotCalledDamaged() {
+        val found = ArrayDeque(listOf(ModelInspection.NotChecked, ModelInspection.Ready))
+        with(fixture({ found.removeFirst() })) {
+            val (oslo, served) = model(1)
+            val list = list()
+            list.tap(oslo)
+            assertEquals(DownloadFailure.NotChecked, awaitFailed(list, oslo))
+            assertNull(store.find(oslo.id))
+            assertTrue(temporaryFiles().isEmpty())
+            assertTrue(inserted.isEmpty())
+            assertEquals(listOf("model_download_failed error_code=unknown status=-"), log.toList())
+            // "Tap to retry": the file is downloaded and checked again.
+            assertEquals(SelectResult.Downloading, list.tap(oslo))
+            assertInserted(oslo)
+            assertEquals(2, served.requests.get())
+        }
+    }
+
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_aFailingCheckIsNotADamagedFile() =
+        with(fixture({ error("engine") })) {
+            val (oslo, _) = model(1)
+            val list = list()
+            list.tap(oslo)
+            assertEquals(DownloadFailure.NotChecked, awaitFailed(list, oslo))
+            assertNull(store.find(oslo.id))
+            assertTrue(temporaryFiles().isEmpty())
+        }
+
+    @Test
+    fun modelCatalog_modelIsDownloadedOnFirstSelection_cancellationDuringTheCheckLeavesNothing() {
+        val checking = CompletableDeferred<Unit>()
+        var first = true
+        val inspector =
+            ModelFileInspector {
+                if (first) {
+                    first = false
+                    checking.complete(Unit)
+                    awaitCancellation()
+                }
+                ModelInspection.Ready
+            }
+        with(fixture(inspector)) {
+            val (oslo, _) = model(1)
+            val (bergen, _) = model(2)
+            val list = list()
+            list.tap(oslo)
+            runBlocking { withTimeout(5_000) { checking.await() } }
+            list.tap(bergen)
+            assertInserted(bergen)
+            until { temporaryFiles().isEmpty() }
+            assertNull(store.find(oslo.id))
+            assertEquals(ModelCardState.NotDownloaded, card(list, oslo))
+            assertTrue(log.isEmpty())
+            inserted.clear()
+            val next = list()
+            next.tap(oslo)
+            assertInserted(oslo)
+        }
+    }
+
+    @Test
     fun modelCatalog_modelDownloadFailuresAreReported_errorCodesOfTheAnalyticsList() {
         val client = OkHttpClient.Builder().readTimeout(300, TimeUnit.MILLISECONDS).build()
         with(fixture(client = client)) {
@@ -734,6 +797,7 @@ class ModelDownloadsTest {
                     "server_error",
                     "storage_full",
                     "file_corrupted",
+                    "unknown",
                     "unknown",
                 ),
                 DownloadFailure.entries.map { it.errorCode },

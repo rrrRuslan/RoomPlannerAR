@@ -36,10 +36,6 @@ object CatalogFilesModule {
         @ApplicationContext context: Context,
     ): ModelFileStore = ModelFileStore(File(context.noBackupFilesDir, "catalog-models"))
 
-    /** TEMPORARY: KAN-72 replaces the header check with the 3D check of `core:ar`. */
-    @Provides
-    fun provideInspector(inspector: GlbHeaderInspector): ModelFileInspector = inspector
-
     @Provides
     fun provideTransfer(
         fetcher: AssetFetcher,

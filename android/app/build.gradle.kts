@@ -102,7 +102,9 @@ dependencies {
     implementation(project(":feature:ar-session-setup"))
     // Until the editor (slice 7a) opens the catalog, only the debug entry (src/debug) does: not in release.
     debugImplementation(project(":feature:catalog"))
-    // :core:ar and :feature:room-scan are added by ar-dev (see settings.gradle.kts).
+    // The 3D check of a downloaded model (ModelInspectionModule).
+    implementation(project(":core:ar"))
+    // :feature:room-scan is added by ar-dev (see settings.gradle.kts).
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -113,7 +115,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.collections.immutable)
     // The navigation test builds the ViewModels of the AR steps with fakes.
-    testImplementation(project(":core:ar"))
     testImplementation(testFixtures(project(":core:ar")))
 
     // TODO(Firebase): Analytics + Crashlytics (ADR-009, one consent) are added with the `analytics` change.

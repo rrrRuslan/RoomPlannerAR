@@ -28,6 +28,13 @@ internal fun glb(
         .put(ByteArray(size - 12) { (it + seed).toByte() })
         .array()
 
+/** Stands for the 3D check of `core:ar`: a file that starts like [glb] is a model. */
+internal val glbInspector =
+    ModelFileInspector { file ->
+        val magic = file.inputStream().use { it.readNBytes(4) }
+        if (magic.contentEquals("glTF".toByteArray())) ModelInspection.Ready else ModelInspection.Damaged
+    }
+
 internal fun sha256(bytes: ByteArray) =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
 
