@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
@@ -7,6 +11,7 @@ import 'package:room_planner_ar/features/catalog/presentation/catalog_controller
 import 'package:room_planner_ar/features/catalog/presentation/category_controller.dart';
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
+import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart';
 
 import '../../support/catalog_fixtures.dart';
 import '../../support/catalog_harness.dart';
@@ -77,7 +82,7 @@ void main() {
     watch(h);
     await until(() => selected(h) != null);
     h.container.read(roomSelectionProvider.notifier).select(bedroom);
-    final provider = categoryControllerProvider(chairs, kitchen);
+    final provider = categoryControllerProvider(h.opening(chairs, kitchen));
     h.container.listen(provider, (_, _) {});
     CategoryOpen open() => h.container.read(provider) as CategoryOpen;
     expect(open().models.map((m) => m.id), [id(101)]);
@@ -256,7 +261,7 @@ void main() {
           .having((c) => c.available, 'available', false),
     );
     expect(
-      h.container.read(categoryControllerProvider(islands, kitchen)),
+      h.container.read(categoryControllerProvider(h.opening(islands, kitchen))),
       const CategoryState.closed(),
     );
   });
@@ -344,5 +349,191 @@ void main() {
     await settle();
 
     expect(h.remote.requests.length, requests, reason: 'no loop');
+  });
+
+  const roomSelection = 'modelCatalog_roomSelection';
+
+  test('${roomSelection}_replacementStaysForTheSession', () async {
+    final h = CatalogHarness(
+      online: false,
+      cache: warmCache(),
+      storedRoom: hallway,
+    );
+    h.remote.bodies[LaunchPart.menu] = jsonBytes(
+      menuJson(
+        rooms: [
+          roomJson(kitchen, 'Kitchen', categories: [chairs]),
+          roomJson(hallway, 'Hallway', categories: [chairs]),
+        ],
+      ),
+    );
+    await h.launch();
+    watch(h);
+    await until(() => selected(h) == kitchen);
+
+    await h.connect(true);
+    await until(() => contentOf(h).room(hallway) != null, 'new data');
+
+    expect(selected(h), kitchen);
+    expect(h.room.value, hallway, reason: 'the replacement is not stored');
+  });
+
+  testWidgets('${roomSelection}_newDataReadWhileWidgetsBuild', (tester) async {
+    late CatalogHarness h;
+    await tester.runAsync(() async {
+      h = CatalogHarness(storedRoom: bedroom);
+      h.remote.responder = (_, _) async => const RemoteStatus(500);
+      await h.launch();
+    });
+    Widget app(Widget child) =>
+        UncontrolledProviderScope(container: h.container, child: child);
+    final screen = Consumer(
+      builder: (context, ref, _) {
+        ref.watch(catalogProvider);
+        ref.watch(roomSelectionProvider);
+        return const SizedBox();
+      },
+    );
+    await tester.pumpWidget(app(screen));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(app(const SizedBox()));
+    await tester.pumpAndSettle();
+    h.remote.responder = null;
+    await tester.runAsync(
+      () => h.container.read(launchLoaderProvider.notifier).retry(),
+    );
+
+    await tester.pumpWidget(app(screen));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(h.container.read(roomSelectionProvider), bedroom);
+  });
+
+  test('${roomSelection}_storedOnTheDisk', () async {
+    final first = CatalogHarness(realStorage: true);
+    await first.launch();
+    watch(first);
+    await until(() => selected(first) == kitchen);
+    first.container.read(roomSelectionProvider.notifier).select(bedroom);
+    final file = File('${first.directory.path}/catalog-room');
+    await until(() => file.existsSync());
+
+    final next = CatalogHarness(realStorage: true, directory: first.directory);
+    await next.launch();
+    watch(next);
+    await until(() => selected(next) != null);
+
+    expect(selected(next), bedroom);
+  });
+
+  const hidden = 'modelCatalog_catalogItemsWithoutRequiredDataAreHidden';
+
+  test('${hidden}_fileOfAnotherHost', () {
+    Catalog build(String url) => buildCatalog(
+      menu: menuJson(),
+      models: modelsJson(
+        models: [
+          modelJson(1, chairs)
+            ..['previewUrl'] = url
+            ..['files'] = {'android': fileJson('a.glb')..['url'] = url},
+        ],
+      ),
+      tags: null,
+      format: ModelFormat.glb,
+      apiOrigin: Uri.parse('https://api.example'),
+    );
+
+    expect(build('https://API.example:443/a').models, hasLength(1));
+    for (final url in [
+      'https://files.example/a',
+      'https://api.example:8443/a',
+      'https://api.example@files.example/a',
+    ]) {
+      expect(build(url).models, isEmpty, reason: url);
+    }
+  });
+
+  test('${hidden}_duplicatesAndLetterCaseOfIds', () {
+    const upper = 'ABCDEF00-0000-4000-8000-000000000001';
+    final catalog = buildCatalog(
+      menu: {
+        'rooms': [
+          roomJson(upper, 'First', categories: [upper]),
+          roomJson(upper.toLowerCase(), 'Second'),
+        ],
+        'categories': [
+          {'id': upper, 'name': 'One', 'active': true},
+          {'id': upper.toLowerCase(), 'name': 'Two', 'active': true},
+        ],
+      },
+      models: modelsJson(
+        models: [
+          modelJson(1, upper, name: 'Kept'),
+          modelJson(1, upper.toLowerCase(), name: 'Dropped'),
+        ],
+      ),
+      tags: {
+        'tagTypes': [
+          {'id': material, 'name': 'Material'},
+          {'id': material, 'name': 'Again'},
+        ],
+        'tags': [
+          {'id': upper, 'typeId': material, 'name': 'wood'},
+          {'id': upper.toLowerCase(), 'typeId': material, 'name': 'oak'},
+        ],
+      },
+      format: ModelFormat.glb,
+    );
+
+    expect(catalog.rooms.map((r) => r.name), ['First']);
+    expect(catalog.rooms.single.categories.map((c) => c.name), ['One']);
+    expect(catalog.rooms.single.categories.single.available, isTrue);
+    expect(catalog.models.map((m) => m.name), ['Kept']);
+    expect(catalog.tagTypes.map((t) => t.name), ['Material']);
+    expect(catalog.tagTypes.single.tags.single.id, upper.toLowerCase());
+  });
+
+  test('modelCatalog_catalogAvailabilityStates_modelsNoRoomLeadsTo', () async {
+    final h = CatalogHarness(
+      bodies: catalogBodies(models: modelsJson(models: [modelJson(1, id(99))])),
+    );
+    await h.launch();
+    watch(h);
+
+    expect(catalogOf(h), const CatalogState.empty());
+  });
+
+  test(
+    'modelCatalog_catalogContentComesFromLaunchData_dataWithoutTags',
+    () async {
+      final h = CatalogHarness(
+        cache: MemoryLaunchCache({
+          for (final entry in catalogBodies().entries)
+            if (entry.key != LaunchPart.tags)
+              entry.key: storedPart(entry.value),
+        }),
+        online: false,
+      );
+      await h.launch();
+      watch(h);
+      final provider = categoryControllerProvider(h.opening(chairs));
+      h.container.listen(provider, (_, _) {});
+      final open = h.container.read(provider) as CategoryOpen;
+
+      expect(contentOf(h).tagTypes, isEmpty);
+      expect(open.models, hasLength(2));
+      expect(open.groups, isEmpty);
+    },
+  );
+
+  test('${hidden}_originOfFileUrls', () {
+    Uri? of(String base, {bool debug = false}) =>
+        assetOriginOf(base, debug: debug);
+
+    expect(of('https://api.example')!.host, 'api.example');
+    expect(of('https://api.example', debug: true)!.port, 443);
+    expect(of('http://localhost:8080', debug: true), isNull);
+    expect(of('http://localhost:8080')!.port, 8080);
   });
 }

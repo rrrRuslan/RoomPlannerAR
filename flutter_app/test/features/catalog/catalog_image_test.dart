@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -6,7 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_image_store.dart';
 
+import '../../support/catalog_fixtures.dart';
 import '../../support/catalog_harness.dart';
+import '../../support/launch_fixtures.dart';
 
 late FileServer server;
 
@@ -22,7 +25,7 @@ File? Function() show(CatalogHarness h, Uri url) {
 }
 
 Uri preview(String path) {
-  server.routes[path] = FileServer.body([1, 2, 3]);
+  server.routes[path] = FileServer.body(png);
   return server.url(path);
 }
 
@@ -43,7 +46,7 @@ void main() {
     await until(() => stored() != null);
     await settle();
 
-    expect(stored()!.readAsBytesSync(), [1, 2, 3]);
+    expect(stored()!.readAsBytesSync(), png);
     expect(unknown(), isNull, reason: 'the placeholder');
     expect(server.requests, ['/known']);
   });
@@ -145,7 +148,7 @@ void main() {
             request.response.headers.set('retry-after', '1');
             return FileServer.status(left.removeAt(0))(request);
           }
-          return FileServer.body([1, 2, 3])(request);
+          return FileServer.body(png)(request);
         };
       },
     );
@@ -229,4 +232,119 @@ void main() {
     expect(wait(429, null), const Duration(seconds: 1));
     expect(wait(500, '30'), isNull);
   });
+
+  const list = 'modelCatalog_categoryModelList';
+
+  Future<CatalogImageStore> storeOf(CatalogHarness h) =>
+      h.container.read(catalogImageStoreProvider.future);
+
+  test('${list}_onlyPictureSignaturesAreStored', () async {
+    expect(isPicture(png), isTrue);
+    expect(isPicture([0xFF, 0xD8, 0xFF, 0xE0]), isTrue);
+    expect(isPicture('RIFF0000WEBPVP8 '.codeUnits), isTrue);
+    expect(isPicture('RIFF0000WAVEfmt '.codeUnits), isFalse);
+
+    final h = CatalogHarness();
+    server.routes['/page'] = FileServer.body('<html>'.codeUnits);
+    final file = show(h, server.url('/page'));
+    await until(() => server.requests.isNotEmpty);
+    await settle();
+
+    expect(file(), isNull);
+    expect(h.images.listSync(), isEmpty);
+  });
+
+  test('${list}_damagedCopyIsLoadedAgain', () async {
+    final h = CatalogHarness();
+    final url = preview('/a');
+    File('${h.images.path}/${CatalogImageStore.keyOf(url)}')
+        .writeAsBytesSync([0, 0, 0]);
+
+    final file = show(h, url);
+    await until(() => file() != null);
+
+    expect(file()!.readAsBytesSync(), png);
+    expect(server.requests, ['/a']);
+  });
+
+  /// Takes every slot of the queue until the returned gate is completed.
+  (Completer<void>, List<Future<File?>>) occupy(CatalogImageStore store) {
+    final gate = Completer<void>();
+    final busy = [
+      for (var n = 0; n < maxImageRequests; n++)
+        () {
+          server.routes['/$n'] = (request) async {
+            await gate.future;
+            await FileServer.body(png)(request);
+          };
+          return store.fetch(server.url('/$n'), needed: () => true);
+        }(),
+    ];
+    return (gate, busy);
+  }
+
+  test('${list}_sameUrlIsRequestedOnce', () async {
+    final h = CatalogHarness();
+    final store = await storeOf(h);
+    final (gate, busy) = occupy(store);
+    final url = preview('/a');
+
+    // The first asker is gone by the time its turn comes, the second is not.
+    final both = [
+      store.fetch(url, needed: () => false),
+      store.fetch(url, needed: () => true),
+    ];
+    gate.complete();
+    final files = await Future.wait(both);
+    await Future.wait(busy);
+
+    expect(files.first?.path, files.last?.path);
+    expect(files.last, isNotNull);
+    expect(server.count('/a'), 1);
+  });
+
+  test('${list}_copyStoredWhileWaitingIsNotRequested', () async {
+    final h = CatalogHarness();
+    final store = await storeOf(h);
+    final (gate, busy) = occupy(store);
+    final waiting = store.fetch(preview('/last'), needed: () => true);
+    File('${h.images.path}/${CatalogImageStore.keyOf(server.url('/last'))}')
+        .writeAsBytesSync(png);
+    gate.complete();
+    await Future.wait([...busy, waiting]);
+
+    expect(server.count('/last'), 0);
+  });
+
+  test('${list}_cleanUpWithoutTheDirectory', () async {
+    final gone = Directory('${Directory.systemTemp.path}/no-such-catalog');
+
+    await CatalogImageStore(gone, Dio()).cleanUp();
+  });
+
+  for (final (name, fresh) in [('freshData', true), ('cachedData', false)]) {
+    test('${list}_unusedPicturesAndLaunchDataIs_$name', () async {
+      final h = CatalogHarness(
+        realStorage: true,
+        online: fresh,
+        cache: MemoryLaunchCache({
+          for (final entry in catalogBodies().entries)
+            entry.key: storedPart(entry.value),
+        }),
+      );
+      await h.launch();
+      final images = Directory('${h.directory.path}/images')..createSync();
+      File at(String url) =>
+          File('${images.path}/${CatalogImageStore.keyOf(Uri.parse(url))}')
+            ..writeAsBytesSync(png);
+      final used = at('https://files.example/preview/101');
+      final unused = at('https://files.example/preview/999');
+
+      h.container.listen(catalogImageStoreProvider, (_, _) {});
+      await storeOf(h);
+
+      expect(used.existsSync(), isTrue);
+      expect(unused.existsSync(), !fresh);
+    });
+  }
 }

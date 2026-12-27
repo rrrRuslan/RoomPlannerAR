@@ -8,27 +8,30 @@ import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart'
 
 part 'catalog_controller.g.dart';
 
-/// The selected room of the "Catalog" screen: its id, or `null` until the
-/// stored choice is read and there is content. Kept for the session, so new
-/// data does not move the selection while the room is still there.
+/// The room chosen in an earlier launch.
+@Riverpod(keepAlive: true)
+Future<String?> storedRoom(Ref ref) =>
+    ref.watch(selectedRoomStoreProvider).read();
+
+/// The room shown on the "Catalog" screen: its id, or `null` until the stored
+/// choice is read and there is content. A replacement for a room that is not
+/// available stays for the session, even if that room returns; it is not
+/// stored, so the next launch tries the remembered room again.
 @Riverpod(keepAlive: true)
 class RoomSelection extends _$RoomSelection {
-  String? _chosen;
-  bool _restored = false;
+  String? _shown;
 
   @override
   String? build() {
-    ref.listen(catalogProvider, (_, _) => _resolve());
-    unawaited(_restore());
-    return null;
-  }
-
-  Future<void> _restore() async {
-    final stored = await ref.read(selectedRoomStoreProvider).read();
-    if (!ref.mounted) return;
-    _chosen ??= stored;
-    _restored = true;
-    _resolve();
+    final stored = ref.watch(storedRoomProvider);
+    final catalog = ref.watch(catalogProvider);
+    if (stored.isLoading || catalog is! CatalogContent) return null;
+    final data = catalog.catalog;
+    for (final id in [_shown, stored.value]) {
+      if (data.room(id)?.active ?? false) return _shown = id;
+    }
+    // Active rooms come first; content has at least one.
+    return _shown = data.rooms.first.id;
   }
 
   /// A tap on a room card; inactive rooms cannot be chosen.
@@ -36,20 +39,9 @@ class RoomSelection extends _$RoomSelection {
     final catalog = ref.read(catalogProvider);
     if (catalog is! CatalogContent) return;
     if (!(catalog.catalog.room(id)?.active ?? false)) return;
-    _chosen = id;
+    _shown = id;
     state = id;
     unawaited(ref.read(selectedRoomStoreProvider).write(id));
-  }
-
-  void _resolve() {
-    final catalog = ref.read(catalogProvider);
-    if (!_restored || catalog is! CatalogContent) return;
-    final rooms = catalog.catalog.rooms;
-    if (!(catalog.catalog.room(_chosen)?.active ?? false)) {
-      // Active rooms come first; content has at least one.
-      _chosen = rooms.first.id;
-    }
-    state = _chosen;
   }
 }
 

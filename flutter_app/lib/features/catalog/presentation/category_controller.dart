@@ -31,6 +31,19 @@ sealed class CategoryState with _$CategoryState {
   }) = CategoryOpen;
 }
 
+/// One opening of a category screen. Compared by identity: create one per
+/// push and keep it, so that reopening during the exit transition of the old
+/// screen gets its own list and the filter of the room again.
+class CategoryOpening {
+  CategoryOpening(this.categoryId, this.roomId, this.insertion);
+
+  final String categoryId;
+  final String roomId;
+
+  /// Receives the chosen model.
+  final ModelInsertion insertion;
+}
+
 /// One open category. The filter lives as long as the screen: reopening the
 /// category starts from the room tag again.
 @riverpod
@@ -40,16 +53,19 @@ class CategoryController extends _$CategoryController {
   FilterDraft? _draft;
 
   @override
-  CategoryState build(String categoryId, String roomId) {
+  CategoryState build(CategoryOpening opening) {
     final downloads = ref.read(modelDownloadsProvider.notifier);
-    final list = _list = downloads.openList(categoryId);
+    final list = _list = downloads.openList(
+      opening.categoryId,
+      opening.insertion,
+    );
     // Another provider must not change inside a life-cycle callback.
     ref.onDispose(() => Future.microtask(() => downloads.closeList(list)));
     Future.microtask(downloads.refresh).ignore();
 
     final catalog = ref.read(catalogProvider);
     final tagId = catalog is CatalogContent
-        ? catalog.catalog.room(roomId)?.tagId
+        ? catalog.catalog.room(opening.roomId)?.tagId
         : null;
     _applied = {?tagId};
     _draft = null;
@@ -61,7 +77,7 @@ class CategoryController extends _$CategoryController {
     final catalog = ref.read(catalogProvider);
     if (catalog is! CatalogContent) return const CategoryState.closed();
     final data = catalog.catalog;
-    final category = data.openCategory(categoryId);
+    final category = data.openCategory(opening.categoryId);
     if (category == null) return const CategoryState.closed();
     final types = data.tagTypes;
     // Without the tags document nothing is known to be gone.
@@ -69,7 +85,7 @@ class CategoryController extends _$CategoryController {
       _applied = selectableTags(_applied, types);
       _draft = _draft?.prune(types);
     }
-    final all = data.modelsOf(categoryId);
+    final all = data.modelsOf(opening.categoryId);
     return CategoryState.open(
       name: category.name,
       models: filterModels(all, _applied, types),

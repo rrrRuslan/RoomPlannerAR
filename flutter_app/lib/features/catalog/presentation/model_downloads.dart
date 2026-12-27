@@ -12,21 +12,21 @@ import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 
 part 'model_downloads.g.dart';
 
-/// Overridden by whoever opens the catalog.
-@Riverpod(keepAlive: true)
-ModelInsertion modelInsertion(Ref ref) =>
-    throw UnimplementedError('modelInsertionProvider is not overridden');
-
-/// One open category screen: the "current list" of the specification.
+/// One opening of a category screen: the "current list" of the specification.
+/// It hands at most one model to its [ModelInsertion], and none once closed.
 class ModelList {
-  ModelList(this.categoryId);
+  ModelList(this.categoryId, this._insertion);
 
   final String categoryId;
+  final ModelInsertion _insertion;
 
   /// The model to hand over once its download ends.
   String? _wanted;
   int _taps = 0;
   bool _closed = false;
+  bool _delivered = false;
+
+  bool get _done => _closed || _delivered;
 }
 
 /// All model downloads of the app. They live longer than the screens: leaving
@@ -35,6 +35,9 @@ class ModelList {
 class ModelDownloads extends _$ModelDownloads {
   final _jobs = <String, _Job>{};
   final _lists = <ModelList>{};
+
+  /// Cancelled downloads that may still hold their temporary files.
+  final _unwinding = <Future<void>>{};
 
   /// Category of each failed model.
   final _failedIn = <String, String>{};
@@ -58,8 +61,8 @@ class ModelDownloads extends _$ModelDownloads {
     return const ModelDownloadsState();
   }
 
-  ModelList openList(String categoryId) {
-    final list = ModelList(categoryId);
+  ModelList openList(String categoryId, ModelInsertion insertion) {
+    final list = ModelList(categoryId, insertion);
     _lists.add(list);
     return list;
   }
@@ -83,22 +86,34 @@ class ModelDownloads extends _$ModelDownloads {
 
   /// Re-reads which files are on the device (on opening a category).
   Future<void> refresh() async {
-    final store = await ref.read(modelFileStoreProvider.future);
-    if (ref.mounted) _publish(onDevice: store.ids());
+    final store = await _store();
+    if (store != null && ref.mounted) _publish(onDevice: store.ids());
+  }
+
+  /// `null` when the storage cannot be used; the next call tries again.
+  Future<ModelFileStore?> _store() async {
+    try {
+      return await ref.read(modelFileStoreProvider.future);
+    } on Object catch (error) {
+      _log(error);
+      if (ref.mounted) ref.invalidate(modelFileStoreProvider);
+      return null;
+    }
   }
 
   /// A tap on a model card. The last tap of a list wins.
   Future<SelectOutcome> select(ModelList list, CatalogModel model) async {
+    if (list._done) return SelectOutcome.superseded;
     final tap = ++list._taps;
-    final ModelFileStore store;
-    try {
-      store = await ref.read(modelFileStoreProvider.future);
-    } on Object catch (error) {
-      _log(error);
-      if (ref.mounted) _fail(model, DownloadFailure.unknown);
+    final store = await _store();
+    // The screen may have been left, or a model handed over, meanwhile.
+    if (!ref.mounted || tap != list._taps || list._done) {
+      return SelectOutcome.superseded;
+    }
+    if (store == null) {
+      _fail(model, DownloadFailure.unknown);
       return SelectOutcome.downloading;
     }
-    if (!ref.mounted || tap != list._taps) return SelectOutcome.superseded;
 
     final stored = store.find(model.id);
     _publish(onDevice: store.ids());
@@ -107,8 +122,7 @@ class ModelDownloads extends _$ModelDownloads {
     // to update it.
     if (stored != null && (stored.version >= model.version || !online)) {
       _cancelOthers(list, model.id);
-      list._wanted = null;
-      _insert((model: model, file: stored.file, version: stored.version));
+      _insert(list, (model: model, file: stored.file, version: stored.version));
       return SelectOutcome.inserted;
     }
     if (!online) return SelectOutcome.offline;
@@ -120,10 +134,9 @@ class ModelDownloads extends _$ModelDownloads {
       if (running.model.version >= model.version && !running.connectionLost) {
         return SelectOutcome.downloading;
       }
-      running.superseded = true;
-      running.cancel.cancel();
+      _cancel(running);
     }
-    final job = _jobs[model.id] = _Job(model);
+    final job = _jobs[model.id] = _Job(model, [..._unwinding]);
     _forgetFailure(model.id);
     _publish(progress: {...state.progress, model.id: 0});
     unawaited(_run(job, store));
@@ -142,8 +155,7 @@ class ModelDownloads extends _$ModelDownloads {
           job,
     ];
     for (final job in others) {
-      job.superseded = true;
-      job.cancel.cancel();
+      _cancel(job);
       _jobs.remove(job.model.id);
     }
     _publish(
@@ -152,7 +164,26 @@ class ModelDownloads extends _$ModelDownloads {
     );
   }
 
+  void _cancel(_Job job) {
+    job.superseded = true;
+    job.cancel.cancel();
+    final done = job.done.future;
+    _unwinding.add(done);
+    done.whenComplete(() => _unwinding.remove(done)).ignore();
+  }
+
   Future<void> _run(_Job job, ModelFileStore store) async {
+    try {
+      // Written only after the cancelled files are gone: two large files at
+      // once could report a full storage that is not.
+      await Future.wait(job.after);
+      if (ref.mounted && !job.superseded) await _download(job, store);
+    } finally {
+      job.done.complete();
+    }
+  }
+
+  Future<void> _download(_Job job, ModelFileStore store) async {
     final model = job.model;
     DownloadFailure? failure;
     ReadyModel? ready;
@@ -202,7 +233,7 @@ class ModelDownloads extends _$ModelDownloads {
     }
     final wanting = [
       for (final list in _lists)
-        if (list._wanted == model.id && !list._closed) list,
+        if (list._wanted == model.id && !list._done) list,
     ];
     for (final list in wanting) {
       list._wanted = null;
@@ -217,19 +248,25 @@ class ModelDownloads extends _$ModelDownloads {
       ready = (model: model, file: old.file, version: old.version);
     } else if (ready == null) {
       if (kDebugMode) debugPrint('model download failed: ${failure?.name}');
-      // Nobody looks at this category: it is just "not downloaded".
-      if (_isOpen(model.categoryId)) {
-        _fail(model, failure ?? DownloadFailure.unknown);
-      }
+      _fail(model, failure ?? DownloadFailure.unknown);
       return;
     }
-    if (wanting.isNotEmpty) _insert(ready);
+    for (final list in wanting) {
+      _insert(list, ready);
+    }
   }
 
-  void _insert(ReadyModel ready) =>
-      ref.read(modelInsertionProvider).insert(ready);
+  void _insert(ModelList list, ReadyModel ready) {
+    if (list._done) return;
+    list
+      .._delivered = true
+      .._wanted = null;
+    list._insertion.insert(ready);
+  }
 
   void _fail(CatalogModel model, DownloadFailure reason) {
+    // Nobody looks at this category: it is just "not downloaded".
+    if (!_isOpen(model.categoryId)) return;
     _failedIn[model.id] = model.categoryId;
     _publish(failed: {...state.failed, model.id: reason});
   }
@@ -262,9 +299,13 @@ class ModelDownloads extends _$ModelDownloads {
 }
 
 class _Job {
-  _Job(this.model);
+  _Job(this.model, this.after);
 
   final CatalogModel model;
+
+  /// The cancelled downloads to wait for, and the end of this one.
+  final List<Future<void>> after;
+  final done = Completer<void>();
   final cancel = CancelToken();
 
   /// Cancelled by a newer choice: ends without a trace.

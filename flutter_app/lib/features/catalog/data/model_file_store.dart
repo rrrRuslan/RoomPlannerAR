@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/core/platform/no_backup_directory.dart';
+import 'package:room_planner_ar/features/catalog/data/no_retry.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
 
 part 'model_file_store.g.dart';
@@ -93,7 +94,7 @@ class ModelFileStore {
 /// Private storage that is neither backed up nor cleared as a cache:
 /// `noBackupFilesDir` on Android, an excluded Application Support directory on
 /// iOS.
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noRetry)
 Future<ModelFileStore> modelFileStore(Ref ref) async {
   final directory = Directory('${(await noBackupDirectory()).path}/models');
   await directory.create(recursive: true);

@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/features/catalog/data/model_downloader.dart';
+import 'package:room_planner_ar/features/catalog/data/model_file_store.dart';
 import 'package:room_planner_ar/features/catalog/data/model_file_verifier.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
 import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
@@ -57,7 +60,7 @@ Future<void> idle(CatalogHarness h) =>
 
 /// Puts version 1 of the model on the device.
 Future<void> seed(CatalogHarness h, int n) async {
-  final list = h.downloads.openList(chairs);
+  final list = h.openList(chairs);
   await h.downloads.select(list, served(n));
   await idle(h);
   h.downloads.closeList(list);
@@ -78,6 +81,18 @@ class FullDisk implements PartSink {
 
   @override
   Future<void> close() => _inner.close();
+}
+
+/// Holds every check until the test answers it.
+class GatedVerifier implements ModelFileVerifier {
+  final checks = <Completer<bool>>[];
+
+  @override
+  Future<bool> isModel(File file, ModelFormat format) {
+    final check = Completer<bool>();
+    checks.add(check);
+    return check.future;
+  }
 }
 
 CatalogHarness fullDiskHarness() {
@@ -103,7 +118,7 @@ void main() {
   test('modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel', () async {
     final h = CatalogHarness();
     final (model, gate) = stalled(1);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
 
     expect(await h.downloads.select(list, model), SelectOutcome.downloading);
     await inProgress(h, model);
@@ -122,7 +137,7 @@ void main() {
     final h = CatalogHarness();
     final (first, gate) = stalled(1);
     final second = served(2);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, first);
     await inProgress(h, first);
 
@@ -141,7 +156,7 @@ void main() {
     final h = CatalogHarness();
     final (first, gate) = stalled(1);
     final second = served(2);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, first);
     await inProgress(h, first);
 
@@ -159,7 +174,7 @@ void main() {
     final h = CatalogHarness();
     await seed(h, 2);
     final (first, gate) = stalled(1);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, first);
 
     expect(await h.downloads.select(list, served(2)), SelectOutcome.inserted);
@@ -175,7 +190,7 @@ void main() {
     () async {
       final h = CatalogHarness();
       final (model, gate) = stalled(1);
-      final list = h.downloads.openList(chairs);
+      final list = h.openList(chairs);
 
       final both = [
         h.downloads.select(list, model),
@@ -198,7 +213,7 @@ void main() {
   test('modelCatalog_modelIsDownloadedOnFirstSelection_userLeavesTheCategoryDuringDownload', () async {
     final h = CatalogHarness();
     final (model, gate) = stalled(1);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, model);
     await inProgress(h, model);
 
@@ -216,12 +231,12 @@ void main() {
       () async {
         final h = CatalogHarness();
         final (model, gate) = stalled(1);
-        var list = h.downloads.openList(chairs);
+        var list = h.openList(chairs);
         await h.downloads.select(list, model);
         await inProgress(h, model);
         h.downloads.closeList(list);
 
-        list = h.downloads.openList(chairs);
+        list = h.openList(chairs);
         expect(h.state.status(model.id), isA<ModelDownloading>());
         if (tapAgain) await h.downloads.select(list, model);
         gate.complete(true);
@@ -236,14 +251,14 @@ void main() {
   test('modelCatalog_modelIsDownloadedOnFirstSelection_backgroundDownloadFailsAfterLeavingTheCategory', () async {
     final h = CatalogHarness();
     final (model, gate) = stalled(1);
-    var list = h.downloads.openList(chairs);
+    var list = h.openList(chairs);
     await h.downloads.select(list, model);
     await inProgress(h, model);
     h.downloads.closeList(list);
     gate.complete(false);
     await idle(h);
 
-    list = h.downloads.openList(chairs);
+    list = h.openList(chairs);
     expect(h.state.status(model.id), const ModelCardStatus.notDownloaded());
     server.routes['/1'] = FileServer.body(glb(65));
     await h.downloads.select(list, model);
@@ -256,12 +271,12 @@ void main() {
     final h = CatalogHarness();
     final (chair, gate) = stalled(1);
     final table = served(2, category: sofas);
-    final first = h.downloads.openList(chairs);
+    final first = h.openList(chairs);
     await h.downloads.select(first, chair);
     await inProgress(h, chair);
     h.downloads.closeList(first);
 
-    await h.downloads.select(h.downloads.openList(sofas), table);
+    await h.downloads.select(h.openList(sofas), table);
     await until(() => h.insertion.inserted.isNotEmpty);
     expect(h.state.status(chair.id), isA<ModelDownloading>());
     gate.complete(true);
@@ -277,7 +292,7 @@ void main() {
     await h.connect(false);
 
     expect(
-      await h.downloads.select(h.downloads.openList(chairs), model),
+      await h.downloads.select(h.openList(chairs), model),
       SelectOutcome.offline,
     );
     expect(h.state.status(model.id), const ModelCardStatus.notDownloaded());
@@ -291,7 +306,7 @@ void main() {
       final h = fullDiskHarness();
       final model = served(1);
 
-      await h.downloads.select(h.downloads.openList(chairs), model);
+      await h.downloads.select(h.openList(chairs), model);
       await idle(h);
 
       expect(
@@ -310,7 +325,7 @@ void main() {
     final h = CatalogHarness();
     final model = build();
 
-    await h.downloads.select(h.downloads.openList(chairs), model);
+    await h.downloads.select(h.openList(chairs), model);
     await idle(h);
 
     expect(h.state.status(model.id), ModelCardStatus.failed(reason));
@@ -377,7 +392,7 @@ void main() {
   test('connectivity_interruptedDownloadsEndInARetryableState_connectionBreaksHalfWay', () async {
     final h = CatalogHarness();
     final (model, gate) = stalled(1);
-    await h.downloads.select(h.downloads.openList(chairs), model);
+    await h.downloads.select(h.openList(chairs), model);
     await inProgress(h, model);
 
     gate.complete(false);
@@ -393,7 +408,7 @@ void main() {
   test('connectivity_interruptedDownloadsEndInARetryableState_connectionLostDuringModelDownload', () async {
     final h = CatalogHarness();
     final (model, gate) = stalled(1);
-    await h.downloads.select(h.downloads.openList(chairs), model);
+    await h.downloads.select(h.openList(chairs), model);
     await inProgress(h, model);
 
     await h.connect(false); // the socket itself stays silent
@@ -411,7 +426,7 @@ void main() {
     // Nothing watches the downloads once the screens are gone.
     final h = CatalogHarness(watchDownloads: false);
     final (model, gate) = stalled(1);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, model);
     await inProgress(h, model);
     h.downloads.closeList(list);
@@ -427,7 +442,7 @@ void main() {
   Future<(CatalogHarness, CatalogModel, ModelList)> interrupted() async {
     final h = CatalogHarness();
     final (model, gate) = stalled(1);
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, model);
     await inProgress(h, model);
     await h.connect(false);
@@ -462,10 +477,7 @@ void main() {
     await h.connect(false);
     final model = served(1);
 
-    final outcome = await h.downloads.select(
-      h.downloads.openList(chairs),
-      model,
-    );
+    final outcome = await h.downloads.select(h.openList(chairs), model);
 
     expect(outcome, SelectOutcome.offline);
     expect(h.state.status(model.id), const ModelCardStatus.notDownloaded());
@@ -477,7 +489,7 @@ void main() {
     await h.connect(false);
 
     expect(
-      await h.downloads.select(h.downloads.openList(chairs), served(1)),
+      await h.downloads.select(h.openList(chairs), served(1)),
       SelectOutcome.inserted,
     );
     expect(server.requests, isEmpty);
@@ -487,7 +499,7 @@ void main() {
     final h = CatalogHarness();
     final model = served(1);
 
-    await h.downloads.select(h.downloads.openList(chairs), model);
+    await h.downloads.select(h.openList(chairs), model);
     expect(h.state.status(model.id), isA<ModelDownloading>());
     await idle(h);
 
@@ -502,7 +514,7 @@ void main() {
     await next.connect(false);
 
     final outcome = await next.downloads.select(
-      next.downloads.openList(chairs),
+      next.openList(chairs),
       served(1),
     );
 
@@ -514,11 +526,11 @@ void main() {
     final h = CatalogHarness();
     final first = served(1, path: '/a/chair.glb');
     final second = served(2, path: '/b/chair.glb');
-    final list = h.downloads.openList(chairs);
+    final list = h.openList(chairs);
     await h.downloads.select(list, first);
     await idle(h);
 
-    await h.downloads.select(list, second);
+    await h.downloads.select(h.openList(chairs), second);
     await idle(h);
 
     expect(server.count('/b/chair.glb'), 1);
@@ -532,7 +544,7 @@ void main() {
 
     await h.downloads.refresh();
     expect(h.state.status(id(1)), const ModelCardStatus.notDownloaded());
-    await h.downloads.select(h.downloads.openList(chairs), served(1));
+    await h.downloads.select(h.openList(chairs), served(1));
     await idle(h);
 
     expect(server.count('/1'), 1);
@@ -544,7 +556,10 @@ void main() {
     await seed(h, 1);
     await h.launch(); // a catalog without this model
 
-    h.container.listen(categoryControllerProvider(chairs, kitchen), (_, _) {});
+    h.container.listen(
+      categoryControllerProvider(h.opening(chairs, kitchen)),
+      (_, _) {},
+    );
     await settle();
 
     expect(h.files(), ['${id(1)}_1.glb']);
@@ -582,7 +597,7 @@ void main() {
       await seed(h, 1);
       final (next, gate) = stalled(1, version: 2);
 
-      await h.downloads.select(h.downloads.openList(chairs), next);
+      await h.downloads.select(h.openList(chairs), next);
       await inProgress(h, next);
       expect(h.files(), contains('${id(1)}_1.glb'), reason: 'until verified');
       gate.complete(true);
@@ -599,7 +614,7 @@ void main() {
     await h.connect(false);
 
     final outcome = await h.downloads.select(
-      h.downloads.openList(chairs),
+      h.openList(chairs),
       served(1, version: 2),
     );
 
@@ -615,7 +630,7 @@ void main() {
       await seed(h, 1);
       final next = served(1, version: 2);
       server.routes['/1'] = FileServer.status(500);
-      final list = h.downloads.openList(chairs);
+      final list = h.openList(chairs);
 
       await h.downloads.select(list, next);
       await idle(h);
@@ -624,7 +639,7 @@ void main() {
       expect(h.state.failed, isEmpty);
       expect(h.state.status(id(1)), const ModelCardStatus.downloaded());
       expect(h.files(), ['${id(1)}_1.glb']);
-      await h.downloads.select(list, next);
+      await h.downloads.select(h.openList(chairs), next);
       await idle(h);
       expect(server.count('/1'), 2, reason: 'tried again');
     },
@@ -637,7 +652,7 @@ void main() {
       await seed(h, 1);
       final (next, gate) = stalled(1, version: 2);
       final other = served(2);
-      final list = h.downloads.openList(chairs);
+      final list = h.openList(chairs);
       await h.downloads.select(list, next);
       await inProgress(h, next);
 
@@ -649,4 +664,196 @@ void main() {
       expect(h.files(), ['${id(1)}_1.glb', stored(other)]);
     },
   );
+
+  const firstSelection = 'modelCatalog_modelIsDownloadedOnFirstSelection';
+
+  test('${firstSelection}_newSelectionWhileTheFileIsBeingChecked', () async {
+    final verifier = GatedVerifier();
+    final h = CatalogHarness(
+      overrides: [modelFileVerifierProvider.overrideWithValue(verifier)],
+    );
+    final list = h.openList(chairs);
+    final first = served(1);
+    final second = served(2);
+    await h.downloads.select(list, first);
+    await until(() => verifier.checks.length == 1);
+
+    await h.downloads.select(list, second);
+    await settle();
+    // The cancelled file is still there: nothing else is written yet.
+    expect(server.count('/2'), 0);
+    expect(h.files(), hasLength(1));
+
+    verifier.checks.first.complete(true);
+    await until(() => verifier.checks.length == 2);
+    expect(h.files(), hasLength(1), reason: 'the first file is gone');
+    verifier.checks.last.complete(true);
+    await idle(h);
+
+    expect(h.insertion.ids, [second.id]);
+    expect(h.files(), [stored(second)]);
+  });
+
+  test('${firstSelection}_noInsertionAfterBackWhileTheStorageOpens', () async {
+    final h = CatalogHarness();
+    await seed(h, 1);
+    final list = h.openList(chairs);
+
+    final tap = h.downloads.select(list, served(1));
+    h.downloads.closeList(list);
+
+    expect(await tap, SelectOutcome.superseded);
+    expect(h.insertion.inserted, isEmpty);
+    expect(await h.downloads.select(list, served(1)), SelectOutcome.superseded);
+  });
+
+  test('${firstSelection}_oneInsertionPerOpening', () async {
+    final h = CatalogHarness();
+    await seed(h, 1);
+    await seed(h, 2);
+    final list = h.openList(chairs);
+
+    await h.downloads.select(list, served(1));
+    final again = await h.downloads.select(list, served(2));
+    final update = await h.downloads.select(list, served(3));
+
+    expect(h.insertion.ids, [id(1)]);
+    expect([again, update], everyElement(SelectOutcome.superseded));
+    expect(server.requests, isEmpty);
+  });
+
+  test('${firstSelection}_everyOpeningHasItsOwnReceiver', () async {
+    final h = CatalogHarness();
+    await seed(h, 1);
+    final other = RecordingInsertion();
+
+    await h.downloads.select(h.downloads.openList(chairs, other), served(1));
+
+    expect(other.ids, [id(1)]);
+    expect(h.insertion.inserted, isEmpty);
+  });
+
+  test(
+    'modelCatalog_modelDownloadFailuresAreReported_redirectIsNotFollowed',
+    () => corrupted(() {
+      final model = served(1);
+      served(2);
+      server.routes['/1'] = (request) =>
+          request.response.redirect(server.url('/2'));
+      return model;
+    }, reason: DownloadFailure.serverError),
+  );
+
+  test(
+    'modelCatalog_modelVersionUpdates_connectionLostDuringTheUpdate',
+    () async {
+      final h = CatalogHarness();
+      await seed(h, 1);
+      final (next, gate) = stalled(1, version: 2);
+      await h.downloads.select(h.openList(chairs), next);
+      await inProgress(h, next);
+
+      await h.connect(false);
+      await idle(h);
+
+      expect(h.insertion.inserted.single.version, 1);
+      expect(h.state.failed, isEmpty);
+      expect(h.files(), ['${id(1)}_1.glb']);
+      gate.complete(false);
+    },
+  );
+
+  test('${firstSelection}_appClosedDuringADownload', () async {
+    final h = CatalogHarness();
+    final (model, gate) = stalled(1);
+    await h.downloads.select(h.openList(chairs), model);
+    await inProgress(h, model);
+
+    h.container.dispose();
+    await until(() => h.files().isEmpty, 'the temporary file to go');
+    gate.complete(false);
+
+    expect(h.insertion.inserted, isEmpty);
+  });
+
+  test('modelCatalog_downloadedModelsAreCachedOnTheDevice_providerRemovesLeftovers', () async {
+    final h = CatalogHarness(realStorage: true);
+    final left = File('${h.directory.path}/models/tmp/0-x_1.glb')
+      ..createSync(recursive: true);
+
+    final store = await h.container.read(modelFileStoreProvider.future);
+
+    expect(store.directory.path, '${h.directory.path}/models');
+    expect(left.existsSync(), isFalse);
+  });
+
+  test('connectivity_userNetworkActionsGiveFeedbackWhileOffline_unusableStorageAnswersAtOnce', () async {
+    final h = CatalogHarness(realStorage: true);
+    var calls = 0;
+    var broken = true;
+    mockStorageChannel((_) {
+      calls++;
+      return broken ? null : h.directory.path;
+    });
+    final model = served(1);
+    final list = h.openList(chairs);
+
+    await h.downloads.select(list, model);
+    expect(h.state.status(model.id), isA<ModelFailed>());
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(calls, 1, reason: 'no automatic retries');
+
+    broken = false;
+    await h.downloads.select(list, model);
+    await idle(h);
+    expect(h.insertion.ids, [model.id]);
+  });
+
+  test('${firstSelection}_noErrorIsKeptForALeftCategory', () async {
+    final h = CatalogHarness(realStorage: true);
+    mockStorageChannel((_) => null);
+    final list = h.openList(chairs);
+
+    final tap = h.downloads.select(list, served(1));
+    h.downloads.closeList(list);
+    await tap;
+
+    expect(h.state.failed, isEmpty);
+  });
+
+  test('modelCatalog_catalogItemsWithoutRequiredDataAreHidden_usdzFromTheCatalogToTheScene', () async {
+    final file = usdz();
+    final models = modelsJson(
+      models: [
+        modelJson(101, chairs, tags: [tKitchen])
+          ..['files'] = {
+            'ios': fileJson('101.usdz', size: file.length, sha: sha(file)),
+          },
+      ],
+    );
+    final h = CatalogHarness(
+      platform: AppPlatform.ios,
+      bodies: catalogBodies(models: models),
+    );
+    server.routes['/101.usdz'] = FileServer.body(file);
+    // The catalog only takes HTTPS; the test server speaks HTTP.
+    h.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, next) {
+          options.path = server.url(Uri.parse(options.path).path).toString();
+          next.next(options);
+        },
+      ),
+    );
+    await h.launch();
+    final provider = categoryControllerProvider(h.opening(chairs));
+    h.container.listen(provider, (_, _) {});
+    final open = h.container.read(provider) as CategoryOpen;
+
+    await h.container.read(provider.notifier).select(open.models.single);
+    await idle(h);
+
+    expect(h.insertion.inserted.single.file.path, endsWith('_1.usdz'));
+    expect(h.insertion.inserted.single.file.readAsBytesSync(), file);
+  });
 }

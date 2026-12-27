@@ -1,8 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:room_planner_ar/core/files/sha256.dart';
 import 'package:room_planner_ar/core/network/dio_provider.dart';
 import 'package:room_planner_ar/features/catalog/data/model_file_verifier.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
@@ -79,7 +80,10 @@ class ModelDownloader {
         );
       }
       final out = sink = await openSink(target);
-      final hash = Sha256();
+      late final Digest digest;
+      final hash = sha256.startChunkedConversion(
+        ChunkedConversionSink.withCallback((all) => digest = all.single),
+      );
       var received = 0;
       var percent = 0;
       await for (final chunk in response.data!.stream) {
@@ -95,8 +99,9 @@ class ModelDownloader {
       }
       sink = null;
       await out.close();
+      hash.close();
       if (received != file.sizeBytes ||
-          hash.close() != file.sha256 ||
+          digest.toString() != file.sha256 ||
           !await _verifier.isModel(target, file.format)) {
         throw const DownloadException(DownloadFailure.fileCorrupted);
       }

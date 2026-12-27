@@ -96,8 +96,16 @@ abstract class Catalog with _$Catalog {
   }) = _Catalog;
   const Catalog._();
 
-  /// No active room or no model: the "empty" state.
-  bool get isEmpty => models.isEmpty || !rooms.any((r) => r.active);
+  /// No active room, or no model in a category of a shown room: the "empty"
+  /// state.
+  bool get isEmpty {
+    if (!rooms.any((r) => r.active)) return true;
+    final listed = {
+      for (final room in rooms)
+        for (final category in room.categories) category.id,
+    };
+    return !models.any((m) => listed.contains(m.categoryId));
+  }
 
   List<CatalogModel> modelsOf(String categoryId) => [
     for (final m in models)

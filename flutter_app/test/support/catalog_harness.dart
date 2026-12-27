@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:room_planner_ar/core/files/sha256.dart';
 import 'package:room_planner_ar/core/network/dio_provider.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
@@ -18,6 +19,7 @@ import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
 import 'package:room_planner_ar/features/catalog/data/model_file_store.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
 import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
+import 'package:room_planner_ar/features/catalog/presentation/category_controller.dart';
 import 'package:room_planner_ar/features/catalog/presentation/model_downloads.dart';
 import 'package:room_planner_ar/features/launch/data/launch_cache.dart';
 import 'package:room_planner_ar/features/launch/data/launch_providers.dart';
@@ -61,7 +63,10 @@ Uint8List usdz([String entry = 'model.usdc']) {
   return bytes;
 }
 
-String sha(List<int> bytes) => (Sha256()..add(bytes)).close();
+String sha(List<int> bytes) => sha256.convert(bytes).toString();
+
+/// The smallest picture the store accepts.
+const png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1];
 
 /// A real HTTP server on the loopback interface.
 class FileServer {
@@ -152,6 +157,9 @@ class CatalogHarness {
     MemoryLaunchCache? cache,
     String? storedRoom,
     bool watchDownloads = true,
+
+    /// The providers of the app over the directory, not the test doubles.
+    bool realStorage = false,
     Directory? directory,
     List<Override> overrides = const [],
   }) : source = FakeConnectivitySource(online: online),
@@ -164,6 +172,7 @@ class CatalogHarness {
     HttpOverrides.global = null;
     store = ModelFileStore(this.directory);
     images = Directory('${this.directory.path}/images')..createSync();
+    if (realStorage) mockStorageChannel((_) => this.directory.path);
     container = ProviderContainer(
       overrides: [
         connectivitySourceProvider.overrideWithValue(source),
@@ -172,13 +181,14 @@ class CatalogHarness {
           (ref) async => this.cache as LaunchCache,
         ),
         launchRemoteProvider.overrideWithValue(remote as LaunchRemote),
-        selectedRoomStoreProvider.overrideWithValue(room),
-        modelFileStoreProvider.overrideWith((ref) async => store),
         dioProvider.overrideWithValue(dio),
-        catalogImageStoreProvider.overrideWith(
-          (ref) async => CatalogImageStore(images, dio),
-        ),
-        modelInsertionProvider.overrideWithValue(insertion),
+        if (!realStorage) ...[
+          selectedRoomStoreProvider.overrideWithValue(room),
+          modelFileStoreProvider.overrideWith((ref) async => store),
+          catalogImageStoreProvider.overrideWith(
+            (ref) async => CatalogImageStore(images, dio),
+          ),
+        ],
         ...overrides,
       ],
     );
@@ -210,6 +220,13 @@ class CatalogHarness {
       container.read(modelDownloadsProvider.notifier);
   ModelDownloadsState get state => container.read(modelDownloadsProvider);
 
+  ModelList openList(String category) =>
+      downloads.openList(category, insertion);
+
+  /// A new opening of a category screen.
+  CategoryOpening opening(String category, [String? room]) =>
+      CategoryOpening(category, room ?? kitchen, insertion);
+
   Future<void> launch() async {
     await until(() => container.read(isOnlineProvider).hasValue);
     await container.read(launchLoaderProvider.notifier).start();
@@ -225,6 +242,14 @@ class CatalogHarness {
     for (final e in directory.listSync(recursive: true))
       if (e is File) e.path.substring(directory.path.length + 1),
   ]..sort();
+}
+
+/// Answers for the platform side of `noBackupDirectory`.
+void mockStorageChannel(String? Function(MethodCall) answer) {
+  const channel = MethodChannel('com.roomplannerar.flutter/storage');
+  final messenger = TestWidgetsFlutterBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (call) async => answer(call));
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 }
 
 /// A model whose file is [bytes] at [url].

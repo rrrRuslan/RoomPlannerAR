@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
+import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 import 'package:room_planner_ar/features/catalog/presentation/category_controller.dart';
 
 import '../../support/catalog_fixtures.dart';
@@ -16,7 +17,7 @@ Future<Category> openCategory(
   String category, {
   String? room,
 }) async {
-  final provider = categoryControllerProvider(category, room ?? kitchen);
+  final provider = categoryControllerProvider(h.opening(category, room));
   final subscription = h.container.listen(provider, (_, _) {});
   return (
     open: () => h.container.read(provider) as CategoryOpen,
@@ -162,5 +163,24 @@ void main() {
     final second = await openCategory(h, sofas);
 
     expect(second.open().groups.expand((g) => g.tagIds), {tKitchen});
+  });
+
+  test('modelCatalog_appliedTagsAreShownAboveTheModelGrid_reopenDuringTheExitTransition', () async {
+    final h = await launched();
+    final first = await openCategory(h, sofas);
+    apply(first, [tLeather]);
+    first.controller.leave();
+
+    // The old screen is still on its way out, its provider alive.
+    final second = await openCategory(h, sofas);
+
+    expect(second.open().groups.expand((g) => g.tagIds), {tKitchen});
+    expect(second.open().models, hasLength(5));
+    final model = second.open().models.first;
+    expect(await first.controller.select(model), SelectOutcome.superseded);
+    expect(
+      await second.controller.select(model),
+      isNot(SelectOutcome.superseded),
+    );
   });
 }
