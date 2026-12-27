@@ -69,7 +69,12 @@ class CategoryController extends _$CategoryController {
         : null;
     _applied = {?tagId};
     _draft = null;
-    ref.listen(catalogProvider, (_, _) => state = _compute());
+    // Deferred: the catalog may be recomputed while widgets are building.
+    ref.listen(catalogProvider, (_, _) {
+      Future.microtask(() {
+        if (ref.mounted) state = _compute();
+      });
+    });
     return _compute();
   }
 

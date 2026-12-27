@@ -154,6 +154,38 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'arMoveSlowly',
     'arSuccess',
     'arSceneReady',
+    'catalogTitle',
+    'catalogBack',
+    'catalogComingSoon',
+    'catalogNoCategories',
+    'catalogEmptyTitle',
+    'catalogEmptyHint',
+    'catalogStillOffline',
+    'catalogFilter',
+    'catalogFilterAny',
+    'catalogSelectAll',
+    'catalogClearAll',
+    'catalogShow',
+    'catalogSave',
+    'catalogChip',
+    'catalogFilterEmptyTitle',
+    'catalogFilterEmptyHint',
+    'catalogTapToRetry',
+    'catalogOfflineDownload',
+    'catalogNoSpace',
+    'catalogReplaceUnavailableTitle',
+    'catalogReplaceUnavailableHint',
+    'catalogA11yDownloadRequired',
+    'catalogA11yDownloading',
+    'catalogA11yPercent',
+    'catalogA11yFailed',
+    'catalogA11yRetry',
+    'catalogA11yComingSoon',
+    'catalogA11yTypeSelected',
+    'catalogA11yTypeAny',
+    'catalogA11yRemoveFilter',
+    'catalogA11yTagCount',
+    'catalogA11yResults',
   };
 
   @override
@@ -432,6 +464,83 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get arSuccess => pseudo(super.arSuccess);
   @override
   String get arSceneReady => pseudo(super.arSceneReady);
+  @override
+  String get catalogTitle => pseudo(super.catalogTitle);
+  @override
+  String get catalogBack => pseudo(super.catalogBack);
+  @override
+  String get catalogComingSoon => pseudo(super.catalogComingSoon);
+  @override
+  String get catalogNoCategories => pseudo(super.catalogNoCategories);
+  @override
+  String get catalogEmptyTitle => pseudo(super.catalogEmptyTitle);
+  @override
+  String get catalogEmptyHint => pseudo(super.catalogEmptyHint);
+  @override
+  String get catalogStillOffline => pseudo(super.catalogStillOffline);
+  @override
+  String get catalogFilter => pseudo(super.catalogFilter);
+  @override
+  String get catalogFilterAny => pseudo(super.catalogFilterAny);
+  @override
+  String get catalogSelectAll => pseudo(super.catalogSelectAll);
+  @override
+  String get catalogClearAll => pseudo(super.catalogClearAll);
+  @override
+  String catalogShow(String count) => pseudo(super.catalogShow(count));
+  @override
+  String get catalogSave => pseudo(super.catalogSave);
+  @override
+  String catalogChip(String type, String value) =>
+      pseudo(super.catalogChip(type, value));
+  @override
+  String get catalogFilterEmptyTitle => pseudo(super.catalogFilterEmptyTitle);
+  @override
+  String get catalogFilterEmptyHint => pseudo(super.catalogFilterEmptyHint);
+  @override
+  String get catalogTapToRetry => pseudo(super.catalogTapToRetry);
+  @override
+  String get catalogOfflineDownload => pseudo(super.catalogOfflineDownload);
+  @override
+  String get catalogNoSpace => pseudo(super.catalogNoSpace);
+  @override
+  String get catalogReplaceUnavailableTitle =>
+      pseudo(super.catalogReplaceUnavailableTitle);
+  @override
+  String get catalogReplaceUnavailableHint =>
+      pseudo(super.catalogReplaceUnavailableHint);
+  @override
+  String catalogA11yDownloadRequired(String name) =>
+      pseudo(super.catalogA11yDownloadRequired(name));
+  @override
+  String catalogA11yDownloading(String name) =>
+      pseudo(super.catalogA11yDownloading(name));
+  @override
+  String catalogA11yPercent(String percent) =>
+      pseudo(super.catalogA11yPercent(percent));
+  @override
+  String catalogA11yFailed(String name) =>
+      pseudo(super.catalogA11yFailed(name));
+  @override
+  String get catalogA11yRetry => pseudo(super.catalogA11yRetry);
+  @override
+  String catalogA11yComingSoon(String name) =>
+      pseudo(super.catalogA11yComingSoon(name));
+  @override
+  String catalogA11yTypeSelected(String type, int count, String number) =>
+      pseudo(super.catalogA11yTypeSelected(type, count, number));
+  @override
+  String catalogA11yTypeAny(String type) =>
+      pseudo(super.catalogA11yTypeAny(type));
+  @override
+  String catalogA11yRemoveFilter(String type, String value) =>
+      pseudo(super.catalogA11yRemoveFilter(type, value));
+  @override
+  String catalogA11yTagCount(int count, String number) =>
+      pseudo(super.catalogA11yTagCount(count, number));
+  @override
+  String catalogA11yResults(int count, String number) =>
+      pseudo(super.catalogA11yResults(count, number));
 }
 
 class PseudoLocalizationsDelegate

@@ -27,6 +27,7 @@ class StateView extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.topAligned = false,
+    this.hint,
     super.key,
   });
 
@@ -93,6 +94,9 @@ class StateView extends StatelessWidget {
   /// Under the top of the area instead of in its middle.
   final bool topAligned;
 
+  /// Feedback under the primary button, read when it appears.
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -149,6 +153,19 @@ class StateView extends StatelessWidget {
                           busy: primaryBusy,
                           background: scheme.primary,
                           foreground: scheme.onPrimary,
+                        ),
+                      ],
+                      if (hint != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            hint!,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ],
                       if (secondaryLabel != null) ...[
