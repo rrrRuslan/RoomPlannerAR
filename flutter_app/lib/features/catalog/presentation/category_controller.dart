@@ -1,0 +1,105 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
+import 'package:room_planner_ar/features/catalog/domain/catalog.dart';
+import 'package:room_planner_ar/features/catalog/domain/tag_filter.dart';
+
+part 'category_controller.freezed.dart';
+part 'category_controller.g.dart';
+
+@freezed
+sealed class CategoryState with _$CategoryState {
+  /// The category vanished or cannot be opened: go back to "Catalog".
+  const factory CategoryState.closed() = CategoryClosed;
+
+  /// An empty [models] means "no items for the filter".
+  const factory CategoryState.open({
+    required String name,
+    required List<CatalogModel> models,
+    required List<CatalogTagType> tagTypes,
+    required List<TagGroup> groups,
+
+    /// Non-null while the filter sheet is open.
+    FilterDraft? draft,
+
+    /// N of "Show (N)".
+    @Default(0) int draftCount,
+  }) = CategoryOpen;
+}
+
+/// One open category. The filter lives as long as the screen: reopening the
+/// category starts from the room tag again.
+@riverpod
+class CategoryController extends _$CategoryController {
+  Set<String> _applied = {};
+  FilterDraft? _draft;
+
+  @override
+  CategoryState build(String categoryId, String roomId) {
+    final catalog = ref.read(catalogProvider);
+    final tagId = catalog is CatalogContent
+        ? catalog.catalog.room(roomId)?.tagId
+        : null;
+    _applied = {?tagId};
+    _draft = null;
+    ref.listen(catalogProvider, (_, _) => state = _compute());
+    return _compute();
+  }
+
+  CategoryState _compute() {
+    final catalog = ref.read(catalogProvider);
+    if (catalog is! CatalogContent) return const CategoryState.closed();
+    final data = catalog.catalog;
+    final category = data.openCategory(categoryId);
+    if (category == null) return const CategoryState.closed();
+    final types = data.tagTypes;
+    // Without the tags document nothing is known to be gone.
+    if (types.isNotEmpty) {
+      _applied = selectableTags(_applied, types);
+      _draft = _draft?.prune(types);
+    }
+    final all = data.modelsOf(categoryId);
+    return CategoryState.open(
+      name: category.name,
+      models: filterModels(all, _applied, types),
+      tagTypes: types,
+      groups: tagGroups(_applied, types),
+      draft: _draft,
+      draftCount: _draft == null
+          ? 0
+          : filterModels(all, _draft!.current, types).length,
+    );
+  }
+
+  /// "×" of a chip.
+  void removeGroup(TagGroup group) {
+    _applied = _applied.difference(group.tagIds);
+    state = _compute();
+  }
+
+  /// "Clear All" of the empty result.
+  void clearFilter() {
+    _applied = {};
+    state = _compute();
+  }
+
+  void openFilter() => editFilter((_) => FilterDraft(selected: {..._applied}));
+
+  /// Every action inside the sheet, e.g. `editFilter((d) => d.toggle(tag))`.
+  void editFilter(FilterDraft Function(FilterDraft draft) change) {
+    _draft = change(_draft ?? FilterDraft(selected: {..._applied}));
+    state = _compute();
+  }
+
+  /// "Show (N)".
+  void applyFilter() {
+    _applied = _draft?.selected ?? _applied;
+    closeFilter();
+  }
+
+  /// Closing without applying drops the draft.
+  void closeFilter() {
+    _draft = null;
+    state = _compute();
+  }
+}
