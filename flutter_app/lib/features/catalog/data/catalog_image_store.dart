@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -16,6 +18,22 @@ part 'catalog_image_store.g.dart';
 
 const maxImageBytes = 10 * 1024 * 1024;
 
+/// Pictures requested at once by the whole app: the server limits the
+/// requests of one address to `/api/v1/assets/`, model files included.
+const maxImageRequests = 6;
+
+/// The longest wait the server can ask for before the one repeated request.
+const maxRetryAfter = Duration(seconds: 60);
+
+/// How long to wait before asking again after "too many requests" (429) or
+/// "busy" (503); `null` for any other failure.
+Duration? retryAfterOf(DioException error) {
+  final response = error.response;
+  if (response?.statusCode != 429 && response?.statusCode != 503) return null;
+  final seconds = int.tryParse(response!.headers.value('retry-after') ?? '');
+  return Duration(seconds: min(max(seconds ?? 1, 1), maxRetryAfter.inSeconds));
+}
+
 /// How long a late "connection lost" is awaited after a socket error.
 const imageOfflineWait = Duration(seconds: 1);
 
@@ -27,6 +45,8 @@ class CatalogImageStore {
   final Directory directory;
   final Dio _dio;
   int _sequence = 0;
+  int _requests = 0;
+  final _queue = Queue<Completer<void>>();
 
   /// Hash of the URL: the file name and the retry key, which may be logged.
   static String keyOf(Uri url) =>
@@ -45,8 +65,30 @@ class CatalogImageStore {
     if (await file.exists()) await file.delete();
   }
 
-  /// Downloads and stores; throws if there is no complete 200 answer.
-  Future<File> fetch(Uri url) async {
+  /// Downloads and stores in its turn; throws if there is no complete 200
+  /// answer. A picture that is not [needed] any more when its turn comes is not
+  /// requested (`null`), so what is on the screen is not kept waiting by what
+  /// was scrolled away.
+  Future<File?> fetch(Uri url, {required bool Function() needed}) async {
+    if (_requests < maxImageRequests) {
+      _requests++;
+    } else {
+      final turn = Completer<void>();
+      _queue.add(turn);
+      await turn.future; // the slot is handed over
+    }
+    try {
+      return needed() ? await _download(url) : null;
+    } finally {
+      if (_queue.isEmpty) {
+        _requests--;
+      } else {
+        _queue.removeFirst().complete();
+      }
+    }
+  }
+
+  Future<File> _download(Uri url) async {
     final cancel = CancelToken();
     final temporary = File('${_file(url).path}.${_sequence++}.tmp');
     try {
@@ -109,12 +151,21 @@ Future<File?> catalogImage(Ref ref, Uri url) async {
   try {
     final store = await ref.watch(catalogImageStoreProvider.future);
     var file = store.cached(url);
-    if (file == null) {
+    for (var repeated = false; file == null; repeated = true) {
+      if (!ref.mounted) return null;
       if (ref.read(isOnlineProvider).value == false) {
         retryLater();
         return null;
       }
-      file = await store.fetch(url);
+      try {
+        file = await store.fetch(url, needed: () => ref.mounted);
+        if (file == null) return null;
+      } on DioException catch (error) {
+        // Not a final refusal: asked once more, outside the queue meanwhile.
+        final wait = repeated ? null : retryAfterOf(error);
+        if (wait == null || !ref.mounted) rethrow;
+        await _pause(ref, wait);
+      }
     }
     if (ref.mounted) ref.keepAlive();
     return file;
@@ -134,4 +185,15 @@ Future<File?> catalogImage(Ref ref, Uri url) async {
     }
     return null;
   }
+}
+
+/// Waits, but not after the picture stopped being needed.
+Future<void> _pause(Ref ref, Duration time) {
+  final done = Completer<void>();
+  final timer = Timer(time, done.complete);
+  ref.onDispose(() {
+    timer.cancel();
+    if (!done.isCompleted) done.complete();
+  });
+  return done.future;
 }

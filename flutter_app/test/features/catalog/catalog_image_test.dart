@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_image_store.dart';
@@ -126,4 +128,105 @@ void main() {
       expect(h.images.listSync(), isEmpty);
     },
   );
+
+  /// A server that answers slowly and counts the requests it holds at once.
+  /// [serve] refuses with the given statuses first.
+  ({int Function() peak, void Function(String, List<int>) serve}) counting() {
+    var now = 0, peak = 0;
+    return (
+      peak: () => peak,
+      serve: (path, refusals) {
+        final left = [...refusals];
+        server.routes[path] = (request) async {
+          peak = ++now > peak ? now : peak;
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+          now--;
+          if (left.isNotEmpty) {
+            request.response.headers.set('retry-after', '1');
+            return FileServer.status(left.removeAt(0))(request);
+          }
+          return FileServer.body([1, 2, 3])(request);
+        };
+      },
+    );
+  }
+
+  for (final status in [429, 503]) {
+    test(
+      'modelCatalog_categoryModelList_29PicturesAtMostSixAtOnceAndOneShownAfter$status',
+      () async {
+        final h = CatalogHarness();
+        final load = counting();
+        for (var n = 0; n < 29; n++) {
+          load.serve('/$n', [if (n == 3) status]);
+        }
+        final pictures = [
+          for (var n = 0; n < 29; n++) show(h, server.url('/$n')),
+        ];
+
+        await until(() => pictures.every((file) => file() != null));
+
+        expect(load.peak(), maxImageRequests);
+        expect(server.requests, hasLength(30));
+        expect(server.count('/3'), 2);
+      },
+    );
+  }
+
+  test(
+    'modelCatalog_categoryModelList_pictureRefusedTwiceStaysAPlaceholder',
+    () async {
+      final h = CatalogHarness();
+      counting().serve('/a', [429, 429, 429]);
+      final file = show(h, server.url('/a'));
+
+      await until(() => server.count('/a') == 2);
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
+
+      expect(file(), isNull);
+      expect(server.count('/a'), 2);
+    },
+  );
+
+  test(
+    'modelCatalog_categoryModelList_pictureNotNeededAnyMoreIsNotRequested',
+    () async {
+      final h = CatalogHarness();
+      final load = counting();
+      for (var n = 0; n < 7; n++) {
+        load.serve('/$n', []);
+      }
+      final shown = [for (var n = 0; n < 6; n++) show(h, server.url('/$n'))];
+      // Scrolled away while it waits for its turn.
+      h.container
+          .listen(catalogImageProvider(server.url('/6')), (_, _) {})
+          .close();
+
+      await until(() => shown.every((file) => file() != null));
+      await settle();
+
+      expect(server.count('/6'), 0);
+    },
+  );
+
+  test('modelCatalog_categoryModelList_retryAfterIsCappedAtAMinute', () {
+    Duration? wait(int status, String? header) => retryAfterOf(
+      DioException.badResponse(
+        statusCode: status,
+        requestOptions: RequestOptions(),
+        response: Response(
+          requestOptions: RequestOptions(),
+          statusCode: status,
+          headers: Headers.fromMap({
+            if (header != null) 'retry-after': [header],
+          }),
+        ),
+      ),
+    );
+
+    expect(wait(429, '30'), const Duration(seconds: 30));
+    expect(wait(503, '3600'), maxRetryAfter);
+    expect(wait(429, null), const Duration(seconds: 1));
+    expect(wait(500, '30'), isNull);
+  });
 }

@@ -357,6 +357,15 @@ void main() {
   );
 
   test(
+    'connectivity_interruptedDownloadsEndInARetryableState_rateLimitedModelShowsTheErrorState',
+    () => corrupted(() {
+      final model = served(1);
+      server.routes['/1'] = FileServer.status(429);
+      return model;
+    }, reason: DownloadFailure.serverError),
+  );
+
+  test(
     'modelCatalog_modelDownloadFailuresAreReported_fileMissingOnTheServer',
     () => corrupted(() {
       final model = served(1);
