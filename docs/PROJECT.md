@@ -86,7 +86,7 @@
 | Кеш / черги | Redis; фонові задачі через Spring Scheduling або окремий worker |
 | Доступ до даних | Spring Data JPA (прості CRUD) + jOOQ або SQL для складних запитів |
 | Auth | Після першого релізу, разом з акаунтами: JWT access + refresh, OAuth2 (Google, Apple) |
-| Файли | S3-сумісне сховище (MinIO локально): 3D-моделі (USDZ і GLB), текстури, постери, відео гайду |
+| Файли | Каталог на диску сервера, для бекенду лише читання: 3D-моделі (USDZ і GLB), превʼю, постери. S3-сумісне сховище — за умовами з [ADR-012](adr/ADR-012-catalog-import-and-model-files.md) |
 | Push | Поки не плануємо; за потреби — Firebase Cloud Messaging (Android + iOS через APNs) окремим ADR |
 | Тести | JUnit 5, Kotest, MockK, Testcontainers |
 | Документація API | springdoc лише для перевірки; джерело правди — `contracts/openapi.yaml` |
@@ -256,6 +256,7 @@ Kotlin на бекенді обрано, щоб техлід (Android/Kotlin) м
 ├── contracts/
 │   ├── openapi.yaml           # ЄДИНЕ джерело правди API
 │   ├── room-model.schema.json # спільна модель кімнати (розділ 11.1)
+│   ├── catalog/               # формат файлів каталогу й вимоги до конвертера (ADR-012)
 │   └── examples/
 ├── reference/ios-app/         # старий iOS-додаток, read-only submodule
 ├── docs/
@@ -584,7 +585,7 @@ iOS-частина плагіна `ar_bridge` конвертує `CapturedRoom` 
 
 ### 3D-моделі
 
-- Основний формат каталогу — glTF/GLB; USDZ для iOS генерується конвертером у CI (або навпаки, якщо джерело зараз USDZ).
+- Android отримує GLB, iOS — USDZ. Обидва файли конвертер `infra/catalog/converter/` робить з одного оригіналу; запускається локально, у CI лише тести на синтетичних моделях ([ADR-012](adr/ADR-012-catalog-import-and-model-files.md), [формат](../contracts/catalog/README.md)).
 - Перевірка масштабу в метрах, орієнтації осей і PBR-матеріалів скріншот-тестами на обох платформах.
 
 ### Flutter і AR
@@ -729,6 +730,7 @@ CI на GitHub Actions запускає лише ті пайплайни, чиї
 
 - Docker-образ бекенду багатоетапний, без root, з healthcheck на `/actuator/health`.
 - Reverse proxy (Nginx або Caddy) з TLS; можна використати існуючий сервер з aaPanel.
+- Файли моделей каталогу — на диску сервера (Docker volume), копіює техлід перед деплоєм каталогу ([ADR-012](adr/ADR-012-catalog-import-and-model-files.md)).
 - PostgreSQL з щоденними бекапами і перевіркою відновлення раз на місяць.
 - Моніторинг: Prometheus + Grafana або Uptime Kuma; помилки клієнтів — Firebase Crashlytics разом з Firebase Analytics, одна згода користувача ([ADR-009](adr/ADR-009-platforms-and-ui-language.md)).
 - Мобільна дистрибуція: Firebase App Distribution для тестерів, Google Play Internal Testing, TestFlight для iOS.
