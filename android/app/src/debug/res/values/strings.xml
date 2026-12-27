@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The debug entry of the catalog; never in release. -->
+  <string name="debug_catalog_label">Catalog debug</string>
+  <string name="debug_catalog_add">Add a model</string>
+  <string name="debug_catalog_replace">Replace a placed model</string>
+  <string name="debug_catalog_holds">Other models stand on it</string>
+  <string name="debug_catalog_stands">It stands on another model</string>
+  <string name="debug_catalog_replace_in">Replace in %1$s</string>
+  <string name="debug_catalog_replace_gone">Replace in a category that is gone</string>
+  <string name="debug_catalog_delivered">Delivered: %1$s, version %2$d, format %3$s</string>
+  <string name="debug_catalog_nothing">No model delivered yet</string>
+</resources>
