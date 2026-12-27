@@ -18,6 +18,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | `core/testing` | `MainDispatcherRule`, фейкові репозиторії |
 | `core/ar` | публічний AR API (заглушка: сесія, трекінг, доступність ARCore), тимчасова `RoomModel` (схема — KAN-51) |
 | `feature/launch` | запуск застосунку: splash, завантаження, помилка, офлайн, примусове й мʼяке оновлення, оверлей примусового оновлення в сеансі; шов `PostLaunchRouter` для онбордингу |
+| `feature/catalog` | каталог моделей: кімнати й категорії, сітка категорії, фільтр за тегами, режим заміни; вхід `CatalogRoute` |
 | `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
 | `build-logic` | convention plugins |
 
@@ -37,6 +38,9 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 
 ## Демо-дані галереї
 Debug-збірка показує демо-дизайни й скани з памʼяті (`core/data/src/debug`), частину з превʼю у `cacheDir/demo-previews`; release читає справжнє сховище. `assembleRelease` перевіряє за R8 mapping, що демо-даних у ньому немає (`verifyReleaseHasNoDemoData`).
+
+## Каталог у debug
+Поки редактора немає (зріз 7a), debug-збірка має другу іконку «Catalog debug»: додавання й заміна моделі, назва, версія та формат переданого файлу. У release її та `feature:catalog` немає.
 
 ## Клієнт API
 `core:network` генерує клієнт (openapi-generator `kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) у `core/network/build/generated/`, коли існує `contracts/openapi.yaml`; інакше генерацію пропущено. Інший файл: `-PcontractSpec=<шлях>`. Згенерований код не редагується.
