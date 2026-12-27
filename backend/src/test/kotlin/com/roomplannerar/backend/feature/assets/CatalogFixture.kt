@@ -1,6 +1,7 @@
 package com.roomplannerar.backend.feature.assets
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.roomplannerar.backend.feature.assets.domain.AssetFile
 import com.roomplannerar.backend.feature.launch.ASSET_BASE
 import com.roomplannerar.backend.feature.launch.NO_RATE_LIMIT
 import org.springframework.test.context.DynamicPropertyRegistry
@@ -19,6 +20,9 @@ class FixtureFile(
     val fileName = "$sha256.$extension"
     val path = "/api/v1/assets/$assetId"
     val url = "{{assetBaseUrl}}$path"
+
+    fun assetFile() = AssetFile(fileName, contentType, bytes.size.toLong(), sha256)
+
     val entry = mapOf("file" to fileName, "contentType" to contentType, "sizeBytes" to bytes.size, "sha256" to sha256)
 }
 

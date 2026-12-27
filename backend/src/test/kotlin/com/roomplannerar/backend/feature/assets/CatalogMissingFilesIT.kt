@@ -8,6 +8,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import java.nio.file.Files
 
 /** Файла моделі на старті немає, а постер веде за межі `ASSETS_DIR`: ці два документи не публікуються. */
 @ExtendWith(OutputCaptureExtension::class)
@@ -18,6 +19,8 @@ class CatalogMissingFilesIT : AssetApiTestBase() {
         get("/api/v1/catalog/menu").statusCode.value() shouldBe 503
         get("/api/v1/catalog/tags").statusCode.value() shouldBe 200
         get("/api/v1/client-config").statusCode.value() shouldBe 200
+        fetch(fixture.usdz.path).status shouldBe 404
+        fetch(fixture.icon.path).status shouldBe 200
 
         publisher.refresh()
 
@@ -30,12 +33,15 @@ class CatalogMissingFilesIT : AssetApiTestBase() {
 
         get("/api/v1/catalog/models").statusCode.value() shouldBe 200
         get("/api/v1/catalog/menu").statusCode.value() shouldBe 200
+        fetch(fixture.usdz.path).status shouldBe 200
     }
 
     companion object {
         private val fixture =
             CatalogFixture().apply {
-                reset(entries = mapOf(POSTER_ID to mapOf("file" to "../outside.jpg", "contentType" to "image/jpeg")))
+                // Запис правильний у всьому, крім імені: файл за ним існує, але поза ASSETS_DIR.
+                reset(entries = mapOf(poster.assetId to poster.entry + ("file" to "../${poster.fileName}")))
+                Files.write(assetsDir.resolveSibling(poster.fileName), poster.bytes)
                 delete(usdz)
             }
 
@@ -44,5 +50,3 @@ class CatalogMissingFilesIT : AssetApiTestBase() {
         fun properties(registry: DynamicPropertyRegistry) = fixture.register(registry)
     }
 }
-
-private const val POSTER_ID = "00000000-0000-5000-8000-000000000004"

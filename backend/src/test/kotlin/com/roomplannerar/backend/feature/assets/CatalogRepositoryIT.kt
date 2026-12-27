@@ -36,6 +36,9 @@ class CatalogRepositoryIT : AssetApiTestBase() {
     fun `modelCatalog_catalogContentComesFromLaunchData_repositoryCatalogReplacesTheDevSeedButNotTheGuide`() {
         json(get("/api/v1/catalog/menu"))["rooms"] shouldHaveSize 1
         json(get("/api/v1/guide"))["topics"] shouldHaveSize 4
+        // Відео dev-набору вигадані: їх немає в assets.json.
+        val video = json(get("/api/v1/guide"))["topics"][0]["videoUrl"].asText()
+        fetch(video.removePrefix(ASSET_BASE)).status shouldBe 404
     }
 
     @Test
