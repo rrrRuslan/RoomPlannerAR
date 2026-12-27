@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -68,6 +69,10 @@ class CategoryViewModel
 
         private val list = downloads.openList(categoryId)
 
+        /** The list is closed: the screen keeps showing what it showed while it goes away. */
+        @Volatile
+        private var left = false
+
         /**
          * Null until the category is shown for the first time. Only the applied tags survive a killed process: an
          * open sheet is closed by it, as if without "Show (N)".
@@ -97,6 +102,7 @@ class CategoryViewModel
         val cards: StateFlow<ImmutableMap<String, ModelCardState>> =
             shownModels
                 .flatMapLatest { list.cards(it) }
+                .takeWhile { !left }
                 .map { it.toImmutableMap() }
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), persistentMapOf())
@@ -114,7 +120,10 @@ class CategoryViewModel
         suspend fun insertWhenReady(target: ModelInsertionTarget) = list.insertWhenReady(target)
 
         /** The category is left: nothing is inserted any more, the downloads go on. */
-        fun leave() = list.close()
+        fun leave() {
+            left = true
+            list.close()
+        }
 
         /** Only a fallback: [leave] is called by every way out of the screen. */
         override fun onCleared() = leave()

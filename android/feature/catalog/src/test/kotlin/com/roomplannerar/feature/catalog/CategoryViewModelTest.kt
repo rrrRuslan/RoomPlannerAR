@@ -284,6 +284,20 @@ class CategoryViewModelTest {
     }
 
     @Test
+    fun modelCatalog_catalogEntryAndExit_cardsStayAsTheyWereWhileTheScreenGoesAway() {
+        env.failing["/model/101"] = 500
+        val viewModel = env.categoryViewModel()
+        viewModel.content()
+        screen.launch { viewModel.cards.collect {} }
+        viewModel.select(101)
+        viewModel.card(101) { it is ModelCardState.Failed }
+
+        viewModel.leave()
+
+        assertTrue(viewModel.cards.value[id(101)] is ModelCardState.Failed)
+    }
+
+    @Test
     fun modelCatalog_modelIsDownloadedOnFirstSelection_userLeavesTheCategoryDuringDownload() {
         env.hold(101)
         val viewModel = env.categoryViewModel()

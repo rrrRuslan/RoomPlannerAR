@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 private const val PICTURE_CACHE_BYTES = 24 * 1024 * 1024
 private const val PULSE_MILLIS = 600
@@ -92,6 +93,10 @@ private val cache =
         ): Int = value.allocationByteCount
     }
 
+/** The files that could not be decoded, by URL: the time of the first one, or [BROKEN] after the second. */
+private val failures = ConcurrentHashMap<String, Long>()
+private const val BROKEN = -1L
+
 /**
  * Decodes picture files off the main thread, scaled down towards the width of the frame, and keeps the last ones in
  * memory. The content behind an asset URL never changes, so the URL is the key.
@@ -106,7 +111,13 @@ internal class PictureLoader(
         widthPx: Int,
     ): ImageBitmap? = cache.get(Key(url, widthPx))?.asImageBitmap()
 
-    /** Null when the file cannot be decoded. */
+    /** Downloaded again once and still not a picture: only the placeholder from now on. */
+    fun isBroken(url: String): Boolean = failures[url] == BROKEN
+
+    /**
+     * Null when there is nothing to show. A file that cannot be decoded is discarded, so that the next appearance
+     * downloads it again; this is done for one such download only.
+     */
     suspend fun decode(
         url: String,
         file: File,
@@ -114,23 +125,37 @@ internal class PictureLoader(
     ): ImageBitmap? =
         withContext(io) {
             val kept = cache.get(Key(url, widthPx))
-            val bitmap = kept ?: decodeScaled(file.path, widthPx)?.also { cache.put(Key(url, widthPx), it) }
+            val bitmap = kept ?: decodeScaled(url, file, widthPx)?.also { cache.put(Key(url, widthPx), it) }
             bitmap?.asImageBitmap()
         }
 
+    private fun reject(
+        url: String,
+        file: File,
+    ) {
+        // Gone already: another card of the same picture has discarded it.
+        val downloaded = file.lastModified()
+        if (downloaded == 0L) return
+        val first = failures.putIfAbsent(url, downloaded)
+        if (first != null && first != downloaded) failures[url] = BROKEN
+        source.discard(url)
+    }
+
     private fun decodeScaled(
-        path: String,
+        url: String,
+        file: File,
         widthPx: Int,
     ): Bitmap? =
         try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, bounds)
+            BitmapFactory.decodeFile(file.path, bounds)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                reject(url, file)
                 null
             } else {
                 val options = BitmapFactory.Options()
                 options.inSampleSize = (bounds.outWidth / widthPx.coerceAtLeast(1)).coerceAtLeast(1)
-                BitmapFactory.decodeFile(path, options)
+                BitmapFactory.decodeFile(file.path, options).also { if (it == null) reject(url, file) }
             }
         } catch (
             @Suppress("SwallowedException") error: OutOfMemoryError,
@@ -151,13 +176,13 @@ private fun rememberPicture(
     val loader = LocalPictureLoader.current
     val first =
         when {
-            url == null -> Picture.Missing
+            url == null || loader.isBroken(url) -> Picture.Missing
             else -> loader.cached(url, widthPx)?.let(Picture::Shown) ?: Picture.Loading
         }
     val picture by
         produceState(first, loader, url, widthPx) {
             value = first
-            if (url == null || widthPx <= 0) return@produceState
+            if (url == null || widthPx <= 0 || loader.isBroken(url)) return@produceState
             loader.source.observe(url).collect { state ->
                 value =
                     when (state) {
@@ -171,8 +196,6 @@ private fun rememberPicture(
 
                         is ImageState.Ready -> {
                             val bitmap = loader.decode(url, state.file, widthPx)
-                            // A file that cannot be decoded must not stay; the next appearance asks for it again.
-                            if (bitmap == null) loader.source.discard(url)
                             bitmap?.let(Picture::Shown) ?: Picture.Missing
                         }
                     }
