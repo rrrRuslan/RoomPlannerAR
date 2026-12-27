@@ -119,6 +119,16 @@ abstract class Catalog with _$Catalog {
     return null;
   }
 
+  /// The category as any room lists it, open or not.
+  CatalogCategory? category(String id) {
+    for (final room in rooms) {
+      for (final c in room.categories) {
+        if (c.id == id) return c;
+      }
+    }
+    return null;
+  }
+
   /// The category if it can be opened.
   CatalogCategory? openCategory(String id) {
     for (final r in rooms) {

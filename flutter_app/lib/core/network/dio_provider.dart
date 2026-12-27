@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:room_planner_ar/core/network/dev_ca.dart';
 
 part 'dio_provider.g.dart';
 
@@ -24,11 +28,26 @@ Dio dio(Ref ref) {
       'API_BASE_URL is not set (--dart-define=API_BASE_URL=...)',
     );
   }
-  return Dio(
+  return createDio(apiBaseUrl, devCa: devCaBase64);
+}
+
+/// [devCa] as in [devSecurityContext]; ignored by release builds.
+Dio createDio(String baseUrl, {String devCa = ''}) {
+  final dio = Dio(
     BaseOptions(
-      baseUrl: apiBaseUrl,
+      baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 20),
     ),
   );
+  final context = devSecurityContext(devCa);
+  if (context != null) {
+    dio.httpClientAdapter = IOHttpClientAdapter(
+      // The idle timeout of the client Dio makes by itself.
+      createHttpClient: () =>
+          HttpClient(context: context)
+            ..idleTimeout = const Duration(seconds: 3),
+    );
+  }
+  return dio;
 }

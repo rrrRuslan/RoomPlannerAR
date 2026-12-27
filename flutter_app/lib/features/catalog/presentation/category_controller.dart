@@ -35,14 +35,36 @@ sealed class CategoryState with _$CategoryState {
 /// push and keep it, so that reopening during the exit transition of the old
 /// screen gets its own list and the filter of the room again.
 class CategoryOpening {
-  CategoryOpening(this.categoryId, this.roomId, this.insertion);
+  CategoryOpening(
+    this.categoryId,
+    this.roomId,
+    this.insertion, {
+    this.replacement,
+  });
 
   final String categoryId;
-  final String roomId;
+
+  /// The room the category was opened from; `null` when replacing a model.
+  final String? roomId;
 
   /// Receives the chosen model.
   final ModelInsertion insertion;
+
+  /// Set when a placed model of this category is being replaced.
+  final Replacement? replacement;
 }
+
+/// What the editor knows about the placed model that is to be replaced
+/// (`model-catalog`, "Model replacement selection").
+typedef Replacement = ({
+  PlacementSurface surface,
+
+  /// Other models stand on it: only models that can hold items will do.
+  bool holdsItems,
+
+  /// It stands on another model: only models that can be put on one will do.
+  bool standsOnItem,
+});
 
 /// One open category. The filter lives as long as the screen: reopening the
 /// category starts from the room tag again.
@@ -69,7 +91,12 @@ class CategoryController extends _$CategoryController {
         : null;
     _applied = {?tagId};
     _draft = null;
-    ref.listen(catalogProvider, (_, _) => state = _compute());
+    // Deferred: the catalog may be recomputed while widgets are building.
+    ref.listen(catalogProvider, (_, _) {
+      Future.microtask(() {
+        if (ref.mounted) state = _compute();
+      });
+    });
     return _compute();
   }
 
@@ -77,17 +104,21 @@ class CategoryController extends _$CategoryController {
     final catalog = ref.read(catalogProvider);
     if (catalog is! CatalogContent) return const CategoryState.closed();
     final data = catalog.catalog;
-    final category = data.openCategory(opening.categoryId);
-    if (category == null) return const CategoryState.closed();
+    final all = _candidates(data);
+    final name = opening.replacement == null
+        ? data.openCategory(opening.categoryId)?.name
+        : all.isEmpty
+        ? null
+        : data.category(opening.categoryId)?.name;
+    if (name == null) return const CategoryState.closed();
     final types = data.tagTypes;
     // Without the tags document nothing is known to be gone.
     if (types.isNotEmpty) {
       _applied = selectableTags(_applied, types);
       _draft = _draft?.prune(types);
     }
-    final all = data.modelsOf(opening.categoryId);
     return CategoryState.open(
-      name: category.name,
+      name: name,
       models: filterModels(all, _applied, types),
       tagTypes: types,
       groups: tagGroups(_applied, types),
@@ -96,6 +127,19 @@ class CategoryController extends _$CategoryController {
           ? 0
           : filterModels(all, _draft!.current, types).length,
     );
+  }
+
+  /// The models of the category; when replacing, those that fit the place.
+  List<CatalogModel> _candidates(Catalog data) {
+    final replace = opening.replacement;
+    return [
+      for (final model in data.modelsOf(opening.categoryId))
+        if (replace == null ||
+            (model.surface == replace.surface &&
+                (!replace.holdsItems || model.canHoldItems) &&
+                (!replace.standsOnItem || model.canBePlacedOnItem)))
+          model,
+    ];
   }
 
   /// Call as soon as the user goes back: the screen is disposed only after
