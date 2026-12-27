@@ -47,4 +47,5 @@ Analytics і Crashlytics (ADR-009) додаються зміною `analytics`; 
 ## Мережа і резервні копії
 - Cleartext HTTP (`10.0.2.2`, `localhost`) дозволено лише в debug (`app/src/debug`, network security config); release лише HTTPS (ADR-010), `API_BASE_URL` для release у `core/network/build.gradle.kts` перевіряється на `https://`.
 - Рішення техліда (design-persistence): хмарний Auto Backup вимкнено (`allowBackup="false"`, `dataExtractionRules`: cloud-backup нічого); перенесення між пристроями (Android 12+) дозволено (`device-transfer`).
+- Каталог (`core:data/catalog`): перевірені файли моделей у `noBackupFilesDir/catalog-models` (`<id>-v<версія>.glb`), картинки в `noBackupFilesDir/catalog-images`; без ліміту, не в резервних копіях, система їх не чистить як кеш. Файл за URL з каталогу завантажує `AssetFetcher` (не згенерований клієнт: контракт забороняє будувати шлях `getAsset`). Перевірка «файл відкривається як 3D-модель» поки тимчасова (`GlbHeaderInspector`, заголовок GLB), справжню дає `core:ar` (KAN-72).
 - Схема Room v1 (`designs`) тимчасова, її замінює `design-persistence`.
