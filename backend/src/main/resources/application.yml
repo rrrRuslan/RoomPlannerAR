@@ -22,6 +22,11 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
+  tomcat:
+    threads:
+      max: 200 # api.rate-limit.assets-max-concurrent не більше половини (перевіряється на старті)
+    max-connections: 8192
+    connection-timeout: 20s # також обриває запис клієнту, який стільки часу нічого не читає
   error:
     include-message: never
     include-stacktrace: never
@@ -70,6 +75,8 @@ api:
   rate-limit:
     max-requests: ${RATE_LIMIT_MAX_REQUESTS:120}
     assets-max-requests: ${RATE_LIMIT_ASSETS_MAX_REQUESTS:600} # окремий лічильник для /api/v1/assets/
+    assets-max-concurrent-per-client: ${RATE_LIMIT_ASSETS_MAX_CONCURRENT_PER_CLIENT:16} # одночасні завантаження, 429
+    assets-max-concurrent: ${RATE_LIMIT_ASSETS_MAX_CONCURRENT:100} # разом для всіх клієнтів, 503
     window: ${RATE_LIMIT_WINDOW:PT1M}
     max-tracked-clients: ${RATE_LIMIT_MAX_TRACKED_CLIENTS:10000}
     trusted-proxies: ${TRUSTED_PROXIES:} # CIDR через кому, напр. 10.0.0.0/8,172.16.0.0/12

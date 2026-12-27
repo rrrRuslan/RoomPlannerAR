@@ -2,13 +2,10 @@ package com.roomplannerar.backend.common.ratelimit
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.roomplannerar.backend.common.error.ProblemCodes
-import com.roomplannerar.backend.common.error.Problems
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.web.filter.OncePerRequestFilter
 
 /**
@@ -46,22 +43,12 @@ class RateLimitFilter(
             logger.info("Rate limit exceeded for $scope (first rejection in the window)")
         }
         val seconds = decision.retryAfterSeconds
-        val body =
-            Problems.detail(
-                HttpStatus.TOO_MANY_REQUESTS,
-                ProblemCodes.RATE_LIMITED,
-                "Request rate limit exceeded. Retry after $seconds seconds.",
-            )
-        response.status = HttpStatus.TOO_MANY_REQUESTS.value()
-        response.setHeader(HttpHeaders.RETRY_AFTER, seconds.toString())
-        response.setHeader(Problems.HEADER_NOSNIFF, Problems.NOSNIFF)
-        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        response.outputStream.write(objectMapper.writeValueAsBytes(body))
-    }
-
-    private companion object {
-        const val API_PREFIX = "/api/v1/"
-        const val ASSETS_PREFIX = "/api/v1/assets/"
-        const val FORWARDED_FOR = "X-Forwarded-For"
+        response.writeRetryableProblem(
+            objectMapper,
+            HttpStatus.TOO_MANY_REQUESTS,
+            ProblemCodes.RATE_LIMITED,
+            "Request rate limit exceeded. Retry after $seconds seconds.",
+            seconds,
+        )
     }
 }
