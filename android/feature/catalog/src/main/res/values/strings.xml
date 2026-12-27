@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="catalog_title">Catalog</string>
+  <string name="catalog_back">Back</string>
+  <string name="catalog_coming_soon">Coming soon</string>
+  <string name="catalog_no_categories">No categories yet</string>
+  <string name="catalog_empty_title">No models yet</string>
+  <string name="catalog_empty_hint">New models will appear here.</string>
+  <string name="catalog_tap_to_retry">Tap to retry</string>
+  <string name="catalog_offline_download">Internet connection is required to download this model</string>
+  <string name="catalog_no_space">Not enough storage space to download this model</string>
+
+  <!-- Screen reader only. -->
+  <string name="catalog_a11y_download_required">%1$s, download required</string>
+  <string name="catalog_a11y_downloading">%1$s, downloading</string>
+  <string name="catalog_a11y_percent">%1$d percent</string>
+  <string name="catalog_a11y_failed">%1$s, download failed</string>
+  <string name="catalog_a11y_retry">Retry download</string>
+  <string name="catalog_a11y_coming_soon">%1$s, coming soon</string>
+</resources>
