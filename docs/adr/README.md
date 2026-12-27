@@ -15,7 +15,7 @@
 | ADR-009 | [Цільові платформи, форм-фактор і мова інтерфейсу першого релізу](ADR-009-platforms-and-ui-language.md) | Прийнято |
 | ADR-010 | [Без certificate pinning у першому релізі](ADR-010-no-certificate-pinning.md) | Прийнято |
 | ADR-011 | [Зрізи фази 3 і правило їх закриття](ADR-011-phase-3-slices.md) | Прийнято |
-| ADR-012 | [Імпорт каталогу і зберігання файлів моделей](ADR-012-catalog-import-and-model-files.md) | Запропоновано |
+| ADR-012 | [Імпорт каталогу і зберігання файлів моделей](ADR-012-catalog-import-and-model-files.md) | Прийнято |
 
 ## Шаблон
 

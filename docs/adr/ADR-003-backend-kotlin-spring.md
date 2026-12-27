@@ -16,7 +16,7 @@
 - PostgreSQL 16 з міграціями Flyway; Redis для кешу й черг;
 - Spring Data JPA для простих CRUD, jOOQ або SQL для складних запитів;
 - після першого релізу, разом з акаунтами: JWT access + refresh, OAuth2 (Google, Apple);
-- S3-сумісне сховище файлів (MinIO локально) для моделей, текстур і відео; push поки не плануємо;
+- S3-сумісне сховище файлів (MinIO локально) для моделей, текстур і відео (для файлів каталогу замінено на диск сервера: [ADR-012](ADR-012-catalog-import-and-model-files.md)); push поки не плануємо;
 - тести: JUnit 5, Kotest, MockK, Testcontainers;
 - інтерфейси й DTO генеруються з контракту openapi-generator `kotlin-spring` (`interfaceOnly=true`); springdoc — лише для перевірки.
 
