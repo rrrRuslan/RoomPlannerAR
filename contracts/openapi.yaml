@@ -278,6 +278,13 @@ paths:
         Будь-який невідомий чи невалідний `assetId` (не UUID, `../`, видалений файл)
         дає 404 `not_found`, а не 400: відповідь не розкриває форму ідентифікатора, а
         клієнт обробляє всі випадки однаково («Guide video load failures»).
+
+        Файли мають окремий ліміт частоти, а також ліміти одночасних завантажень: для
+        однієї адреси (429) і для всіх разом (503). Обидві відповіді мають `Retry-After`.
+        Рекомендація клієнтам: завантажувати не більше 6 картинок одночасно. Картинку,
+        що отримала 429 чи 503 і досі потрібна на екрані, запитати ще один раз після
+        `Retry-After`, а до того показувати заглушку. Файл моделі й відео автоматично не
+        повторюються: клієнт показує стан помилки з повтором (`connectivity`).
       x-requirements:
         - "model-catalog: Model is downloaded on first selection"
         - "model-catalog: Model version updates"
@@ -430,7 +437,7 @@ components:
           examples:
             rangeNotSatisfiable: { $ref: './examples/problem-range-not-satisfiable.json' }
     TooManyRequests:
-      description: Перевищено ліміт частоти запитів з однієї адреси.
+      description: Перевищено ліміт частоти запитів або одночасних завантажень з однієї адреси.
       headers:
         Retry-After: { $ref: '#/components/headers/RetryAfter' }
         X-Content-Type-Options: { $ref: '#/components/headers/NoSniff' }
