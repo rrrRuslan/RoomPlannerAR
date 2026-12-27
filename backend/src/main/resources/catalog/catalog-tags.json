@@ -1,0 +1,153 @@
+{
+  "tagTypes": [
+    {
+      "id": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "name": "Room",
+      "isRoom": true
+    },
+    {
+      "id": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "name": "Material",
+      "isRoom": false
+    },
+    {
+      "id": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "name": "Color",
+      "isRoom": false
+    }
+  ],
+  "tags": [
+    {
+      "id": "673b6a24-ddf9-4223-9a55-dea2fc584e2c",
+      "name": "kitchen",
+      "typeId": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/839c32a5-6b83-5b69-91b4-bbad3977af1c"
+    },
+    {
+      "id": "0fb1ba96-0c7d-4138-90d2-b4efe301b4e7",
+      "name": "living room",
+      "typeId": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/bd9d7ac0-28b9-506a-841c-c68a40ff430d"
+    },
+    {
+      "id": "40c2de8f-770e-4d6d-9a5c-e569b01c0ff2",
+      "name": "hallway",
+      "typeId": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/0fa7fafc-2aed-5744-886a-7e9b7dc5393a"
+    },
+    {
+      "id": "e966d3d3-eaff-4554-a1f4-5c37c3ab0a27",
+      "name": "bathroom",
+      "typeId": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/7c66d47d-8fb2-59e5-b50f-19902e04a093"
+    },
+    {
+      "id": "36de9cc6-6f68-4b3f-b0df-41a512331dcf",
+      "name": "bedroom",
+      "typeId": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/7bd76c11-5cf3-5064-873f-b62fb9d0fb9c"
+    },
+    {
+      "id": "9fc5953e-bf2c-4b42-8304-6e63cbe4237a",
+      "name": "home office",
+      "typeId": "774fe6e6-f17c-404b-9439-32050ce0d8f0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/18c40d42-4a1e-573f-af52-2992c00326fc"
+    },
+    {
+      "id": "b0ede045-5db7-49c7-b58d-17a48a6dccf4",
+      "name": "wood",
+      "typeId": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/799331e8-5eee-53c6-882b-4f7051990381"
+    },
+    {
+      "id": "86a73242-b1ac-42ef-abb1-0b3b671c0756",
+      "name": "metal",
+      "typeId": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/d9248ad8-a9cc-56d4-bef9-7afd561c05a3"
+    },
+    {
+      "id": "44a85e3a-4aaf-44f4-9989-9d6203e5462e",
+      "name": "plastic",
+      "typeId": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/a74e743d-d76d-5631-b567-21028e79fccb"
+    },
+    {
+      "id": "0c03b787-a7d9-405a-a9b4-17f54f65207f",
+      "name": "rubber",
+      "typeId": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/b5673a9e-ebb2-532d-9648-cc05c591f818"
+    },
+    {
+      "id": "d886a33c-4ee6-46d1-83d8-6ca087207f17",
+      "name": "leather",
+      "typeId": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/0bf575a7-7240-5d79-bc44-bfa9f2013d8d"
+    },
+    {
+      "id": "6e6fdaef-9ac6-4a6d-80e0-428b224134e6",
+      "name": "fabric",
+      "typeId": "873c7eed-a0a4-48be-a2d7-9d97479f5af0",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/d741837f-bf6a-539c-b1d0-bd7bc899802a"
+    },
+    {
+      "id": "0edeb774-ad3d-4912-a3c0-97614e4650d3",
+      "name": "black",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/a73eef98-eb90-5003-89f4-03137997894d"
+    },
+    {
+      "id": "565c0a10-816e-4c19-a580-b25acbcd84ba",
+      "name": "brown",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/22422b4c-3189-5be9-8a04-005fbc8a9449"
+    },
+    {
+      "id": "4be8057a-7235-4a1a-af9b-b2095d45e321",
+      "name": "gray",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/4f996bb4-283e-5357-88c2-6b1026c09294"
+    },
+    {
+      "id": "ffac8a4b-ea9f-4f84-b0ad-ecb482c6ba03",
+      "name": "white",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/86e895b5-4c27-5128-81a2-078186e8a68d"
+    },
+    {
+      "id": "b62497ee-b9bc-4a89-88ab-3f005df35784",
+      "name": "red",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/f28e124e-8469-559a-90cb-039c88b3982b"
+    },
+    {
+      "id": "5a97cea0-fab6-4e0a-9830-2bde445dd998",
+      "name": "orange",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/055d553e-2556-5bca-a85c-f50f05dfcb3a"
+    },
+    {
+      "id": "4e5371e0-6c12-4846-8c97-f6b6472122b6",
+      "name": "yellow",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/d6de717f-fc6b-5855-be6c-e44e4e4b7ea3"
+    },
+    {
+      "id": "271363aa-8ddc-44e8-ae2d-74b114aba861",
+      "name": "green",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/eba10f0f-9e61-5773-97e0-a2fbb80de5c9"
+    },
+    {
+      "id": "05ecb1d1-d63d-44d4-9086-5838edba163b",
+      "name": "blue",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/cf8955de-7bd7-5344-abdc-70dcf715ed8f"
+    },
+    {
+      "id": "299c30d8-c8a5-4863-804a-e4a1be28158d",
+      "name": "purple",
+      "typeId": "0f18dd61-c2e2-4819-ae7e-ff710709ed27",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/27d220cf-b20a-5851-a80d-da2672715c3d"
+    }
+  ]
+}
