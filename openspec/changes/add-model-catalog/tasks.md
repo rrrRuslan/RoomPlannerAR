@@ -37,7 +37,7 @@
 
 ## 5. flutter-dev
 
-- [ ] 5.1 Модель і репозиторій каталогу за 4.1 з вибором файлу для iOS чи Android. Перевірка: юніт-тести, зокрема «iOS client gets an iOS model file» і «Android client gets an Android model file»
+- [x] 5.1 Модель і репозиторій каталогу за 4.1 з вибором файлу для iOS чи Android. Перевірка: юніт-тести, зокрема «iOS client gets an iOS model file» і «Android client gets an Android model file». Виконано: KAN-74
 - [ ] 5.2 Екрани каталогу й категорії за 4.2–4.3. Перевірка: віджет-тести й golden на ті самі сценарії
 - [ ] 5.3 Фільтр за 4.4. Перевірка: юніт- і віджет-тести «Tag filtering»
 - [ ] 5.4 Завантаження й кеш за 4.5–4.6 на iOS і Android. Перевірка: юніт-тести з підробленими сховищем і мережею
