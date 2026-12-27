@@ -21,15 +21,21 @@ alias catalog='infra/catalog/converter/.venv/bin/python infra/catalog/converter/
 3. `catalog convert --originals "$ORIGINALS" --out "$FILES"`
 4. `catalog render`
 5. `catalog verify --files "$FILES"`
-6. Закомітьте `source/`, `files.lock.json` і `backend/src/main/resources/catalog/`, відкрийте PR.
-7. Перед merge чи деплоєм скопіюйте файли на сервер (нижче).
+6. Перевірте на Mac усі готові `.usdz`, разом з новими (`usdchecker` входить у macOS):
+   ```
+   for f in "$FILES"/*.usdz; do out=$(usdchecker --arkit "$f" 2>&1) || printf 'НЕ ПРОЙШОВ %s\n%s\n' "$f" "$out"; done
+   ```
+   Немає рядків `НЕ ПРОЙШОВ` — усе гаразд. Попередження про стале `occlusion = 1` (видно під час запуску на одному файлі) очікуване: у RealityKit вигляду воно не міняє (перевірено рендером).
+   `usdrecord` і подібні переглядачі можуть показувати матеріали інакше, ніж iPhone, тож вигляд порівнюйте в RealityKit або на пристрої.
+7. Закомітьте `source/`, `files.lock.json` і `backend/src/main/resources/catalog/`, відкрийте PR.
+8. Перед merge чи деплоєм скопіюйте файли на сервер (нижче).
 
 ## Змінити файл моделі
 
 Новий оригінал, `rotateY` чи `surface`:
 
 1. Змініть оригінал чи опис і **збільште `version`**.
-2. Кроки 3–7 з попереднього розділу.
+2. Кроки 3–8 з попереднього розділу.
 3. Перевірка правил: `git fetch origin && catalog check --base origin/main`.
 
 Назва, теги й превʼю нової версії не потребують: `convert` (лише для нового превʼю чи іконки), `render`, PR.
@@ -51,7 +57,7 @@ alias catalog='infra/catalog/converter/.venv/bin/python infra/catalog/converter/
    `verify: ok` — можна деплоїти. `E_ASSET_INVALID <файл>` — файлу немає або він пошкоджений: видаліть на сервері саме цей пошкоджений файл і повторіть крок 1.
 3. Після деплою: у логах бекенду немає ERROR з `assetId`, а файл завантажується за URL з `GET /api/v1/catalog/models`.
 
-Читання каталогу бекендом (KAN-27, задачі 2.1–2.2) і `ASSETS_DIR` у `compose.dev.yml` (9.3) ще не зроблені; до них крок 3 не виконується.
+`ASSETS_DIR` у `compose.dev.yml` (9.3) ще не зроблено.
 
 ## Rollback
 
