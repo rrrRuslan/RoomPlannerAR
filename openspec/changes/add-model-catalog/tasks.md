@@ -7,6 +7,7 @@
 - Групи 4–6 не стартують до merge у `main` змін `add-app-launch` (KAN-19) і `add-connectivity` (KAN-20), а також до задач 1.1 і 3.1.
 - Задача 1.1 виконується разом із задачею 1.2 `add-app-launch` (операції стартових даних каталогу).
 - Інтеграція з редактором (вставка й заміна в сцені) — після `add-ar-placement` (хвиля 3); до того вибрана модель передається через інтерфейс, який перевіряється тестовим двійником.
+- Зберігання файлів і конвертер — за [ADR-012](../../../docs/adr/ADR-012-catalog-import-and-model-files.md) (KAN-52, чекає апруву техліда), формат — за [contracts/catalog/README.md](../../../contracts/catalog/README.md). Задачі 2.1, 2.2 і група 9 стартують після апруву. Справжній вміст для 2.1 дає 9.2, але тестам бекенду досить власних маленьких файлів.
 
 ## 1. architect — контракт (окремий PR)
 
@@ -15,7 +16,7 @@
 
 ## 2. backend-dev
 
-- [ ] 2.1 Видача даних каталогу за 1.1 у складі стартових даних. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
+- [ ] 2.1 Видача даних каталогу за 1.1 у складі стартових даних: читання згенерованих документів за розділом 4 `contracts/catalog/README.md`; документ, файлів якого бракує на диску, не публікується. Перевірка: контрактні й інтеграційні тести `modelCatalog_catalogContentComesFromLaunchData_*` і `modelCatalog_catalogAvailabilityStates_validEmptyCatalog` зелені
 - [ ] 2.2 Видача файлів моделей і превʼю за 1.2 з розміром і контрольною сумою, що збігаються з даними каталогу. Перевірка: інтеграційні тести `modelCatalog_modelIsDownloadedOnFirstSelection_firstSelectionDownloadsAndHandsOffTheModel` (файл і контрольна сума) і `modelCatalog_modelVersionUpdates_newModelVersionWithConnection` (нова версія віддає новий файл) і `modelCatalog_modelIsDownloadedOnFirstSelection_missingFileReturnsNotFound` (404 для відсутнього файлу)
 
 ## 3. ui-designer
@@ -46,6 +47,7 @@
 ## 6. ar-dev
 
 - [ ] 6.1 Перевірка, що завантажений файл відкривається як 3D-модель, у `core:ar` і `ar_bridge` (iOS і Android), з результатом «готова до вставки» або «пошкоджена». Перевірка: тести з валідним, обрізаним і невалідним файлом
+- [ ] 6.2 Перевірка готових файлів на пристроях після 9.2: розмір, фронт, точка опори й матеріали однакові на Android (GLB) і iOS (USDZ). Вибірка: Cedar_Grove, Driftwood_Slab, Smart_Rack, Midnight_Walnut, Modern_Maple, Silver_Haven, White_Symphony і письмові столи. Перевірка: знімки з обох платформ у тікеті, потрібні `rotateY` записано в опис
 
 ## 7. qa
 
@@ -56,6 +58,12 @@
 ## 8. docs-writer
 
 - [ ] 8.1 Запис у `CHANGELOG.md` про можливість `model-catalog` з посиланням на KAN-27. Перевірка: запис перелічує каталог, фільтр, завантаження й кеш моделей
+
+## 9. devops
+
+- [ ] 9.1 Конвертер в `infra/catalog/converter/` і workflow CI за розділом 3 `contracts/catalog/README.md`, runbook `docs/runbooks/catalog.md` (додати модель, скопіювати файли, rollback). Перевірка: обовʼязкові тести з розділу 3 зелені в CI на Linux і локально на macOS
+- [ ] 9.2 Перше наповнення `infra/catalog/source/` зі старого додатка за розділом 5: 6 кімнат, 14 категорій, 22 теги, 74 моделі. Конвертацію справжніх файлів запускає основна сесія або техлід. Перевірка: `convert`, `render --check` і `verify` без помилок для всіх 74 моделей
+- [ ] 9.3 Локальне оточення: каталог готових файлів у `compose.dev.yml` (`ASSETS_DIR`, лише читання) і TLS-проксі, бо URL файлів завжди HTTPS. Перевірка: файл моделі завантажується за URL з `getCatalogModels`, SHA-256 збігається
 
 ## Workflow follow-up
 
