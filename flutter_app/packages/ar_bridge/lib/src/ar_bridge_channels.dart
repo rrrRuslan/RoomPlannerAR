@@ -19,6 +19,9 @@ abstract final class ArBridgeMethods {
   static const String getCapabilityProfile = 'getCapabilityProfile';
   static const String installArServices = 'installArServices';
 
+  /// Argument: the path of the file.
+  static const String checkModelFile = 'checkModelFile';
+
   // The session. No arguments; only startViewSnapshot returns a value.
   static const String openSession = 'openSession';
   static const String closeSession = 'closeSession';

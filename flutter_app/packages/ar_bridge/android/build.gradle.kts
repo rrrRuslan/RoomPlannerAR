@@ -32,7 +32,8 @@ apply(plugin = "org.jetbrains.kotlin.plugin.compose")
 // copy. Without di (Hilt) and model. Why not a module or an AAR dependency: README.md, "Android and core:ar".
 val coreAr = file("../../../../android/core/ar/src")
 val coreArSources =
-    listOf("capability", "session", "setup", "view").map { coreAr.resolve("main/kotlin/com/roomplannerar/core/ar/$it") }
+    listOf("capability", "modelfile", "session", "setup", "view")
+        .map { coreAr.resolve("main/kotlin/com/roomplannerar/core/ar/$it") }
 coreArSources.forEach { require(it.isDirectory) { "ar_bridge needs the sources of android/core/ar: $it" } }
 
 android {

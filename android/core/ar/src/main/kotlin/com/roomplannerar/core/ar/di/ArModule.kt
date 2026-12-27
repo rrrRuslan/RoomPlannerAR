@@ -5,6 +5,8 @@ import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
 import com.roomplannerar.core.ar.capability.ArCoreServicesInstaller
 import com.roomplannerar.core.ar.capability.ArServicesInstaller
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
+import com.roomplannerar.core.ar.modelfile.GlbFileChecker
+import com.roomplannerar.core.ar.modelfile.ModelFileChecker
 import com.roomplannerar.core.ar.session.ArSessionFactory
 import com.roomplannerar.core.ar.session.ArSessionModel
 import dagger.Module
@@ -28,4 +30,7 @@ internal object ArModule {
 
     @Provides
     fun arSessionFactory(): ArSessionFactory = ArSessionFactory(::ArSessionModel)
+
+    @Provides
+    fun modelFileChecker(): ModelFileChecker = GlbFileChecker()
 }

@@ -3,6 +3,7 @@ package com.roomplannerar.ar_bridge
 import android.app.Activity
 import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
 import com.roomplannerar.core.ar.capability.ArCoreServicesInstaller
+import com.roomplannerar.core.ar.modelfile.GlbFileChecker
 import com.roomplannerar.core.ar.session.ArSessionModel
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -28,12 +29,14 @@ class ArBridgePlugin :
     private var eventSink: EventChannel.EventSink? = null
     private var capabilityProfile: CapabilityProfileHandler? = null
     private var arServices: ArServicesHandler? = null
+    private var modelFiles: ModelFileHandler? = null
     private var arSession: ArSessionHandler? = null
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         capabilityProfile = CapabilityProfileHandler(ArCoreCapabilityChecker(binding.applicationContext), MainScope())
         arServices = ArServicesHandler(ArCoreServicesInstaller(binding.applicationContext), MainScope())
+        modelFiles = ModelFileHandler(GlbFileChecker(), MainScope())
         val session =
             ArSessionHandler(::ArSessionModel, CoroutineScope(Dispatchers.Main.immediate)) { eventSink?.success(it) }
         arSession = session
@@ -53,9 +56,11 @@ class ArBridgePlugin :
         eventChannel?.setStreamHandler(null)
         capabilityProfile?.cancel()
         arServices?.cancel()
+        modelFiles?.cancel()
         arSession?.close()
         capabilityProfile = null
         arServices = null
+        modelFiles = null
         arSession = null
         methodChannel = null
         eventChannel = null
@@ -82,6 +87,7 @@ class ArBridgePlugin :
         when (call.method) {
             "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             "installArServices" -> arServices?.handle(activity, result) ?: result.notImplemented()
+            "checkModelFile" -> modelFiles?.handle(call.arguments, result) ?: result.notImplemented()
             else -> arSession?.handle(call.method, result) ?: result.notImplemented()
         }
     }
