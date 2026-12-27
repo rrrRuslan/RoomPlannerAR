@@ -37,25 +37,25 @@
 | User network actions give feedback while offline | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
 | Interrupted downloads end in a retryable state | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
 | On-device features work without connection | connectivity | KAN-20 | must | 11 | — | ❌ | ❌ | ❌ |
-| Permissions are requested only at the moment of need | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
+| Permissions are requested only at the moment of need | permissions | KAN-21 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | The app requests only camera and gallery access | permissions | KAN-21 | must | 15 | — | ❌ | ❌ | ❌ |
-| Explanation precedes the first system request | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
-| Repeated request after a denial follows platform rules | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
-| Denied permission offers a way to Settings | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
-| Permission blocked by policy is reported without Settings | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
+| Explanation precedes the first system request | permissions | KAN-21 | must | 6 | — | 🟡 | ✅ | ✅ |
+| Repeated request after a denial follows platform rules | permissions | KAN-21 | must | 6 | — | 🟡 | ✅ | 🟡 |
+| Denied permission offers a way to Settings | permissions | KAN-21 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| Permission blocked by policy is reported without Settings | permissions | KAN-21 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | AR and room scanning require only the camera | permissions | KAN-21 | must | 8 | — | ❌ | ❌ | ❌ |
 | Saving media to the gallery | permissions | KAN-21 | must | 10 | — | ❌ | ❌ | ❌ |
 | Video recording requires no microphone or screen recording consent | permissions | KAN-21 | must | 10 | — | ❌ | ❌ | ❌ |
-| Permission status is checked before every action | permissions | KAN-21 | must | 6 | — | ❌ | ❌ | ❌ |
+| Permission status is checked before every action | permissions | KAN-21 | must | 6 | — | ✅ | ✅ | ✅ |
 | Denied permission does not block unrelated features | permissions | KAN-21 | must | 10 | — | ❌ | ❌ | ❌ |
 | Minimum OS versions | device-support | KAN-22 | must | 1 | — | ❌ | ❌ | ❌ |
 | Phones only | device-support | KAN-22 | must | 15 | — | ❌ | ❌ | ❌ |
 | Portrait orientation only | device-support | KAN-22 | must | 1 | — | ❌ | ❌ | ❌ |
 | On-device AR support detection | device-support | KAN-22 | must | 1 | — | ❌ | ❌ | ❌ |
-| ARCore services install and update on Android | device-support | KAN-22 | must | 6 | — | ❌ | — | ❌ |
+| ARCore services install and update on Android | device-support | KAN-22 | must | 6 | — | 🟡 | — | 🟡 |
 | AR requirement declared in stores | device-support | KAN-22 | must | 15 | — | ❌ | ❌ | ❌ |
-| Unsupported device state | device-support | KAN-22 | must | 6 | — | ❌ | ❌ | ❌ |
-| Designs mode on every supported device | device-support | KAN-22 | must | 6 | — | ❌ | ❌ | ❌ |
+| Unsupported device state | device-support | KAN-22 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| Designs mode on every supported device | device-support | KAN-22 | must | 6 | — | ✅ | 🟡 | ✅ |
 | Scans mode availability | device-support | KAN-22 | must | 3 | — | 🟡 | 🟡 | 🟡 |
 | Scan method by device capability | device-support | KAN-22 | must | 8 | — | ❌ | ❌ | ❌ |
 | Depth-dependent occlusion | device-support | KAN-22 | must | 7b | — | ❌ | ❌ | ❌ |
@@ -96,14 +96,14 @@
 | Measurement display formats | localization | KAN-24 | must | 12 | — | ❌ | ❌ | ❌ |
 | Locale-independent saved data | localization | KAN-24 | must | 11 | — | ❌ | ❌ | ❌ |
 | Backend content language | localization | KAN-24 | must | 4 | ❌ | ❌ | ❌ | ❌ |
-| Platform messages are not shown verbatim | localization | KAN-24 | must | 6 | — | ❌ | ❌ | ❌ |
+| Platform messages are not shown verbatim | localization | KAN-24 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | Exported documents follow locale rules | localization | KAN-24 | must | 12 | — | ❌ | ❌ | ❌ |
 | Layouts tolerate longer translations | localization | KAN-24 | must | 1 | — | ❌ | ❌ | ❌ |
 | First-launch intro screen | onboarding | KAN-25 | must | 5 | — | ❌ | ❌ | ❌ |
 | Intro video during onboarding | onboarding | KAN-25 | must | 5 | ❌ | ❌ | ❌ | ❌ |
 | Usage tips confirmation completes onboarding | onboarding | KAN-25 | must | 5 | — | ❌ | ❌ | ❌ |
 | Onboarding completion is recorded only on finish | onboarding | KAN-25 | must | 5 | — | ❌ | ❌ | ❌ |
-| Lower-accuracy warning before the first AR session | onboarding | KAN-25 | must | 6 | — | ❌ | ❌ | ❌ |
+| Lower-accuracy warning before the first AR session | onboarding | KAN-25 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | Editor basics tips are shown once | onboarding | KAN-25 | must | 7a | — | ❌ | ❌ | ❌ |
 | Model editing tips are shown once | onboarding | KAN-25 | must | 7a | — | ❌ | ❌ | ❌ |
 | Editor tips do not block the editor | onboarding | KAN-25 | must | 7a | — | ❌ | ❌ | ❌ |
@@ -135,13 +135,13 @@
 | Catalog screens are accessible | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
 | Gallery main screen | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Designs and Scans tabs | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
-| Create actions on the main screen | gallery | KAN-28 | must | 6 | — | ❌ | ❌ | ❌ |
+| Create actions on the main screen | gallery | KAN-28 | must | 6 | — | ✅ | ✅ | ✅ |
 | Gallery item card | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
 | Grouping by date | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
-| Gallery content loading | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
-| Empty tab state | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
-| Search by name | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
-| List and grid views | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
+| Gallery content loading | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
+| Empty tab state | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
+| Search by name | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
+| List and grid views | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Open a saved design | gallery | KAN-28 | must | 11 | — | ❌ | ❌ | ❌ |
 | Open a saved scan | gallery | KAN-28 | must | 9 | — | ❌ | ❌ | ❌ |
 | Selection mode | gallery | KAN-28 | must | 3 | — | ✅ | ✅ | ✅ |
@@ -165,23 +165,23 @@
 | Scan name | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
 | Save scan on device | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
 | Saved scan content | room-scan | KAN-29 | must | 8 | — | ❌ | ❌ | ❌ |
-| New design opens the AR session | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| AR session start states | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| Start position step | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| Surroundings scan progress | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| Looking away from the scan grid | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| Exit before the session is ready | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| Ready for placement state | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
+| New design opens the AR session | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| AR session start states | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| Start position step | ar-session-setup | KAN-30 | must | 6 | — | ✅ | ✅ | ✅ |
+| Surroundings scan progress | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| Looking away from the scan grid | ar-session-setup | KAN-30 | must | 6 | — | ✅ | ✅ | ✅ |
+| Exit before the session is ready | ar-session-setup | KAN-30 | must | 6 | — | ✅ | ✅ | ✅ |
+| Ready for placement state | ar-session-setup | KAN-30 | must | 6 | — | ✅ | ✅ | ✅ |
 | Restore session start | ar-session-setup | KAN-30 | must | 11 | — | ❌ | ❌ | ❌ |
 | Plan alignment session states | ar-session-setup | KAN-30 | must | 13 | — | ❌ | ❌ | ❌ |
-| Tracking guidance hints | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
+| Tracking guidance hints | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | Limited tracking in the editor | ar-session-setup | KAN-30 | must | 7a | — | ❌ | ❌ | ❌ |
-| Start view snapshot stays private | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| Backgrounding and returning to the AR session | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| AR session failure | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
+| Start view snapshot stays private | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| Backgrounding and returning to the AR session | ar-session-setup | KAN-30 | must | 6 | — | ✅ | 🟡 | ✅ |
+| AR session failure | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | AR session failure while recording | ar-session-setup | KAN-30 | must | 10 | — | ❌ | ❌ | ❌ |
-| Screen stays on during AR design sessions | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
-| AR session hints are accessible | ar-session-setup | KAN-30 | must | 6 | — | ❌ | ❌ | ❌ |
+| Screen stays on during AR design sessions | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
+| AR session hints are accessible | ar-session-setup | KAN-30 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | Floor plan screen | floor-plan | KAN-31 | must | 9 | — | ❌ | ❌ | ❌ |
 | Floor plan loading and error states | floor-plan | KAN-31 | must | 9 | — | ❌ | ❌ | ❌ |
 | Floor plan drawing | floor-plan | KAN-31 | must | 9 | — | ❌ | ❌ | ❌ |
