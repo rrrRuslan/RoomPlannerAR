@@ -110,14 +110,15 @@ Letter spacing 0. Шрифт: `FontFamily.Default` (Compose), без `fontFamily
 | Gallery card | Дизайн/скан; список і сітка (3 колонки, 2 на великому шрифті); заглушка, pressed, відкриття, вибір. Опис: [`screens/gallery.md`](screens/gallery.md), розд. 4 | Main List `116:11315`, `116:15080`; Scans `3674:21301` |
 | Top app bar | Large title, Back/Cancel/Done, іконки Guide і More | Main List `116:11315`; Menu `87:11259` |
 | Tab + FAB | Designs/Scans, меню «Add new design / Add new scan» | bottom app bar `3670:18290` (`3666:18186`, `3744:23355`) |
-| Chip (тег-фільтр) | «Room: Kitchen ×», горизонтальний скрол | рядок чіпів вгорі екрана «Chairs» у Menu `489:13434` і Filter `489:13755` |
-| Filter sheet | Sort by, Filter, Room, Material, Colour | Filter `367:29606`, `378:30722`, `367:27653`, `367:27668`, `367:27687` |
+| Chip (тег-фільтр) | «Room: Kitchen ×», горизонтальний скрол. Опис: [`screens/catalog.md`](screens/catalog.md), п. 3.1 | рядок чіпів вгорі екрана «Chairs» у Menu `489:13434` і Filter `489:13755` |
+| Filter sheet | Filter, Room, Material, Colour («Sort by» з макета не реалізується). Опис: [`screens/catalog.md`](screens/catalog.md), розд. 5 | Filter `367:29606`, `378:30722`, `367:27653`, `367:27668`, `367:27687` |
+| Room card, Category tile, Model card | вибір, «Coming soon», не завантажено / прогрес / помилка / завантажено, заглушка. Опис: [`screens/catalog.md`](screens/catalog.md), розд. 2–4 | Menu `87:11259`, `87:13823` |
 | Іконки меблів | `fi-sr-*`, instance-и | UI-Kit `0:1`, Section `3801:20939` |
 
 Секції макетів: Main List `489:13433`, Menu `489:13434`, Filter `489:13755`, New session `489:13756`, Saved session `489:13757`, Scans `3688:19883`.
 
 ## Екрани
 Нові або доповнені екрани описані у `docs/design/screens/`. Наявність в макетах Design:
-- Є: gallery (Designs/Scans, пошук, сітка/список, вибір, видалення, empty; повний опис і відсутні в макетах стани: [`screens/gallery.md`](screens/gallery.md)), каталог і фільтри, AR-редактор (New session), Saved session, скан і Scan report.
+- Є: gallery (Designs/Scans, пошук, сітка/список, вибір, видалення, empty; повний опис і відсутні в макетах стани: [`screens/gallery.md`](screens/gallery.md)), каталог і фільтри (повний опис і відсутні в макетах стани: [`screens/catalog.md`](screens/catalog.md)), AR-редактор (New session), Saved session, скан і Scan report.
 - Немає або частково: запуск і оновлення застосунку (`launch.md`), онбординг і згода, налаштування й гайд, банери зʼєднання, стани error/offline/loading, вирівнювання за кутами, план скану з Designs. Файли в `screens/`.
 - Підготовка AR-сесії (перед AR, стартова позиція, сканування оточення, підказки трекінгу): [`screens/ar-session.md`](screens/ar-session.md). Поверхні поверх камери: `background` @75% («overlay»), тема системна.
