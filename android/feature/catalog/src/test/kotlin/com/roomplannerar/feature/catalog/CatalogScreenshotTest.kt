@@ -22,6 +22,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.data.catalog.ImageState
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -37,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 private const val SETTLE_MILLIS = 500L
+private const val NARROW = "w360dp-h800dp-xhdpi"
 private const val LONG_TITLE = "Entertainmentcentres"
 
 /**
@@ -175,6 +177,55 @@ class CatalogScreenshotTest {
         category(
             "category_cards_font",
             sampleCategory,
+            fontScale = 2f,
+        )
+
+    /** A 360dp phone, where "Contemporary" does not fit a tile with the usual text. */
+    private fun narrowNames(
+        name: String,
+        dark: Boolean = false,
+        fontScale: Float = 1f,
+    ) {
+        val named =
+            sampleCategory.copy(
+                models =
+                    sampleCategory.models
+                        .mapIndexed { index, model ->
+                            if (index == 1) model.copy(name = "Contemporary Sleek") else model
+                        }.toImmutableList(),
+            )
+        category(name, named, dark, fontScale)
+    }
+
+    @Test
+    @Config(qualifiers = NARROW)
+    fun modelCatalog_categoryModelList_wordsKeptWhole() = narrowNames("category_names_360")
+
+    @Test
+    @Config(qualifiers = NARROW)
+    fun modelCatalog_categoryModelList_wordsKeptWholeDark() = narrowNames("category_names_360_dark", dark = true)
+
+    @Test
+    @Config(qualifiers = NARROW)
+    fun modelCatalog_catalogScreensAreAccessible_wordsKeptWholeLargestFont() =
+        narrowNames("category_names_360_font", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = NARROW)
+    fun modelCatalog_catalogScreensAreAccessible_wordsKeptWholeLargestFontDark() =
+        narrowNames("category_names_360_font_dark", dark = true, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = NARROW)
+    fun modelCatalog_catalogScreensAreAccessible_filterValuesBelowLongNames() =
+        sheet(
+            "filter_main_360_font",
+            sampleSheet.copy(
+                types =
+                    sampleSheet.types
+                        .map { if (it.id == "material") it.copy(name = "Upholstery material", selected = 3) else it }
+                        .toImmutableList(),
+            ),
             fontScale = 2f,
         )
 

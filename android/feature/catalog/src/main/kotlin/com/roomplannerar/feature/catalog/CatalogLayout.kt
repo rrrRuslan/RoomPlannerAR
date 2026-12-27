@@ -25,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,11 +42,16 @@ import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.designsystem.theme.TopBarHeight
+import kotlin.math.ceil
 
 private const val TWO_COLUMNS_FONT_SCALE = 1.3f
 private const val ONE_COLUMN_FONT_SCALE = 1.6f
 private val NarrowWidth = 340.dp
 private const val COLUMNS = 3
+
+/** The text of a name plate gets smaller by these steps, in percent, to keep its words whole. */
+private val PlateTextSteps = listOf(100, 95, 90, 85, 80)
+private const val PERCENT = 100f
 
 /** Columns of both grids (catalog.md, 2.3). One column means a row: the picture at the start, the texts after it. */
 internal fun gridColumns(
@@ -130,7 +137,42 @@ private fun TopBarTitle(
     )
 }
 
-/** The name on a tile: on its tinted plate, never cut. */
+/**
+ * Draws the texts inside smaller, by one of [PlateTextSteps], when their longest word is wider than the place, so
+ * that the word is not broken (catalog.md, 2.3). Past the last step the word breaks. Lays out like a smaller font and
+ * answers intrinsic measurements the same way, so the cells of a [GridRow] stay equally high.
+ */
+internal fun Modifier.shrinkToKeepWords(): Modifier =
+    layout { measurable, constraints ->
+        val longest = measurable.minIntrinsicWidth(Constraints.Infinity)
+        val percent =
+            if (!constraints.hasBoundedWidth) {
+                PlateTextSteps.first()
+            } else {
+                PlateTextSteps.firstOrNull { longest * it / PERCENT <= constraints.maxWidth } ?: PlateTextSteps.last()
+            }
+        val scale = percent / PERCENT
+
+        fun unscaled(size: Int) = if (size == Constraints.Infinity) size else (size / scale).toInt()
+        val placeable =
+            measurable.measure(
+                Constraints(
+                    minWidth = unscaled(constraints.minWidth),
+                    maxWidth = unscaled(constraints.maxWidth),
+                    minHeight = unscaled(constraints.minHeight),
+                    maxHeight = unscaled(constraints.maxHeight),
+                ),
+            )
+        layout(ceil(placeable.width * scale).toInt(), ceil(placeable.height * scale).toInt()) {
+            placeable.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
+        }
+    }
+
+/** The name on a tile: on its tinted plate, never cut, and its words whole where they can be. */
 @Composable
 internal fun NamePlate(
     name: String,
@@ -147,19 +189,56 @@ internal fun NamePlate(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         val align = if (centered) TextAlign.Center else TextAlign.Start
-        Text(
-            text = name,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = align,
-        )
-        if (label != null) {
+        Column(
+            modifier = Modifier.shrinkToKeepWords(),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
+                text = name,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = align,
             )
+            if (label != null) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = align,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The name with its value at the end of the same line; the value goes to the line below when the two do not fit side
+ * by side without breaking a word (catalog.md, 3).
+ */
+@Composable
+internal fun NameAndValue(
+    name: @Composable () -> Unit,
+    value: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(name, value), modifier = modifier) { (names, values), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val spacing = Spacing.sm.roundToPx()
+        val width = constraints.maxWidth
+        val valueWidth = values.first().maxIntrinsicWidth(Constraints.Infinity)
+        val beside = width - valueWidth - spacing
+        val below = names.first().minIntrinsicWidth(Constraints.Infinity) > beside
+        val nameText = names.first().measure(loose.copy(maxWidth = if (below) width else beside))
+        val valueText = values.first().measure(loose)
+        val height = if (below) nameText.height + valueText.height else maxOf(nameText.height, valueText.height)
+        layout(width, height) {
+            if (below) {
+                nameText.placeRelative(0, 0)
+                valueText.placeRelative(0, nameText.height)
+            } else {
+                nameText.placeRelative(0, (height - nameText.height) / 2)
+                valueText.placeRelative(width - valueText.width, (height - valueText.height) / 2)
+            }
         }
     }
 }

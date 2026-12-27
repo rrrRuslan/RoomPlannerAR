@@ -302,21 +302,27 @@ private fun TypeRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Text(
-                text = type.name,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+            NameAndValue(
+                name = {
+                    Text(
+                        text = type.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                },
+                value = {
+                    Text(
+                        text =
+                            if (type.selected == 0) {
+                                stringResource(R.string.catalog_filter_any)
+                            } else {
+                                stringResource(R.string.catalog_count, type.selected)
+                            },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                },
                 modifier = Modifier.weight(1f),
-            )
-            Text(
-                text =
-                    if (type.selected == 0) {
-                        stringResource(R.string.catalog_filter_any)
-                    } else {
-                        stringResource(R.string.catalog_count, type.selected)
-                    },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
             )
             Icon(
                 painterResource(R.drawable.ic_catalog_chevron_right),
