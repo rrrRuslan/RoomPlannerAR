@@ -24,7 +24,7 @@
 
 ## 4. android-dev
 
-- [ ] 4.1 Модель і репозиторій каталогу на стартових даних: відкидання елементів без назви чи файлу для Android, оновлення в сеансі без втрати вибору. Перевірка: юніт-тести «Catalog content comes from launch data» і «Catalog items without required data are hidden»
+- [x] 4.1 Модель і репозиторій каталогу на стартових даних: відкидання елементів без назви чи файлу для Android, оновлення в сеансі без втрати вибору. Перевірка: юніт-тести «Catalog content comes from launch data» і «Catalog items without required data are hidden» Виконано: KAN-73, `core:data/catalog`.
 - [ ] 4.2 Екран каталогу: кімнати (активні першими, запамʼятовування за ідентифікатором, повернення до першої активної), категорії, «Coming soon», стани content/empty/offline/error з «Retry». Перевірка: Compose UI Test і Roborazzi на сценарії «Room selection», «Unavailable rooms and categories are shown as coming soon», «Catalog availability states»
 - [ ] 4.3 Екран категорії: сітка, превʼю із заглушкою й офлайн-копією, позначка завантаження, початковий тег кімнати. Перевірка: UI-тести «Category model list»
 - [ ] 4.4 Фільтр за тегами за 3.1: будь-який тег у межах типу, усі типи разом. Перевірка: юніт-тести логіки й UI-тести «Tag filtering» і «Applied tags are shown above the model grid»
