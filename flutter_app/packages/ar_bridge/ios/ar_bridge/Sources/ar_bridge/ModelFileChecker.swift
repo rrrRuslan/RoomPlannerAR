@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import ImageIO
 import RealityKit
+import UIKit
 import UniformTypeIdentifiers
 import os
 import zlib
@@ -13,8 +14,9 @@ enum ModelFileCheck: String {
   case ready
   /// The problem is in the file, so another check gives the same.
   case damaged
-  /// Nothing is known about the file: it could not be read, or the check was
-  /// cancelled.
+  /// The phone, not the file: it could not be read, its name does not end in
+  /// `.usdz`, the check was cancelled, or a texture or RealityKit failed while
+  /// the app had been in the background or the phone was short of memory.
   case notChecked
 }
 
@@ -22,16 +24,34 @@ enum ModelFileCheck: String {
 /// opens as a 3D model. First the archive (`UsdzStructure`) and the textures,
 /// whose failures RealityKit hides, then RealityKit itself.
 @MainActor
-final class ModelFileChecker {
+final class ModelFileChecker: NSObject {
   private static let log = Logger(subsystem: "com.roomplannerar.ar_bridge", category: "ModelFile")
+  /// The limit of the converter, `contracts/catalog/README.md`, E_FILE_TOO_LARGE.
+  private nonisolated static let maxBytes = 20 * 1024 * 1024
 
   private let isInBackground: () -> Bool
+  private let openInEngine: @MainActor (URL) async throws -> Void
+  private var disturbances = 0
   private var last: Task<ModelFileCheck, Never>?
   private var running: Set<Task<ModelFileCheck, Never>> = []
 
-  init(isInBackground: @escaping () -> Bool = { false }) {
+  init(
+    isInBackground: @escaping () -> Bool = { false },
+    openInEngine: @escaping @MainActor (URL) async throws -> Void = ModelFileChecker.open
+  ) {
     self.isInBackground = isInBackground
+    self.openInEngine = openInEngine
+    super.init()
+    for name in [
+      UIApplication.didEnterBackgroundNotification,
+      UIApplication.didReceiveMemoryWarningNotification,
+    ] {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(disturbed), name: name, object: nil)
+    }
   }
+
+  @objc private func disturbed() { disturbances += 1 }
 
   /// One after another. RealityKit accepts only the extension `.usdz`.
   func check(_ file: URL) async -> ModelFileCheck {
@@ -60,20 +80,15 @@ final class ModelFileChecker {
       return .notChecked
     }
     do {
-      try await Self.checkContent(file)
-      try Task.checkCancellation()
-      do {
-        try await Self.open(file)
-      } catch is DamagedModel where isInBackground() {
-        // iOS gives no GPU to an app in the background, so the file may be good.
-        Self.log.error("Model not checked: the app is in the background")
-        return .notChecked
-      }
+      try await checkContent(file)
       return .ready
     } catch let damage as DamagedModel {
       Self.log.error("Damaged model: \(damage.reason, privacy: .public)")
       return .damaged
     } catch is CancellationError {
+      return .notChecked
+    } catch let trouble as NotChecked {
+      Self.log.error("Model not checked: \(trouble.reason, privacy: .public)")
       return .notChecked
     } catch {
       // Only the kind: a message may have the path.
@@ -82,11 +97,45 @@ final class ModelFileChecker {
     }
   }
 
-  /// Not on the main actor: a non-isolated async function leaves it.
-  private nonisolated static func checkContent(_ file: URL) async throws {
+  /// The structure is our own reading, so its verdict is final. The decoders and
+  /// RealityKit do not say why they fail. A failure is damage only when it comes
+  /// twice and nothing disturbed the check: iOS gives no GPU in the background.
+  private func checkContent(_ file: URL) async throws {
+    let before = disturbances
+    let startedInBackground = isInBackground()
+    var failure: DamagedModel?
+    for _ in 1...2 {
+      // Read again too: by the second time the file may be gone.
+      let images = try await Self.images(of: file)
+      do {
+        try await Self.checkTextures(images)
+        try Task.checkCancellation()
+        return try await openInEngine(file)
+      } catch let refusal as DamagedModel {
+        guard !startedInBackground, disturbances == before else {
+          throw NotChecked(reason: "background or low memory")
+        }
+        failure = refusal
+      }
+    }
+    if let failure { throw failure }
+  }
+
+  // Not on the main actor: a non-isolated async function leaves it.
+
+  private nonisolated static func images(of file: URL) async throws -> [Data] {
+    try structure(of: file).images
+  }
+
+  nonisolated static func structure(of file: URL) throws -> UsdzStructure {
     // Mapped, not read: the system can drop the pages.
-    let structure = try UsdzStructure(Data(contentsOf: file, options: .alwaysMapped))
-    for image in structure.images {
+    let data = try Data(contentsOf: file, options: .alwaysMapped)
+    try DamagedModel.unless(data.count <= maxBytes, "too large")
+    return try UsdzStructure(data)
+  }
+
+  private nonisolated static func checkTextures(_ images: [Data]) async throws {
+    for image in images {
       try Task.checkCancellation()
       try autoreleasepool { try ModelTextures.check(image) }
     }
@@ -94,7 +143,7 @@ final class ModelFileChecker {
 
   /// RealityKit reads the file on its own queue and gives the entity on the main
   /// one; there only the finished tree is looked through.
-  private static func open(_ file: URL) async throws {
+  static func open(_ file: URL) async throws {
     let loading = Loading()
     let entity = try await withTaskCancellationHandler {
       try await loading.start(file)
@@ -114,6 +163,11 @@ final class ModelFileChecker {
   }
 }
 
+/// A failure that proves nothing about the file.
+private struct NotChecked: Error {
+  let reason: String
+}
+
 /// `Entity.loadAsync` as an async call; the async initializer needs iOS 18.
 @MainActor
 private final class Loading {
@@ -127,7 +181,7 @@ private final class Loading {
       waiting = continuation
       request = Entity.loadAsync(contentsOf: file).sink(
         receiveCompletion: { [weak self] in
-          // The file was readable a moment ago, so the problem is its content.
+          // The error does not say whether the file or the phone is the reason.
           if case .failure = $0 {
             self?.finish(.failure(DamagedModel(reason: "RealityKit cannot read it")))
           }

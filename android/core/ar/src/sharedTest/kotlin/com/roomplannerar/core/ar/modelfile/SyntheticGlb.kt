@@ -59,8 +59,8 @@ internal class SyntheticGlb(
 
     fun primitive(): JSONObject = first("meshes").getJSONArray("primitives").getJSONObject(0)
 
-    fun bytes(): ByteArray {
-        val text = json.toString().toByteArray().let { it + ByteArray(-it.size and 3) { ' '.code.toByte() } }
+    fun bytes(json: String = this.json.toString()): ByteArray {
+        val text = json.toByteArray().let { it + ByteArray(-it.size and 3) { ' '.code.toByte() } }
         val data = binary.toByteArray()
         val size = 28 + text.size + data.size
         return littleEndian(size) {

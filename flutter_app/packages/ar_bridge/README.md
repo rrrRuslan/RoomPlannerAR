@@ -35,14 +35,16 @@ The profile is one value and is not cached: read it at launch, before every entr
 | --- | --- |
 | `ready` | Keep the file; it can be inserted |
 | `damaged` | The problem is in the file: delete it, show the error with "Retry" |
-| `notChecked` | Not damage: the file could not be read, no memory, the engine did not start, or the app was in the background (iOS). Do not delete the file and do not report it as damaged; check later |
+| `notChecked` | The phone, not the file: the file could not be read, no memory, the engine did not start, or (iOS) a texture or RealityKit failed while the app had been in the background or got a memory warning. Do not publish the file, show the ordinary error with "Tap to retry", and never put it into a report or a log as a damaged file |
 
 - On iOS the name must end in `.usdz`, also for a temporary file: RealityKit refuses every other extension (`notChecked`).
 - Do not change the file until the call completes. Files are checked one after another. Dart cannot cancel a check: ignore the result.
-- Both sides check in the same order: the structure (lengths, offsets), every texture (JPEG or PNG, up to 4096 px), then the engine that will show the model: it must open the file, with a visible mesh and a size above zero on every axis.
-- The first two steps are needed because the engines do not report the problem: Filament ends the process on wrong lengths, RealityKit opens a file cut in half and leaves the textures out.
-- Only what the catalog contract allows is accepted (`contracts/catalog/README.md`).
+- Both sides check in the same order: the structure (up to 20 MB, lengths, offsets), every texture (JPEG or PNG, up to 4096 px), then the engine that will show the model: it must open the file, with a visible mesh and a size above zero on every axis.
+- The first two steps are needed because the engines do not report the problem: Filament ends the process on wrong lengths and types, RealityKit opens a file cut in half and leaves the textures out, and for one wrong number in a `.usdc` takes tens of gigabytes.
+- Only what the converter writes today is accepted (`contracts/catalog/README.md`). On Android the vertices have exactly POSITION, NORMAL and TEXCOORD_0 as floats, and textures use `texCoord` 0. Before the converter writes anything more, extend the check: installed apps would call such models damaged.
 - Android runs nothing on the main thread. On iOS only the RealityKit call and the look at the finished entity run there, the reading and decoding do not.
+- iOS repeats a failed texture or RealityKit step once; only the second refusal, with no background and no memory warning during the whole check, is `damaged`.
+- Cannot be told apart: the image decoders and the engines do not say why they fail. ImageIO, for example, gives no image and the status "complete" for wrong data too. So a rare lack of memory inside of them, without a memory warning, is `damaged`, and a good file is downloaded again.
 - Not found: small damage inside the pixels of a JPEG that still decodes. SHA-256 covers it.
 
 ### AR session of a new design

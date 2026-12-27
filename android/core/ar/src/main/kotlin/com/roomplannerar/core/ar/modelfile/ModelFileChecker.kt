@@ -13,6 +13,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
+import java.nio.file.InvalidPathException
 
 enum class ModelFileCheck {
     /** Opens as a 3D model: it can be inserted. */
@@ -22,8 +23,9 @@ enum class ModelFileCheck {
     DAMAGED,
 
     /**
-     * Nothing is known about the file: it could not be read, there was no memory, or the engine did not start. Keep
-     * the file and check again later.
+     * The phone, not the file: it could not be read (also a path that cannot be one), there was no memory for the
+     * check, or the engine did not start. Do not publish the file and show the ordinary error with "Tap to retry", but
+     * never report it as a damaged file.
      */
     NOT_CHECKED,
 }
@@ -71,6 +73,8 @@ internal class GlbFileChecker(
                     ModelFileCheck.DAMAGED
                 } catch (failure: IOException) {
                     notChecked(failure)
+                } catch (failure: InvalidPathException) {
+                    notChecked(failure)
                 } catch (failure: IllegalStateException) {
                     // CancellationException is one too, and has to go on to the caller.
                     ensureActive()
@@ -84,19 +88,20 @@ internal class GlbFileChecker(
         }
 
     private suspend fun checkAll(glb: ByteBuffer) {
-        val structure = GlbStructure.read(glb)
+        val context = currentCoroutineContext()
+        val structure = GlbStructure.read(glb, context::ensureActive)
         structure.images.forEach { image ->
-            currentCoroutineContext().ensureActive()
+            context.ensureActive()
             checkTexture(image)
         }
-        currentCoroutineContext().ensureActive()
+        context.ensureActive()
         openInEngine(glb)
     }
 
     /** Mapped, not read: the file takes no heap, and the system can drop its pages. */
     private fun map(file: File): ByteBuffer =
         FileChannel.open(file.toPath()).use { channel ->
-            if (channel.size() > Int.MAX_VALUE) throw DamagedModelException("too large")
+            need(channel.size() <= MAX_BYTES) { "too large" }
             channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size()).order(ByteOrder.LITTLE_ENDIAN)
         }
 
@@ -108,6 +113,9 @@ internal class GlbFileChecker(
 
     private companion object {
         const val TAG = "ModelFileChecker"
+
+        /** The limit of the converter, `contracts/catalog/README.md`, E_FILE_TOO_LARGE. */
+        const val MAX_BYTES = 20L * 1024 * 1024
 
         /** For the whole process: the memory of one check is up to a few tens of megabytes. */
         val oneAtATime = Mutex()

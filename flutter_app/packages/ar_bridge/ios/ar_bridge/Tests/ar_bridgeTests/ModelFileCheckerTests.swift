@@ -78,15 +78,94 @@ final class ModelFileCheckerTests: XCTestCase {
     XCTAssertEqual(renamed, .notChecked)
   }
 
-  /// There iOS gives no GPU, so RealityKit may refuse a good file.
+  /// iOS gives no GPU in the background, so RealityKit may refuse a good file.
   func test_modelCatalog_modelDownloadFailuresAreReported_engineRefusalInTheBackgroundIsNotDamage()
     async throws
   {
-    let background = ModelFileChecker(isInBackground: { true })
-    let refused = await background.check(try write(try SyntheticUsdz(size: .zero).data))
-    XCTAssertEqual(refused, .notChecked)
-    let broken = await background.check(try write(Data(count: 1_000)))
+    let file = try write(try SyntheticUsdz().data)
+    let refusal = DamagedModel(reason: "no")
+    let started = ModelFileChecker(isInBackground: { true }, openInEngine: { _ in throw refusal })
+    let first = await started.check(file)
+    XCTAssertEqual(first, .notChecked)
+
+    // The app was there during the check and is back by the time of the failure.
+    for event in [
+      UIApplication.didEnterBackgroundNotification,
+      UIApplication.didReceiveMemoryWarningNotification,
+    ] {
+      let visited = ModelFileChecker(openInEngine: { _ in
+        NotificationCenter.default.post(name: event, object: nil)
+        throw refusal
+      })
+      let second = await visited.check(file)
+      XCTAssertEqual(second, .notChecked)
+    }
+
+    // The structure needs no GPU.
+    let broken = await started.check(try write(Data(count: 1_000)))
     XCTAssertEqual(broken, .damaged)
+  }
+
+  func test_modelCatalog_modelDownloadFailuresAreReported_engineRefusalIsRepeatedOnce() async throws {
+    let file = try write(try SyntheticUsdz().data)
+    var calls = 0
+    let once = ModelFileChecker(openInEngine: { _ in
+      calls += 1
+      if calls == 1 { throw DamagedModel(reason: "no") }
+    })
+    let recovered = await once.check(file)
+    XCTAssertEqual(recovered, .ready)
+    XCTAssertEqual(calls, 2)
+
+    calls = 0
+    let always = ModelFileChecker(openInEngine: { _ in
+      calls += 1
+      throw DamagedModel(reason: "no")
+    })
+    let refused = await always.check(file)
+    XCTAssertEqual(refused, .damaged)
+    XCTAssertEqual(calls, 2)
+
+    let gone = ModelFileChecker(openInEngine: {
+      try FileManager.default.removeItem(at: $0)
+      throw DamagedModel(reason: "no")
+    })
+    let missing = await gone.check(file)
+    XCTAssertEqual(missing, .notChecked)
+  }
+
+  /// The USD library takes tens of gigabytes for such a number, and the system
+  /// ends the app, so it must not get the file.
+  func test_modelCatalog_modelDownloadFailuresAreReported_hugeCountsNeverReachTheEngine() async throws {
+    var opened = 0
+    let checker = ModelFileChecker(openInEngine: { _ in opened += 1 })
+    let model = try SyntheticUsdz()
+    let layer = model.files[0].data
+    func number(_ at: Int) -> Int { (0..<8).reduce(0) { $0 | Int(layer[at + $1]) << ($1 * 8) } }
+    let list = number(16)
+    for index in 0..<number(list) {
+      let section = number(list + 8 + index * 32 + 16)
+      for huge in [Data([0, 0, 0, 0, 1, 0, 0, 0]), Data(repeating: 0xff, count: 8)] {
+        var broken = model
+        broken.files[0].data.replaceSubrange(section..<section + 8, with: huge)
+        let result = await checker.check(try write(broken.data))
+        XCTAssertEqual(result, .damaged, "section \(index)")
+      }
+    }
+    XCTAssertEqual(opened, 0)
+  }
+
+  func test_modelCatalog_modelDownloadFailuresAreReported_fileOverTheLimitIsDamaged() async throws {
+    let limit = 20 * 1024 * 1024
+    var large = try SyntheticUsdz()
+    large.files.append(("textures/more.png", Data()))
+    let whole = large.data.count
+    large.files[2].data = Data(count: limit - whole + 1)
+    let result = await check(large.data)
+    XCTAssertEqual(result, .damaged)
+    XCTAssertThrowsError(try ModelFileChecker.structure(of: write(large.data))) {
+      XCTAssertEqual(($0 as? DamagedModel)?.reason, "too large")
+    }
   }
 
   func test_modelCatalog_modelDownloadFailuresAreReported_closedEngineStopsEveryCheck() async throws {

@@ -7,6 +7,12 @@ android {
     namespace = "com.roomplannerar.core.ar"
     // FakeArSession for the screens: testImplementation(testFixtures(project(":core:ar"))).
     testFixtures.enable = true
+
+    // One test of the glTF engine, by hand on an emulator (README.md). JUnit 3 of the platform: no new dependencies.
+    defaultConfig.testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+    useLibrary("android.test.runner")
+    useLibrary("android.test.base")
+    listOf("test", "androidTest").forEach { sourceSets.getByName(it).kotlin.directories += "src/sharedTest/kotlin" }
 }
 
 dependencies {

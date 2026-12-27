@@ -73,6 +73,16 @@ struct UsdzStructure {
 
   // MARK: USDC
 
+  /// How a section starts: numbers of items, then blocks with their size.
+  private static let sections = [
+    "TOKENS": (counts: 2, blocks: 1), "STRINGS": (counts: 1, blocks: 0),
+    "FIELDS": (counts: 1, blocks: 2), "FIELDSETS": (counts: 1, blocks: 1),
+    "PATHS": (counts: 2, blocks: 3), "SPECS": (counts: 1, blocks: 3),
+  ]
+  /// The catalog has up to a few hundred. For a wrong number the USD library
+  /// takes tens of gigabytes before it finds out, and the system ends the app.
+  private static let maxItems = 1_000_000
+
   /// All names and strings of the layer, the texture paths among them. A layer
   /// starts with "PXR-USDC", the version and the offset of the list of sections.
   private static func tokens(ofUsdc layer: Bytes) throws -> [String] {
@@ -80,24 +90,31 @@ struct UsdzStructure {
     let list = try layer.size(16)
     let count = try layer.size(list)
     try DamagedModel.unless((1...64).contains(count), "sections")
-    var tokens: Data?
+    var tokens: [String]?
     for index in 0..<count {
       let at = list + 8 + index * 32
-      let section = try layer.slice(try layer.size(at + 16), try layer.size(at + 24))
-      if try layer.slice(at, 7) == Data("TOKENS\0".utf8) { tokens = section }
+      let name = String(decoding: try layer.slice(at, 16).prefix { $0 != 0 }, as: UTF8.self)
+      let section = Bytes(data: try layer.slice(try layer.size(at + 16), try layer.size(at + 24)))
+      guard let layout = sections[name] else { continue }
+      for number in 0..<layout.counts {
+        try DamagedModel.unless(try section.size(number * 8) <= maxItems, "items of \(name)")
+      }
+      var block = layout.counts * 8
+      var blocks: [Data] = []
+      for _ in 0..<layout.blocks {
+        let size = try section.size(block)
+        blocks.append(try section.slice(block + 8, size))
+        block += 8 + size
+      }
+      if name == "TOKENS" { tokens = try strings(blocks[0], size: try section.size(8)) }
     }
     guard let tokens else { throw DamagedModel(reason: "no tokens") }
-    return try strings(Bytes(data: tokens))
+    return tokens
   }
 
-  /// Count, size, compressed size, then one LZ4 block after a zero byte. A list
-  /// longer than an LZ4 block (2 GB) is not a model of the catalog.
-  private static func strings(_ section: Bytes) throws -> [String] {
-    let size = try section.size(8)
-    let packed = try section.slice(24, try section.size(16))
-    // LZ4 packs at most 255 times: a wrong size must not take the memory.
-    try DamagedModel.unless(
-      packed.count > 1 && packed.first == 0 && size > 0 && size / 255 <= packed.count, "tokens")
+  /// One LZ4 block after a zero byte.
+  private static func strings(_ packed: Data, size: Int) throws -> [String] {
+    try DamagedModel.unless(packed.count > 1 && packed.first == 0 && size > 0, "tokens")
     var text = Data(count: size)
     let written = text.withUnsafeMutableBytes { target in
       packed.dropFirst().withUnsafeBytes { source in

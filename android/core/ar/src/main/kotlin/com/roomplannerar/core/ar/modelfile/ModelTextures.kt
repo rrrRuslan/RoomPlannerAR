@@ -13,7 +13,7 @@ internal object ModelTextures {
     private const val SAMPLE = 8
 
     /** The formats the engine can decode. */
-    private val FORMATS = setOf("image/jpeg", "image/png")
+    val FORMATS = setOf("image/jpeg", "image/png")
 
     fun check(image: ByteBuffer) {
         try {
@@ -27,7 +27,8 @@ internal object ModelTextures {
                     // Without a listener an incomplete image is an exception as well.
                 }.recycle()
         } catch (failure: IOException) {
-            // The bytes are in memory already, so this is never a reading error. Lack of memory is an Error.
+            // Not a reading error, the bytes are mapped already. No memory for the bitmap is an OutOfMemoryError and
+            // is not caught; the decoder's own lack of memory cannot be told from wrong data.
             throw DamagedModelException("texture does not decode", failure)
         }
     }

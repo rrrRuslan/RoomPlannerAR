@@ -24,7 +24,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
 
-/** Filament has no JVM version: the engine step was checked on an emulator, README.md, "Перевірка файлу моделі". */
+/** Without the engine, which has no JVM version: `src/androidTest`, [FilamentModelEngineTest]. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -104,6 +104,95 @@ class GlbFileCheckerTest {
         assertEquals(0, opened)
     }
 
+    /** Near the limits of a Long a sum would turn negative and pass. */
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_hugeNumbersNeverReachTheEngine() {
+        val huge = listOf(Long.MAX_VALUE - 3, Long.MAX_VALUE, Int.MAX_VALUE.toLong(), 1L shl 32, -4, Long.MIN_VALUE)
+        huge.forEach { number ->
+            // POSITION, NORMAL, TEXCOORD_0, indices
+            repeat(4) { index ->
+                damaged { json.getJSONArray("accessors").getJSONObject(index).put("byteOffset", number) }
+                damaged { json.getJSONArray("accessors").getJSONObject(index).put("count", number) }
+                damaged { json.getJSONArray("accessors").getJSONObject(index).put("bufferView", number) }
+                damaged { json.getJSONArray("bufferViews").getJSONObject(index).put("byteOffset", number) }
+                damaged { json.getJSONArray("bufferViews").getJSONObject(index).put("byteLength", number) }
+                damaged { json.getJSONArray("bufferViews").getJSONObject(index).put("byteStride", number) }
+            }
+            damaged { first("buffers").put("byteLength", number) }
+            damaged { primitive().put("indices", number) }
+            damaged { primitive().getJSONObject("attributes").put("NORMAL", number) }
+            damaged { first("textures").put("source", number) }
+            damaged { first("nodes").put("mesh", number) }
+            damaged { first("scenes").put("nodes", JSONArray().put(number)) }
+        }
+        // The offset alone is in the view, the last element is not.
+        repeat(4) { damaged { json.getJSONArray("accessors").getJSONObject(it).put("byteOffset", 4) } }
+        // The engine would read other indices than the checked ones.
+        damaged {
+            json.getJSONArray("accessors").getJSONObject(3).put("count", 3)
+            json.getJSONArray("bufferViews").getJSONObject(3).put("byteStride", 4)
+        }
+
+        assertEquals(0, opened)
+    }
+
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_numberOfAWrongTypeIsDamaged() {
+        listOf(0.5, "0", "x", true, JSONObject.NULL, JSONArray(), JSONObject()).forEach { value ->
+            damaged { first("accessors").put("byteOffset", value) }
+            damaged { first("accessors").put("bufferView", value) }
+            damaged { first("bufferViews").put("byteOffset", value) }
+            damaged { first("bufferViews").put("byteStride", value) }
+            damaged { primitive().put("mode", value) }
+            damaged { first("nodes").put("mesh", value) }
+            damaged { first("textures").put("source", value) }
+        }
+        damaged { first("accessors").put("max", JSONArray("""["1", 1, 1]""")) }
+        damaged { json.put("nodes", JSONObject()) }
+        // Not JSON, but org.json reads them: 0, 8 for the engine's 10, larger than a Long.
+        listOf("0x0", "010", "9223372036854775808", "00", "").forEach { damagedText("\"count\":4", "\"count\":$it") }
+        damagedText(""""mesh":0""", """"\uzzzz":0""")
+        damagedText("\"mesh\":0", "mesh:0")
+        damagedText("\"mesh\":0", "\"mesh\":0/**/")
+    }
+
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_deepJsonIsDamaged() {
+        listOf(100, 100_000).forEach { depth ->
+            damagedText(""""version":""", """"extras":${"[".repeat(depth)}${"]".repeat(depth)},"version":""")
+            damagedText(""""version":""", """"extras":${"[".repeat(depth)},"version":""")
+        }
+        val shallow = SyntheticGlb().apply { first("nodes").put("extras", JSONArray("[[[[]]]]")) }
+        assertEquals(ModelFileCheck.READY, check(shallow.bytes()))
+    }
+
+    @Test
+    fun modelCatalog_modelDownloadFailuresAreReported_fileAgainstTheCatalogContractIsDamaged() {
+        listOf("POSITION", "NORMAL", "TEXCOORD_0").forEach { name ->
+            damaged { primitive().getJSONObject("attributes").remove(name) }
+        }
+        damaged { primitive().getJSONObject("attributes").put("NORMAL", 2) } // VEC2
+        damaged { primitive().getJSONObject("attributes").put("TEXCOORD_0", 1) } // VEC3
+        // Wrong types of attributes, also of one the catalog does not have, end the process in the engine.
+        damaged { primitive().getJSONObject("attributes").put("JOINTS_0", 0) }
+        damaged {
+            val material = first("materials").getJSONObject("pbrMetallicRoughness")
+            material.getJSONObject("baseColorTexture").put("texCoord", 1)
+        }
+        listOf(0, 1, 2).forEach { index ->
+            listOf(5120, 5121, 5122, 5123, 5125).forEach { type ->
+                damaged { json.getJSONArray("accessors").getJSONObject(index).put("componentType", type) }
+            }
+        }
+        damaged { first("images").remove("mimeType") }
+        damaged { first("images").put("mimeType", "image/webp") }
+
+        val limit = 20 * 1024 * 1024
+        val whole = SyntheticGlb().bytes().size
+        assertEquals(ModelFileCheck.READY, check(SyntheticGlb().apply { fill(limit - whole) }.bytes()))
+        damaged { fill(limit - whole + 4) }
+    }
+
     @Test
     fun modelCatalog_modelDownloadFailuresAreReported_brokenTextureIsDamaged() {
         val png = SyntheticGlb.png()
@@ -149,6 +238,7 @@ class GlbFileCheckerTest {
         val missing = File(folder.root, "secret-name.glb")
 
         assertEquals(ModelFileCheck.NOT_CHECKED, checker.checkBlocking(missing))
+        assertEquals(ModelFileCheck.NOT_CHECKED, checker.checkBlocking(File("secret-name\u0000.glb")))
 
         val log = ShadowLog.getLogs().map { "${it.msg} ${it.throwable}" }
         assertTrue(log.any { "NoSuchFileException" in it })
@@ -188,6 +278,27 @@ class GlbFileCheckerTest {
         val bytes = glb.bytes()
         patch?.let { (at, value) -> value.copyInto(bytes, bytes.size - glb.binary.size() + at) }
         assertEquals("${glb.json}", ModelFileCheck.DAMAGED, check(bytes))
+    }
+
+    /** Changes the text of the JSON: [JSONObject] cannot write everything it reads. */
+    private fun damagedText(
+        old: String,
+        new: String,
+    ) {
+        val text = SyntheticGlb().json.toString()
+        assertTrue(old in text)
+        val bytes = SyntheticGlb().bytes(text.replaceFirst(old, new))
+        assertEquals(new.take(60), ModelFileCheck.DAMAGED, check(bytes))
+    }
+
+    /** More bytes that belong to the buffer. */
+    private fun SyntheticGlb.fill(size: Int) {
+        val before = json.toString().length
+        first("buffers").put("byteLength", binary.size() + size)
+        // The longer number takes place in the JSON as well.
+        val more = (json.toString().length + 3 and -4) - (before + 3 and -4)
+        first("buffers").put("byteLength", binary.size() + size - more)
+        binary.write(ByteArray(size - more))
     }
 
     private fun check(bytes: ByteArray) = checker.checkBlocking(file(bytes))
