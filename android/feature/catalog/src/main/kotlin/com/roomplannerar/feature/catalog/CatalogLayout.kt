@@ -44,7 +44,8 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.designsystem.theme.TopBarHeight
 import kotlin.math.ceil
 
-private const val TWO_COLUMNS_FONT_SCALE = 1.3f
+private const val TWO_COLUMNS_FONT_SCALE = 1.2f
+private const val LARGE_FONT_SCALE = 1.3f
 private const val ONE_COLUMN_FONT_SCALE = 1.6f
 private val NarrowWidth = 340.dp
 private const val COLUMNS = 3
@@ -64,7 +65,7 @@ internal fun gridColumns(
         else -> COLUMNS
     }
 
-internal fun isLargeFont(fontScale: Float) = fontScale > TWO_COLUMNS_FONT_SCALE
+internal fun isLargeFont(fontScale: Float) = fontScale > LARGE_FONT_SCALE
 
 /**
  * "Back", the title, the actions and the line below (catalog.md, 1.3). The title wraps and the bar grows; when one of

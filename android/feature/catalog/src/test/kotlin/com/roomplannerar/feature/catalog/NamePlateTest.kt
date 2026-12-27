@@ -141,19 +141,28 @@ class NamePlateTest {
     fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale115() = none(1.15f, Spacing.sm)
 
     @Test
-    fun modelCatalog_catalogScreensAreAccessible_modelNamesInTwoColumnsFromScale13() = none(1.3f, Spacing.sm)
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale12() = none(1.2f, Spacing.sm)
 
     @Test
-    fun modelCatalog_catalogScreensAreAccessible_twoColumnsStartAtScale13() {
-        assertEquals(3, gridColumns(1.29f, SCREEN))
-        assertEquals(2, gridColumns(1.3f, SCREEN))
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale13() = none(1.3f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale15() = none(1.5f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale16() = none(1.6f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale18() = none(1.8f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_modelNamesAtScale20() = none(2f, Spacing.sm)
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_twoColumnsStartAtScale12() {
+        assertEquals(3, gridColumns(1.19f, SCREEN))
+        assertEquals(2, gridColumns(1.2f, SCREEN))
     }
-
-    @Test
-    fun modelCatalog_catalogScreensAreAccessible_modelNamesInTwoColumns() = none(1.6f, Spacing.sm)
-
-    @Test
-    fun modelCatalog_catalogScreensAreAccessible_modelNamesInRows() = none(2f, Spacing.sm)
 
     @Test
     fun modelCatalog_roomSelection_categoryNamesKeepTheirWords() =
@@ -193,6 +202,15 @@ class NamePlateTest {
         val materialValue = composeRule.onNodeWithTag("Material value").getUnclippedBoundsInRoot()
         assertTrue(materialValue.top >= material.bottom)
         assertEquals(emptyList<String>(), layouts().filter { it.breaksAWord() }.map { it.layoutInput.text.text })
+    }
+
+    @Test
+    fun modelCatalog_catalogScreensAreAccessible_theSheetTitleAndClearAllKeepTheirWords() {
+        RuntimeEnvironment.setFontScale(2f)
+        composeRule.setContent { RoomPlannerTheme { FilterSheetContent(sampleSheet, onAction = {}) } }
+        val shown = layouts()
+        assertTrue(shown.map { it.layoutInput.text.text }.containsAll(listOf("Filter", "Clear All")))
+        assertEquals(emptyList<String>(), shown.filter { it.breaksAWord() }.map { it.layoutInput.text.text })
     }
 
     private companion object {
