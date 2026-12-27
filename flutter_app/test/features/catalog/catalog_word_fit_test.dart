@@ -131,14 +131,12 @@ void main() {
         await showEverything(tester, width);
 
         expect(find.byType(TitlePlate), findsNWidgets(74));
-        // Where even 80 % is too wide with Roboto: three columns of 360 just
-        // before they give way to two, and the list at the largest font.
+        // With Roboto only the list at the largest font is too narrow even
+        // for 80 %.
         checkPlates(
           tester,
           textScale: scale,
-          breaking: scale == 3.1 || (scale == 1.24 && width == 360)
-              ? tooLong
-              : const {},
+          breaking: scale == 3.1 ? tooLong : const {},
         );
       });
 
@@ -229,7 +227,56 @@ void main() {
     });
   }
 
-  for (final (scale, columns) in [(1.29, 3), (1.3, 2)]) {
+  // With Roboto both still fit at 360; they do not at 320. The wider font of
+  // an iPhone needs the second line at 360 already.
+  for (final (width, under) in [(360.0, false), (320.0, true)]) {
+    testWidgets('${prefix}_filterTitleAndClearAllAt${width.toInt()}', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final screens = CatalogScreens();
+      await screens.pump(tester, textScale: 3.1, width: width, height: 3000);
+      await screens.open(tester, 'Sofas');
+      await tester.tap(find.byTooltip('Filter'));
+      await settleScreens(tester);
+
+      // "Filter" is also the tooltip of the button under the sheet.
+      final title = find.text('Filter').last;
+      expect(
+        brokenWords(
+          tester.renderObject<RenderParagraph>(
+            find.descendant(of: title, matching: find.byType(RichText)),
+          ),
+        ),
+        isEmpty,
+      );
+      final clear = find.widgetWithText(TextButton, 'Clear All');
+      expect(tester.getRect(clear).top >= tester.getRect(title).bottom, under);
+      expect(tester.getSize(clear).height, greaterThanOrEqualTo(48));
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(read.indexOf('Clear All'), read.indexOf('Filter') + 1);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('${prefix}_clearAllStaysBesideTheFilterTitle', (tester) async {
+    final screens = CatalogScreens();
+    await screens.pump(tester);
+    await screens.open(tester, 'Sofas');
+    await tester.tap(find.byTooltip('Filter'));
+    await settleScreens(tester);
+
+    final title = tester.getRect(find.text('Filter').last);
+    final clear = tester.getRect(find.widgetWithText(TextButton, 'Clear All'));
+    expect(clear.left, greaterThan(title.right));
+    expect(clear.center.dy, moreOrLessEquals(title.center.dy, epsilon: 1));
+    expect(clear.right, 390 - 16);
+  });
+
+  for (final (scale, columns) in [(1.19, 3), (1.2, 2)]) {
     testWidgets('${prefix}_columnsAt${(scale * 100).round()}', (tester) async {
       late int found;
       await tester.pumpWidget(

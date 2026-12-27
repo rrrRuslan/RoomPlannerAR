@@ -170,16 +170,18 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                // "Clear All" goes under the title when both do not fit in one
+                // line: a word of the title is never broken for it.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Semantics(
-                        key: _title,
-                        header: true,
-                        child: Text(
-                          type?.name ?? l10n.catalogFilter,
-                          style: theme.textTheme.titleLarge,
-                        ),
+                    Semantics(
+                      key: _title,
+                      header: true,
+                      child: Text(
+                        type?.name ?? l10n.catalogFilter,
+                        style: theme.textTheme.titleLarge,
                       ),
                     ),
                     if (type == null)

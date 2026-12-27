@@ -108,7 +108,7 @@ class _Shrunk extends TextScaler {
 int catalogColumns(BuildContext context, double width) {
   final scale = fontScaleOf(context);
   if (scale > 1.6) return 1;
-  return scale >= 1.3 || width < 340 ? 2 : 3;
+  return scale >= 1.2 || width < 340 ? 2 : 3;
 }
 
 /// The top bar, the optional row pinned under it and the content; publishes
