@@ -108,14 +108,16 @@ Catalog buildCatalog({
 Set<Uri> referencedPictures(
   Map<String, dynamic> menu,
   Map<String, dynamic> models,
-  Map<String, dynamic> tags,
-) => {
+  Map<String, dynamic> tags, {
+  Map<String, dynamic>? guide,
+}) => {
   for (final (document, key, field) in [
     (menu, 'rooms', 'posterUrl'),
     (menu, 'rooms', 'iconUrl'),
     (menu, 'categories', 'posterUrl'),
     (models, 'models', 'previewUrl'),
     (tags, 'tags', 'iconUrl'),
+    (guide, 'topics', 'iconUrl'),
   ])
     for (final json in _list(document, key)) ?assetUrl(json[field]),
 };

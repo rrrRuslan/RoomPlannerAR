@@ -24,6 +24,9 @@ part 'catalog_image_store.g.dart';
 
 const maxImageBytes = 8 * 1024 * 1024;
 
+/// What all stored pictures may take; the oldest ones make room.
+const maxImageStoreBytes = 100 * 1024 * 1024;
+
 /// Pictures requested at once by the whole app: the server limits the
 /// requests of one address to `/api/v1/assets/`, model files included.
 const maxImageRequests = 6;
@@ -66,13 +69,18 @@ class _Request {
   late final Future<File?> file;
 }
 
-/// Previews, posters and icons kept on disk. The content behind a URL never
+/// Previews, posters and icons of the catalog and the guide kept on disk. The content behind a URL never
 /// changes (`getAsset`), so a stored copy is never requested again.
 class CatalogImageStore {
-  CatalogImageStore(this.directory, this._dio);
+  CatalogImageStore(
+    this.directory,
+    this._dio, {
+    this.maxBytes = maxImageStoreBytes,
+  });
 
   final Directory directory;
   final Dio _dio;
+  final int maxBytes;
   int _sequence = 0;
   int _requests = 0;
   final _queue = Queue<Completer<void>>();
@@ -167,14 +175,39 @@ class CatalogImageStore {
         }
       }
       final data = bytes.takeBytes();
-      if (response.statusCode != 200 || !isPicture(data)) {
+      final type = response.headers.value(Headers.contentTypeHeader) ?? '';
+      if (response.statusCode != 200 ||
+          !type.startsWith('image/') ||
+          !isPicture(data)) {
         throw const HttpException('no image');
       }
       await temporary.writeAsBytes(data, flush: true);
-      return await temporary.rename(_file(url).path);
+      final file = await temporary.rename(_file(url).path);
+      _makeRoom(keep: file);
+      return file;
     } finally {
       cancel.cancel();
       if (await temporary.exists()) await temporary.delete();
+    }
+  }
+
+  /// Removes the oldest pictures while all of them take more than [maxBytes].
+  void _makeRoom({required File keep}) {
+    try {
+      final files = [
+        for (final entity in directory.listSync())
+          if (entity is File && !entity.path.endsWith('.tmp'))
+            (file: entity, stat: entity.statSync()),
+      ]..sort((a, b) => a.stat.modified.compareTo(b.stat.modified));
+      var total = files.fold(0, (sum, f) => sum + f.stat.size);
+      for (final (:file, :stat) in files) {
+        if (total <= maxBytes) break;
+        if (file.uri.pathSegments.last == keep.uri.pathSegments.last) continue;
+        file.deleteSync();
+        total -= stat.size;
+      }
+    } on FileSystemException {
+      // Room is made after a later download.
     }
   }
 
@@ -207,16 +240,26 @@ class CatalogImageStore {
   }
 }
 
-/// The three documents that refer to pictures, when all of them are fresh.
-(Map<String, dynamic>?, Map<String, dynamic>?, Map<String, dynamic>?) _fresh(
-  LaunchSnapshot snapshot,
-) {
+/// The documents that refer to pictures: the three of the catalog when fresh,
+/// and the guide, whose icons stay while any copy of it refers to them.
+(
+  Map<String, dynamic>?,
+  Map<String, dynamic>?,
+  Map<String, dynamic>?,
+  Map<String, dynamic>?,
+)
+_referring(LaunchSnapshot snapshot) {
   Map<String, dynamic>? of(LaunchPart part) {
     final state = snapshot.part(part);
     return state.freshness == PartFreshness.fresh ? state.json : null;
   }
 
-  return (of(LaunchPart.menu), of(LaunchPart.models), of(LaunchPart.tags));
+  return (
+    of(LaunchPart.menu),
+    of(LaunchPart.models),
+    of(LaunchPart.tags),
+    snapshot.part(LaunchPart.guide).json,
+  );
 }
 
 @Riverpod(keepAlive: true, retry: noRetry)
@@ -226,9 +269,9 @@ Future<CatalogImageStore> catalogImageStore(Ref ref) async {
   final store = CatalogImageStore(directory, ref.watch(dioProvider));
   await store.cleanUp();
   // Cached data may be old: only fresh data says what is not used any more.
-  ref.listen(launchLoaderProvider.select(_fresh), (_, documents) {
-    if (documents case (final menu?, final models?, final tags?)) {
-      store.retain(referencedPictures(menu, models, tags));
+  ref.listen(launchLoaderProvider.select(_referring), (_, documents) {
+    if (documents case (final menu?, final models?, final tags?, final guide)) {
+      store.retain(referencedPictures(menu, models, tags, guide: guide));
     }
   }, fireImmediately: true);
   return store;

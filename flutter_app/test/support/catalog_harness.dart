@@ -30,6 +30,7 @@ import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart';
 
 import 'catalog_fixtures.dart';
+import 'fake_ar_bridge.dart';
 import 'fake_connectivity.dart';
 import 'launch_fixtures.dart';
 
@@ -55,7 +56,7 @@ Uint8List glb([int size = 64]) {
 
 /// The check of a model file by `ar_bridge`: `ready` unless [answer] is
 /// replaced.
-class CheckingBridge extends ArBridge {
+class CheckingBridge extends FakeArBridge {
   Future<ModelFileCheck> Function(String path) answer = (_) async =>
       ModelFileCheck.ready;
   final paths = <String>[];
@@ -97,7 +98,17 @@ class FileServer {
 
   int count(String path) => requests.where((p) => p == path).length;
 
-  static Future<void> Function(HttpRequest) body(List<int> bytes) => (r) async {
+  static Future<void> Function(HttpRequest) body(
+    List<int> bytes, {
+    String? type,
+  }) => (r) async {
+    r.response.headers.set(
+      HttpHeaders.contentTypeHeader,
+      type ??
+          (bytes.length > 4 && bytes[0] == 0x89
+              ? 'image/png'
+              : 'application/octet-stream'),
+    );
     r.response.contentLength = bytes.length;
     r.response.add(bytes);
     await r.response.close();

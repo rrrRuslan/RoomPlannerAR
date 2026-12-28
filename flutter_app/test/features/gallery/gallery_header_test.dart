@@ -53,7 +53,7 @@ void main() {
           theme: AppTheme.light(),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: GalleryScreen(onOpenComingSoon: () => guide++),
+          home: GalleryScreen(onOpenGuide: () => guide++),
         ),
       ),
     );
@@ -124,7 +124,9 @@ void main() {
     });
   }
 
-  testWidgets('gallery_galleryMainScreen_guideButtonOpensStub', (tester) async {
+  testWidgets('gallery_galleryMainScreen_guideButtonAsksForTheGuide', (
+    tester,
+  ) async {
     await pump(tester);
     await tester.tap(find.byTooltip('Open guide'));
     await tester.pump();
