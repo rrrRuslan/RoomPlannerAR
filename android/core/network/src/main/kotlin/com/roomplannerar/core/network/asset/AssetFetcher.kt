@@ -16,6 +16,8 @@ import java.io.InterruptedIOException
 sealed interface AssetResult<out T> {
     data class Ok<T>(
         val value: T,
+        /** The `Content-Type` header as sent, or null. */
+        val contentType: String? = null,
     ) : AssetResult<T>
 
     /** A status other than 200; the body is not read. */
@@ -75,7 +77,7 @@ class AssetFetcher(
                     try {
                         call.execute().use { response ->
                             if (response.code == HTTP_OK) {
-                                AssetResult.Ok(read(response.body.byteStream()))
+                                AssetResult.Ok(read(response.body.byteStream()), response.header("Content-Type"))
                             } else {
                                 AssetResult.HttpStatus(response.code, response.header("Retry-After"))
                             }

@@ -64,8 +64,10 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.OfflineState
+import com.roomplannerar.core.ui.TitleTopBar
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import com.roomplannerar.core.ui.pulse
 import kotlinx.collections.immutable.ImmutableList
 import com.roomplannerar.core.ui.R as CoreUiR
 
@@ -96,8 +98,9 @@ fun CatalogScreen(
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         var barHeight by remember { mutableStateOf(0) }
-        CatalogTopBar(
+        TitleTopBar(
             title = stringResource(R.string.catalog_title),
+            backLabel = stringResource(R.string.catalog_back),
             onBack = { onAction(CatalogAction.Back) },
             modifier = Modifier.onSizeChanged { barHeight = it.height },
         )

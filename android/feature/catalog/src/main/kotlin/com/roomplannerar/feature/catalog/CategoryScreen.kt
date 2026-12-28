@@ -47,8 +47,10 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.ui.ErrorState
 import com.roomplannerar.core.ui.MessageState
 import com.roomplannerar.core.ui.OfflineState
+import com.roomplannerar.core.ui.TitleTopBar
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import com.roomplannerar.core.ui.pulse
 import com.roomplannerar.core.ui.snackbar.AppSnackbarHost
 import kotlinx.collections.immutable.ImmutableMap
 import com.roomplannerar.core.ui.R as CoreUiR
@@ -72,8 +74,9 @@ fun CategoryScreen(
         Column(Modifier.fillMaxSize()) {
             var barHeight by remember { mutableStateOf(0) }
             Column(Modifier.onSizeChanged { barHeight = it.height }) {
-                CatalogTopBar(
+                TitleTopBar(
                     title = content?.title ?: fallbackTitle(uiState),
+                    backLabel = stringResource(R.string.catalog_back),
                     onBack = { onAction(CategoryAction.Back) },
                     status = announcement,
                     actions = {

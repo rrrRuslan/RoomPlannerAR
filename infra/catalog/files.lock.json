@@ -112,6 +112,62 @@
       },
       "sourceSha256": "ee57703e124fb4fd33d42f4d6d307f53f614afb44f761ddb94d562e562409706"
     },
+    "Images/Icons/UserGuide/add-file.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "bcba42fb484077c8f00b79743d48fb62d52deefc4505566acdf10a4ec49d8b07",
+        "sizeBytes": 1199
+      },
+      "sourceSha256": "bcba42fb484077c8f00b79743d48fb62d52deefc4505566acdf10a4ec49d8b07"
+    },
+    "Images/Icons/UserGuide/catalog.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "e7ee2faab49e47ec2a0e410fd56987f8f6a355921775c6e226511eb9f7549cfc",
+        "sizeBytes": 1201
+      },
+      "sourceSha256": "e7ee2faab49e47ec2a0e410fd56987f8f6a355921775c6e226511eb9f7549cfc"
+    },
+    "Images/Icons/UserGuide/catalogue.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "63e1757e9f09c73a15c04f80a9aef81ab17d2b514d0ea31054a02183e439063b",
+        "sizeBytes": 1472
+      },
+      "sourceSha256": "63e1757e9f09c73a15c04f80a9aef81ab17d2b514d0ea31054a02183e439063b"
+    },
+    "Images/Icons/UserGuide/edit.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "8dd17c980f509545981b99cfaba1905b379d94ba30802cae2f7e39263be87ef9",
+        "sizeBytes": 1021
+      },
+      "sourceSha256": "8dd17c980f509545981b99cfaba1905b379d94ba30802cae2f7e39263be87ef9"
+    },
+    "Images/Icons/UserGuide/file.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "dd75a1be218d730633779df39a2015822d8b7a9f67abe2c07ec44e8e59885419",
+        "sizeBytes": 1646
+      },
+      "sourceSha256": "dd75a1be218d730633779df39a2015822d8b7a9f67abe2c07ec44e8e59885419"
+    },
+    "Images/Icons/UserGuide/save.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "33d4fdf405c7bb81900bbe5693d6a93eb3b5df373ae0da4195eae89963bd9954",
+        "sizeBytes": 1386
+      },
+      "sourceSha256": "33d4fdf405c7bb81900bbe5693d6a93eb3b5df373ae0da4195eae89963bd9954"
+    },
+    "Images/Icons/UserGuide/scan.png": {
+      "file": {
+        "contentType": "image/png",
+        "sha256": "df9aabdd7fada8721ea8997bfa191e8922964451cfc4ac9f0fec1c5916c16c58",
+        "sizeBytes": 1895
+      },
+      "sourceSha256": "df9aabdd7fada8721ea8997bfa191e8922964451cfc4ac9f0fec1c5916c16c58"
+    },
     "Images/Icons/black.png": {
       "file": {
         "contentType": "image/png",
@@ -2335,6 +2391,64 @@
       "rotateY": 0,
       "sourceSha256": "2e9fb9efb9b8c404cb2a911f5eb8244baadd6625d074cbed77872fc914227b78",
       "surface": "floor"
+    }
+  },
+  "videos": {
+    "VideosForUserGuide/Task 1_.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "aa0e58bdab9f44006df796ab6d7181fb8750620605cc208ee6d554b106df0c88",
+        "sizeBytes": 2656619
+      },
+      "sourceSha256": "13a5293423851597f3145f06fb32ec7887d33c83c911919a8b4e9cafead10491"
+    },
+    "VideosForUserGuide/Task 2_.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "720474d66d9f91166326a77701aa5b6480edbb697a9854d6cbe39dfee29f9838",
+        "sizeBytes": 2757618
+      },
+      "sourceSha256": "7411e9a20aaaffd8887f73fa723fa77360cd85fb9aa61a71cd8a76177a48251e"
+    },
+    "VideosForUserGuide/Task 4_.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "3423f6aea02bcea4a5e3dee3b021aacef41d881755b8bc9e30066a81d8cc01fe",
+        "sizeBytes": 3125959
+      },
+      "sourceSha256": "d469d1fde7a50fb3fa8fb814adb2cfe3c8181b88002fdf746bde3a24a3aa1c07"
+    },
+    "VideosForUserGuide/Task 5_.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "2bae87193bc2b3d3ddb54bea59b975f12b432af817e64f3b0f9c3b5116d801db",
+        "sizeBytes": 2988831
+      },
+      "sourceSha256": "0529a3cf34f4a6cec3c1ee16cffbb52ead80c0266cd644c1c66310371974792a"
+    },
+    "VideosForUserGuide/Task 6_.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "29b438052f914c2ce5cb78382740d780ece306f4c2c199753d5496424938de28",
+        "sizeBytes": 1868790
+      },
+      "sourceSha256": "67fab131e097816790eefedb695b08b5ef4bfd6808f14dc81258f01bcd2d348d"
+    },
+    "VideosForUserGuide/Task 7_.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "2a39129e6fcae3f47323d968bc6167e71a4886cee0c0abca43ae914d74947719",
+        "sizeBytes": 2628652
+      },
+      "sourceSha256": "64f5d61981815be200201934dc9810be8c804f9a56ffaf068968c9a1ff862976"
+    },
+    "VideosForUserGuide/Task 8 trimmed.mp4": {
+      "file": {
+        "contentType": "video/mp4",
+        "sha256": "625a6205b939cdc3538d375dbc859cc8135c3d1e4540928947cb8e41a3369f31",
+        "sizeBytes": 505404
+      },
+      "sourceSha256": "625a6205b939cdc3538d375dbc859cc8135c3d1e4540928947cb8e41a3369f31"
     }
   }
 }

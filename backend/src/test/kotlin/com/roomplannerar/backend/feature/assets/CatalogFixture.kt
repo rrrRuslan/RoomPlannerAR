@@ -55,13 +55,17 @@ class CatalogFixture {
     val removed = file(6, 50, "glb", "model/gltf-binary")
     val glbVersion2 = file(7, 1200, "glb", "model/gltf-binary")
 
-    private val published = listOf(glb, usdz, preview, poster, icon, removed)
+    val video = file(8, 5000, "mp4", "video/mp4")
+    val guideIcon = file(9, 60, "png", "image/png")
+
+    private val published = listOf(glb, usdz, preview, poster, icon, removed, video, guideIcon)
 
     fun reset(
         modelVersion: Int = 1,
         android: FixtureFile = glb,
         entries: Map<String, Any> = emptyMap(),
     ) {
+        Files.deleteIfExists(catalogDir.resolve("guide.json"))
         Files.list(assetsDir).use { files -> files.forEach(Files::delete) }
         (published + android).forEach(::store)
         write("catalog-menu", mapOf("rooms" to listOf(room()), "categories" to listOf(category())))
@@ -77,6 +81,36 @@ class CatalogFixture {
         write("catalog-tags", mapOf("tagTypes" to emptyList<Any>(), "tags" to emptyList<Any>()))
         write("catalog-models", mapOf("models" to emptyList<Any>()))
         write("assets", mapOf("assets" to emptyMap<String, Any>()))
+    }
+
+    /** `guide.json` з двома темами: спільною в `designs` і лише для iOS у `scans`. */
+    fun guide(title: String = "Creating the First Session") {
+        val first =
+            mapOf(
+                "id" to "60000000-0000-4000-8000-000000000001",
+                "section" to "designs",
+                "position" to 0,
+                "title" to title,
+                "iconUrl" to guideIcon.url,
+                "videoUrl" to video.url,
+            )
+        val second =
+            mapOf(
+                "id" to "60000000-0000-4000-8000-000000000002",
+                "section" to "scans",
+                "position" to 0,
+                "title" to "Start & Scan the Room",
+                "videoUrl" to video.url,
+                "platforms" to listOf("ios"),
+            )
+        write("guide", mapOf("topics" to listOf(first, second)))
+    }
+
+    fun writeRaw(
+        name: String,
+        text: String,
+    ) {
+        Files.writeString(catalogDir.resolve("$name.json"), text)
     }
 
     fun store(file: FixtureFile) {

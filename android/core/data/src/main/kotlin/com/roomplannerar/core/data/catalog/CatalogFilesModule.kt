@@ -5,6 +5,7 @@ import android.util.Log
 import com.roomplannerar.core.data.connectivity.ApplicationScope
 import com.roomplannerar.core.data.connectivity.ConnectivityMonitor
 import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
+import com.roomplannerar.core.data.images.PictureStore
 import com.roomplannerar.core.data.launch.IoDispatcher
 import com.roomplannerar.core.network.asset.AssetFetcher
 import dagger.Module
@@ -57,14 +58,14 @@ object CatalogFilesModule {
         catalog: CatalogRepository,
         @ApplicationScope scope: CoroutineScope,
         @IoDispatcher io: CoroutineDispatcher,
-    ): CatalogImages =
-        CatalogImages(
+    ): PictureStore =
+        PictureStore(
             File(context.noBackupFilesDir, "catalog-images"),
             fetcher,
             connectivity,
             retries,
-            catalog.picturesInUse,
             scope,
             io,
+            inUse = catalog.picturesInUse,
         )
 }

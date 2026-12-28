@@ -1,7 +1,6 @@
 package com.roomplannerar.feature.catalog
 
 import androidx.lifecycle.SavedStateHandle
-import com.roomplannerar.core.data.catalog.CatalogImages
 import com.roomplannerar.core.data.catalog.CatalogRepository
 import com.roomplannerar.core.data.catalog.ModelDownloads
 import com.roomplannerar.core.data.catalog.ModelFileStore
@@ -12,6 +11,7 @@ import com.roomplannerar.core.data.connectivity.AppForegroundState
 import com.roomplannerar.core.data.connectivity.ConnectivityMonitor
 import com.roomplannerar.core.data.connectivity.ManualRetryPolicy
 import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
+import com.roomplannerar.core.data.images.PictureStore
 import com.roomplannerar.core.data.launch.LaunchData
 import com.roomplannerar.core.data.launch.LaunchSnapshot
 import com.roomplannerar.core.data.launch.PartFailure
@@ -258,14 +258,14 @@ internal class CatalogTestEnv(
             Dispatchers.IO,
         )
     private val images =
-        CatalogImages(
+        PictureStore(
             File(directory, "pictures"),
             AssetFetcher(client),
             monitor,
             ReconnectRetryCoordinator(monitor, foreground, scope),
-            repository.picturesInUse,
             scope,
             Dispatchers.IO,
+            repository.picturesInUse,
         )
 
     /** A new one stands for a new process: the files stay, the running downloads do not. */

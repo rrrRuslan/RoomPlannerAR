@@ -26,6 +26,7 @@ data class AssetFile(
                 "glb" to "model/gltf-binary",
                 "png" to "image/png",
                 "jpg" to "image/jpeg",
+                "mp4" to "video/mp4",
             )
     }
 }
