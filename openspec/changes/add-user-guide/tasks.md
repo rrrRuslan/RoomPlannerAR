@@ -27,9 +27,9 @@
 
 - [x] 4.1 Дія гайду (прихована в режимі вибору), меню з фільтрацією за платформою, невалідних тем і розділу Scans за профілем; перевірка: Compose UI-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
 - [ ] 4.2 Стани меню, «Retry» через операцію стартових даних `app-launch`, автозавантаження після відновлення зʼєднання; кеш іконок: імʼя файлу — хеш URL, лише `image/*` з лімітом розміру, обмежений обсяг з витісненням, оновлення лише валідною HTTPS-відповіддю; перевірка: тести `userGuide_guideMenuStates_*`, прогін з вимкненою мережею (adb-mcp). Android: код і тести готові; прогін на емуляторі з вимкненою мережею ще не зроблено.
-- [ ] 4.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад», пауза у фоні, звук з гучністю медіа; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*`, `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
-- [ ] 4.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
-- [ ] 4.5 Доступність і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
+- [x] 4.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад», пауза у фоні, звук з гучністю медіа; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*`, `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
+- [x] 4.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
+- [ ] 4.5 Доступність і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду. Android: доступність і тести `userGuide_guideScreensAreAccessible_*` готові, TalkBack на пристрої не перевірено; події `guide_video_*` (зріз 5) не зроблені.
 
 ## 5. flutter-dev — Flutter (iOS і Android)
 

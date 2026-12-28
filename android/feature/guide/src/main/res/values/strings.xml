@@ -7,4 +7,15 @@
   <string name="guide_empty_title">No guide topics yet</string>
   <string name="guide_empty_hint">There is nothing to show here for now.</string>
   <string name="guide_position">%1$d of %2$d</string>
+  <string name="guide_previous">Previous topic</string>
+  <string name="guide_next">Next topic</string>
+  <string name="guide_play">Play</string>
+  <string name="guide_pause">Pause</string>
+  <string name="guide_replay">Play again</string>
+  <string name="guide_full_screen">Full screen</string>
+  <string name="guide_video_label">Video: %1$s</string>
+  <string name="guide_video_playing">Playing</string>
+  <string name="guide_video_paused">Paused</string>
+  <string name="guide_video_ended">Finished</string>
+  <string name="guide_topic_announcement">%1$s, %2$d of %3$d</string>
 </resources>

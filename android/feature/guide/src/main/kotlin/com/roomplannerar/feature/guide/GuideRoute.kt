@@ -5,15 +5,20 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +33,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data object MenuDestination
 
+/** The name of the property is [TOPIC_ID_ARG]: the player reads it from its saved state. */
 @Serializable
 internal data class PlayerDestination(
     val topicId: String,
@@ -39,20 +45,29 @@ fun GuideRoute(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    GuideHost(onClose = onClose, viewModel = hiltViewModel(), modifier = modifier)
+    GuideHost(onClose = onClose, viewModel = hiltViewModel(), modifier = modifier) { hiltViewModel() }
 }
 
-/** [GuideRoute] with the view model given by the caller: tests have no Hilt graph. */
+/** The screens keep clear of the system bars themselves: the full-screen video covers them. */
+@Composable
+internal fun Modifier.guideInsets(): Modifier =
+    windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+
+/** [GuideRoute] with the view models given by the caller: tests have no Hilt graph. */
 @Composable
 internal fun GuideHost(
     onClose: () -> Unit,
     viewModel: GuideViewModel,
     modifier: Modifier = Modifier,
+    playerViewModel: @Composable (topicId: String) -> PlayerViewModel,
 ) {
     val navController = rememberNavController()
     val reduceMotion = rememberReduceMotion()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val icons = remember(viewModel) { IconLoader(viewModel.icons.asIconSource()) }
+    // The topic the player is on, and the one the menu has to give the focus of the screen reader back to.
+    var lastTopic by rememberSaveable { mutableStateOf<String?>(null) }
+    var returned by rememberSaveable { mutableStateOf<String?>(null) }
     CompositionLocalProvider(LocalIconLoader provides icons) {
         NavHost(
             navController = navController,
@@ -66,44 +81,42 @@ internal fun GuideHost(
                     viewModel.onShown()
                     onPauseOrDispose {}
                 }
+                LaunchedEffect(Unit) {
+                    if (lastTopic != null) returned = lastTopic
+                    lastTopic = null
+                }
                 BackHandler(onBack = onClose)
-                GuideScreen(state, onAction = { action ->
-                    when (action) {
-                        GuideAction.Back -> {
-                            onClose()
-                        }
+                GuideScreen(
+                    uiState = state,
+                    onAction = { action ->
+                        when (action) {
+                            GuideAction.Back -> {
+                                onClose()
+                            }
 
-                        is GuideAction.OpenTopic -> {
-                            // A second tap during the transition opens nothing more.
-                            if (navController.currentDestination?.hasRoute<MenuDestination>() == true) {
-                                navController.navigate(PlayerDestination(action.topicId))
+                            is GuideAction.OpenTopic -> {
+                                // A second tap during the transition opens nothing more.
+                                if (navController.currentDestination?.hasRoute<MenuDestination>() == true) {
+                                    navController.navigate(PlayerDestination(action.topicId))
+                                }
+                            }
+
+                            GuideAction.Retry -> {
+                                viewModel.onAction(action)
                             }
                         }
-
-                        GuideAction.Retry -> {
-                            viewModel.onAction(action)
-                        }
-                    }
-                })
+                    },
+                    modifier = Modifier.guideInsets(),
+                    focusTopic = returned,
+                    onFocused = { returned = null },
+                )
             }
             composable<PlayerDestination> { entry ->
-                val topicId = entry.toRoute<PlayerDestination>().topicId
-                val back: () -> Unit = { navController.popBackStack(MenuDestination, inclusive = false) }
-                // The open player keeps the topics it was opened with: new content changes the menu only.
-                var page by remember { mutableStateOf(state.playerAt(topicId)) }
-                LaunchedEffect(state) {
-                    if (page == null) {
-                        page = state.playerAt(topicId)
-                        // Restored after the process died, and the topic is not to be had.
-                        if (page == null && state.isSettled) back()
-                    }
-                }
-                when (val shown = page) {
-                    // Never a bare screen: "Back" is there while the topics are read.
-                    null -> GuideScaffold(stringResource(R.string.guide_title), back) {}
-
-                    else -> PlayerScreen(shown, onBack = back)
-                }
+                PlayerRoute(
+                    viewModel = playerViewModel(entry.toRoute<PlayerDestination>().topicId),
+                    onBack = { navController.popBackStack(MenuDestination, inclusive = false) },
+                    onTopic = { lastTopic = it },
+                )
             }
         }
     }

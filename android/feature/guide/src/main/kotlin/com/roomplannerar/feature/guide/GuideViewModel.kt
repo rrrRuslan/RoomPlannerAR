@@ -38,11 +38,8 @@ class GuideViewModel
         /** "Retry" without a connection is being handled: the screen stays offline through it. */
         private val retryingOffline = MutableStateFlow(false)
 
-        /**
-         * Null until the device profile is read once. Only true offers the Scans section: an unknown profile shows
-         * none.
-         */
-        private val scans = MutableStateFlow<Boolean?>(null)
+        /** False until the device profile confirms the scans mode: an unknown profile shows no Scans section. */
+        private val scans = MutableStateFlow(false)
         private var check: Job? = null
 
         val uiState: StateFlow<GuideUiState> =
@@ -85,7 +82,7 @@ class GuideViewModel
         }
 
         private fun checkScans() {
-            if (scans.value == true || check?.isActive == true) return
+            if (scans.value || check?.isActive == true) return
             check = viewModelScope.launch { scans.value = capabilities.check().scansAvailable }
         }
 
@@ -93,7 +90,7 @@ class GuideViewModel
             state: GuideState,
             hint: Boolean,
             retrying: Boolean,
-            scansAvailable: Boolean?,
+            scansAvailable: Boolean,
         ): GuideUiState =
             when {
                 retrying -> GuideUiState.Offline(stillOffline = true)
@@ -112,20 +109,15 @@ class GuideViewModel
 
         private fun content(
             state: GuideState.Content,
-            scansAvailable: Boolean?,
+            scansAvailable: Boolean,
         ): GuideUiState {
             val sections =
                 state.topics
-                    .filter { scansAvailable == true || it.section != GuideSection.Scans }
+                    .filter { scansAvailable || it.section != GuideSection.Scans }
                     .groupBy { it.section }
                     .map { (section, topics) ->
                         SectionUi(section, topics.map { TopicUi(it.id, it.title, it.iconUrl) }.toImmutableList())
                     }
-            val pending = scansAvailable == null
-            return if (sections.isEmpty()) {
-                GuideUiState.Empty(pending)
-            } else {
-                GuideUiState.Content(sections.toImmutableList(), pending)
-            }
+            return if (sections.isEmpty()) GuideUiState.Empty else GuideUiState.Content(sections.toImmutableList())
         }
     }

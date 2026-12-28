@@ -34,6 +34,18 @@ sealed interface AssetResult<out T> {
 }
 
 /**
+ * The client of the files whose URL a launch document gives (ADR-002): no HTTP cache and no redirects. The video
+ * player of the guide reads through it too.
+ */
+fun assetClient(client: OkHttpClient): OkHttpClient =
+    client
+        .newBuilder()
+        .cache(null)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
+/**
  * Downloads a file by the URL given in the catalog, as is (contract, `getAsset`: the client does not build the path).
  * No HTTP cache (the caller keeps the single copy) and no redirects. Cancelling the coroutine aborts the transfer,
  * and the call returns only after [read] has finished.
@@ -42,13 +54,7 @@ class AssetFetcher(
     client: OkHttpClient,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val client =
-        client
-            .newBuilder()
-            .cache(null)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .build()
+    private val client = assetClient(client)
 
     suspend fun <T> fetch(
         url: String,

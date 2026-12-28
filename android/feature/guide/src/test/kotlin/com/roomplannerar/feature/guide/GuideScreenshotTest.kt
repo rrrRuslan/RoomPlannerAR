@@ -156,13 +156,7 @@ class GuideScreenshotTest {
     fun userGuide_guideMenuStates_errorDark() = menu("guide_error_dark", GuideUiState.Error, dark = true)
 
     @Test
-    fun userGuide_guideMenuStates_empty() = menu("guide_empty", GuideUiState.Empty())
-
-    @Test
-    fun userGuide_guidePlayerNavigation_pageOfATopic() {
-        show(dark = false, fontScale = 1f) { PlayerScreen(samplePlayer, onBack = {}) }
-        composeRule.onRoot().captureRoboImage("src/test/snapshots/guide_player_page.png")
-    }
+    fun userGuide_guideMenuStates_empty() = menu("guide_empty", GuideUiState.Empty)
 
     @Test
     @Config(qualifiers = NARROW)

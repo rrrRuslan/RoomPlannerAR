@@ -19,7 +19,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | `core/ar` | публічний AR API (заглушка: сесія, трекінг, доступність ARCore), тимчасова `RoomModel` (схема — KAN-51) |
 | `feature/launch` | запуск застосунку: splash, завантаження, помилка, офлайн, примусове й мʼяке оновлення, оверлей примусового оновлення в сеансі; шов `PostLaunchRouter` для онбордингу |
 | `feature/catalog` | каталог моделей: кімнати й категорії, сітка категорії, фільтр за тегами, режим заміни; вхід `CatalogRoute` |
-| `feature/guide` | гайд користувача: меню тем за розділами та сторінка теми; вхід `GuideRoute` |
+| `feature/guide` | гайд користувача: меню тем за розділами та відеоплеєр; вхід `GuideRoute` |
 | `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
 | `build-logic` | convention plugins |
 
@@ -58,4 +58,5 @@ Analytics і Crashlytics (ADR-009) додаються зміною `analytics`; 
 - Картинки: не більше 6 запитів одночасно (ліміти бекенда на `/api/v1/assets/`), після 429/503 одна повторна спроба за `Retry-After`; після свіжих стартових даних копії, на які каталог не посилається, видаляються. Вибрана кімната: `noBackupFilesDir/catalog/selected-room`.
 - Файли картинок за URL (превʼю й постери каталогу, іконки гайду) тримає один `PictureStore` (`core:data/images`), по екземпляру на каталог. Іконки гайду: `noBackupFilesDir/guide-icons`, лише `image/*`, до 512 КБ на файл і 4 МБ разом, понад ліміт витісняється найдавніше запитана.
 - Зміст гайду (`core:data/guide`) читається зі стартових даних; власних запитів і власного автоповтору немає, «Retry» перезапускає операцію `app-launch`.
+- Відео гайду (`feature:guide`): `PlayerViewModel` тримає таймери й стани, саме відео за інтерфейсом `VideoPlayer` (`Media3VideoPlayer`, ExoPlayer). Потрібні лише `media3-exoplayer`, `media3-ui`, `media3-datasource-okhttp`; читається тільки MP4 тим самим клієнтом без редиректів, що й інші файли за URL (`assetClient`), на диск не зберігається. Гайд сам відступає від системних панелей: повноекранне відео їх накриває.
 - Схема Room v1 (`designs`) тимчасова, її замінює `design-persistence`.

@@ -1,5 +1,6 @@
 package com.roomplannerar.feature.guide
 
+import androidx.lifecycle.SavedStateHandle
 import com.roomplannerar.core.ar.capability.ArSupport
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
@@ -20,11 +21,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import okhttp3.OkHttpClient
 import java.io.File
+import kotlin.time.TimeSource
 
 private const val HOST = "https://api.roomplannerar.invalid"
 
@@ -120,6 +124,24 @@ internal class GuideTestEnv(
             connectivity,
             icons,
         )
+
+    /** The videos of the players opened, newest last. */
+    val players = mutableListOf<FakeVideoPlayer>()
+
+    /** [scheduler] is the clock of a test on virtual time. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun playerViewModel(
+        savedState: SavedStateHandle,
+        scheduler: TestCoroutineScheduler? = null,
+    ) = PlayerViewModel(
+        savedState,
+        repository,
+        connectivity,
+        { FakeVideoPlayer().also { players += it } },
+        scheduler?.timeSource ?: TimeSource.Monotonic,
+    )
+
+    fun playerViewModel(topicId: String) = playerViewModel(SavedStateHandle(mapOf(TOPIC_ID_ARG to topicId)))
 
     override fun close() = scope.cancel()
 }

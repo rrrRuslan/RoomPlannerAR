@@ -57,8 +57,6 @@ class GuideViewModelTest {
             val viewModel = env.viewModel()
             viewModel.uiState.test {
                 assertEquals(listOf(GuideSection.Designs), latest().sections())
-                assertEquals(null, viewModel.uiState.value.playerAt(topicId(3)))
-
                 env.profile = DeviceCapabilityProfile(ArSupport.SUPPORTED)
                 viewModel.onShown() // the menu is shown again
 
@@ -73,10 +71,10 @@ class GuideViewModelTest {
         runTest {
             val env = env(guideSnapshot(listOf(topicJson(3, "Corner capture", section = "scans"))))
             env.profile = DeviceCapabilityProfile(ArSupport.UNSUPPORTED)
-            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty(), latest()) }
+            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty, latest()) }
             env.data.snapshot.value = guideSnapshot(emptyList())
             env.profile = DeviceCapabilityProfile(ArSupport.SUPPORTED)
-            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty(), latest()) }
+            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty, latest()) }
         }
 
     @Test
@@ -153,8 +151,7 @@ class GuideViewModelTest {
             val env = env()
             val viewModel = env.viewModel()
             viewModel.uiState.test {
-                val opened = latest().playerAt(topicId(2))
-                assertEquals(PlayerUiState(GuideSection.Designs, "Saving and restoring a design", 2, 2), opened)
+                assertEquals(2, (latest() as GuideUiState.Content).sections.size)
 
                 env.data.snapshot.value = guideSnapshot(listOf(topicJson(9, "New topic")))
 

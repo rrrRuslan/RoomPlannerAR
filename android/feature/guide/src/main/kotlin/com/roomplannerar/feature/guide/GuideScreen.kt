@@ -2,6 +2,7 @@ package com.roomplannerar.feature.guide
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +17,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -62,6 +68,9 @@ fun GuideScreen(
     uiState: GuideUiState,
     onAction: (GuideAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** The topic to put the focus of the screen reader on: the one the player was left on. */
+    focusTopic: String? = null,
+    onFocused: () -> Unit = {},
 ) {
     GuideScaffold(stringResource(R.string.guide_title), { onAction(GuideAction.Back) }, modifier) {
         when (uiState) {
@@ -80,7 +89,7 @@ fun GuideScreen(
                 ErrorState(onRetry = { onAction(GuideAction.Retry) })
             }
 
-            is GuideUiState.Empty -> {
+            GuideUiState.Empty -> {
                 MessageState(
                     title = stringResource(R.string.guide_empty_title),
                     message = stringResource(R.string.guide_empty_hint),
@@ -89,7 +98,7 @@ fun GuideScreen(
             }
 
             is GuideUiState.Content -> {
-                Topics(uiState, onAction)
+                Topics(uiState, onAction, focusTopic, onFocused)
             }
         }
     }
@@ -101,6 +110,8 @@ internal fun GuideScaffold(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Over a video the banner is dark in both themes. */
+    overMedia: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -111,7 +122,7 @@ internal fun GuideScaffold(
             onBack = onBack,
             modifier = Modifier.onSizeChanged { barHeight = it.height },
         )
-        PublishTopBannerInset(with(LocalDensity.current) { barHeight.toDp() })
+        PublishTopBannerInset(with(LocalDensity.current) { barHeight.toDp() }, overMedia = overMedia)
         Box(Modifier.fillMaxSize()) { content() }
     }
 }
@@ -121,8 +132,25 @@ internal fun GuideScaffold(
 private fun Topics(
     state: GuideUiState.Content,
     onAction: (GuideAction) -> Unit,
+    focusTopic: String?,
+    onFocused: () -> Unit,
 ) {
+    val list = rememberLazyListState()
+    val focus = remember { FocusRequester() }
+    // Only with a screen reader or a switch: for a touch user a focused row would be a highlight out of nowhere.
+    val target = focusTopic.takeIf { rememberScreenReaderOn() }
+    LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        val index = state.itemIndexOf(target)
+        if (index >= 0) {
+            if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) list.scrollToItem(index)
+            withFrameNanos {}
+            focus.requestFocus()
+        }
+        onFocused()
+    }
     LazyColumn(
+        state = list,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -136,10 +164,25 @@ private fun Topics(
                 )
             }
             items(section.topics, key = { it.id }) { topic ->
-                TopicRow(topic) { onAction(GuideAction.OpenTopic(topic.id)) }
+                // The focus target stays once given: removing it would drop the focus again.
+                var focused by remember { mutableStateOf(false) }
+                if (topic.id == target) focused = true
+                val focusable = if (focused) Modifier.focusRequester(focus).focusable() else Modifier
+                TopicRow(topic, focusable) { onAction(GuideAction.OpenTopic(topic.id)) }
             }
         }
     }
+}
+
+/** The place in the list: a title before the topics of each section. */
+private fun GuideUiState.Content.itemIndexOf(topicId: String): Int {
+    var index = 0
+    sections.forEach { section ->
+        val topic = section.topics.indexOfFirst { it.id == topicId }
+        if (topic >= 0) return index + 1 + topic
+        index += 1 + section.topics.size
+    }
+    return -1
 }
 
 @Composable
@@ -168,10 +211,11 @@ private fun SectionTitle(
 @Composable
 private fun TopicRow(
     topic: TopicUi,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val row =
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceVariant)

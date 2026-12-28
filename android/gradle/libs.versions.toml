@@ -32,6 +32,7 @@ jacoco = "0.8.16"
 openapiGenerator = "7.14.0"
 lottie = "6.7.1"
 splashscreen = "1.2.0"
+media3 = "1.11.2"
 
 [libraries]
 # Build logic (compileOnly in build-logic)
@@ -83,6 +84,11 @@ hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.re
 
 # Splash animation (official Airbnb library, Lottie file of the old app, KAN-64)
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
+
+# Video of the user guide (KAN-95): only these modules.
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-datasource-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" }
+media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 
 # Network
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
