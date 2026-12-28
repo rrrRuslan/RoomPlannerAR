@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:ar_bridge/ar_bridge.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/features/catalog/data/model_downloader.dart';
@@ -83,16 +87,15 @@ class FullDisk implements PartSink {
   Future<void> close() => _inner.close();
 }
 
-/// Holds every check until the test answers it.
-class GatedVerifier implements ModelFileVerifier {
-  final checks = <Completer<bool>>[];
-
-  @override
-  Future<bool> isModel(File file, ModelFormat format) {
-    final check = Completer<bool>();
+/// Holds every check of [h] until the test answers it.
+List<Completer<ModelFileCheck>> gateChecks(CatalogHarness h) {
+  final checks = <Completer<ModelFileCheck>>[];
+  h.bridge.answer = (_) {
+    final check = Completer<ModelFileCheck>();
     checks.add(check);
     return check.future;
-  }
+  };
+  return checks;
 }
 
 CatalogHarness fullDiskHarness() {
@@ -102,7 +105,7 @@ CatalogHarness fullDiskHarness() {
       modelDownloaderProvider.overrideWith(
         (ref) => ModelDownloader(
           h.dio,
-          const HeaderModelFileVerifier(),
+          (_) async => ModelFileCheck.ready,
           openSink: (file) async => FullDisk(await FileSink.open(file)),
         ),
       ),
@@ -333,10 +336,160 @@ void main() {
     expect(h.insertion.inserted, isEmpty);
   }
 
-  test(
-    'modelCatalog_modelDownloadFailuresAreReported_downloadedFileCannotBeOpenedAsAModel',
-    () => corrupted(() => served(1, bytes: List.filled(40, 7))),
-  );
+  const failures = 'modelCatalog_modelDownloadFailuresAreReported';
+
+  test('${failures}_downloadedFileCannotBeOpenedAsAModel', () async {
+    final h = CatalogHarness();
+    h.bridge.answer = (_) async => ModelFileCheck.damaged;
+    final model = served(1);
+
+    await h.downloads.select(h.openList(chairs), model);
+    await idle(h);
+
+    expect(
+      h.state.status(model.id),
+      const ModelCardStatus.failed(DownloadFailure.fileCorrupted),
+    );
+    expect(h.files(), isEmpty);
+    expect(h.insertion.inserted, isEmpty);
+  });
+
+  test('${failures}_fileTheDeviceCouldNotCheckIsNotKept', () async {
+    final logged = <String>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => logged.add(message!);
+    addTearDown(() => debugPrint = print);
+    final h = CatalogHarness();
+    h.bridge.answer = (_) async => ModelFileCheck.notChecked;
+    final list = h.openList(chairs);
+    final model = served(1);
+
+    await h.downloads.select(list, model);
+    await idle(h);
+
+    expect(
+      h.state.status(model.id),
+      const ModelCardStatus.failed(DownloadFailure.notChecked),
+    );
+    expect(h.files(), isEmpty);
+    expect(h.insertion.inserted, isEmpty);
+    expect(logged, ['model download failed: notChecked']);
+
+    // "Tap to retry": the file is loaded and checked again.
+    h.bridge.answer = (_) async => ModelFileCheck.ready;
+    await h.downloads.select(list, model);
+    await idle(h);
+
+    expect(server.count('/1'), 2);
+    expect(h.insertion.ids, [model.id]);
+    expect(h.files(), [stored(model)]);
+  });
+
+  for (final result in [ModelFileCheck.damaged, ModelFileCheck.notChecked]) {
+    test(
+      '${failures}_updateWithAFile${result.name}KeepsTheStoredOne',
+      () async {
+        final h = CatalogHarness();
+        await seed(h, 1);
+        h.bridge.answer = (_) async => result;
+
+        await h.downloads.select(h.openList(chairs), served(1, version: 2));
+        await idle(h);
+
+        expect(h.insertion.inserted.single.version, 1);
+        expect(h.files(), ['${id(1)}_1.glb']);
+        expect(h.state.failed, isEmpty);
+      },
+    );
+  }
+
+  const firstDownload = 'modelCatalog_modelIsDownloadedOnFirstSelection';
+
+  for (final (platform, format) in [
+    (AppPlatform.android, ModelFormat.glb),
+    (AppPlatform.ios, ModelFormat.usdz),
+  ]) {
+    test(
+      '${firstDownload}_${platform.name}ChecksAFileNamed${format.name}',
+      () async {
+        final h = CatalogHarness(platform: platform);
+        final base = served(1);
+        final model = base.copyWith(file: base.file.copyWith(format: format));
+        var existed = false;
+        h.bridge.answer = (path) async {
+          existed = File(path).existsSync();
+          return ModelFileCheck.ready;
+        };
+
+        await h.downloads.select(h.openList(chairs), model);
+        await idle(h);
+
+        // RealityKit refuses every other extension, also for a temporary file.
+        expect(h.bridge.paths.single, endsWith('.${format.name}'));
+        expect(h.bridge.paths.single, contains('/tmp/'));
+        expect(existed, isTrue);
+        expect(h.files(), ['${model.id}_1.${format.name}']);
+      },
+    );
+  }
+
+  for (final result in ModelFileCheck.values) {
+    test('${firstDownload}_cancelledWhileCheckedAs${result.name}', () async {
+      final h = CatalogHarness();
+      final checks = gateChecks(h);
+      final list = h.openList(chairs);
+      final first = served(1);
+      final second = served(2);
+      await h.downloads.select(list, first);
+      await until(() => checks.length == 1);
+
+      await h.downloads.select(list, second);
+      expect(h.state.status(first.id), const ModelCardStatus.notDownloaded());
+      checks.first.complete(result);
+      await until(() => checks.length == 2);
+      checks.last.complete(ModelFileCheck.ready);
+      await idle(h);
+
+      expect(h.state.failed, isEmpty);
+      expect(h.insertion.ids, [second.id]);
+      expect(h.files(), [stored(second)]);
+      expect(h.state.status(first.id), const ModelCardStatus.notDownloaded());
+    });
+  }
+
+  const wiring = {
+    'ready': ModelFileCheck.ready,
+    'damaged': ModelFileCheck.damaged,
+    'notChecked': ModelFileCheck.notChecked,
+    'somethingElse': ModelFileCheck.notChecked,
+    null: ModelFileCheck.notChecked,
+  };
+  for (final MapEntry(key: answer, value: expected) in wiring.entries) {
+    test(
+      '${firstDownload}_nativeCheckAnswers${answer ?? 'WithAnError'}',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        const channel = MethodChannel(ArBridgeChannels.methods);
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final calls = <MethodCall>[];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (answer == null) throw PlatformException(code: 'failed');
+          return answer;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final check = container.read(modelFileVerifierProvider);
+
+        expect(await check(File('/models/tmp/model.usdz')), expected);
+        expect(calls.single.method, ArBridgeMethods.checkModelFile);
+        expect(calls.single.arguments, '/models/tmp/model.usdz');
+      },
+    );
+  }
 
   test(
     'modelCatalog_modelDownloadFailuresAreReported_wrongChecksum',
@@ -668,15 +821,13 @@ void main() {
   const firstSelection = 'modelCatalog_modelIsDownloadedOnFirstSelection';
 
   test('${firstSelection}_newSelectionWhileTheFileIsBeingChecked', () async {
-    final verifier = GatedVerifier();
-    final h = CatalogHarness(
-      overrides: [modelFileVerifierProvider.overrideWithValue(verifier)],
-    );
+    final h = CatalogHarness();
+    final checks = gateChecks(h);
     final list = h.openList(chairs);
     final first = served(1);
     final second = served(2);
     await h.downloads.select(list, first);
-    await until(() => verifier.checks.length == 1);
+    await until(() => checks.length == 1);
 
     await h.downloads.select(list, second);
     await settle();
@@ -684,10 +835,10 @@ void main() {
     expect(server.count('/2'), 0);
     expect(h.files(), hasLength(1));
 
-    verifier.checks.first.complete(true);
-    await until(() => verifier.checks.length == 2);
+    checks.first.complete(ModelFileCheck.ready);
+    await until(() => checks.length == 2);
     expect(h.files(), hasLength(1), reason: 'the first file is gone');
-    verifier.checks.last.complete(true);
+    checks.last.complete(ModelFileCheck.ready);
     await idle(h);
 
     expect(h.insertion.ids, [second.id]);
@@ -822,7 +973,7 @@ void main() {
   });
 
   test('modelCatalog_catalogItemsWithoutRequiredDataAreHidden_usdzFromTheCatalogToTheScene', () async {
-    final file = usdz();
+    final file = glb(); // Any bytes: the check of a 3D model is a fake.
     final models = modelsJson(
       models: [
         modelJson(101, chairs, tags: [tKitchen])
@@ -855,5 +1006,6 @@ void main() {
 
     expect(h.insertion.inserted.single.file.path, endsWith('_1.usdz'));
     expect(h.insertion.inserted.single.file.readAsBytesSync(), file);
+    expect(h.bridge.paths.single, endsWith('.usdz'));
   });
 }
