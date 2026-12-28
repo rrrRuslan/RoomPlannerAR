@@ -1,4 +1,4 @@
-"""The human-written catalog description (contracts/catalog/README.md, section 1)."""
+"""The human-written description of the catalog and the guide (contracts/catalog/README.md, 1)."""
 
 import json
 import re
@@ -7,6 +7,8 @@ from pathlib import Path
 ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 KEY = re.compile(r"[a-z0-9-]+")
 SURFACES = ("floor", "wall", "ceiling")
+SECTIONS = ("designs", "scans")
+OPTIONAL_FILE = "guide.json"
 
 
 def text(limit):
@@ -49,11 +51,15 @@ LISTS = {
                 "canBePlacedOnItem": is_bool, "source": is_path},
                {"rotateY": lambda v: type(v) is int and v in (0, 90, 180, 270),
                 "preview": is_path}),
+    "topics": ("guide.json", 200,
+               {"title": text(120), "section": lambda v: v in SECTIONS, "published": is_bool,
+                "video": is_path},
+               {"icon": is_path, "platforms": lambda v: v in (["ios"], ["android"])}),
 }
 MAX_PUBLISHED_MODELS = 1000
 # Fields that name an image and the longest side allowed for it.
 IMAGE_FIELDS = {"rooms": {"poster": 1024, "icon": 128}, "categories": {"poster": 512},
-                "tags": {"icon": 128}, "models": {"preview": 512}}
+                "tags": {"icon": 128}, "models": {"preview": 512}, "topics": {"icon": 128}}
 
 
 def load(directory, errors):
@@ -63,6 +69,8 @@ def load(directory, errors):
     files = {}
     for filename in dict.fromkeys(spec[0] for spec in LISTS.values()):
         names = [n for n, spec in LISTS.items() if spec[0] == filename]
+        if filename == OPTIONAL_FILE and not (directory / filename).exists():
+            continue
         try:
             data = json.loads((directory / filename).read_text("utf-8"))
         except (OSError, ValueError) as e:
@@ -138,14 +146,18 @@ def _check_links(result, errors):
                        "canHoldItems і canBePlacedOnItem лише для floor")
     if sum(m["published"] for m in result["models"]) > MAX_PUBLISHED_MODELS:
         errors.add("E_SOURCE_INVALID", "models", f"понад {MAX_PUBLISHED_MODELS} опублікованих")
+    # The onboarding intro video is the first published topic of `designs`: same on every device.
+    intro = next((t for t in result["topics"] if t["published"] and t["section"] == "designs"), None)
+    if intro and "platforms" in intro:
+        errors.add("E_SOURCE_INVALID", intro["key"], "вступна тема не може мати platforms")
 
 
 def image_paths(catalog):
-    """{path: longest side allowed} of the images that the published catalog shows."""
+    """{path: longest side allowed} of the images that the published content shows."""
     paths = {}
     for name, fields in IMAGE_FIELDS.items():
         for item in catalog[name]:
-            if name == "models" and not item["published"]:
+            if not item.get("published", True):
                 continue
             for field, side in fields.items():
                 if field in item:

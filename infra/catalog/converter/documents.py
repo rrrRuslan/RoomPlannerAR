@@ -10,14 +10,14 @@ import source
 from common import Errors, UsageError, dump_json, read_lock, sha256_file
 
 NAMESPACE = uuid.UUID("51ebadb9-1837-4534-9cd2-b18aa0c184e6")
-FILE_NAME = re.compile(r"[0-9a-f]{64}\.(usdz|glb|png|jpg)")
+FILE_NAME = re.compile(r"[0-9a-f]{64}\.(usdz|glb|png|jpg|mp4)")
 
 
 def asset_id(name):
     return str(uuid.uuid5(NAMESPACE, name))
 
 
-def build(catalog, lock, errors):
+def build(catalog, lock, errors, guide=False):
     """{file name: document} for the backend; reports what the lock is missing."""
     assets = {}
     ids = {name: {i["key"]: i["id"] for i in items} for name, items in catalog.items()}
@@ -77,8 +77,27 @@ def build(catalog, lock, errors):
                        "categoryId": ids["categories"][item["category"]],
                        "tagIds": [ids["tags"][k] for k in item["tags"]],
                        "placement": placement, "dimensions": entry["dimensions"], "files": files})
+    topics, positions = [], {}
+    for item in catalog["topics"]:
+        if not item["published"]:
+            continue
+        entry = lock["videos"].get(item["video"])
+        if not entry:
+            errors.add("E_LOCK_STALE", item["video"], "немає в lock: запустіть convert")
+            continue
+        position = positions.get(item["section"], 0)
+        positions[item["section"]] = position + 1
+        topic = {"id": item["id"], "section": item["section"], "position": position,
+                 "title": item["title"]}
+        image(item, "icon", topic, "iconUrl")
+        file = entry["file"]
+        topic["videoUrl"] = add(f"video/{file['sha256']}", "mp4", file, file["contentType"])
+        if "platforms" in item:
+            topic["platforms"] = item["platforms"]
+        topics.append(topic)
     tag_types = [{f: t[f] for f in ("id", "name", "isRoom")} for t in catalog["tagTypes"]]
-    return {"catalog-menu.json": {"rooms": rooms, "categories": categories},
+    documents = {"guide.json": {"topics": topics}} if guide else {}
+    return {**documents, "catalog-menu.json": {"rooms": rooms, "categories": categories},
             "catalog-tags.json": {"tagTypes": tag_types, "tags": tags},
             "catalog-models.json": {"models": models},
             "assets.json": {"assets": dict(sorted(assets.items()))}}
@@ -89,7 +108,7 @@ def render(layout, check=False):
     catalog = source.load(layout.source, errors)
     if errors:
         return errors
-    documents = build(catalog, read_lock(layout), errors)
+    documents = build(catalog, read_lock(layout), errors, (layout.source / "guide.json").is_file())
     if errors:
         return errors
     for name, document in documents.items():
@@ -104,7 +123,7 @@ def render(layout, check=False):
 
 
 def check_base(layout, base):
-    """Rules for id and version against the description and lock of another git ref."""
+    """Rules for ids and versions against the description and lock of another git ref."""
 
     def git(*args):
         return subprocess.run(["git", "-C", str(layout.root), *args], capture_output=True)
@@ -124,6 +143,10 @@ def check_base(layout, base):
     old_source = at_base(layout.source / "models.json") or {"models": []}
     old_lock = (at_base(layout.lock) or {}).get("models", {})
     lock = read_lock(layout)["models"]
+    topics = {t["id"] for t in catalog["topics"]}
+    for old in (at_base(layout.source / "guide.json") or {"topics": []})["topics"]:
+        if old["id"] not in topics:
+            errors.add("E_ID_REMOVED", old["key"], f"id {old['id']} зник з опису")
     current = {m["id"]: m for m in catalog["models"]}
     for old in old_source["models"]:
         model = current.get(old["id"])

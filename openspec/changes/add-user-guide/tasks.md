@@ -18,8 +18,8 @@
 
 ## 2. backend-dev — зміст гайду й медіа
 
-- [ ] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами: `guide.json` з ресурсів образу за [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 4, зокрема кожен рядок таблиці станів; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`, інтеграційний тест «без `guide.json` каталог працює».
-- [ ] 2.2 Відео з range-запитами за 1.2 (`mp4` і `video/mp4` в `assets.json`) і 404 для відсутнього файлу, невідомого id і `../`; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
+- [x] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами: `guide.json` з ресурсів образу за [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 4, зокрема кожен рядок таблиці станів; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`, інтеграційний тест «без `guide.json` каталог працює».
+- [x] 2.2 Відео з range-запитами за 1.2 (`mp4` і `video/mp4` в `assets.json`) і 404 для відсутнього файлу, невідомого id і `../`; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
 
 ## 3. ui-designer — макети
 
@@ -35,8 +35,8 @@
 
 ## 5. flutter-dev — Flutter (iOS і Android)
 
-- [ ] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
-- [ ] 5.2 Стани меню, «Retry» й автозавантаження, кеш іконок за правилами 4.2; перевірка: тести `userGuide_guideMenuStates_*` на iOS і Android.
+- [x] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`. Виконано: KAN-96
+- [x] 5.2 Стани меню, «Retry» й автозавантаження, кеш іконок за правилами 4.2; перевірка: тести `userGuide_guideMenuStates_*` на iOS і Android. Виконано: KAN-96; на пристроях і симуляторі не перевірено
 - [ ] 5.3 Плеєр: навігація, автостарт, автоперехід, повний екран (власний, на тому самому плеєрі), перевірка URL (`https` і хост API) до передачі плеєру, «Назад» на Android, пауза у фоні, звук у беззвучному режимі iOS; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*` (зокрема `iosSilentMode` на пристрої), `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
 - [ ] 5.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
 - [ ] 5.5 Доступність (VoiceOver, TalkBack, шрифт) і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
@@ -52,8 +52,8 @@
 
 ## 8. devops — гайд у конвертері й перший зміст
 
-- [ ] 8.1 Конвертер за [contracts/catalog/README.md](../../../contracts/catalog/README.md): опис `guide.json`, перевірка й перестановка блоків відео, lock `videos`, `guide.json` і доповнений `assets.json`, `E_VIDEO_UNSUPPORTED`; у `catalog.yml` — заборона відеофайлів у git; `docs/runbooks/catalog.md` — як додати чи замінити тему; перевірка: тести з розділу 3 того самого файлу зелені в CI, `render --check` без `guide.json` нічого не змінює.
-- [ ] 8.2 Перший зміст за розділом 5: `infra/catalog/source/guide.json`, lock і згенеровані JSON. Відео лежать у каталозі оригіналів на машині техліда; перевірка: `convert`, `render`, `verify` без помилок, `avmediainfo` без помилок на семи готових файлах, `getGuide` на dev віддає сім тем, з них дві (Scans) з `platforms: ["ios"]`, а відео відтворюється за URL з них.
+- [x] 8.1 Конвертер за [contracts/catalog/README.md](../../../contracts/catalog/README.md): опис `guide.json`, перевірка й перестановка блоків відео, lock `videos`, `guide.json` і доповнений `assets.json`, `E_VIDEO_UNSUPPORTED`; у `catalog.yml` — заборона відеофайлів у git; `docs/runbooks/catalog.md` — як додати чи замінити тему; перевірка: тести з розділу 3 того самого файлу зелені в CI, `render --check` без `guide.json` нічого не змінює.
+- [ ] 8.2 Перший зміст за розділом 5: `infra/catalog/source/guide.json`, lock і згенеровані JSON. Відео лежать у каталозі оригіналів на машині техліда; перевірка: `convert`, `render`, `verify` без помилок, `avmediainfo` без помилок на семи готових файлах, `getGuide` на dev віддає сім тем, з них дві (Scans) з `platforms: ["ios"]`, а відео відтворюється за URL з них. Зроблено (KAN-93): опис, lock і JSON; `convert`, `render`, `verify` і `avmediainfo` без помилок. Лишилося: перевірка `getGuide` на dev і відтворення відео за URL — після merge KAN-94.
 
 ## Workflow follow-up
 

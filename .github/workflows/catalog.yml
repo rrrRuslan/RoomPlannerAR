@@ -55,12 +55,12 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python infra/catalog/converter/cli.py check --base "$BASE_SHA"
-      - name: No model files in git
+      - name: No model or video files in git
         run: |
           set -euo pipefail
-          found=$(git ls-files | grep -iE '\.(usdz|glb)$' || true)
+          found=$(git ls-files | grep -iE '\.(usdz|glb|mp4|mov|m4v)$' || true)
           if [ -n "$found" ]; then
-            echo "::error::Файли моделей не комітяться (репозиторій публічний):"
+            echo "::error::Файли моделей і відео не комітяться (репозиторій публічний):"
             echo "$found"
             exit 1
           fi

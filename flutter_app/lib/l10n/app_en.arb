@@ -216,5 +216,13 @@
   "catalogDebugStands": "Stands on another item",
   "@catalogDebugStands": {"description": "Debug builds only."},
   "catalogDebugMissing": "Missing category",
-  "@catalogDebugMissing": {"description": "Debug builds only."}
+  "@catalogDebugMissing": {"description": "Debug builds only."},
+  "guideTitle": "User Guide",
+  "@guideTitle": {"description": "Title of the guide menu."},
+  "guideSectionDesigns": "Designs",
+  "guideSectionScans": "Scans",
+  "guideEmptyTitle": "No guide topics yet",
+  "guideEmptyHint": "There is nothing to show here for now.",
+  "guidePosition": "{current} of {total}",
+  "@guidePosition": {"description": "Which topic of its section the player shows.", "placeholders": {"current": {"type": "String"}, "total": {"type": "String"}}}
 }

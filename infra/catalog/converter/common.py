@@ -38,5 +38,6 @@ def dump_json(data, sort_keys=False):
 
 def read_lock(layout):
     if not layout.lock.is_file():
-        return {"images": {}, "models": {}}
-    return json.loads(layout.lock.read_text("utf-8"))
+        return {"images": {}, "models": {}, "videos": {}}
+    # A lock written before the guide appeared has no `videos`.
+    return {"videos": {}, **json.loads(layout.lock.read_text("utf-8"))}

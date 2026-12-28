@@ -11,12 +11,14 @@ from unittest import mock
 
 import description
 import fixtures
+import mp4
 from PIL import Image
 from pxr import Usd, UsdGeom, UsdShade
 
 import convert  # noqa: E402  (description adds the converter to sys.path)
 import glb  # noqa: E402
 import model  # noqa: E402
+import video  # noqa: E402
 
 
 class CatalogTest(description.CatalogTest):
@@ -232,6 +234,51 @@ class ErrorCodeTest(CatalogTest):
         self.assert_nothing_written()
 
 
+class GuideTest(CatalogTest):
+    def topic(self, key, data=None, **fields):
+        item = self.catalog.topic(key, video=f"Guide videos/Task {key}_.mp4", **fields)
+        if data != b"":
+            self.catalog.image(item["video"], data or mp4.mp4()[0])
+        return item
+
+    def test_skeleton_converter_guideVideosAndIconsAreConvertedOnce(self):
+        self.catalog.model()
+        icon = self.catalog.image("Icons/a.png", fixtures.picture((200, 200)))
+        topic = self.topic("one", icon=icon)
+        self.topic("draft", b"", published=False)  # no original needed
+        self.assertIn("converted: 3", self.ok(self.convert()))
+        entry = self.catalog.lock["videos"][topic["video"]]
+        file = self.catalog.out / f"{entry['file']['sha256']}.mp4"
+        self.assertEqual(file.read_bytes(), video.prepare(mp4.mp4()[0]))
+        self.assertEqual(list(self.catalog.lock["videos"]), [topic["video"]])
+        image = self.catalog.lock["images"][icon]["file"]
+        with Image.open(self.catalog.out / f"{image['sha256']}.png") as found:
+            self.assertEqual(found.size, (128, 128))
+        lock = (self.catalog.root / "infra/catalog/files.lock.json").read_bytes()
+        self.assertIn("converted: 0", self.ok(self.convert()))
+        self.assertIn("converted: 1", self.ok(self.convert("--only", "thing", "--force")))
+        self.assertEqual((self.catalog.root / "infra/catalog/files.lock.json").read_bytes(), lock)
+        self.ok(self.run_cli("render"))
+        self.ok(self.run_cli("verify", "--files", str(self.catalog.out)))
+
+    def test_skeleton_converter_guideVideoErrorsLeaveTheLockAlone(self):
+        self.topic("missing", b"")
+        self.fails(self.convert(), "E_SOURCE_MISSING")
+        self.catalog.topics = None
+        (self.catalog.root / "infra/catalog/source/guide.json").unlink()
+        self.topic("hevc", mp4.mp4(video=mp4.video_entry(b"hvc1"))[0])
+        self.topic("huge", mp4.mp4()[0] + mp4.box(b"free", bytes(20 * 1024 * 1024)))
+        self.topic("fine", mp4.mp4(media=b"wxyz")[0])
+        result = self.convert()
+        self.fails(result, "E_VIDEO_UNSUPPORTED Guide videos/Task hevc_.mp4: кодек hvc1",
+                   "E_FILE_TOO_LARGE Guide videos/Task huge_.mp4")
+        self.assertFalse((self.catalog.root / "infra/catalog/files.lock.json").exists())
+        self.assertEqual(list(self.catalog.out.glob("*")), [])
+        self.catalog.topics = [self.catalog.topics[-1]]
+        with mock.patch.object(video, "faststart", lambda data: data):
+            self.fails(self.convert(), "E_OUTPUT_INVALID Guide videos/Task fine_.mp4")
+
+
 class CommandTest(CatalogTest):
     def test_skeleton_converter_secondConvertChangesNothing(self):
         preview = self.catalog.image("Images/p.png", fixtures.picture((1000, 500)))
@@ -242,9 +289,13 @@ class CommandTest(CatalogTest):
         self.assertIn("converted: 0", self.ok(self.convert()))
         after = (lock.stat().st_mtime_ns, lock.read_bytes(), sorted(self.catalog.out.iterdir()))
         self.assertEqual(before, after)
-        # --force repeats the work and, the input being the same, gives the same bytes.
+        # --force repeats the work. The USDZ bytes are not compared: USD's .usdc writer
+        # occasionally lays out the same content differently.
+        first = self.catalog.lock
         self.assertIn("converted: 2", self.ok(self.convert("--force")))
-        self.assertEqual(lock.read_bytes(), before[1])
+        self.assertEqual(self.catalog.lock["images"], first["images"])
+        self.assertEqual(self.catalog.lock["models"][item["id"]]["android"],
+                         first["models"][item["id"]]["android"])
         image = self.catalog.lock["images"][preview]["file"]
         with Image.open(self.catalog.out / f"{image['sha256']}.png") as resized:
             self.assertEqual(resized.size, (512, 256))

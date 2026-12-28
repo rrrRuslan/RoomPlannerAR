@@ -1,0 +1,66 @@
+{
+  "topics": [
+    {
+      "id": "845c913e-f978-4a75-9953-f687dd9a6733",
+      "section": "designs",
+      "position": 0,
+      "title": "Creating the First Session",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/1e9e7c2b-35e3-53ac-b358-b53f873b5ef5",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/6a745bf1-90d5-5b23-96c8-d9345b84a3ab"
+    },
+    {
+      "id": "1acb5181-917a-48e0-bab8-8aee03971a4b",
+      "section": "designs",
+      "position": 1,
+      "title": "Model Categories Menu Operations",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/6e2631ef-33ae-5f34-9f0d-720651644945",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/614efbf2-90ff-524d-848c-328a4235e57e"
+    },
+    {
+      "id": "e967ab5b-cc24-470c-817c-8efe097cf9da",
+      "section": "designs",
+      "position": 2,
+      "title": "Model Editing",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/a1af20f4-5d20-5497-b461-33297c28ee21",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/9bb8c8af-de3a-51f0-a136-cfccdea158dd"
+    },
+    {
+      "id": "3b6e1ffe-5dc1-4a40-91bf-c47d5b46e15c",
+      "section": "designs",
+      "position": 3,
+      "title": "Session Recovery",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/4815998c-1dcf-572c-bd88-805c9ada8d2f",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/6d63f9fa-0ed0-54fb-a3a3-627393ced412"
+    },
+    {
+      "id": "5b029c18-1eab-4693-a1f3-d18e8438f023",
+      "section": "designs",
+      "position": 4,
+      "title": "Editing the Session List",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/a4643245-f4b8-5e94-9ade-9b760229ce5d",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/a28f0750-451c-518d-aa56-83b71d7d6079"
+    },
+    {
+      "id": "edc9638e-6546-4ed6-a060-5b7b08050cd9",
+      "section": "scans",
+      "position": 0,
+      "title": "Start & Scan the Room",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/6c97e6ef-2325-58e6-a925-bfb2b0820b32",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/09e617a9-7538-571c-9bcb-b66b60c5be61",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "id": "3c732c74-30c9-44aa-97d3-feb9a8750ffb",
+      "section": "scans",
+      "position": 1,
+      "title": "Save, Manage & Export PDF",
+      "iconUrl": "{{assetBaseUrl}}/api/v1/assets/42f868f3-c3e0-5fcc-97d1-42d3bbe8bb30",
+      "videoUrl": "{{assetBaseUrl}}/api/v1/assets/982b541a-58c4-584d-b614-32cfcaf8a18e",
+      "platforms": [
+        "ios"
+      ]
+    }
+  ]
+}
