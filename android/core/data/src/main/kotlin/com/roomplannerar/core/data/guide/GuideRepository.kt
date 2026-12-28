@@ -85,7 +85,8 @@ class GuideRepository
                 .decodeFromString<GuideContent>(body.decodeToString())
                 .topics
                 .filter { topic -> topic.platforms?.contains(PLATFORM) != false }
-                .sortedBy { it.position ?: 0 } // stable: the order of the document for equal positions
+                // Stable: the order of the document for equal positions. A topic without one follows the others.
+                .sortedWith(compareBy(nullsLast<Int>()) { it.position })
                 .mapNotNull { topic ->
                     val section = SECTIONS[topic.section] ?: return@mapNotNull null
                     val title = topic.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
