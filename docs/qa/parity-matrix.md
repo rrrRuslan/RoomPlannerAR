@@ -32,10 +32,10 @@
 | Connection restored banner | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
 | Connection banners are accessible | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
 | Failed loads show offline or error state | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
-| Previously loaded data stays available offline | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
+| Previously loaded data stays available offline | connectivity | KAN-20 | must | 2 | — | ✅ | 🟡 | ✅ |
 | Failed loads are retried after the connection is restored | connectivity | KAN-20 | must | 1 | — | ❌ | ❌ | ❌ |
-| User network actions give feedback while offline | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
-| Interrupted downloads end in a retryable state | connectivity | KAN-20 | must | 2 | — | ❌ | ❌ | ❌ |
+| User network actions give feedback while offline | connectivity | KAN-20 | must | 2 | — | ✅ | 🟡 | ✅ |
+| Interrupted downloads end in a retryable state | connectivity | KAN-20 | must | 2 | — | ✅ | ✅ | ✅ |
 | On-device features work without connection | connectivity | KAN-20 | must | 11 | — | ❌ | ❌ | ❌ |
 | Permissions are requested only at the moment of need | permissions | KAN-21 | must | 6 | — | 🟡 | 🟡 | 🟡 |
 | The app requests only camera and gallery access | permissions | KAN-21 | must | 15 | — | ❌ | ❌ | ❌ |
@@ -118,21 +118,21 @@
 | Guide full-screen video | user-guide | KAN-26 | must | 4 | — | ❌ | ❌ | ❌ |
 | Guide video load failures | user-guide | KAN-26 | must | 4 | ❌ | ❌ | ❌ | ❌ |
 | Guide screens are accessible | user-guide | KAN-26 | must | 4 | — | ❌ | ❌ | ❌ |
-| Catalog content comes from launch data | model-catalog | KAN-27 | must | 2 | ❌ | ❌ | ❌ | ❌ |
-| Catalog items without required data are hidden | model-catalog | KAN-27 | must | 2 | ❌ | ❌ | ❌ | ❌ |
-| Catalog availability states | model-catalog | KAN-27 | must | 2 | ❌ | ❌ | ❌ | ❌ |
-| Room selection | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | 2 | ❌ | ❌ | ❌ | ❌ |
-| Category model list | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Tag filtering | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Applied tags are shown above the model grid | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Model is downloaded on first selection | model-catalog | KAN-27 | must | 2 | ❌ | ❌ | ❌ | ❌ |
-| Model download failures are reported | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Downloaded models are cached on the device | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
-| Model version updates | model-catalog | KAN-27 | must | 2 | ❌ | ❌ | ❌ | ❌ |
+| Catalog content comes from launch data | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
+| Catalog items without required data are hidden | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
+| Catalog availability states | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
+| Room selection | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
+| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
+| Category model list | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
+| Tag filtering | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
+| Applied tags are shown above the model grid | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
+| Model is downloaded on first selection | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
+| Model download failures are reported | model-catalog | KAN-27 | must | 2 | — | ✅ | 🟡 | ✅ |
+| Downloaded models are cached on the device | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
+| Model version updates | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
 | Catalog entry and exit | model-catalog | KAN-27 | must | 7a | — | ❌ | ❌ | ❌ |
 | Model replacement selection | model-catalog | KAN-27 | must | 7b | — | ❌ | ❌ | ❌ |
-| Catalog screens are accessible | model-catalog | KAN-27 | must | 2 | — | ❌ | ❌ | ❌ |
+| Catalog screens are accessible | model-catalog | KAN-27 | must | 2 | — | 🟡 | 🟡 | 🟡 |
 | Gallery main screen | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Designs and Scans tabs | gallery | KAN-28 | must | 3 | — | ✅ | 🟡 | ✅ |
 | Create actions on the main screen | gallery | KAN-28 | must | 6 | — | ✅ | ✅ | ✅ |

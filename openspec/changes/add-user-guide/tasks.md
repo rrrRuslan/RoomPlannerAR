@@ -28,8 +28,8 @@
 ## 4. android-dev — нативний Android
 
 - [ ] 4.1 Дія гайду (прихована в режимі вибору), меню з фільтрацією за платформою, невалідних тем і розділу Scans за профілем; перевірка: Compose UI-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
-- [ ] 4.2 Стани меню, «Retry» через операцію стартових даних `app-launch`, автозавантаження після відновлення зʼєднання; кеш іконок: імʼя файлу — хеш URL, лише `image/*` з лімітом розміру, обмежений обсяг з витісненням, оновлення лише валідною HTTPS-відповіддю; перевірка: тести `userGuide_guideMenuStates_*`, прогін з вимкненою мережею (adb-mcp).
-- [ ] 4.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад», пауза у фоні, звук з гучністю медіа; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*`, `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
+- [ ] 4.2 Стани меню, «Retry» через операцію стартових даних `app-launch`, автозавантаження після відновлення зʼєднання; кеш іконок: імʼя файлу — хеш URL, лише `image/*`, до 512 КБ на файл і 4 МБ разом з витісненням найдавніше запитаної ([ADR-002](../../../docs/adr/ADR-002-contract-first-openapi.md), «Виняток: файли за URL»), оновлення лише валідною HTTPS-відповіддю; перевірка: тести `userGuide_guideMenuStates_*`, прогін з вимкненою мережею (adb-mcp).
+- [ ] 4.3 Плеєр: навігація, автостарт, автоперехід, повний екран з елементами Media3, «Назад», без редиректів, пауза у фоні, звук з гучністю медіа; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*`, `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
 - [ ] 4.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
 - [ ] 4.5 Доступність і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
 
@@ -37,7 +37,7 @@
 
 - [ ] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
 - [ ] 5.2 Стани меню, «Retry» й автозавантаження, кеш іконок за правилами 4.2; перевірка: тести `userGuide_guideMenuStates_*` на iOS і Android.
-- [ ] 5.3 Плеєр: навігація, автостарт, автоперехід, повний екран, «Назад» на Android, пауза у фоні, звук у беззвучному режимі iOS; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*` (зокрема `iosSilentMode` на пристрої), `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
+- [ ] 5.3 Плеєр: навігація, автостарт, автоперехід, повний екран (власний, на тому самому плеєрі), перевірка URL (`https` і хост API) до передачі плеєру, «Назад» на Android, пауза у фоні, звук у беззвучному режимі iOS; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*` (зокрема `iosSilentMode` на пристрої), `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
 - [ ] 5.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
 - [ ] 5.5 Доступність (VoiceOver, TalkBack, шрифт) і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.
 
@@ -53,7 +53,7 @@
 ## 8. devops — гайд у конвертері й перший зміст
 
 - [ ] 8.1 Конвертер за [contracts/catalog/README.md](../../../contracts/catalog/README.md): опис `guide.json`, перевірка й перестановка блоків відео, lock `videos`, `guide.json` і доповнений `assets.json`, `E_VIDEO_UNSUPPORTED`; у `catalog.yml` — заборона відеофайлів у git; `docs/runbooks/catalog.md` — як додати чи замінити тему; перевірка: тести з розділу 3 того самого файлу зелені в CI, `render --check` без `guide.json` нічого не змінює.
-- [ ] 8.2 Перший зміст за розділом 5: `infra/catalog/source/guide.json`, lock і згенеровані JSON. Відео лежать у каталозі оригіналів на машині техліда; перевірка: `convert`, `render`, `verify` без помилок, `avmediainfo` без помилок на семи готових файлах, `getGuide` на dev віддає сім тем, а відео відтворюється за URL з них.
+- [ ] 8.2 Перший зміст за розділом 5: `infra/catalog/source/guide.json`, lock і згенеровані JSON. Відео лежать у каталозі оригіналів на машині техліда; перевірка: `convert`, `render`, `verify` без помилок, `avmediainfo` без помилок на семи готових файлах, `getGuide` на dev віддає сім тем, з них дві (Scans) з `platforms: ["ios"]`, а відео відтворюється за URL з них.
 
 ## Workflow follow-up
 
