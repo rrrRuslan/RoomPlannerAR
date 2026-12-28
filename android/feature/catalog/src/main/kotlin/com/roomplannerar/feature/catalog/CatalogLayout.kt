@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.designsystem.theme.TopBarHeight
+import com.roomplannerar.core.ui.text.shrinkToKeepWords
 import kotlin.math.ceil
 
 private const val TWO_COLUMNS_FONT_SCALE = 1.2f
@@ -49,10 +50,6 @@ private const val LARGE_FONT_SCALE = 1.3f
 private const val ONE_COLUMN_FONT_SCALE = 1.6f
 private val NarrowWidth = 340.dp
 private const val COLUMNS = 3
-
-/** The text of a name plate gets smaller by these steps, in percent, to keep its words whole. */
-private val PlateTextSteps = listOf(100, 95, 90, 85, 80)
-private const val PERCENT = 100f
 
 /** Columns of both grids (catalog.md, 2.3). One column means a row: the picture at the start, the texts after it. */
 internal fun gridColumns(
@@ -66,112 +63,6 @@ internal fun gridColumns(
     }
 
 internal fun isLargeFont(fontScale: Float) = fontScale > LARGE_FONT_SCALE
-
-/**
- * "Back", the title, the actions and the line below (catalog.md, 1.3). The title wraps and the bar grows; when one of
- * its words does not fit between the buttons, it goes to a row of its own under them: a word is never broken.
- */
-@Composable
-internal fun CatalogTopBar(
-    title: String,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** What the screen reader says about the screen: it is read with the title and adds no stop of its own. */
-    status: String? = null,
-    actions: @Composable () -> Unit = {},
-) {
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-        Layout(
-            contents =
-                listOf(
-                    {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_catalog_arrow_back),
-                                contentDescription = stringResource(R.string.catalog_back),
-                                tint = AppTheme.extraColors.textAction,
-                            )
-                        }
-                    },
-                    { TopBarTitle(title, status) },
-                    { Row { actions() } },
-                ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = Spacing.xs),
-        ) { (backs, titles, actionRows), constraints ->
-            val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            val back = backs.first().measure(loose)
-            val end = actionRows.first().measure(loose)
-            val width = constraints.maxWidth
-            val between = (width - back.width - end.width).coerceAtLeast(0)
-            val below = titles.first().minIntrinsicWidth(Constraints.Infinity) > between
-            val text = titles.first().measure(loose.copy(maxWidth = if (below) width else between))
-            val bar = maxOf(constraints.minHeight, back.height, end.height, if (below) 0 else text.height)
-            layout(width, if (below) bar + text.height else bar) {
-                back.placeRelative(0, (bar - back.height) / 2)
-                end.placeRelative(width - end.width, (bar - end.height) / 2)
-                if (below) text.placeRelative(0, bar) else text.placeRelative(back.width, (bar - text.height) / 2)
-            }
-        }
-        HorizontalDivider(color = AppTheme.extraColors.separatorTranslucent)
-    }
-}
-
-@Composable
-private fun TopBarTitle(
-    title: String,
-    status: String?,
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier =
-            Modifier
-                .padding(horizontal = Spacing.sm)
-                .semantics {
-                    heading()
-                    if (status != null) {
-                        liveRegion = LiveRegionMode.Polite
-                        stateDescription = status
-                    }
-                },
-    )
-}
-
-/**
- * Draws the texts inside smaller, by one of [PlateTextSteps], when their longest word is wider than the place, so
- * that the word is not broken (catalog.md, 2.3). Past the last step the word breaks. Lays out like a smaller font and
- * answers intrinsic measurements the same way, so the cells of a [GridRow] stay equally high.
- */
-internal fun Modifier.shrinkToKeepWords(): Modifier =
-    layout { measurable, constraints ->
-        val longest = measurable.minIntrinsicWidth(Constraints.Infinity)
-        val percent =
-            if (!constraints.hasBoundedWidth) {
-                PlateTextSteps.first()
-            } else {
-                PlateTextSteps.firstOrNull { longest * it / PERCENT <= constraints.maxWidth } ?: PlateTextSteps.last()
-            }
-        val scale = percent / PERCENT
-
-        fun unscaled(size: Int) = if (size == Constraints.Infinity) size else (size / scale).toInt()
-        val placeable =
-            measurable.measure(
-                Constraints(
-                    minWidth = unscaled(constraints.minWidth),
-                    maxWidth = unscaled(constraints.maxWidth),
-                    minHeight = unscaled(constraints.minHeight),
-                    maxHeight = unscaled(constraints.maxHeight),
-                ),
-            )
-        layout(ceil(placeable.width * scale).toInt(), ceil(placeable.height * scale).toInt()) {
-            placeable.placeWithLayer(0, 0) {
-                scaleX = scale
-                scaleY = scale
-                transformOrigin = TransformOrigin(0f, 0f)
-            }
-        }
-    }
 
 /** The name on a tile: on its tinted plate, never cut, and its words whole where they can be. */
 @Composable

@@ -3,11 +3,6 @@ package com.roomplannerar.feature.catalog
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,15 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.roomplannerar.core.data.catalog.CatalogImages
-import com.roomplannerar.core.data.catalog.ImageState
+import com.roomplannerar.core.data.images.ImageState
+import com.roomplannerar.core.data.images.PictureStore
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import com.roomplannerar.core.ui.pulse
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -47,16 +42,15 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 private const val PICTURE_CACHE_BYTES = 24 * 1024 * 1024
-private const val PULSE_MILLIS = 600
 
-/** Where the files of the pictures come from: [CatalogImages] in the app. */
+/** Where the files of the pictures come from: [PictureStore] in the app. */
 internal interface PictureSource {
     fun observe(url: String): Flow<ImageState>
 
     fun discard(url: String)
 }
 
-internal fun CatalogImages.asPictureSource(): PictureSource =
+internal fun PictureStore.asPictureSource(): PictureSource =
     object : PictureSource {
         override fun observe(url: String) = this@asPictureSource.observe(url)
 
@@ -289,18 +283,4 @@ private fun Placeholder(
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(size).then(if (pulsing) Modifier.pulse() else Modifier),
     )
-}
-
-/** 1 to 0.5 and back in 1200 ms. Only the layer changes: nothing is recomposed by a frame. */
-@Composable
-internal fun Modifier.pulse(): Modifier {
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val alpha =
-        transition.animateFloat(
-            initialValue = 1f,
-            targetValue = 0.5f,
-            animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
-            label = "pulse",
-        )
-    return graphicsLayer { this.alpha = alpha.value }
 }

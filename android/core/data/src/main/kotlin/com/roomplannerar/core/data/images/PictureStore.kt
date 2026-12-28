@@ -1,5 +1,6 @@
-package com.roomplannerar.core.data.catalog
+package com.roomplannerar.core.data.images
 
+import com.roomplannerar.core.data.catalog.toHex
 import com.roomplannerar.core.data.connectivity.ApplicationScope
 import com.roomplannerar.core.data.connectivity.ConnectivityMonitor
 import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
@@ -11,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
@@ -28,7 +30,12 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** A poster, preview or icon. Anything but [Ready] is shown as the placeholder; [Loading] pulses. */
+private const val DEFAULT_MAX_FILE_BYTES = 8 * 1024 * 1024
+
+/**
+ * A poster, preview or icon of the catalog, or an icon of the guide. Anything but [Ready] is shown as the
+ * placeholder; [Loading] pulses.
+ */
 sealed interface ImageState {
     data object Loading : ImageState
 
@@ -40,6 +47,16 @@ sealed interface ImageState {
 }
 
 /**
+ * How much a [PictureStore] keeps. A picture over [maxFileBytes] is refused. Over [maxTotalBytes] the pictures that
+ * were not asked for the longest are deleted. With [imageTypeOnly] the response must also say `image/`.
+ */
+data class PictureLimits(
+    val maxFileBytes: Int = DEFAULT_MAX_FILE_BYTES,
+    val maxTotalBytes: Long = Long.MAX_VALUE,
+    val imageTypeOnly: Boolean = false,
+)
+
+/**
  * Pictures with a stored copy for offline use. The content behind an asset URL never changes (contract, `getAsset`),
  * so a stored file is never requested again. A picture that failed because there was no connection is loaded after
  * the connection returns. [directory] is private and must not be a cache directory.
@@ -48,15 +65,16 @@ sealed interface ImageState {
  * those that somebody still observes. After 429 or 503 there is one more attempt, after `Retry-After`.
  */
 @Suppress("TooManyFunctions") // one small step each: queue, retry, stored copy, cleanup
-class CatalogImages(
+class PictureStore(
     private val directory: File,
     private val fetcher: AssetFetcher,
     private val connectivity: ConnectivityMonitor,
     private val retries: ReconnectRetryCoordinator,
-    /** The pictures of the catalog, emitted for fresh documents only: the other stored ones are deleted. */
-    inUse: Flow<Set<String>>,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val io: CoroutineDispatcher,
+    /** The catalog emits its pictures for fresh documents only: the other stored ones are deleted. */
+    inUse: Flow<Set<String>> = emptyFlow(),
+    private val limits: PictureLimits = PictureLimits(),
 ) {
     private val lock = Any()
     private val loading = HashSet<String>()
@@ -112,7 +130,7 @@ class CatalogImages(
                 synchronized(lock) { if (!load.released) loading.remove(url) }
             }
         // Registered when the url is free again: the one attempt of this restore may start at once.
-        if (offline) retries.markFailed("image:${fileOf(url).name}") { load(url) }
+        if (offline) retries.markFailed(retryKey(fileOf(url))) { load(url) }
     }
 
     /** Whether somebody still observes [url]; when nobody does, the url is free for the next observer at once. */
@@ -153,6 +171,8 @@ class CatalogImages(
         val file = fileOf(url)
         if (file.isFile) {
             if (isStoredPicture(file)) {
+                // Only for the eviction by age: without it, the time tells one download from the next.
+                if (limits.maxTotalBytes != Long.MAX_VALUE) file.setLastModified(System.currentTimeMillis())
                 set(url, ImageState.Ready(file))
                 return false
             }
@@ -167,10 +187,12 @@ class CatalogImages(
             if (!stillWanted(url, load)) return false
             result = request(url, load) ?: return false
         }
-        val bytes = (result as? AssetResult.Ok)?.value
+        val ok = result as? AssetResult.Ok
+        val bytes = ok?.value?.takeIf { !limits.imageTypeOnly || ok.contentType?.startsWith("image/") == true }
         if (bytes != null && write(file, bytes)) {
+            evict(keep = file)
             set(url, ImageState.Ready(file))
-            retries.markSucceeded("image:${file.name}")
+            retries.markSucceeded(retryKey(file))
             return false
         }
         set(url, ImageState.Unavailable)
@@ -178,6 +200,9 @@ class CatalogImages(
         return result is AssetResult.Network &&
             withTimeoutOrNull(STATE_WAIT_MILLIS) { connectivity.isOnline.first { !it } } != null
     }
+
+    /** Two stores may hold the same URL: each retries its own copy. */
+    private fun retryKey(file: File) = "image:${directory.name}/${file.name}"
 
     private fun pauseMillis(retryAfter: String?): Long =
         (retryAfter?.trim()?.toLongOrNull() ?: DEFAULT_PAUSE_SECONDS).coerceIn(0, MAX_PAUSE_SECONDS) * MILLIS
@@ -197,7 +222,7 @@ class CatalogImages(
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (out.size() + count > MAX_IMAGE_BYTES) return null
+            if (out.size() + count > limits.maxFileBytes) return null
             out.write(buffer, 0, count)
         }
         return out.toByteArray().takeIf { looksLikeImage(it, it.size) }
@@ -255,6 +280,22 @@ class CatalogImages(
         directory.listFiles { file -> file.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
     }
 
+    @Synchronized
+    private fun evict(keep: File) {
+        if (limits.maxTotalBytes == Long.MAX_VALUE) return
+        val stored = directory.listFiles().orEmpty().filterNot { it.name.endsWith(TEMP_SUFFIX) }
+        var total = stored.sumOf { it.length() }
+        val gone = HashSet<String>()
+        stored.filterNot { it.name == keep.name }.sortedBy { it.lastModified() }.forEach { file ->
+            val length = file.length()
+            if (total > limits.maxTotalBytes && file.delete()) {
+                total -= length
+                gone += file.name
+            }
+        }
+        if (gone.isNotEmpty()) states.update { now -> now.filterKeys { fileOf(it).name !in gone } }
+    }
+
     private suspend fun keepOnly(urls: Set<String>) =
         withContext(io) {
             clean()
@@ -275,7 +316,6 @@ class CatalogImages(
         const val MILLIS = 1_000L
         const val TEMP_SUFFIX = ".tmp"
         const val BUFFER_SIZE = 16 * 1024
-        const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
         const val HEAD = 12
         const val STATE_WAIT_MILLIS = 1_000L
     }

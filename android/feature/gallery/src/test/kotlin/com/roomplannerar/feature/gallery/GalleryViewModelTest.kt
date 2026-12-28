@@ -223,12 +223,17 @@ class GalleryViewModelTest {
         runTest {
             viewModel.page.test {
                 repository.emit(emptyList())
-                viewModel.openScreen.test {
+                turbineScope {
+                    val screens = viewModel.openScreen.testIn(backgroundScope)
+                    val guides = viewModel.openGuide.testIn(backgroundScope)
                     viewModel.onAction(GalleryAction.OpenGuide)
                     viewModel.onAction(GalleryAction.OpenGuide)
                     viewModel.onAction(GalleryAction.Open)
-                    awaitItem()
-                    expectNoEvents()
+                    guides.awaitItem()
+                    guides.expectNoEvents()
+                    screens.expectNoEvents()
+                    guides.cancel()
+                    screens.cancel()
                 }
                 testScheduler.advanceUntilIdle()
                 assertFalse(expectMostRecentItem().launching)

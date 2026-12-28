@@ -332,6 +332,17 @@ class GalleryScreenInteractionTest {
     }
 
     @Test
+    fun userGuide_guideEntryOnTheMainScreen_hiddenInSelectionMode() {
+        selected = persistentSetOf()
+        show(testContent)
+        composeRule.onNodeWithContentDescription("Open guide").assertDoesNotExist()
+
+        composeRule.runOnIdle { selected = null }
+
+        composeRule.onNodeWithContentDescription("Open guide").assertExists()
+    }
+
+    @Test
     fun gallery_listAndGridViews_moreMenuSwitchesTheView() {
         show(testContent)
 

@@ -2,10 +2,10 @@ package com.roomplannerar.feature.catalog
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.roomplannerar.core.data.catalog.CatalogImages
 import com.roomplannerar.core.data.catalog.CatalogRepository
 import com.roomplannerar.core.data.catalog.CatalogState
 import com.roomplannerar.core.data.connectivity.ManualRetryDecision
+import com.roomplannerar.core.data.images.PictureStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +23,7 @@ class CatalogViewModel
     @Inject
     constructor(
         private val repository: CatalogRepository,
-        val images: CatalogImages,
+        val images: PictureStore,
     ) : ViewModel() {
         private val stillOffline = MutableStateFlow(false)
 

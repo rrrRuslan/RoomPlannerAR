@@ -55,6 +55,11 @@ class GalleryViewModel
         /** One element for every screen to open: further taps give none until the gallery is shown again. */
         val openScreen: Flow<Unit> = screens.receiveAsFlow()
 
+        private val guides = Channel<Unit>(Channel.BUFFERED)
+
+        /** As [openScreen], for the guide: one of the two at a time. */
+        val openGuide: Flow<Unit> = guides.receiveAsFlow()
+
         private val checkingAr = MutableStateFlow(true)
 
         init {
@@ -140,7 +145,7 @@ class GalleryViewModel
         private fun openGuide() {
             if (guideOpened || launching.value) return
             guideOpened = true
-            screens.trySend(Unit)
+            guides.trySend(Unit)
         }
 
         private fun onDeletion(action: DeletionAction) {

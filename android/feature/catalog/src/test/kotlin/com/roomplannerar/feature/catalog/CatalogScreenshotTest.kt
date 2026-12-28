@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,8 +21,9 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.roomplannerar.core.data.catalog.ImageState
+import com.roomplannerar.core.data.images.ImageState
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import com.roomplannerar.core.ui.TitleTopBar
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -346,7 +348,13 @@ class CatalogScreenshotTest {
     fun modelCatalog_catalogScreensAreAccessible_longWordOfTheTitleGetsARowOfItsOwn() {
         composeRule.setContent {
             RoomPlannerTheme {
-                Box(Modifier.width(200.dp)) { CatalogTopBar(title = LONG_TITLE, onBack = {}) }
+                Box(Modifier.width(200.dp)) {
+                    TitleTopBar(
+                        title = LONG_TITLE,
+                        backLabel = stringResource(R.string.catalog_back),
+                        onBack = {},
+                    )
+                }
             }
         }
 

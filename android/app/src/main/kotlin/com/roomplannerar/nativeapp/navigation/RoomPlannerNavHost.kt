@@ -20,6 +20,7 @@ import com.roomplannerar.feature.arsession.ArSessionRoute
 import com.roomplannerar.feature.arsession.ArSessionViewModel
 import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
+import com.roomplannerar.feature.guide.GuideRoute
 
 /** The main screen under the steps before AR. */
 typealias GalleryContent =
@@ -28,6 +29,7 @@ typealias GalleryContent =
         onCreate: (GalleryItemKind) -> Unit,
         checking: Boolean,
         opening: Boolean,
+        onOpenGuide: () -> Unit,
     ) -> Unit
 
 /**
@@ -41,8 +43,15 @@ fun RoomPlannerNavHost(
     modifier: Modifier = Modifier,
     arEntry: @Composable () -> ArEntryViewModel = { hiltViewModel() },
     arSession: @Composable () -> ArSessionViewModel = { hiltViewModel() },
-    gallery: GalleryContent = { openComingSoon, create, checking, opening ->
-        GalleryRoute(onOpenComingSoon = openComingSoon, onCreate = create, creating = checking, opening = opening)
+    guide: @Composable (onClose: () -> Unit) -> Unit = { onClose -> GuideRoute(onClose = onClose) },
+    gallery: GalleryContent = { openComingSoon, create, checking, opening, openGuide ->
+        GalleryRoute(
+            onOpenComingSoon = openComingSoon,
+            onCreate = create,
+            onOpenGuide = openGuide,
+            creating = checking,
+            opening = opening,
+        )
     },
 ) {
     val navController = rememberNavController()
@@ -62,11 +71,16 @@ fun RoomPlannerNavHost(
                         if (kind == GalleryItemKind.Design) navController.navigate(ArSessionDestination) else openStub()
                     },
                     viewModel = arEntry(),
-                ) { checking, opening, start -> gallery(openStub, start, checking, opening) }
+                ) { checking, opening, start ->
+                    gallery(openStub, start, checking, opening) { navController.navigate(GuideDestination) }
+                }
             }
         }
         composable<ArSessionDestination> {
             ArSessionRoute(onExit = toGallery, viewModel = arSession())
+        }
+        composable<GuideDestination> {
+            InsideSystemBars { guide(toGallery) }
         }
         composable<ComingSoonDestination> {
             InsideSystemBars { ComingSoonScreen(onBack = toGallery) }

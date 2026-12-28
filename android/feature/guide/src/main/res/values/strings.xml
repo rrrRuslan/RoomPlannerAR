@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="guide_title">User Guide</string>
+  <string name="guide_back">Back</string>
+  <string name="guide_section_designs">Designs</string>
+  <string name="guide_section_scans">Scans</string>
+  <string name="guide_empty_title">No guide topics yet</string>
+  <string name="guide_empty_hint">There is nothing to show here for now.</string>
+  <string name="guide_position">%1$d of %2$d</string>
+</resources>

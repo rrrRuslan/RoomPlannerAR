@@ -97,6 +97,7 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:network"))
     implementation(project(":feature:gallery"))
+    implementation(project(":feature:guide"))
     implementation(project(":feature:launch"))
     implementation(project(":feature:ar-entry"))
     implementation(project(":feature:ar-session-setup"))
