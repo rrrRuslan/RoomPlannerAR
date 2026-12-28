@@ -21,6 +21,9 @@ interface VideoPlayer {
 
     fun seekTo(positionMs: Long)
 
+    /** At the end: puts the last picture on the current surface again, paused, without [VideoEvent.Seeked]. */
+    fun showLastFrame()
+
     /** Stops loading and forgets the video. */
     fun unload()
 
@@ -35,9 +38,15 @@ sealed interface VideoEvent {
         val buffering: Boolean,
     ) : VideoEvent
 
+    /** A seek: asked by the screen, or made with the controls of the library. */
+    data object Seeked : VideoEvent
+
     data object Ended : VideoEvent
 
-    data object Failed : VideoEvent
+    /** [refused]: the server answered with an error, so it is not a broken connection. */
+    data class Failed(
+        val refused: Boolean = false,
+    ) : VideoEvent
 
     /** The player changed it itself: its own controls, a call, another sound, headphones pulled out. */
     data class PlayWhenReady(

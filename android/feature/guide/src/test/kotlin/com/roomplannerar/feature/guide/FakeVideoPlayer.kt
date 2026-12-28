@@ -42,6 +42,12 @@ internal class FakeVideoPlayer : VideoPlayer {
         this.positionMs = positionMs
     }
 
+    var lastFrames = 0
+
+    override fun showLastFrame() {
+        lastFrames++
+    }
+
     override fun unload() {
         playing = false
         loaded = false

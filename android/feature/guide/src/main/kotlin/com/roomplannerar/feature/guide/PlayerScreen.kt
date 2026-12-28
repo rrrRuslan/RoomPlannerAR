@@ -55,6 +55,7 @@ import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.text.shrinkToKeepWords
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.launch
 import com.roomplannerar.core.ui.R as CoreUiR
 
@@ -108,7 +109,12 @@ fun PlayerScreen(
     LaunchedEffect(uiState.target) {
         if (uiState.target != pager.currentPage || pager.currentPageOffsetFraction != 0f) turner.to(uiState.target)
     }
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { send(PlayerAction.Settled(it)) } }
+    // Each time the pages stop, also on the page they started from: a turn may have been stopped by a finger.
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.isScrollInProgress to pager.settledPage }
+            .filterNot { (moving, _) -> moving }
+            .collect { (_, page) -> send(PlayerAction.Settled(page)) }
+    }
 
     GuideScaffold(sectionName(uiState.section), { onAction(PlayerAction.Back) }, modifier, overMedia = true) {
         Column(Modifier.fillMaxSize()) {

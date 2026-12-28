@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
@@ -21,6 +22,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.roomplannerar.core.data.launch.ForcedUpdateMonitor
 import com.roomplannerar.core.data.launch.LaunchDataLoader
 import com.roomplannerar.core.data.launch.LaunchSnapshot
@@ -167,6 +172,41 @@ class ForcedUpdateOverlayTest {
         vm.onUpdate()
         assertEquals(2, opened.size) // market link, then the web page
         assertTrue(vm.blocking.value)
+    }
+
+    @Test
+    fun appLaunch_forcedUpdateBlocksTheApp_theContentBelowStopsAndGoesOnWhenLifted() {
+        var blocking by mutableStateOf(false)
+        val seen = mutableListOf<String>()
+        var built = 0
+        composeRule.setContent {
+            RoomPlannerTheme {
+                ForcedUpdateGateContent(blocking, {}, SnackbarHostState(), Modifier.fillMaxSize()) {
+                    remember { ++built }
+                    // As in the app: the destinations of the navigator follow the lifecycle above it.
+                    NavHost(rememberNavController(), startDestination = "home") {
+                        composable("home") {
+                            LifecycleStartEffect(Unit) {
+                                seen += "start"
+                                onStopOrDispose { seen += "stop" }
+                            }
+                            Text("Home")
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf("start"), seen)
+
+        blocking = true
+        composeRule.waitForIdle()
+        assertEquals(listOf("start", "stop"), seen)
+
+        blocking = false
+        composeRule.waitForIdle()
+        assertEquals(listOf("start", "stop", "start"), seen)
+        assertEquals(1, built)
     }
 }
 

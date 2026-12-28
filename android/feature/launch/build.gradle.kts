@@ -11,4 +11,5 @@ dependencies {
     implementation(libs.lottie.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    testImplementation(libs.androidx.navigation.compose)
 }

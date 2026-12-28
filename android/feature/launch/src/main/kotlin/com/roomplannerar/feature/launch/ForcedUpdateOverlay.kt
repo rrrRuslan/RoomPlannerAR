@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,7 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 
@@ -38,7 +42,8 @@ private const val FADE_MILLIS = 200
  * Blocking screen over the whole app, also in the middle of a session (design.md, section 6). It appears when the
  * current configuration requires an update and no feature is busy, and closes if a fresh configuration lifts it.
  * [content] is the app below it (the navigator): while the screen is up it is removed from the accessibility tree
- * and from focus, so a screen reader or a keyboard reaches only the update screen. Put the connection banner
+ * and from focus, so a screen reader or a keyboard reaches only the update screen, and its lifecycle goes no
+ * higher than CREATED, so nothing under the screen plays, sounds or works as if it were seen. Put the connection banner
  * above the gate and provide `LocalTopBannerInset` around the gate, not only around [content]: the update screen
  * places its content below the banner.
  */
@@ -69,7 +74,11 @@ fun ForcedUpdateGateContent(
     Box(modifier) {
         val hidden =
             if (blocking) Modifier.clearAndSetSemantics { }.focusProperties { canFocus = false } else Modifier
-        Box(Modifier.fillMaxSize().then(hidden)) { content() }
+        // Always the same child owner, only its ceiling changes: the content is not built anew.
+        val below = rememberLifecycleOwner(if (blocking) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
+        Box(Modifier.fillMaxSize().then(hidden)) {
+            CompositionLocalProvider(LocalLifecycleOwner provides below) { content() }
+        }
         ForcedUpdateOverlayContent(blocking, onUpdate, snackbar)
     }
 }

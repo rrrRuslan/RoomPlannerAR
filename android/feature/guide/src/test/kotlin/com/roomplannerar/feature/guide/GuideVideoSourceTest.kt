@@ -13,6 +13,7 @@ import com.sun.net.httpserver.HttpServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +24,7 @@ import org.robolectric.annotation.Config
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The real source of the video against a server on the loopback interface (ADR-002, files by URL). */
 @RunWith(RobolectricTestRunner::class)
@@ -31,6 +33,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class GuideVideoSourceTest {
     private val followed = CopyOnWriteArrayList<String>()
     private val ranges = CopyOnWriteArrayList<String?>()
+    private val refused = AtomicInteger()
+    private val dropped = AtomicInteger()
     private val server =
         HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
             createContext("/moved") { exchange ->
@@ -48,6 +52,20 @@ class GuideVideoSourceTest {
                 exchange.responseHeaders.add("Content-Range", "bytes 100-199/200")
                 exchange.sendResponseHeaders(206, 100)
                 exchange.responseBody.use { it.write(ByteArray(100)) }
+            }
+            createContext("/missing") { exchange ->
+                refused.incrementAndGet()
+                exchange.sendResponseHeaders(404, -1)
+                exchange.close()
+            }
+            createContext("/busy") { exchange ->
+                refused.incrementAndGet()
+                exchange.sendResponseHeaders(503, -1)
+                exchange.close()
+            }
+            createContext("/dropped") { exchange ->
+                dropped.incrementAndGet()
+                exchange.close() // no answer at all
             }
             start()
         }
@@ -87,22 +105,58 @@ class GuideVideoSourceTest {
         assertEquals(listOf("bytes=100-"), ranges.toList())
     }
 
-    @Test
-    fun userGuide_guideVideoLoadFailures_aRedirectEndsInTheFailureOfThePlayer() {
+    /** Plays [path] until the player gives up. */
+    private fun failureOf(path: String): VideoEvent.Failed {
         val player = Media3VideoPlayer(ApplicationProvider.getApplicationContext(), guideDataSource(OkHttpClient()))
         val events = mutableListOf<VideoEvent>()
         player.listener = { events += it }
 
-        player.load(url("/moved"), 0, play = false)
+        player.load(url(path), 0, play = false)
         val deadline = System.currentTimeMillis() + 20_000
         // The loading runs on threads of the player; its reports and retries wait for the main looper.
-        while (VideoEvent.Failed !in events && System.currentTimeMillis() < deadline) {
+        while (events.none { it is VideoEvent.Failed } && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
             Thread.sleep(20)
         }
         player.release()
+        return events.filterIsInstance<VideoEvent.Failed>().single()
+    }
 
-        assertTrue(events.toString(), VideoEvent.Failed in events)
+    @Test
+    fun userGuide_guideVideoLoadFailures_aRedirectEndsInTheFailureOfThePlayer() {
+        assertTrue(failureOf("/moved").refused)
         assertTrue(followed.isEmpty())
+    }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aMissingVideoIsAskedOnce() {
+        assertTrue(failureOf("/missing").refused)
+        assertEquals(1, refused.get())
+    }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aBusyServerIsAskedOnce() {
+        assertTrue(failureOf("/busy").refused)
+        assertEquals(1, refused.get())
+    }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aBrokenConnectionIsTriedAgain() {
+        assertFalse(failureOf("/dropped").refused)
+        assertTrue(dropped.get().toString(), dropped.get() > 1)
+    }
+
+    @Test
+    fun userGuide_guideFullScreenVideo_aSeekOfTheLibraryControlsIsReported() {
+        val player = Media3VideoPlayer(ApplicationProvider.getApplicationContext(), guideDataSource(OkHttpClient()))
+        val events = mutableListOf<VideoEvent>()
+        player.listener = { events += it }
+        player.load(url("/video"), 0, play = false)
+
+        player.exo.seekTo(5_000) // as the seek bar does
+        shadowOf(Looper.getMainLooper()).idle()
+        player.release()
+
+        assertTrue(events.toString(), VideoEvent.Seeked in events)
     }
 }

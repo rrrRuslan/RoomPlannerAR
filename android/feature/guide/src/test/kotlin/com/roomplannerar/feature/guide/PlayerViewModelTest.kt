@@ -438,7 +438,7 @@ class PlayerViewModelTest {
     fun userGuide_guideVideoLoadFailures_serverErrorOrMissingVideoAffectsItsTopicOnly() =
         runTest(main.dispatcher) {
             val opened = open()
-            opened.player.send(VideoEvent.Failed)
+            opened.player.send(VideoEvent.Failed())
             assertEquals(VideoFailure.Error, opened.video.failure)
             assertFalse(opened.player.loaded)
 
@@ -508,7 +508,7 @@ class PlayerViewModelTest {
             assertEquals(listOf(FakeVideoPlayer.Load(url(1), 0, true)), opened.player.loads)
             assertTrue(opened.video.spinner)
 
-            opened.player.send(VideoEvent.Failed)
+            opened.player.send(VideoEvent.Failed())
             after(10_000)
 
             assertEquals(VideoFailure.Error, opened.video.failure)
@@ -537,7 +537,7 @@ class PlayerViewModelTest {
         runTest(main.dispatcher) {
             val opened = playing()
             opened.player.positionMs = 3_000
-            opened.player.send(VideoEvent.Failed)
+            opened.player.send(VideoEvent.Failed())
 
             opened.act(PlayerAction.Retry)
 
@@ -556,5 +556,161 @@ class PlayerViewModelTest {
             opened.act(PlayerAction.Retry)
             assertEquals(VideoFailure.Offline(stillOffline = true), opened.video.failure)
             assertTrue(opened.player.loads.isEmpty())
+        }
+
+    @Test
+    fun userGuide_guideFullScreenVideo_playOfTheSystemControlsAfterTheEndStartsOver() =
+        runTest(main.dispatcher) {
+            val opened = playing(topic = 3)
+            opened.player.send(VideoEvent.Ended)
+            opened.act(PlayerAction.FullScreen)
+
+            opened.player.send(VideoEvent.PlayWhenReady(true))
+
+            assertFalse(opened.video.ended)
+            assertTrue(opened.video.playing)
+            assertEquals(0, opened.player.positionMs)
+            // The next end is an end again: full screen closes.
+            opened.player.send(VideoEvent.Ended)
+            assertTrue(opened.video.ended)
+            assertFalse(opened.state.fullScreen)
+        }
+
+    @Test
+    fun userGuide_guideFullScreenVideo_aSeekAfterTheEndLeavesTheEnd() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            opened.player.send(VideoEvent.Ended)
+
+            opened.player.send(VideoEvent.Seeked)
+            after(5_000)
+
+            assertFalse(opened.video.ended)
+            assertFalse(opened.video.advancing)
+            assertEquals(0, opened.state.target)
+            assertTrue(opened.video.controlsVisible)
+        }
+
+    @Test
+    fun userGuide_guideFullScreenVideo_theLastPictureIsPutBackAfterFullScreen() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            opened.act(PlayerAction.FullScreen)
+
+            opened.player.send(VideoEvent.Ended)
+            opened.player.buffering(true)
+
+            assertEquals(1, opened.player.lastFrames)
+            assertFalse(opened.video.spinner)
+        }
+
+    @Test
+    fun userGuide_guideVideoAdvancesToTheNextTopic_noExtraSeekAtTheEndInTheWindow() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            opened.player.send(VideoEvent.Ended)
+            assertEquals(0, opened.player.lastFrames)
+        }
+
+    @Test
+    fun userGuide_guideVideoAdvancesToTheNextTopic_aTurnStoppedByAFingerStartsAgain() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            opened.player.send(VideoEvent.Ended)
+            after(2_000)
+            assertEquals(1, opened.state.target)
+
+            opened.act(PlayerAction.Settled(0)) // the pages came back
+
+            assertEquals(0, opened.state.target)
+            assertFalse(opened.video.ended || opened.video.advancing)
+            assertTrue(opened.player.playing)
+        }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aSeekInTheBufferWithoutAConnectionPlaysOn() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            connection(false)
+
+            opened.player.send(VideoEvent.Seeked)
+            opened.player.buffering(true)
+            after(100)
+            opened.player.buffering(false)
+            after(20_000)
+
+            assertNull(opened.video.failure)
+            assertTrue(opened.player.loaded)
+            // The next wait without a seek is the end of the buffer.
+            opened.player.buffering(true)
+            assertEquals(VideoFailure.Offline(), opened.video.failure)
+        }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aSeekBeyondTheBufferWithoutAConnection() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            connection(false)
+            opened.player.positionMs = 40_000
+
+            opened.player.send(VideoEvent.Seeked)
+            opened.player.buffering(true)
+            after(999)
+            assertNull(opened.video.failure)
+            after(1)
+
+            assertEquals(VideoFailure.Offline(), opened.video.failure)
+            connection(true)
+            assertEquals(FakeVideoPlayer.Load(url(1), 40_000, true), opened.player.loads.last())
+        }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aConnectionBrokenInTheBackgroundIsTakenUpPaused() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            opened.player.positionMs = 7_000
+            opened.viewModel.onForeground(false)
+            opened.player.send(VideoEvent.Failed())
+
+            opened.viewModel.onForeground(true)
+
+            assertNull(opened.video.failure)
+            assertEquals(FakeVideoPlayer.Load(url(1), 7_000, false), opened.player.loads.last())
+            opened.player.frame()
+            after(10_000)
+            assertFalse(opened.player.playing)
+            assertTrue(opened.video.controlsVisible)
+        }
+
+    @Test
+    fun userGuide_guideVideoLoadFailures_aRefusalInTheBackgroundIsNotRepeated() =
+        runTest(main.dispatcher) {
+            val opened = playing()
+            opened.viewModel.onForeground(false)
+            opened.player.send(VideoEvent.Failed(refused = true))
+
+            opened.viewModel.onForeground(true)
+
+            assertEquals(VideoFailure.Error, opened.video.failure)
+            assertEquals(1, opened.player.loads.size)
+        }
+
+    @Test
+    fun userGuide_guidePlayerNavigation_theCurrentTopicComesBackAfterTheProcessDies() =
+        runTest(main.dispatcher) {
+            env = GuideTestEnv(folder.root, guideSnapshot(Topics), main.dispatcher)
+            val saved = SavedStateHandle(mapOf(TOPIC_ID_ARG to topicId(1)))
+            val first = env.playerViewModel(saved, testScheduler)
+            runCurrent()
+            first.onAction(PlayerAction.Settled(2))
+
+            val restored = env.playerViewModel(saved, testScheduler)
+            runCurrent()
+
+            assertEquals(
+                "Third",
+                restored.uiState.value!!
+                    .topic.title,
+            )
         }
 }

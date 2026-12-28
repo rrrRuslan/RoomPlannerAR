@@ -2,12 +2,16 @@ package com.roomplannerar.feature.guide
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,13 +32,17 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
+import androidx.media3.ui.PlayerControlView
+import androidx.media3.ui.PlayerView
 import androidx.test.core.app.ApplicationProvider
 import com.roomplannerar.core.data.launch.LaunchSnapshot
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
+import com.roomplannerar.feature.guide.player.VideoEvent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,13 +52,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
 
 private val Topics = listOf(topicJson(1, "First"), topicJson(2, "Second"), topicJson(3, "Third"))
 
+private object TouchInput : InputModeManager {
+    override val inputMode = InputMode.Touch
+
+    override fun requestInputMode(inputMode: InputMode) = false
+}
+
 /** The player as the user meets it: pages, buttons, full screen, and what a screen reader gets. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h800dp-xhdpi")
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerRouteTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -75,7 +91,11 @@ class PlayerRouteTest {
         val viewModel = env.viewModel()
         composeRule.setContent {
             RoomPlannerTheme {
-                CompositionLocalProvider(LocalTopBannerInset provides banner) {
+                CompositionLocalProvider(
+                    LocalTopBannerInset provides banner,
+                    // Robolectric reports a keyboard, which keeps the controls of the video by itself.
+                    LocalInputModeManager provides TouchInput,
+                ) {
                     GuideHost(onClose = {}, viewModel = viewModel) { id -> remember(id) { env.playerViewModel(id) } }
                 }
             }
@@ -113,7 +133,29 @@ class PlayerRouteTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         shadowOf(manager).setEnabled(true)
-        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+        shadowOf(manager).setTouchExplorationEnabled(true)
+    }
+
+    private fun service(id: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val info = AccessibilityServiceInfo()
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            info,
+            "setComponentName",
+            ReflectionHelpers.ClassParameter.from(ComponentName::class.java, ComponentName.unflattenFromString(id)),
+        )
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(info))
+    }
+
+    /** The controls of a playing video hide after 2 s, unless a reader or a switch is in use. */
+    private fun controlsAfterAWhile() {
+        show()
+        press("First")
+        firstFrame()
+        after(2)
+        after(3)
     }
 
     @Test
@@ -177,7 +219,7 @@ class PlayerRouteTest {
         firstFrame()
         after(2)
 
-        composeRule.runOnUiThread { player.send(com.roomplannerar.feature.guide.player.VideoEvent.Ended) }
+        composeRule.runOnUiThread { player.send(VideoEvent.Ended) }
         after(2)
 
         composeRule.onNodeWithContentDescription("2 of 3").assertExists()
@@ -190,11 +232,62 @@ class PlayerRouteTest {
     }
 
     @Test
+    fun userGuide_guideVideoAdvancesToTheNextTopic_aFingerDuringTheTurnDoesNotStopThePlayer() {
+        show()
+        press("First")
+        firstFrame()
+        after(2)
+        composeRule.runOnUiThread { player.send(VideoEvent.Ended) }
+        composeRule.mainClock.autoAdvance = false
+        after(2)
+        composeRule.mainClock.advanceTimeBy(64) // the pages are on the way
+
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(100)
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { up() }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("1 of 3").assertExists()
+        composeRule.onNodeWithContentDescription("Video: First").assert(says("Playing"))
+    }
+
+    @Test
+    fun userGuide_guideScreensAreAccessible_aSwitchKeepsTheControls() {
+        service("com.google.android.accessibility.switchaccess/.SwitchAccessService")
+        controlsAfterAWhile()
+        composeRule.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    @Test
+    fun userGuide_guideScreensAreAccessible_aPasswordManagerDoesNotKeepTheControls() {
+        service("com.example.passwords/.FillService")
+        controlsAfterAWhile()
+        composeRule.onNodeWithContentDescription("Pause").assertDoesNotExist()
+    }
+
+    @Test
+    fun userGuide_guideScreensAreAccessible_fullScreenControlsStayForAScreenReader() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        show()
+        val view = PlayerView(context)
+
+        view.keepControls(true)
+        assertEquals(0, view.controllerShowTimeoutMs)
+        assertFalse(view.controllerHideOnTouch)
+
+        view.keepControls(false)
+        assertEquals(PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS, view.controllerShowTimeoutMs)
+        assertTrue(view.controllerHideOnTouch)
+    }
+
+    @Test
     fun userGuide_guideFullScreenVideo_androidBackClosesOnlyFullScreen() {
         show()
         press("Second")
         firstFrame()
-        tap("Video: Second") // the activation: plays
+        composeRule.onNodeWithContentDescription("Video: Second").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle() // the activation: plays
         tap("Full screen")
         composeRule.onNodeWithContentDescription("Next topic").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Back").assertDoesNotExist()

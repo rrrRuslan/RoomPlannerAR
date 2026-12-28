@@ -19,6 +19,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.Player
+import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import androidx.media3.ui.R as Media3R
@@ -56,10 +57,14 @@ internal fun FullScreenVideo(
     Box(modifier.fillMaxSize().background(Color.Black)) { picture(Modifier.fillMaxSize()) }
 }
 
-/** Play, pause, the seek bar, the time and the button that closes full screen. */
+/**
+ * Play, pause, the seek bar, the time and the button that closes full screen. With [keepControls] (a screen reader,
+ * a switch or a keyboard) they never hide.
+ */
 @Composable
 internal fun ControlledVideo(
     player: Player,
+    keepControls: Boolean,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -75,10 +80,19 @@ internal fun ControlledVideo(
                 setFullscreenButtonState(true)
             }
         },
-        update = { it.player = player },
+        update = {
+            it.player = player
+            it.keepControls(keepControls)
+        },
         onRelease = { it.player = null },
         modifier = modifier,
     )
+}
+
+internal fun PlayerView.keepControls(keep: Boolean) {
+    controllerShowTimeoutMs = if (keep) 0 else PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS
+    controllerHideOnTouch = !keep
+    if (keep) showController()
 }
 
 /** The status and navigation bars come back with a swipe, and for good on the way out. */

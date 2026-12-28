@@ -33,6 +33,9 @@ private val ControlsTime = 2.seconds
 private val AdvanceDelay = 2.seconds
 private val LoadTimeout = 15.seconds
 
+/** How long a seek may wait for data without a connection: what is in the buffer comes at once. */
+private val SeekGrace = 1.seconds
+
 private enum class Start { Delayed, Playing, Paused }
 
 /**
@@ -45,7 +48,7 @@ private enum class Start { Delayed, Playing, Paused }
 class PlayerViewModel
     @Inject
     constructor(
-        savedState: SavedStateHandle,
+        private val savedState: SavedStateHandle,
         repository: GuideRepository,
         private val connectivity: ConnectivityMonitor,
         factory: VideoPlayerFactory,
@@ -69,9 +72,13 @@ class PlayerViewModel
         private var restorePending = false
         private var resumeAt = 0L
 
+        /** The wait for data comes from a seek: it may be in the buffer, or not. */
+        private var seeking = false
+
         private var startJob: Job? = null
         private var hideJob: Job? = null
         private var advanceJob: Job? = null
+        private var starveJob: Job? = null
         private var timeoutJob: Job? = null
         private var timeoutLeft = LoadTimeout
         private var timeoutMark: TimeMark? = null
@@ -122,12 +129,13 @@ class PlayerViewModel
             if (!visible) {
                 startJob?.cancel()
                 advanceJob?.cancel()
+                starveJob?.cancel()
                 state.value = now.copy(target = now.current)
                 if (now.video.failure == null) {
                     player.pause()
                     video { it.copy(started = true, playing = false, advancing = false) }
                 }
-            } else if (restorePending && now.video.failure is VideoFailure.Offline && connectivity.isOnline.value) {
+            } else if (restorePending && now.video.failure != null && connectivity.isOnline.value) {
                 load(Start.Paused, resumeAt)
             }
             watch()
@@ -150,7 +158,8 @@ class PlayerViewModel
             if (page != now.current && page in videos.indices) {
                 open(page)
             } else if (now.target != now.current) {
-                state.value = now.copy(target = now.current)
+                // The turn to the next topic was stopped by a finger and came back: as a touch in the pause.
+                if (now.video.advancing) replay() else state.value = now.copy(target = now.current)
             }
         }
 
@@ -158,6 +167,8 @@ class PlayerViewModel
             val now = state.value ?: return
             cancelTimers()
             player.unload()
+            // After the process dies the player comes back to this topic, not to the one it was opened with.
+            savedState[TOPIC_ID_ARG] = videos[index].id
             resumeAt = 0
             restorePending = false
             state.value =
@@ -261,26 +272,44 @@ class PlayerViewModel
         private fun onEvent(event: VideoEvent) {
             val video = state.value?.video?.takeIf { it.failure == null } ?: return
             when (event) {
-                VideoEvent.FirstFrame -> {
-                    onFirstFrame(video)
-                }
-
-                is VideoEvent.Buffering -> {
-                    onBuffering(video, event.buffering)
-                }
-
-                VideoEvent.Ended -> {
-                    if (!video.ended) ended()
-                }
-
-                VideoEvent.Failed -> {
-                    fail(lostOr(VideoFailure.Error))
-                }
-
-                is VideoEvent.PlayWhenReady -> {
-                    if (!video.ended && video.playing != event.play) changedByPlayer(event.play)
-                }
+                VideoEvent.FirstFrame -> onFirstFrame(video)
+                is VideoEvent.Buffering -> onBuffering(video, event.buffering)
+                VideoEvent.Seeked -> onSeeked(video)
+                VideoEvent.Ended -> onEnded(video)
+                is VideoEvent.Failed -> onFailed(event.refused)
+                is VideoEvent.PlayWhenReady -> onPlayWhenReady(video, event.play)
             }
+        }
+
+        private fun onEnded(video: VideoUiState) {
+            if (!video.ended) ended()
+        }
+
+        private fun onFailed(refused: Boolean) {
+            val away = !foreground
+            fail(lostOr(VideoFailure.Error))
+            // A connection broken in the background is taken up again on the return, paused at the same place.
+            // What the server refused is not asked again by itself (`getAsset`).
+            if (away && !refused) restorePending = true
+        }
+
+        private fun onPlayWhenReady(
+            video: VideoUiState,
+            playing: Boolean,
+        ) {
+            if (video.playing == playing) return
+            // "Play" of the system controls after the end starts over.
+            if (video.ended) replay() else changedByPlayer(playing)
+        }
+
+        /** A seek after the end, by the system controls, takes the video out of the end. */
+        private fun onSeeked(video: VideoUiState) {
+            seeking = true
+            if (!video.ended) return
+            val now = state.value ?: return
+            advanceJob?.cancel()
+            state.value = now.copy(target = now.current, video = video.copy(ended = false, advancing = false))
+            watch()
         }
 
         /** Without a connection a video does not fail because of the server. */
@@ -299,12 +328,30 @@ class PlayerViewModel
             buffering: Boolean,
         ) {
             video { it.copy(buffering = buffering) }
-            // What was loaded has played out and there is nothing to load more with.
-            if (buffering && video.hasFrame && !connectivity.isOnline.value) {
-                fail(VideoFailure.Offline())
-            } else {
-                watch()
+            if (!buffering) {
+                seeking = false
+                starveJob?.cancel()
             }
+            watch()
+            val waitsInPlayback = buffering && video.hasFrame && !video.ended
+            if (waitsInPlayback && !connectivity.isOnline.value) starve()
+        }
+
+        /**
+         * A wait for data without a connection. In playback it means that what was loaded has played out; after a
+         * seek the data may well be in the buffer, so it has a moment to come.
+         */
+        private fun starve() {
+            if (!seeking) {
+                fail(VideoFailure.Offline())
+                return
+            }
+            starveJob?.cancel()
+            starveJob =
+                viewModelScope.launch {
+                    delay(SeekGrace)
+                    fail(VideoFailure.Offline())
+                }
         }
 
         private fun changedByPlayer(playing: Boolean) {
@@ -333,6 +380,8 @@ class PlayerViewModel
                         ),
                 )
             player.pause()
+            // The window gets a new surface on the way out of full screen: without this it stays empty.
+            if (now.fullScreen && connectivity.isOnline.value) player.showLastFrame()
             watch()
             if (advancing) {
                 advanceJob =
@@ -361,9 +410,14 @@ class PlayerViewModel
             val video = state.value?.video ?: return
             if (!online) {
                 // With data in the buffer the video plays on; [VideoEvent.Buffering] ends it.
-                if (video.spinner) fail(VideoFailure.Offline())
-            } else if (video.failure is VideoFailure.Offline) {
-                if (foreground) load(Start.Playing, resumeAt) else restorePending = true
+                if (video.spinner) {
+                    if (video.hasFrame) starve() else fail(VideoFailure.Offline())
+                }
+            } else {
+                starveJob?.cancel()
+                if (video.failure is VideoFailure.Offline) {
+                    if (foreground) load(Start.Playing, resumeAt) else restorePending = true
+                }
             }
         }
 
@@ -395,7 +449,7 @@ class PlayerViewModel
                 timeoutJob =
                     viewModelScope.launch {
                         delay(timeoutLeft)
-                        fail(VideoFailure.Error)
+                        fail(lostOr(VideoFailure.Error))
                     }
             }
         }
@@ -404,6 +458,8 @@ class PlayerViewModel
             startJob?.cancel()
             hideJob?.cancel()
             advanceJob?.cancel()
+            starveJob?.cancel()
+            seeking = false
             timeoutJob?.cancel()
             timeoutJob = null
             timeoutLeft = LoadTimeout

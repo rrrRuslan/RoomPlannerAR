@@ -42,7 +42,7 @@ internal fun PlayerRoute(
     val exo = (viewModel.player as? Media3VideoPlayer)?.exo
     if (now.fullScreen) {
         val exit = { viewModel.onAction(PlayerAction.ExitFullScreen) }
-        FullScreenVideo(onExit = exit, picture = { modifier -> exo?.let { ControlledVideo(it, exit, modifier) } })
+        FullScreenVideo(onExit = exit, picture = { modifier -> exo?.let { ControlledVideo(it, keep, exit, modifier) } })
     } else {
         PlayerScreen(
             uiState = now,
