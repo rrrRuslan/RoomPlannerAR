@@ -120,16 +120,16 @@
 | Guide screens are accessible | user-guide | KAN-26 | must | 4 | — | ❌ | ❌ | ❌ |
 | Catalog content comes from launch data | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
 | Catalog items without required data are hidden | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
-| Catalog availability states | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | 🟡 | ✅ |
-| Room selection | model-catalog | KAN-27 | must | 2 | — | ✅ | 🟡 | ✅ |
-| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | 🟡 | ✅ |
+| Catalog availability states | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
+| Room selection | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
+| Unavailable rooms and categories are shown as coming soon | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
 | Category model list | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
 | Tag filtering | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
-| Applied tags are shown above the model grid | model-catalog | KAN-27 | must | 2 | — | ✅ | 🟡 | ✅ |
+| Applied tags are shown above the model grid | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
 | Model is downloaded on first selection | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
 | Model download failures are reported | model-catalog | KAN-27 | must | 2 | — | ✅ | 🟡 | ✅ |
 | Downloaded models are cached on the device | model-catalog | KAN-27 | must | 2 | — | ✅ | ✅ | ✅ |
-| Model version updates | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | 🟡 | ✅ |
+| Model version updates | model-catalog | KAN-27 | must | 2 | ✅ | ✅ | ✅ | ✅ |
 | Catalog entry and exit | model-catalog | KAN-27 | must | 7a | — | ❌ | ❌ | ❌ |
 | Model replacement selection | model-catalog | KAN-27 | must | 7b | — | ❌ | ❌ | ❌ |
 | Catalog screens are accessible | model-catalog | KAN-27 | must | 2 | — | 🟡 | 🟡 | 🟡 |

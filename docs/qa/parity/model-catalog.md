@@ -6,7 +6,7 @@
 
 - Код: `main` разом із ще не змердженими PR #169 і #170 (гілка `docs/KAN-75-model-catalog-parity`, `db5027a`). Gradle- і Flutter-тести пройшли на цьому коді 2026-12-28 (зі слів основної сесії; `qa` повністю їх не запускав).
 - **E** — емулятор `roomplanner_claude` (API 36), нативний і Flutter Android, debug-збірки з довірою до локального CA, вхід «Catalog (debug)», бекенд з 74 моделями, 2026-12-28. Фізичних телефонів не було.
-- **S** — Flutter iOS на симуляторі iPhone 17e, перевірено основною сесією 2026-12-27/28. Зараховано лише перелічене нею.
+- **S** — Flutter iOS на симуляторі iPhone 17e, перевірено основною сесією 2026-12-27/28 на тому самому коді (`db5027a`). Зараховано лише перелічене нею.
 - **C** — `curl` до того самого бекенду.
 - «Немає мережі» — режим польоту; «сервер недоступний» — знято `adb reverse`. Помилку 5xx руками не відтворювали: бекенд не чіпали.
 - Стани, яких у справжніх даних немає, на E отримано правкою збереженої копії даних на пристрої (розмір файлу не змінювався, після перевірки копію повернуто): нова версія моделі (Flutter), прихована модель без назви чи файлу (обидва). У нативному стару версію зімітовано перейменуванням збереженого файлу.
@@ -33,29 +33,29 @@
 | Android client gets an Android file | Завантажити модель → GLB | ✅ | ✅ | — | ✅ | C: 74 GLB; E: «Delivered/Selected …, GLB» |
 | **MC-3 Catalog availability states** | | | | | | |
 | After Continue without data offline | Чисте встановлення, «літак», «Continue», каталог → offline з «Retry», без спливних повідомлень | — | ✅ | авто | ✅ | E; `cd`. На E повернення мережі саме відкриває вміст |
-| After a server error, Retry → content | Чисте встановлення без сервера, «Continue», каталог → error; повернути сервер, «Retry» → loading → content | ✅ | ✅ | авто | ✅ | E (помилка зʼєднання, не 5xx; кадр loading не спіймано); `RT`, `cd` |
+| After a server error, Retry → content | Чисте встановлення без сервера, «Continue», каталог → error; повернути сервер, «Retry» → loading → content | ✅ | ✅ | ✅ | ✅ | E, S (помилка зʼєднання, не 5xx; кадр loading не спіймано); `RT`, `cd` |
 | Valid empty catalog | Каталог без моделей → empty з поясненням, не помилка | авто | авто | авто | авто | `CatalogRepositoryIT`; `RT`, `VM`, `SH`; `cd`, `sc` |
 | **MC-4 Room selection** | | | | | | |
-| Switch room | Вибрати іншу кімнату → її категорії | — | ✅ | авто | ✅ | E; `cd`, `sc` |
-| Restored after relaunch | Вибрати, закрити застосунок, відкрити каталог → та сама кімната | — | ✅ | авто | ✅ | E; `cd` |
+| Switch room | Вибрати іншу кімнату → її категорії | — | ✅ | ✅ | ✅ | E; S (Living room → Kitchen); `cd`, `sc` |
+| Restored after relaunch | Вибрати, закрити застосунок, відкрити каталог → та сама кімната | — | ✅ | авто | ✅ | E; `cd`. S перезапускав із Kitchen — це й кімната за замовчуванням, тож відновлення не доводить |
 | Remembered room unavailable | Запамʼятованої немає чи неактивна → перша активна | — | авто | авто | авто | `RT`; `cd` |
 | **MC-5 Coming soon** | | | | | | |
-| Tap on an inactive category | «Islands» → не відкривається, «Coming soon» | ✅ | ✅ | авто | ✅ | C: прапорці `active` в меню; E; `cd` |
-| Tap on an inactive room | Неактивна кімната → вибір не змінюється | ✅ | ✅ | авто | ✅ | E; `cd`. У даних неактивні Bathroom, Bedroom, Hallway |
+| Tap on an inactive category | «Islands» → не відкривається, «Coming soon» | ✅ | ✅ | ✅ | ✅ | C: прапорці `active` в меню; E, S; `cd` |
+| Tap on an inactive room | Неактивна кімната → вибір не змінюється | ✅ | ✅ | ✅ | ✅ | E, S; `cd`. У даних неактивні Bathroom, Bedroom, Hallway |
 | Active category without models | Така категорія заблокована з «Coming soon» | — | авто | авто | авто | `RT`; `cd` |
 | **MC-6 Category model list** | | | | | | |
-| Open a category from a room | Kitchen → Chairs → моделі з тегом «kitchen», чіп видно | — | ✅ | авто | ✅ | E (8 моделей); `TF`, `tg`; S бачив список і картинки |
+| Open a category from a room | Kitchen → Chairs → моделі з тегом «kitchen», чіп видно | — | ✅ | ✅ | ✅ | E, S (8 моделей із чіпом «kitchen»); `TF`, `tg` |
 | Downloaded and not downloaded | Позначка «потрібне завантаження» лише на незавантажених | — | ✅ | авто | ✅ | E; `MD`, `dl` |
 | Previews offline | Без мережі показані раніше превʼю є, решта — заглушка; після відновлення довантажуються | — | ✅ | авто | ✅ | E (кеш картинок очищено → заглушки → довантажилися); `IM`, `im` |
 | **MC-7 Tag filtering** | | | | | | |
 | Apply two tags | «leather» + «black» → «Show (2)», 2 моделі, групи Material і Color | — | ✅ | авто | ✅ | E (Chairs); `TF`, `tg`; S бачив фільтр |
-| Two tags of the same type | «black» + «white» → будь-який з двох | — | ✅ | авто | ✅ | E (5 моделей, збігається з даними); `TF`, `tg` |
+| Two tags of the same type | «black» + «white» → будь-який з двох | — | ✅ | ✅ | ✅ | E, S (5 моделей, ті самі); `TF`, `tg` |
 | No model matches | «rubber» → «Show (0)», empty, чіпи видно, «Clear All» | — | ✅ | авто | ✅ | E; `TF`, `tg` |
 | Close without applying | Позначити «wood», закрити → фільтр не змінився | — | ✅ | авто | ✅ | E; `TF`, `tg` |
 | Room tag of an inactive room | Тип Room: неактивні кімнати заблоковані, «Select all» лише активні | — | ✅ | авто | ✅ | E (Flutter: «Show (29)» — усі стільці); `TF`, `tg` |
 | **MC-8 Applied tags above the grid** | | | | | | |
-| Remove a tag group | «×» на «Color» → обидва кольори знято | — | ✅ | авто | ✅ | E; `TF`, `tg` |
-| Filter resets on reopen | Назад і знову в категорію → лише тег кімнати | — | ✅ | авто | ✅ | E; `TF`, `tg` |
+| Remove a tag group | «×» на «Color» → обидва кольори знято | — | ✅ | ✅ | ✅ | E; S (два кольори без кімнати, «Show (14)», «×» зняв обидва); `TF`, `tg` |
+| Filter resets on reopen | Назад і знову в категорію → лише тег кімнати | — | ✅ | ✅ | ✅ | E, S; `TF`, `tg` |
 | **MC-9 Downloaded on first selection** | | | | | | |
 | First selection downloads and hands off | Один тап → прогрес, каталог закривається, модель передано | ✅ | ✅ | ✅ | ✅ | E (розмір і sha256 збігаються з бекендом), S; C: `immutable`, `ETag` = sha256, 404 на невідомий файл |
 | Another selected during download | Друга модель → перша скасована без файлу, передано другу | — | ✅ | авто | ✅ | E; `MD`, `dl` |
@@ -72,9 +72,9 @@
 | Cached file removed | Видалити файл → «потрібне завантаження», вибір завантажує | — | ✅ | авто | ✅ | E; `MD`, `dl` |
 | Removed from catalog keeps file | Нові дані без моделі → файл лишається | — | авто | авто | авто | `MD`, `dl` |
 | **MC-12 Model version updates** | | | | | | |
-| New version with connection | Стара на пристрої, тап → прогрес, нова замінює після перевірки | авто | ✅ | авто | ✅ | E (імітація, див. вище); `AssetDownloadIT`; `MD`, `dl` |
-| New version offline | «Літак» → передано стару, без помилки | — | ✅ | авто | ✅ | E; `MD`, `dl` |
-| New version fails to download | Сервер недоступний → передано стару без помилки, наступного разу — знову | — | ✅ | авто | ✅ | E (помилка зʼєднання, не відповідь сервера); відсутність `model_download_failed` — лише `MD`, `dl` |
+| New version with connection | Стара на пристрої, тап → прогрес, нова замінює після перевірки | авто | ✅ | ✅ | ✅ | E, S (імітація, див. вище; у S у теці лишився лише `_2`, прогрес не спіймано — менш як 2 с); `AssetDownloadIT`; `MD`, `dl` |
+| New version offline | «Літак» → передано стару, без помилки | — | ✅ | авто | ✅ | E; `MD`, `dl`; S без мережі не перевіряв |
+| New version fails to download | Сервер недоступний → передано стару без помилки, наступного разу — знову | — | ✅ | ✅ | ✅ | E, S (помилка зʼєднання, не відповідь сервера); відсутність `model_download_failed` — лише `MD`, `dl` |
 | **MC-13 Catalog entry and exit** | | | | | | |
 | Add a model from the editor | З редактора: кімната → категорія → модель → каталог закрито, редактор отримав модель | — | зріз 7a | зріз 7a | зріз 7a | |
 | Leave without selection | «Назад» без вибору → редактор, сцена та сама | — | зріз 7a | зріз 7a | зріз 7a | |
@@ -88,7 +88,7 @@
 | **MC-15 Accessible** | | | | | | |
 | iOS VoiceOver on a locked category | Фокус на «Islands» → назва, «Coming soon», недоступна | — | — | авто | — | `sc` lockedCategoryOnIos; на слух — телефон |
 | Android TalkBack during download | Фокус на картці → назва й прогрес | — | 🟡 | — | 🟡 | E: субтитри TalkBack («Azure Comfort, downloading», «16 percent»; «80 percent, Midnight Walnut, downloading»); на слух не перевірено |
-| Largest system font | Шрифт 2.0, категорія з довгими назвами → назви повні, фільтр доступний | — | ✅ | 🟡 | ✅ | E; S — двоколонкова сітка на XXL і фільтр на найбільшому |
+| Largest system font | Шрифт 2.0, категорія з довгими назвами → назви повні, фільтр доступний | — | ✅ | ✅ | ✅ | E; S (найбільший: Chairs в одну колонку, назви на перших екранах повні, фільтр натискається; Tables не гортали, відомий розрив «Contemporary») |
 
 ## connectivity (рядки зрізу 2)
 
@@ -122,25 +122,12 @@
 |---|---|---|---|---|
 | Previously loaded data | — | ✅ | без мережі на iOS руками не бачили; captive-мережа на iPhone | ✅ |
 | User network actions feedback | — | ✅ | відгуку офлайн на iOS руками не бачили | ✅ |
-| Availability states | ✅ | ✅ | стан offline чи error самого каталогу на iOS не бачили | ✅ |
-| Room selection | — | ✅ | перемикання й відновлення кімнати не названі в перевірці S | ✅ |
-| Coming soon | ✅ | ✅ | тап по «Coming soon» не названий у S | ✅ |
-| Applied tags | — | ✅ | прибирання групи не назване в S | ✅ |
 | Download failures | — | ✅ | брак місця: потрібен iPhone (симулятор має диск Mac) | ✅ |
-| Version updates | ✅ | ✅ | оновлення версії руками не бачили | ✅ |
-| Accessible | — | TalkBack на слух | VoiceOver на слух; найбільший шрифт у категорії | TalkBack на слух |
+| Accessible | — | TalkBack на слух | VoiceOver на слух | TalkBack на слух |
 
 ## Прогін на iOS-симуляторі (без телефона)
 
-| № | Крок → очікування | Закриває |
-|---|---|---|
-| 1 | Kitchen → Living room → категорії змінилися; закрити застосунок, відкрити каталог → Living room | Room selection |
-| 2 | Тапнути неактивну кімнату й категорію «Islands» → нічого не відкривається, вибір той самий | Coming soon |
-| 3 | Chairs: застосувати «black» і «white», «×» на Color → обидва зняті; назад і знову → лише «kitchen» | Applied tags |
-| 4 | Видалити застосунок, зупинити доступ до сервера, запустити, «Continue», каталог → error з «Retry»; відновити, «Retry» → вміст | Availability states |
-| 5 | Вимкнути Wi-Fi й кабель на Mac (це перерве інші сесії, що ходять у мережу): відкрити каталог з кешу → банер; тап по незавантаженій → повідомлення; по завантаженій → передано | Previously loaded (частково), User network actions |
-| 6 | У збереженій копії моделей (`catalog_models.part` у контейнері застосунку) змінити `"version":1` на `2` однієї завантаженої моделі, не міняючи довжини файлу; без сервера вибрати → версія 1 без помилки; з сервером → прогрес, версія 2 | Version updates |
-| 7 | Найбільший шрифт: відкрити Tables → кожну назву видно повністю, кнопка фільтра натискається | Accessible (частково) |
+Основна сесія пройшла 2026-12-28: кімнати, «Coming soon», чіпи, каталог без даних, нову версію моделі, найбільший шрифт. Крок без мережі (каталог з кешу з банером, тап по незавантаженій і завантаженій моделі) на симуляторі не робили: вимкнення мережі Mac перервало б роботу техліда. Він лишається телефону (крок 3 нижче). Стан offline самого каталогу на iOS теж не бачили.
 
 ## Прогін на телефонах (для техліда)
 
