@@ -1,5 +1,7 @@
 package com.roomplannerar.feature.guide
 
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,11 +54,15 @@ internal fun PlayerRoute(
     }
 }
 
+/**
+ * A flag of the window, not `View.keepScreenOn`: a view cleared while its window is out of sight (the app sent to the
+ * background) leaves the flag on the window, and the screen then never turns off.
+ */
 @Composable
 private fun KeepScreenOn(playing: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(view, playing) {
-        view.keepScreenOn = playing
-        onDispose { view.keepScreenOn = false }
+    val window = LocalActivity.current?.window
+    DisposableEffect(window, playing) {
+        if (playing) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 }

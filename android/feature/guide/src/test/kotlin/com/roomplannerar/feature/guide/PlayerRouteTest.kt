@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
 import androidx.test.core.app.ApplicationProvider
@@ -279,6 +281,26 @@ class PlayerRouteTest {
         view.keepControls(false)
         assertEquals(PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS, view.controllerShowTimeoutMs)
         assertTrue(view.controllerHideOnTouch)
+    }
+
+    private val screenKeptOn
+        get() = composeRule.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+
+    @Test
+    fun userGuide_guideVideoPlayback_theScreenStaysOnOnlyWhileTheVideoPlays() {
+        show()
+        press("First")
+        firstFrame()
+        assertFalse(screenKeptOn)
+
+        after(2)
+        assertTrue(screenKeptOn)
+
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Video: First").assert(says("Paused"))
+        assertFalse(screenKeptOn)
     }
 
     @Test
