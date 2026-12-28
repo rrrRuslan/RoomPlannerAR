@@ -2,7 +2,6 @@ package com.roomplannerar.feature.guide
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -53,10 +53,12 @@ import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
 import com.roomplannerar.core.ui.pulse
 import com.roomplannerar.core.ui.text.shrinkToKeepWords
+import kotlinx.coroutines.delay
 import com.roomplannerar.core.ui.R as CoreUiR
 
 private const val LARGE_FONT_SCALE = 1.3f
 private const val SKELETON_ROWS = 4
+private const val SCREEN_READER_SETTLE_MILLIS = 700L
 private val RowMinHeight = 56.dp
 private val TrailingSize = 24.dp
 private val SkeletonTitleWidth = 80.dp
@@ -144,6 +146,8 @@ private fun Topics(
         val index = state.itemIndexOf(target)
         if (index >= 0) {
             if (list.layoutInfo.visibleItemsInfo.none { it.index == index }) list.scrollToItem(index)
+            // The screen reader picks "Back" of the new screen first; a request made before that is lost.
+            delay(SCREEN_READER_SETTLE_MILLIS)
             withFrameNanos {}
             focus.requestFocus()
         }
@@ -164,10 +168,19 @@ private fun Topics(
                 )
             }
             items(section.topics, key = { it.id }) { topic ->
-                // The focus target stays once given: removing it would drop the focus again.
+                // The focus target stays once given: removing it would drop the focus again. A clickable node takes
+                // no focus in touch mode, so it is made focusable.
                 var focused by remember { mutableStateOf(false) }
                 if (topic.id == target) focused = true
-                val focusable = if (focused) Modifier.focusRequester(focus).focusable() else Modifier
+                val focusable =
+                    if (focused) {
+                        Modifier
+                            .focusRequester(
+                                focus,
+                            ).focusProperties { canFocus = true }
+                    } else {
+                        Modifier
+                    }
                 TopicRow(topic, focusable) { onAction(GuideAction.OpenTopic(topic.id)) }
             }
         }

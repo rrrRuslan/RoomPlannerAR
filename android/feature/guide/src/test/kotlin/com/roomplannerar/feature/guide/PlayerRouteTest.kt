@@ -431,6 +431,9 @@ class PlayerRouteTest {
         tap("Next topic")
 
         back()
+        // The request waits until the screen reader has picked an element of its own.
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Third").assertIsFocused()
         composeRule.onNodeWithText("First").assertIsNotFocused()
