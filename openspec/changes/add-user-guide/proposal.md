@@ -43,7 +43,7 @@
 | 2026-12-28, KAN-92 | Повний екран у Flutter — власний екран на тому самому плеєрі; нативний Android використовує елементи Media3. Набір елементів однаковий | «Guide full-screen video» |
 | 2026-12-28, KAN-91 | Дві теми Scans першого змісту — лише для iOS, доки немає запису з Android | [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 5 |
 | 2026-12-28, KAN-91 | Відео до 20 МБ; непридатне готують програмою `avconvert` | [contracts/catalog/README.md](../../../contracts/catalog/README.md), «Відео» |
-| 2026-12-28, KAN-91 | Іконки гайду: до 512 КБ на файл і 4 МБ разом; `video_player` у Flutter — виняток з умови «без редиректів» | [ADR-002](../../../docs/adr/ADR-002-contract-first-openapi.md), «Виняток: файли за URL»; задачі 4.2, 5.2, 5.3 |
+| 2026-12-28, KAN-91 | Іконки гайду: до 512 КБ на файл і 4 МБ разом; `video_player` у Flutter — виняток з умови «без редиректів» і з заборони автоматичних повторів відео після помилки | [ADR-002](../../../docs/adr/ADR-002-contract-first-openapi.md), «Виняток: файли за URL»; задачі 4.2, 5.2, 5.3, 5.4 |
 
 Як відео й іконки гайду потрапляють у `getAsset` (питання зрізу 4): разом з каталогом, за [ADR-012](../../../docs/adr/ADR-012-catalog-import-and-model-files.md), «Гайд користувача», і [contracts/catalog/README.md](../../../contracts/catalog/README.md). Прийнято техлідом 2026-12-28. API-контракт не змінюється.
 
