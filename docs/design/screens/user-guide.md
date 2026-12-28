@@ -9,7 +9,7 @@
 - `device-support`: «Scans mode availability», «Portrait orientation only».
 - `app-launch`: зміст гайду входить у стартові дані. `connectivity`: банери, офлайн, повтор після відновлення.
 
-Поза цим описом: налаштування приватності (зріз 5), вступне відео онбордингу, події аналітики.
+Поза цим описом: екран `privacy_settings` ([`settings-guide-update.md`](settings-guide-update.md); тут лише вхід, п. 2.6), вступне відео онбордингу ([`onboarding-and-consent.md`](onboarding-and-consent.md), розд. 5), події аналітики.
 
 ## Макети й аналоги
 Файл `jPfoqe0FIzbTQxkrOl3e4c`. На сторінках `Design`, `Drafts`, `User Flow` фреймів із назвами про гайд чи відео не знайдено. Використано:
@@ -84,7 +84,15 @@ State: [`states-error-offline-loading.md`](states-error-offline-loading.md), н�
 Застосовується на місці, без skeleton, анімації й повідомлення. Скрол і фокус лишаються на тій самій темі (за id), якщо вона є; зникла: фокус на наступній. Не лишилося тем: empty. Відкритий плеєр свої теми не змінює; меню оновлене, коли користувач повертається.
 
 ### 2.6 «Privacy» (зріз 5)
-У зрізі 4 його немає. У зрізі 5 стане окремим розділом унизу меню, після «Scans»: заголовок «Privacy» і рядок «Privacy». Як лишити його доступним у станах empty, offline, error, вирішить опис зрізу 5.
+Окремий розділ, **завжди останній** у меню й є **в усіх станах**, щоб згоду можна було змінити будь-коли: заголовок «Privacy» (як заголовки розділів) і рядок «Privacy» (як рядок теми, п. 2.2 і 2.3; іконка `lock` 24 `textPrimary` **(П)**). Тап відкриває `privacy_settings` ([`settings-guide-update.md`](settings-guide-update.md)). Від змісту гайду, мережі й профілю пристрою не залежить.
+
+| Стан меню | Де стоїть розділ |
+|---|---|
+| Content | після «Scans» (або «Designs»), відступ 24 |
+| Loading | під skeleton, справжній і активний |
+| Empty, offline, error | під State, унизу екрана **(П)** |
+
+У станах без змісту весь екран під панеллю прокручується одним стовпцем: State займає вільну висоту (мін. за своїм вмістом) і центрується в ній, розділ «Privacy» з полями 16 стоїть після нього, знизу safe area + 16. На великому шрифті він досяжний прокруткою. Перехід між станами не пересуває фокус із рядка «Privacy».
 
 ---
 
@@ -228,6 +236,8 @@ Offline і error: всередині вікна, по центру, padding 16, 
 | guide_back | Back |
 | guide_section_designs | Designs |
 | guide_section_scans | Scans |
+| guide_section_privacy | Privacy |
+| guide_privacy_row | Privacy |
 | guide_empty_title | No guide topics yet |
 | guide_empty_hint | There is nothing to show here for now. |
 | guide_position | {current} of {total} |
@@ -250,7 +260,7 @@ Offline і error: всередині вікна, по центру, padding 16, 
 ## 8. Доступність
 
 ### 8.1 Меню
-Порядок: банер, «Back», заголовок (heading), заголовок розділу (heading), його рядки. Рядок: один вузол «{title}», button. Іконка й шеврон приховані. Skeleton: один вузол «Loading».
+Порядок: банер, «Back», заголовок (heading), заголовок розділу (heading), його рядки; у станах без змісту: заголовок стану, пояснення, «Retry». Останні завжди заголовок «Privacy» (heading) і рядок «Privacy» (button). Рядок: один вузол «{title}», button. Іконка й шеврон приховані. Skeleton: один вузол «Loading».
 
 ### 8.2 Плеєр
 Порядок обходу (не за візуальним розташуванням; Android `traversalIndex`, Flutter `sortKey`): банер, «Back», заголовок розділу (heading), назва теми (heading), позиція, вікно відео, «Play/Pause», «Full screen», «Previous topic», «Next topic».
