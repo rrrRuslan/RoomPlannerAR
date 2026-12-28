@@ -455,6 +455,7 @@ class CatalogPicture extends ConsumerWidget {
     this.tint,
     this.placeholder = true,
     this.fadeIn = Duration.zero,
+    this.guideIcon = false,
     super.key,
   });
 
@@ -468,6 +469,9 @@ class CatalogPicture extends ConsumerWidget {
 
   /// How long a picture that was not there at once takes to appear.
   final Duration fadeIn;
+
+  /// An icon of the guide, which has its own store.
+  final bool guideIcon;
 
   Widget _placeholder(BuildContext context, {bool loading = false}) {
     if (!placeholder) return const SizedBox.shrink();
@@ -487,7 +491,10 @@ class CatalogPicture extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final url = this.url;
     if (url == null) return _placeholder(context);
-    final picture = ref.watch(catalogImageProvider(url));
+    final source = guideIcon
+        ? guideIconProvider(url)
+        : catalogImageProvider(url);
+    final picture = ref.watch(source);
     final copy = ref.watch(pictureCopiesProvider.select((m) => m[url] ?? 0));
     final file = picture.value;
     // While it loads again the old copy is not shown: the image of the same
@@ -526,18 +533,20 @@ class CatalogPicture extends ConsumerWidget {
     );
   }
 
-  static void _reload(
-    ProviderContainer container,
-    Uri url,
-    ImageProvider broken,
-  ) {
+  void _reload(ProviderContainer container, Uri url, ImageProvider broken) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        final store = await container.read(catalogImageStoreProvider.future);
+        final store = await container.read(
+          guideIcon
+              ? guideIconStoreProvider.future
+              : catalogImageStoreProvider.future,
+        );
         await store.discard(url);
         // The next copy has the same path, so the same key.
         await broken.evict();
-        container.invalidate(catalogImageProvider(url));
+        container.invalidate(
+          guideIcon ? guideIconProvider(url) : catalogImageProvider(url),
+        );
         container.read(pictureCopiesProvider.notifier).next(url);
       } on Object catch (error) {
         // The placeholder stays.

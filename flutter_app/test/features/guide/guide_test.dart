@@ -7,7 +7,6 @@ import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/core/platform/scan_support.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_image_store.dart';
 import 'package:room_planner_ar/features/catalog/data/catalog_providers.dart';
-import 'package:room_planner_ar/features/catalog/domain/catalog_builder.dart';
 import 'package:room_planner_ar/features/guide/domain/guide.dart';
 import 'package:room_planner_ar/features/guide/domain/guide_builder.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_controller.dart';
@@ -277,10 +276,9 @@ void main() {
       final h = harness();
       server.routes['/known'] = FileServer.body(png);
       server.routes['/unknown'] = FileServer.body(png);
-      File? latest(Uri url) =>
-          h.container.read(catalogImageProvider(url)).value;
+      File? latest(Uri url) => h.container.read(guideIconProvider(url)).value;
       void show(Uri url) =>
-          h.container.listen(catalogImageProvider(url), (_, _) {});
+          h.container.listen(guideIconProvider(url), (_, _) {});
       final known = server.url('/known');
       final unknown = server.url('/unknown');
       show(known);
@@ -297,36 +295,6 @@ void main() {
       expect(server.requests, ['/known', '/unknown']);
     },
   );
-
-  test('${states}_iconsOfTheGuideAreReferencedPictures', () {
-    final pictures = referencedPictures(
-      {'rooms': [], 'categories': []},
-      {'models': []},
-      {'tags': []},
-      guide: {
-        'topics': [
-          topicJson(1, 'designs', 'A', icon: 'https://files.example/a'),
-        ],
-      },
-    );
-
-    expect(pictures, {Uri.parse('https://files.example/a')});
-  });
-
-  test('${states}_iconsStayWithTheCatalogPictures', () async {
-    final server = await FileServer.start();
-    addTearDown(server.close);
-    final h = harness();
-    server.routes['/icon'] = FileServer.body(png);
-    final icon = server.url('/icon');
-    final store = CatalogImageStore(h.images, h.dio);
-    await store.fetch(icon, needed: () => true);
-
-    store.retain({icon});
-    expect(store.cached(icon), isNotNull);
-    store.retain({});
-    expect(store.cached(icon), isNull);
-  });
 
   test('${states}_onlyImagesWithinTheLimitsAreStored', () async {
     final server = await FileServer.start();
@@ -350,7 +318,34 @@ void main() {
     expect(h.images.listSync(), isEmpty);
   });
 
-  test('${states}_theOldestIconsMakeRoom', () async {
+  test('${states}_iconsHaveTheirOwnStoreAndLimits', () async {
+    expect(maxGuideIconBytes, 512 * 1024);
+    expect(maxGuideIconStoreBytes, 4 * 1024 * 1024);
+    final server = await FileServer.start();
+    addTearDown(server.close);
+    final h = harness();
+    server.routes['/fits'] = FileServer.body([
+      ...png,
+      ...List.filled(maxGuideIconBytes - png.length, 0),
+    ]);
+    server.routes['/big'] = FileServer.body([
+      ...png,
+      ...List.filled(maxGuideIconBytes - png.length + 1, 0),
+    ]);
+    final store = await h.container.read(guideIconStoreProvider.future);
+
+    await store.fetch(server.url('/fits'), needed: () => true);
+    await expectLater(
+      store.fetch(server.url('/big'), needed: () => true),
+      throwsA(anything),
+    );
+
+    expect(store.maxBytes, maxGuideIconStoreBytes);
+    expect(store.cached(server.url('/fits')), isNotNull);
+    expect(store.cached(server.url('/big')), isNull);
+  });
+
+  test('${states}_theLeastRecentlyAskedForIconMakesRoom', () async {
     final server = await FileServer.start();
     addTearDown(server.close);
     final h = harness();
@@ -358,13 +353,18 @@ void main() {
     final urls = [for (var i = 0; i < 3; i++) server.url('/$i')];
     for (var i = 0; i < 3; i++) {
       server.routes['/$i'] = FileServer.body(png);
+    }
+    for (var i = 0; i < 2; i++) {
       final file = await store.fetch(urls[i], needed: () => true);
-      // Times of files are coarse.
       file!.setLastModifiedSync(DateTime.utc(2026, 1, 1 + i));
     }
 
-    expect(store.cached(urls[0]), isNull);
-    expect(store.cached(urls[1]), isNotNull);
+    // The older of the two is asked for again.
+    expect(store.cached(urls[0]), isNotNull);
+    await store.fetch(urls[2], needed: () => true);
+
+    expect(store.cached(urls[0]), isNotNull);
+    expect(store.cached(urls[1]), isNull);
     expect(store.cached(urls[2]), isNotNull);
   });
 }

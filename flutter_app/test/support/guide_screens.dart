@@ -130,7 +130,7 @@ class GuideScreens {
           arBridgeProvider.overrideWithValue(bridge),
           assetOriginProvider.overrideWithValue(null),
           launchLoaderProvider.overrideWith(() => loader),
-          catalogImageProvider.overrideWith((ref, url) async {
+          guideIconProvider.overrideWith((ref, url) async {
             for (final MapEntry(:key, :value) in pictures.entries) {
               if ('$url'.endsWith(key)) return value;
             }

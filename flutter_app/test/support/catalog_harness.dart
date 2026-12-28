@@ -204,6 +204,14 @@ class CatalogHarness {
           catalogImageStoreProvider.overrideWith(
             (ref) async => CatalogImageStore(images, dio),
           ),
+          guideIconStoreProvider.overrideWith(
+            (ref) async => CatalogImageStore(
+              images,
+              dio,
+              maxFileBytes: maxGuideIconBytes,
+              maxBytes: maxGuideIconStoreBytes,
+            ),
+          ),
         ],
         ...overrides,
       ],

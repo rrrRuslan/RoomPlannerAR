@@ -72,7 +72,7 @@ Future<void> openMainScreen(WidgetTester tester, {bool online = true}) async {
           FakeLaunchRemote(bodies: bodies) as LaunchRemote,
         ),
         assetOriginProvider.overrideWithValue(null),
-        catalogImageProvider.overrideWith((ref, url) async => null),
+        guideIconProvider.overrideWith((ref, url) async => null),
       ],
       child: Consumer(
         builder: (context, ref, _) {

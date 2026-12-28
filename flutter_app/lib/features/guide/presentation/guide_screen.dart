@@ -273,6 +273,7 @@ class _TopicRow extends StatelessWidget {
       dimension: _iconSize,
       child: CatalogPicture(
         url: topic.iconUrl,
+        guideIcon: true,
         width: _iconSize,
         tint: theme.colorScheme.onSurface,
         placeholder: false,
