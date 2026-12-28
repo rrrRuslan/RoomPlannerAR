@@ -14,3 +14,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     testImplementation(libs.robolectric) // real preview files of the debug demo storage
 }
+
+// GuideRepositoryTest reads the example of the contract.
+tasks.withType<Test>().configureEach {
+    inputs
+        .file(rootProject.file("../contracts/examples/guide.json"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

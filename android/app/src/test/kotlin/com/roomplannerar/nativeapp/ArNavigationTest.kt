@@ -84,8 +84,10 @@ class ArNavigationTest {
                 RoomPlannerNavHost(
                     arEntry = { viewModel { entry() } },
                     arSession = { viewModel { session() } },
-                    gallery = { _, create, _, _ ->
+                    guide = { Text(GUIDE) },
+                    gallery = { _, create, _, _, openGuide ->
                         Column {
+                            TextButton(onClick = openGuide) { Text(OPEN_GUIDE) }
                             TextButton(onClick = { create(GalleryItemKind.Design) }) { Text(NEW_DESIGN) }
                             TextButton(onClick = { create(GalleryItemKind.Scan) }) { Text(NEW_SCAN) }
                         }
@@ -114,6 +116,17 @@ class ArNavigationTest {
             composeRule.mainClock.advanceTimeBy(ROUND_MILLIS)
         }
         composeRule.waitForIdle()
+    }
+
+    @Test
+    fun userGuide_guideEntryOnTheMainScreen_openTheGuideAndAndroidBackFromTheMenu() {
+        press(OPEN_GUIDE)
+        composeRule.onNodeWithText(GUIDE).assertExists()
+        composeRule.onNodeWithText(OPEN_GUIDE).assertDoesNotExist()
+
+        back()
+
+        composeRule.onNodeWithText(OPEN_GUIDE).assertExists()
     }
 
     @Test
@@ -152,6 +165,8 @@ class ArNavigationTest {
     }
 
     private companion object {
+        const val OPEN_GUIDE = "Guide button"
+        const val GUIDE = "Guide screen"
         const val NEW_DESIGN = "new design"
         const val NEW_SCAN = "new scan"
         const val ROUNDS = 10

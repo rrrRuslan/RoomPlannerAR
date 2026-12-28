@@ -31,6 +31,7 @@ class GalleryRouteTest {
 
     private val repository = FakeGalleryRepository()
     private var opened = 0
+    private var guides = 0
 
     private fun show(
         creating: Boolean = false,
@@ -49,6 +50,7 @@ class GalleryRouteTest {
                 GalleryRoute(
                     onCreate = {},
                     onOpenComingSoon = { opened++ },
+                    onOpenGuide = { guides++ },
                     creating = creating,
                     opening = opening,
                     viewModel = viewModel,
@@ -99,6 +101,7 @@ class GalleryRouteTest {
 
         doubleTap("Open guide")
 
-        assertEquals(1, opened)
+        assertEquals(1, guides)
+        assertEquals(0, opened)
     }
 }

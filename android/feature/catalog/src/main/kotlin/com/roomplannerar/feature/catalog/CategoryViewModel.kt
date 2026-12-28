@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.roomplannerar.core.data.catalog.Catalog
 import com.roomplannerar.core.data.catalog.CatalogCategory
-import com.roomplannerar.core.data.catalog.CatalogImages
 import com.roomplannerar.core.data.catalog.CatalogModel
 import com.roomplannerar.core.data.catalog.CatalogRepository
 import com.roomplannerar.core.data.catalog.CatalogState
@@ -19,6 +18,7 @@ import com.roomplannerar.core.data.catalog.Surface
 import com.roomplannerar.core.data.catalog.appliedGroups
 import com.roomplannerar.core.data.catalog.filterModels
 import com.roomplannerar.core.data.connectivity.ManualRetryDecision
+import com.roomplannerar.core.data.images.PictureStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
@@ -59,7 +59,7 @@ class CategoryViewModel
         private val savedState: SavedStateHandle,
         private val repository: CatalogRepository,
         downloads: ModelDownloads,
-        val images: CatalogImages,
+        val images: PictureStore,
     ) : ViewModel() {
         private val categoryId: String = checkNotNull(savedState[CATEGORY_ID_KEY])
         private val roomId: String? = savedState[ROOM_ID_KEY]

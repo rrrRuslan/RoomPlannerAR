@@ -41,6 +41,7 @@ fun GalleryRoute(
     onOpenComingSoon: () -> Unit,
     /** An item of the "+" menu: the steps before AR are not the gallery's. */
     onCreate: (GalleryItemKind) -> Unit,
+    onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
     /** Those steps are running: the actions show "Checking AR support" and ignore taps. */
     creating: Boolean = false,
@@ -55,6 +56,8 @@ fun GalleryRoute(
     }
     val openScreen by rememberUpdatedState(onOpenComingSoon)
     LaunchedEffect(viewModel) { viewModel.openScreen.collect { openScreen() } }
+    val openGuide by rememberUpdatedState(onOpenGuide)
+    LaunchedEffect(viewModel) { viewModel.openGuide.collect { openGuide() } }
     GalleryScreen(
         page.content,
         viewModel::onAction,

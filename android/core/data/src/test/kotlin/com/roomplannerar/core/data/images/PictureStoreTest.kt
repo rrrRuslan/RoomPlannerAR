@@ -1,5 +1,7 @@
-package com.roomplannerar.core.data.catalog
+package com.roomplannerar.core.data.images
 
+import com.roomplannerar.core.data.catalog.AssetServer
+import com.roomplannerar.core.data.catalog.Served
 import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
 import com.roomplannerar.core.data.launch.FakeForeground
 import com.roomplannerar.core.data.launch.FakeMonitor
@@ -32,7 +34,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.util.concurrent.ConcurrentHashMap
 
-class CatalogImagesTest {
+class PictureStoreTest {
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -55,12 +57,72 @@ class CatalogImagesTest {
     private val directory get() = File(folder.root, "catalog-images")
 
     private fun images() =
-        CatalogImages(directory, AssetFetcher(OkHttpClient()), monitor, coordinator, inUse, scope, Dispatchers.IO)
+        PictureStore(directory, AssetFetcher(OkHttpClient()), monitor, coordinator, scope, Dispatchers.IO, inUse)
 
-    private fun CatalogImages.await(url: String): ImageState =
+    private fun limited(limits: PictureLimits) =
+        PictureStore(
+            directory,
+            AssetFetcher(OkHttpClient()),
+            monitor,
+            coordinator,
+            scope,
+            Dispatchers.IO,
+            limits = limits,
+        )
+
+    private fun typed(type: String) = Served(picture, headers = mapOf("Content-Type" to type))
+
+    @Test
+    fun userGuide_guideMenuStates_iconIsKeptOnlyFromAnImageResponseWithinTheLimit() {
+        val store = limited(PictureLimits(maxFileBytes = picture.size, imageTypeOnly = true))
+        assertTrue(store.await(serve("/png", typed("image/png")).first) is ImageState.Ready)
+        assertEquals(ImageState.Unavailable, store.await(serve("/html", typed("text/html")).first))
+        assertEquals(ImageState.Unavailable, store.await(serve("/untyped").first))
+        val large = Served(picture + 0, headers = mapOf("Content-Type" to "image/png"))
+        assertEquals(ImageState.Unavailable, store.await(serve("/large", large).first))
+        assertEquals(1, directory.listFiles()!!.size)
+    }
+
+    @Test
+    fun userGuide_guideMenuStates_iconNotCachedOfflineLoadsAfterTheConnectionReturns() {
+        monitor.state.value = false
+        val port = freePort()
+        val url = "http://127.0.0.1:$port/icon"
+        limited(PictureLimits(imageTypeOnly = true)).show(url)
+        until { seen[url] == ImageState.Unavailable }
+        Thread.sleep(100) // registered for the retry
+        val late = HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 0)
+        late.createContext("/") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, picture.size.toLong())
+            exchange.responseBody.use { it.write(picture) }
+        }
+        late.start()
+        try {
+            monitor.state.value = true
+            until { seen[url] is ImageState.Ready }
+        } finally {
+            late.stop(0)
+        }
+    }
+
+    @Test
+    fun userGuide_guideMenuStates_iconsOverTheTotalLimitDropTheOneNotAskedForTheLongest() {
+        val store = limited(PictureLimits(maxTotalBytes = picture.size * 2L))
+        val first = (store.await(serve("/first").first) as ImageState.Ready).file
+        val second = (store.await(serve("/second").first) as ImageState.Ready).file
+        first.setLastModified(2_000)
+        second.setLastModified(1_000)
+
+        val third = (store.await(serve("/third").first) as ImageState.Ready).file
+
+        assertEquals(setOf(first.name, third.name), directory.list()!!.toSet())
+    }
+
+    private fun PictureStore.await(url: String): ImageState =
         runBlocking { withTimeout(5_000) { observe(url).first { it != ImageState.Loading } } }
 
-    private fun CatalogImages.show(url: String): Job = observe(url).onEach { seen[url] = it }.launchIn(scope)
+    private fun PictureStore.show(url: String): Job = observe(url).onEach { seen[url] = it }.launchIn(scope)
 
     private fun until(predicate: () -> Boolean) {
         val end = System.nanoTime() + 5_000_000_000

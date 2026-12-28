@@ -10,6 +10,10 @@ data object GalleryDestination
 @Serializable
 data object ArSessionDestination
 
+/** The user guide, over the gallery, which keeps its state under it. */
+@Serializable
+data object GuideDestination
+
 /** Stands for screens of later slices. */
 @Serializable
 data object ComingSoonDestination
