@@ -38,10 +38,18 @@
 | 2026-12-14 | Після відновлення зʼєднання відео в стані offline стартує автоматично (`connectivity`, «Failed loads are retried after the connection is restored»); «Retry» лишається | «Guide video load failures» |
 | 2026-12-14 | Звук відео гайду грає і в беззвучному режимі iOS | «Guide video playback» |
 | 2026-12-14 | `guide_video_opened` — при кожній зміні поточної теми (з меню, стрілки, свайп, автоперехід); каталог `analytics` оновлює KAN-39 | Задачі 4.5, 5.5 |
+| 2026-12-28, KAN-90 | Перший зміст — сім відео старого додатка, перед релізом їх перезнімуть | [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 5; група 8 задач |
+| 2026-12-28, KAN-92 | Після виходу з повного екрана відео на паузі лишається на паузі з видимими елементами керування | «Guide full-screen video» |
+| 2026-12-28, KAN-92 | Повний екран у Flutter — власний екран на тому самому плеєрі; нативний Android використовує елементи Media3. Набір елементів однаковий | «Guide full-screen video» |
+| 2026-12-28, KAN-91 | Дві теми Scans першого змісту — лише для iOS, доки немає запису з Android | [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 5 |
+| 2026-12-28, KAN-91 | Відео до 20 МБ; непридатне готують програмою `avconvert` | [contracts/catalog/README.md](../../../contracts/catalog/README.md), «Відео» |
+| 2026-12-28, KAN-91 | Іконки гайду: до 512 КБ на файл і 4 МБ разом; `video_player` у Flutter — виняток з умови «без редиректів» | [ADR-002](../../../docs/adr/ADR-002-contract-first-openapi.md), «Виняток: файли за URL»; задачі 4.2, 5.2, 5.3 |
+
+Як відео й іконки гайду потрапляють у `getAsset` (питання зрізу 4): разом з каталогом, за [ADR-012](../../../docs/adr/ADR-012-catalog-import-and-model-files.md), «Гайд користувача», і [contracts/catalog/README.md](../../../contracts/catalog/README.md). Прийнято техлідом 2026-12-28. API-контракт не змінюється.
 
 ## Відкриті питання
 
-- Зріз 4: як відео гайду потрапляють у `getAsset`? Контракт дозволяє `video/mp4`, а `assets.json` ([contracts/catalog/README.md](../../../contracts/catalog/README.md)) знає лише usdz, glb, png і jpg.
+Немає.
 
 ## Capabilities
 
@@ -61,7 +69,7 @@
 
 ## Поза обсягом
 
-- Відео офлайн і кеш відео; вкладені підтеми, пошук, описи тем; наповнення змісту (бекенд).
+- Відео офлайн і кеш відео; вкладені підтеми, пошук, описи тем; перезйомка відео перед релізом.
 - Акаунти, push-сповіщення, варіанти матеріалів (docs/PROJECT.md, розділ 2).
 
 ## Impact
