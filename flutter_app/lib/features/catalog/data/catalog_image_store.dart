@@ -24,6 +24,10 @@ part 'catalog_image_store.g.dart';
 
 const maxImageBytes = 8 * 1024 * 1024;
 
+/// The limits of the icons of the guide, the same in both clients.
+const maxGuideIconBytes = 512 * 1024;
+const maxGuideIconStoreBytes = 4 * 1024 * 1024;
+
 /// Pictures requested at once by the whole app: the server limits the
 /// requests of one address to `/api/v1/assets/`, model files included.
 const maxImageRequests = 6;
@@ -66,16 +70,54 @@ class _Request {
   late final Future<File?> file;
 }
 
-/// Previews, posters and icons kept on disk. The content behind a URL never
+/// The turns of picture requests, [maxImageRequests] at a time.
+class PictureSlots {
+  int _requests = 0;
+  final _queue = Queue<Completer<void>>();
+
+  Future<void> take() async {
+    if (_requests < maxImageRequests) {
+      _requests++;
+      return;
+    }
+    final turn = Completer<void>();
+    _queue.add(turn);
+    await turn.future; // the slot is handed over
+  }
+
+  void release() {
+    if (_queue.isEmpty) {
+      _requests--;
+    } else {
+      _queue.removeFirst().complete();
+    }
+  }
+}
+
+/// Pictures kept on disk: one instance for the previews, posters and icons of
+/// the catalog, one for the icons of the guide. The content behind a URL never
 /// changes (`getAsset`), so a stored copy is never requested again.
 class CatalogImageStore {
-  CatalogImageStore(this.directory, this._dio);
+  CatalogImageStore(
+    this.directory,
+    this._dio, {
+    this.maxFileBytes = maxImageBytes,
+    this.maxBytes,
+    PictureSlots? slots,
+  }) : _slots = slots ?? PictureSlots();
 
   final Directory directory;
   final Dio _dio;
+  final int maxFileBytes;
+
+  /// What all the files may take; the least recently asked for make room.
+  /// `null` for the catalog: a picture that was shown stays available offline.
+  final int? maxBytes;
+
+  /// The size of the files of a limited store, counted when it is opened.
+  int? _total;
+  final PictureSlots _slots;
   int _sequence = 0;
-  int _requests = 0;
-  final _queue = Queue<Completer<void>>();
   final _running = <String, _Request>{};
 
   /// Hash of the URL: the file name and the retry key, which may be logged.
@@ -96,12 +138,24 @@ class CatalogImageStore {
       } finally {
         handle.closeSync();
       }
-      if (isPicture(head)) return file;
+      if (isPicture(head)) {
+        if (maxBytes != null) _touch(file);
+        return file;
+      }
       file.deleteSync();
     } on FileSystemException {
       // Unreadable: the same as absent.
     }
     return null;
+  }
+
+  /// The time of a file is when it was last asked for.
+  void _touch(File file) {
+    try {
+      file.setLastModifiedSync(DateTime.now());
+    } on FileSystemException {
+      // The copy is still good.
+    }
   }
 
   /// Drops a copy that could not be decoded.
@@ -126,24 +180,14 @@ class CatalogImageStore {
   }
 
   Future<File?> _inTurn(Uri url, String key, _Request request) async {
-    if (_requests < maxImageRequests) {
-      _requests++;
-    } else {
-      final turn = Completer<void>();
-      _queue.add(turn);
-      await turn.future; // the slot is handed over
-    }
+    await _slots.take();
     try {
       if (!request.needed.any((needed) => needed())) return null;
       // It may have been stored while waiting.
       return cached(url) ?? await _download(url);
     } finally {
       _running.remove(key);
-      if (_queue.isEmpty) {
-        _requests--;
-      } else {
-        _queue.removeFirst().complete();
-      }
+      _slots.release();
     }
   }
 
@@ -162,30 +206,70 @@ class CatalogImageStore {
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in response.data!.stream) {
         bytes.add(chunk);
-        if (bytes.length > maxImageBytes) {
+        if (bytes.length > maxFileBytes) {
           throw const HttpException('image over the limit');
         }
       }
       final data = bytes.takeBytes();
-      if (response.statusCode != 200 || !isPicture(data)) {
+      final type = response.headers.value(Headers.contentTypeHeader) ?? '';
+      if (response.statusCode != 200 ||
+          !type.startsWith('image/') ||
+          !isPicture(data)) {
         throw const HttpException('no image');
       }
       await temporary.writeAsBytes(data, flush: true);
-      return await temporary.rename(_file(url).path);
+      final file = await temporary.rename(_file(url).path);
+      _makeRoom(file, data.length);
+      return file;
     } finally {
       cancel.cancel();
       if (await temporary.exists()) await temporary.delete();
     }
   }
 
-  /// Removes what an interrupted process left.
+  /// Removes the least recently asked for once all take more than [maxBytes].
+  /// The files are only listed then: the running total is enough before.
+  void _makeRoom(File added, int size) {
+    final limit = maxBytes;
+    if (limit == null) return;
+    final counted = _total;
+    if (counted != null && counted + size <= limit) {
+      _total = counted + size;
+      return;
+    }
+    try {
+      final files = [
+        for (final entity in directory.listSync())
+          if (entity is File && !entity.path.endsWith('.tmp'))
+            (file: entity, stat: entity.statSync()),
+      ]..sort((a, b) => a.stat.modified.compareTo(b.stat.modified));
+      var total = files.fold(0, (sum, f) => sum + f.stat.size);
+      for (final (:file, :stat) in files) {
+        if (total <= limit) break;
+        if (file.uri.pathSegments.last == added.uri.pathSegments.last) continue;
+        file.deleteSync();
+        total -= stat.size;
+      }
+      _total = total;
+    } on FileSystemException {
+      // Counted again after a later download.
+      _total = null;
+    }
+  }
+
+  /// Removes what an interrupted process left and counts the rest.
   Future<void> cleanUp() async {
     try {
+      var total = 0;
       await for (final entity in directory.list()) {
-        if (entity is File && entity.path.endsWith('.tmp')) {
+        if (entity is! File) continue;
+        if (entity.path.endsWith('.tmp')) {
           await entity.delete();
+        } else if (maxBytes != null) {
+          total += await entity.length();
         }
       }
+      if (maxBytes != null) _total = total;
     } on FileSystemException {
       // Leftovers are removed the next time.
     }
@@ -207,7 +291,7 @@ class CatalogImageStore {
   }
 }
 
-/// The three documents that refer to pictures, when all of them are fresh.
+/// The documents that refer to pictures of the catalog, when fresh.
 (Map<String, dynamic>?, Map<String, dynamic>?, Map<String, dynamic>?) _fresh(
   LaunchSnapshot snapshot,
 ) {
@@ -219,11 +303,18 @@ class CatalogImageStore {
   return (of(LaunchPart.menu), of(LaunchPart.models), of(LaunchPart.tags));
 }
 
+@Riverpod(keepAlive: true)
+PictureSlots pictureSlots(Ref ref) => PictureSlots();
+
 @Riverpod(keepAlive: true, retry: noRetry)
 Future<CatalogImageStore> catalogImageStore(Ref ref) async {
   final directory = Directory('${(await noBackupDirectory()).path}/images');
   await directory.create(recursive: true);
-  final store = CatalogImageStore(directory, ref.watch(dioProvider));
+  final store = CatalogImageStore(
+    directory,
+    ref.watch(dioProvider),
+    slots: ref.watch(pictureSlotsProvider),
+  );
   await store.cleanUp();
   // Cached data may be old: only fresh data says what is not used any more.
   ref.listen(launchLoaderProvider.select(_fresh), (_, documents) {
@@ -234,14 +325,56 @@ Future<CatalogImageStore> catalogImageStore(Ref ref) async {
   return store;
 }
 
+@Riverpod(keepAlive: true, retry: noRetry)
+Future<CatalogImageStore> guideIconStore(Ref ref) async {
+  final directory = Directory(
+    '${(await noBackupDirectory()).path}/guide_icons',
+  );
+  await directory.create(recursive: true);
+  final store = CatalogImageStore(
+    directory,
+    ref.watch(dioProvider),
+    maxFileBytes: maxGuideIconBytes,
+    maxBytes: maxGuideIconStoreBytes,
+    slots: ref.watch(pictureSlotsProvider),
+  );
+  await store.cleanUp();
+  return store;
+}
+
 /// The stored copy of a picture, or `null` for the placeholder. A picture that
 /// failed without a connection loads again after it returns.
 @riverpod
-Future<File?> catalogImage(Ref ref, Uri url) async {
+Future<File?> catalogImage(Ref ref, Uri url) => _picture(
+  ref,
+  url,
+  ref.watch(catalogImageStoreProvider.future),
+  retryKey: 'image',
+  keep: true,
+);
+
+/// The same for an icon of the guide. It is not kept in memory, so that every
+/// opening of the menu counts as asking for it.
+@riverpod
+Future<File?> guideIcon(Ref ref, Uri url) => _picture(
+  ref,
+  url,
+  ref.watch(guideIconStoreProvider.future),
+  retryKey: 'icon',
+  keep: false,
+);
+
+Future<File?> _picture(
+  Ref ref,
+  Uri url,
+  Future<CatalogImageStore> opened, {
+  required String retryKey,
+  required bool keep,
+}) async {
   void retryLater() {
     if (!ref.mounted) return;
     ref.read(reconnectRetryProvider.notifier).register(
-      'image:${CatalogImageStore.keyOf(url)}',
+      '$retryKey:${CatalogImageStore.keyOf(url)}',
       () {
         if (ref.mounted) ref.invalidateSelf();
       },
@@ -249,7 +382,7 @@ Future<File?> catalogImage(Ref ref, Uri url) async {
   }
 
   try {
-    final store = await ref.watch(catalogImageStoreProvider.future);
+    final store = await opened;
     var file = store.cached(url);
     for (var repeated = false; file == null; repeated = true) {
       if (!ref.mounted) return null;
@@ -267,7 +400,7 @@ Future<File?> catalogImage(Ref ref, Uri url) async {
         await _pause(ref, wait);
       }
     }
-    if (ref.mounted) ref.keepAlive();
+    if (keep && ref.mounted) ref.keepAlive();
     return file;
   } on Object catch (error) {
     if (kDebugMode) debugPrint('catalog image failed: ${error.runtimeType}');

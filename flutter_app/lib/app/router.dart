@@ -7,6 +7,8 @@ import 'package:room_planner_ar/features/catalog/presentation/catalog_debug_scre
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
+import 'package:room_planner_ar/features/guide/presentation/guide_player_screen.dart';
+import 'package:room_planner_ar/features/guide/presentation/guide_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_screen.dart';
 
 part 'router.g.dart';
@@ -16,6 +18,8 @@ abstract final class AppRoutes {
   static const gallery = '/';
   static const comingSoon = '/coming-soon';
   static const arDesign = '/ar/design';
+  static const guide = '/guide';
+  static const guidePlayer = '/guide/player';
 
   /// Registered in debug builds only.
   static const debugCatalog = '/debug/catalog';
@@ -47,6 +51,7 @@ GoRouter appRouter(Ref ref) {
           }),
           builder: (context, creating, create) => GalleryScreen(
             onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
+            onOpenGuide: () => context.push(AppRoutes.guide),
             onCreate: create,
             creating: creating,
             onOpenDebugCatalog: debug
@@ -63,6 +68,21 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.arDesign,
         builder: (context, state) => ArSessionScreen(onExit: context.pop),
+      ),
+      GoRoute(
+        path: AppRoutes.guide,
+        builder: (context, state) => GuideScreen(
+          onOpenTopic: (args) =>
+              context.push<void>(AppRoutes.guidePlayer, extra: args),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.guidePlayer,
+        // Without the topics (a restored or typed location) there is no player.
+        redirect: (context, state) =>
+            state.extra is GuidePlayerArgs ? null : AppRoutes.guide,
+        builder: (context, state) =>
+            GuidePlayerScreen(args: state.extra! as GuidePlayerArgs),
       ),
       GoRoute(
         path: AppRoutes.comingSoon,

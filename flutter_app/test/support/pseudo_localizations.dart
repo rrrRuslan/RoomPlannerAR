@@ -156,6 +156,12 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'arSceneReady',
     'catalogTitle',
     'catalogBack',
+    'guideTitle',
+    'guideSectionDesigns',
+    'guideSectionScans',
+    'guideEmptyTitle',
+    'guideEmptyHint',
+    'guidePosition',
     'catalogComingSoon',
     'catalogNoCategories',
     'catalogEmptyTitle',
@@ -477,6 +483,25 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get catalogTitle => pseudo(super.catalogTitle);
   @override
   String get catalogBack => pseudo(super.catalogBack);
+
+  @override
+  String get guideTitle => pseudo(super.guideTitle);
+
+  @override
+  String get guideSectionDesigns => pseudo(super.guideSectionDesigns);
+
+  @override
+  String get guideSectionScans => pseudo(super.guideSectionScans);
+
+  @override
+  String get guideEmptyTitle => pseudo(super.guideEmptyTitle);
+
+  @override
+  String get guideEmptyHint => pseudo(super.guideEmptyHint);
+
+  @override
+  String guidePosition(String current, String total) =>
+      pseudo(super.guidePosition(current, total));
   @override
   String get catalogComingSoon => pseudo(super.catalogComingSoon);
   @override

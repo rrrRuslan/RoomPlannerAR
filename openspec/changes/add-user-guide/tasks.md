@@ -35,8 +35,8 @@
 
 ## 5. flutter-dev — Flutter (iOS і Android)
 
-- [ ] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`.
-- [ ] 5.2 Стани меню, «Retry» й автозавантаження, кеш іконок за правилами 4.2; перевірка: тести `userGuide_guideMenuStates_*` на iOS і Android.
+- [x] 5.1 Дія гайду, меню з фільтрацією за платформою, невалідних тем і розділу Scans (на iPhone без LiDAR його немає); перевірка: widget-тести `userGuide_guideEntryOnTheMainScreen_*`, `userGuide_guideMenuSections_*`, `userGuide_scansSectionFollowsScansModeAvailability_*`. Виконано: KAN-96
+- [x] 5.2 Стани меню, «Retry» й автозавантаження, кеш іконок за правилами 4.2; перевірка: тести `userGuide_guideMenuStates_*` на iOS і Android. Виконано: KAN-96; на пристроях і симуляторі не перевірено
 - [ ] 5.3 Плеєр: навігація, автостарт, автоперехід, повний екран (власний, на тому самому плеєрі), перевірка URL (`https` і хост API) до передачі плеєру, «Назад» на Android, пауза у фоні, звук у беззвучному режимі iOS; перевірка: тести `userGuide_guidePlayerNavigation_*`, `userGuide_guideVideoPlayback_*` (зокрема `iosSilentMode` на пристрої), `userGuide_guideVideoAdvancesToTheNextTopic_*`, `userGuide_guideFullScreenVideo_*`.
 - [ ] 5.4 Offline й error відео, тайм-аут 15 с, «Retry», автостарт після відновлення зʼєднання; перевірка: тести `userGuide_guideVideoLoadFailures_*`.
 - [ ] 5.5 Доступність (VoiceOver, TalkBack, шрифт) і події за каталогом після KAN-39; перевірка: тести `userGuide_guideScreensAreAccessible_*` і `analytics_onboardingAndUserGuideEvents_*` для гайду.

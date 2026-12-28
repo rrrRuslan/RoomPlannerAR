@@ -91,3 +91,16 @@ flutter build apk --release
 unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c 'demo-item-'
 unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so | grep -a -c 'com.roomplannerar.flutter/device_settings'
 ```
+
+## Картинки й іконки: кеші
+
+`features/catalog/data/catalog_image_store.dart` має один клас сховища з двома екземплярами в `noBackupDirectory()`:
+
+| Провайдер | Каталог | Ліміти |
+| --- | --- | --- |
+| `catalogImageStoreProvider` / `catalogImageProvider` | `images/` | 8 MiB на файл, без загального ліміту: показані превʼю лишаються офлайн. Незадіяні видаляються за свіжими документами каталогу |
+| `guideIconStoreProvider` / `guideIconProvider` | `guide_icons/` | 512 KiB на файл, 4 MiB разом, витісняється найдавніше запитана |
+
+Обидва беруть чергу з `pictureSlotsProvider`: не більше 6 запитів на весь застосунок. `CatalogPicture(guideIcon: true)` показує іконку гайду.
+
+У тестах екранів гайду `test/support/guide_screens.dart` (`GuideScreens`) дає дані без мережі й файлів: знімок стартових даних через `FakeLoader` та картинки за кінцем URL.

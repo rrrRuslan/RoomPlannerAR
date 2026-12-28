@@ -454,6 +454,8 @@ class CatalogPicture extends ConsumerWidget {
     this.fit = BoxFit.contain,
     this.tint,
     this.placeholder = true,
+    this.fadeIn = Duration.zero,
+    this.guideIcon = false,
     super.key,
   });
 
@@ -464,6 +466,12 @@ class CatalogPicture extends ConsumerWidget {
 
   /// Icons have none: they are just not there yet.
   final bool placeholder;
+
+  /// How long a picture that was not there at once takes to appear.
+  final Duration fadeIn;
+
+  /// An icon of the guide, which has its own store.
+  final bool guideIcon;
 
   Widget _placeholder(BuildContext context, {bool loading = false}) {
     if (!placeholder) return const SizedBox.shrink();
@@ -483,7 +491,10 @@ class CatalogPicture extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final url = this.url;
     if (url == null) return _placeholder(context);
-    final picture = ref.watch(catalogImageProvider(url));
+    final source = guideIcon
+        ? guideIconProvider(url)
+        : catalogImageProvider(url);
+    final picture = ref.watch(source);
     final copy = ref.watch(pictureCopiesProvider.select((m) => m[url] ?? 0));
     final file = picture.value;
     // While it loads again the old copy is not shown: the image of the same
@@ -504,6 +515,15 @@ class CatalogPicture extends ConsumerWidget {
       height: double.infinity,
       excludeFromSemantics: true,
       gaplessPlayback: true,
+      frameBuilder: fadeIn == Duration.zero
+          ? null
+          : (context, child, frame, synchronous) => synchronous
+                ? child
+                : AnimatedOpacity(
+                    opacity: frame == null ? 0 : 1,
+                    duration: fadeIn,
+                    child: child,
+                  ),
       errorBuilder: (context, _, _) {
         if (ref.read(pictureCopiesProvider.notifier).claim(url)) {
           _reload(ProviderScope.containerOf(context), url, provider);
@@ -513,18 +533,20 @@ class CatalogPicture extends ConsumerWidget {
     );
   }
 
-  static void _reload(
-    ProviderContainer container,
-    Uri url,
-    ImageProvider broken,
-  ) {
+  void _reload(ProviderContainer container, Uri url, ImageProvider broken) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        final store = await container.read(catalogImageStoreProvider.future);
+        final store = await container.read(
+          guideIcon
+              ? guideIconStoreProvider.future
+              : catalogImageStoreProvider.future,
+        );
         await store.discard(url);
         // The next copy has the same path, so the same key.
         await broken.evict();
-        container.invalidate(catalogImageProvider(url));
+        container.invalidate(
+          guideIcon ? guideIconProvider(url) : catalogImageProvider(url),
+        );
         container.read(pictureCopiesProvider.notifier).next(url);
       } on Object catch (error) {
         // The placeholder stays.
@@ -532,6 +554,27 @@ class CatalogPicture extends ConsumerWidget {
       }
     });
   }
+}
+
+/// The system scaling, or a smaller one down to 80 % of it, at which no word
+/// of [texts] is wider than [room]; 80 % when even that does not help.
+TextScaler wordFitScaler(
+  BuildContext context,
+  List<(String, TextStyle?)> texts,
+  double room,
+) {
+  const steps = [1.0, 0.95, 0.9, 0.85, 0.8];
+  final system = MediaQuery.textScalerOf(context);
+  for (final factor in steps) {
+    final scaler = factor == 1 ? system : _Shrunk(system, factor);
+    if (texts.every(
+      (t) =>
+          textWidths(context, t.$1, t.$2, scaler: scaler).word <= room + 0.01,
+    )) {
+      return scaler;
+    }
+  }
+  return _Shrunk(system, steps.last);
 }
 
 /// The name under a picture. A word is never broken while a smaller font of
@@ -555,24 +598,6 @@ class TitlePlate extends StatelessWidget {
   /// Beside the picture, in one column: the text starts at the left.
   final bool list;
 
-  static const _steps = [1.0, 0.95, 0.9, 0.85, 0.8];
-
-  TextScaler _scaler(BuildContext context, List<(String, TextStyle?)> texts) {
-    final system = MediaQuery.textScalerOf(context);
-    // The paddings around the text, on both sides.
-    final room = width - AppSpacing.xs * 4;
-    for (final factor in _steps) {
-      final scaler = factor == 1 ? system : _Shrunk(system, factor);
-      if (texts.every(
-        (t) =>
-            textWidths(context, t.$1, t.$2, scaler: scaler).word <= room + 0.01,
-      )) {
-        return scaler;
-      }
-    }
-    return _Shrunk(system, _steps.last);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -581,7 +606,8 @@ class TitlePlate extends StatelessWidget {
       (name, theme.textTheme.titleSmall),
       if (note case final note?) (note, theme.textTheme.labelMedium),
     ];
-    final scaler = _scaler(context, texts);
+    // The paddings around the text, on both sides.
+    final scaler = wordFitScaler(context, texts, width - AppSpacing.xs * 4);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xs),
       child: DecoratedBox(

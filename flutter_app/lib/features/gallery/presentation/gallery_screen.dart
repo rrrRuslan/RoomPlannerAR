@@ -30,6 +30,7 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 class GalleryScreen extends ConsumerStatefulWidget {
   const GalleryScreen({
     this.onOpenComingSoon,
+    this.onOpenGuide,
     this.onCreate,
     this.creating = false,
     this.onOpenDebugCatalog,
@@ -41,6 +42,9 @@ class GalleryScreen extends ConsumerStatefulWidget {
 
   /// Opens the screen that stands for what later slices add.
   final VoidCallback? onOpenComingSoon;
+
+  /// The "Guide" action of the header.
+  final VoidCallback? onOpenGuide;
 
   /// The create action; without it the stub opens.
   final ValueChanged<GalleryItemKind>? onCreate;
@@ -147,7 +151,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
   void _openGuide() {
     if (_busy) return;
     _openingGuide = true;
-    widget.onOpenComingSoon?.call();
+    widget.onOpenGuide?.call();
   }
 
   void _select(GalleryItemKind kind) {

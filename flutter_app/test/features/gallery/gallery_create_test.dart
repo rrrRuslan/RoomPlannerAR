@@ -54,12 +54,14 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, state) => GalleryScreen(
-            onOpenComingSoon: () {
+          builder: (context, state) {
+            void open() {
               opened++;
               context.push('/soon');
-            },
-          ),
+            }
+
+            return GalleryScreen(onOpenComingSoon: open, onOpenGuide: open);
+          },
         ),
         GoRoute(
           path: '/soon',
