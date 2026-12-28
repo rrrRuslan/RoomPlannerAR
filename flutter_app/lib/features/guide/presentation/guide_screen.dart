@@ -12,6 +12,8 @@ import 'package:room_planner_ar/features/catalog/presentation/catalog_ui.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_view.dart';
 import 'package:room_planner_ar/features/guide/domain/guide.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_controller.dart';
+import 'package:room_planner_ar/features/guide/presentation/guide_focus.dart';
+import 'package:room_planner_ar/features/guide/presentation/guide_last_topic.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_player_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -34,6 +36,7 @@ class GuideScreen extends ConsumerStatefulWidget {
 
 class _GuideScreenState extends ConsumerState<GuideScreen> {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _menu = GlobalKey<_MenuState>();
   late final ReconnectRetry _reconnect;
 
   /// "Retry" was pressed with no connection.
@@ -95,6 +98,10 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
     ];
     await widget.onOpenTopic((topics: section, index: section.indexOf(topic)));
     _opening = false;
+    if (!mounted) return;
+    // A screen reader comes back to the topic the player was on.
+    final last = ref.read(guideLastTopicProvider);
+    if (last != null) _menu.currentState?.focus(last);
   }
 
   @override
@@ -122,6 +129,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
           message: l10n.guideEmptyHint,
         ),
         GuideContent(:final topics) => _Menu(
+          key: _menu,
           topics: topics,
           onOpen: (topic) => unawaited(_open(topics, topic)),
         ),
@@ -133,7 +141,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
 /// Sections with their topics. New content is applied in place: the topic at
 /// the top of the screen stays where it is.
 class _Menu extends StatefulWidget {
-  const _Menu({required this.topics, required this.onOpen});
+  const _Menu({required this.topics, required this.onOpen, super.key});
 
   final List<GuideTopic> topics;
   final ValueChanged<GuideTopic> onOpen;
@@ -150,6 +158,11 @@ class _MenuState extends State<_Menu> {
   String? _read;
 
   GlobalKey _key(String id) => _rows[id] ??= GlobalKey();
+
+  void focus(String id) {
+    final row = _rows[id];
+    if (row != null) focusWhenUncovered(context, row);
+  }
 
   /// Where the row of [id] is in the whole list.
   double? _offsetOf(String id) {

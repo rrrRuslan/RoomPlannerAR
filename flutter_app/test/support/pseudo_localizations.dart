@@ -162,6 +162,19 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'guideEmptyTitle',
     'guideEmptyHint',
     'guidePosition',
+    'guidePrevious',
+    'guideNext',
+    'guidePlay',
+    'guidePause',
+    'guideReplay',
+    'guideFullScreen',
+    'guideClose',
+    'guideVideoPosition',
+    'guideVideoLabel',
+    'guideVideoPlaying',
+    'guideVideoPaused',
+    'guideVideoFinished',
+    'guideTopicAnnouncement',
     'catalogComingSoon',
     'catalogNoCategories',
     'catalogEmptyTitle',
@@ -502,6 +515,46 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String guidePosition(String current, String total) =>
       pseudo(super.guidePosition(current, total));
+
+  @override
+  String get guidePrevious => pseudo(super.guidePrevious);
+
+  @override
+  String get guideNext => pseudo(super.guideNext);
+
+  @override
+  String get guidePlay => pseudo(super.guidePlay);
+
+  @override
+  String get guidePause => pseudo(super.guidePause);
+
+  @override
+  String get guideReplay => pseudo(super.guideReplay);
+
+  @override
+  String get guideFullScreen => pseudo(super.guideFullScreen);
+
+  @override
+  String get guideClose => pseudo(super.guideClose);
+
+  @override
+  String get guideVideoPosition => pseudo(super.guideVideoPosition);
+
+  @override
+  String guideVideoLabel(String title) => pseudo(super.guideVideoLabel(title));
+
+  @override
+  String get guideVideoPlaying => pseudo(super.guideVideoPlaying);
+
+  @override
+  String get guideVideoPaused => pseudo(super.guideVideoPaused);
+
+  @override
+  String get guideVideoFinished => pseudo(super.guideVideoFinished);
+
+  @override
+  String guideTopicAnnouncement(String title, String current, String total) =>
+      pseudo(super.guideTopicAnnouncement(title, current, total));
   @override
   String get catalogComingSoon => pseudo(super.catalogComingSoon);
   @override

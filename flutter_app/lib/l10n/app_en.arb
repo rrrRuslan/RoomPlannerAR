@@ -224,5 +224,20 @@
   "guideEmptyTitle": "No guide topics yet",
   "guideEmptyHint": "There is nothing to show here for now.",
   "guidePosition": "{current} of {total}",
-  "@guidePosition": {"description": "Which topic of its section the player shows.", "placeholders": {"current": {"type": "String"}, "total": {"type": "String"}}}
+  "@guidePosition": {"description": "Which topic of its section the player shows.", "placeholders": {"current": {"type": "String"}, "total": {"type": "String"}}},
+  "guidePrevious": "Previous topic",
+  "guideNext": "Next topic",
+  "guidePlay": "Play",
+  "guidePause": "Pause",
+  "guideReplay": "Play again",
+  "guideFullScreen": "Full screen",
+  "guideClose": "Close",
+  "guideVideoPosition": "Video position",
+  "guideVideoLabel": "Video: {title}",
+  "@guideVideoLabel": {"placeholders": {"title": {"type": "String"}}},
+  "guideVideoPlaying": "Playing",
+  "guideVideoPaused": "Paused",
+  "guideVideoFinished": "Finished",
+  "guideTopicAnnouncement": "{title}, {current} of {total}",
+  "@guideTopicAnnouncement": {"description": "Said by a screen reader when the topic changes.", "placeholders": {"title": {"type": "String"}, "current": {"type": "String"}, "total": {"type": "String"}}}
 }
