@@ -1,6 +1,9 @@
 import 'package:room_planner_ar/features/catalog/domain/catalog_builder.dart';
 import 'package:room_planner_ar/features/guide/domain/guide.dart';
 
+/// Sorts after every number a document can hold.
+const _noPosition = 0x7FFFFFFFFFFFFFFF;
+
 /// The topics of the validated guide document for [platform] (`ios` or
 /// `android`), in menu order. A topic without a title, a known section or a
 /// video URL of the contract is left out, as is a topic of other platforms.
@@ -29,7 +32,7 @@ List<GuideTopic> buildGuide(
     if (!seen.add(id)) continue;
     found.add((
       // JSON numbers with no fraction are integers of the contract.
-      (topic['position'] as num?)?.toInt() ?? 1 << 31,
+      (topic['position'] as num?)?.toInt() ?? _noPosition,
       index,
       GuideTopic(
         id: id,

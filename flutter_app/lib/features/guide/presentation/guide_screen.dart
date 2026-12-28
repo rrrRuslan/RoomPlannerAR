@@ -158,6 +158,19 @@ class _MenuState extends State<_Menu> {
     return RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
   }
 
+  /// Moves the list without ending a drag in progress, as `jumpTo` would.
+  void _moveTo(double offset) {
+    final position = _scroll.position;
+    final target = offset.clamp(0.0, position.maxScrollExtent);
+    position.correctBy(target - position.pixels);
+    // A correction tells nobody: the list is painted again here.
+    final box = _rows.values.firstOrNull?.currentContext?.findRenderObject();
+    if (box == null) return;
+    RenderAbstractViewport.of(box)
+      ..markNeedsPaint()
+      ..markNeedsSemanticsUpdate();
+  }
+
   @override
   void didUpdateWidget(_Menu oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -171,12 +184,7 @@ class _MenuState extends State<_Menu> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           final now = _offsetOf(topic.id);
           if (now == null || !_scroll.hasClients) return;
-          _scroll.jumpTo(
-            (_scroll.offset + now - was).clamp(
-              0,
-              _scroll.position.maxScrollExtent,
-            ),
-          );
+          _moveTo(_scroll.offset + now - was);
         });
         break;
       }
@@ -187,6 +195,7 @@ class _MenuState extends State<_Menu> {
       final at = old.indexWhere((t) => t.id == read);
       final next = old.skip(at + 1).where((t) => kept.contains(t.id));
       if (at >= 0 && next.isNotEmpty) focusSemantics(_key(next.first.id));
+      _read = null;
     }
     _rows.removeWhere((id, _) => !kept.contains(id));
   }
@@ -218,8 +227,8 @@ class _MenuState extends State<_Menu> {
           ].indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.xl - AppSpacing.sm),
             Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.lg,
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.lg,
                 bottom: AppSpacing.sm,
               ),
               child: Semantics(
@@ -241,6 +250,9 @@ class _MenuState extends State<_Menu> {
                     topic: topic,
                     onTap: () => widget.onOpen(topic),
                     onRead: () => _read = topic.id,
+                    onLeft: () {
+                      if (_read == topic.id) _read = null;
+                    },
                   ),
                 ),
           ],
@@ -256,12 +268,16 @@ class _TopicRow extends StatelessWidget {
     required this.topic,
     required this.onTap,
     required this.onRead,
+    required this.onLeft,
     super.key,
   });
 
   final GuideTopic topic;
   final VoidCallback onTap;
   final VoidCallback onRead;
+
+  /// The screen reader moved away from the row.
+  final VoidCallback onLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +311,7 @@ class _TopicRow extends StatelessWidget {
       label: topic.title,
       onTap: onTap,
       onDidGainAccessibilityFocus: onRead,
+      onDidLoseAccessibilityFocus: onLeft,
       excludeSemantics: true,
       child: Material(
         color: theme.colorScheme.surfaceContainer,

@@ -24,9 +24,6 @@ part 'catalog_image_store.g.dart';
 
 const maxImageBytes = 8 * 1024 * 1024;
 
-/// What all stored pictures may take; the oldest ones make room.
-const maxImageStoreBytes = 100 * 1024 * 1024;
-
 /// The limits of the icons of the guide, the same in both clients.
 const maxGuideIconBytes = 512 * 1024;
 const maxGuideIconStoreBytes = 4 * 1024 * 1024;
@@ -105,7 +102,7 @@ class CatalogImageStore {
     this.directory,
     this._dio, {
     this.maxFileBytes = maxImageBytes,
-    this.maxBytes = maxImageStoreBytes,
+    this.maxBytes,
     PictureSlots? slots,
   }) : _slots = slots ?? PictureSlots();
 
@@ -114,7 +111,11 @@ class CatalogImageStore {
   final int maxFileBytes;
 
   /// What all the files may take; the least recently asked for make room.
-  final int maxBytes;
+  /// `null` for the catalog: a picture that was shown stays available offline.
+  final int? maxBytes;
+
+  /// The size of the files of a limited store, counted when it is opened.
+  int? _total;
   final PictureSlots _slots;
   int _sequence = 0;
   final _running = <String, _Request>{};
@@ -138,7 +139,7 @@ class CatalogImageStore {
         handle.closeSync();
       }
       if (isPicture(head)) {
-        _touch(file);
+        if (maxBytes != null) _touch(file);
         return file;
       }
       file.deleteSync();
@@ -218,7 +219,7 @@ class CatalogImageStore {
       }
       await temporary.writeAsBytes(data, flush: true);
       final file = await temporary.rename(_file(url).path);
-      _makeRoom(keep: file);
+      _makeRoom(file, data.length);
       return file;
     } finally {
       cancel.cancel();
@@ -226,8 +227,16 @@ class CatalogImageStore {
     }
   }
 
-  /// Removes the least recently asked for while all take more than [maxBytes].
-  void _makeRoom({required File keep}) {
+  /// Removes the least recently asked for once all take more than [maxBytes].
+  /// The files are only listed then: the running total is enough before.
+  void _makeRoom(File added, int size) {
+    final limit = maxBytes;
+    if (limit == null) return;
+    final counted = _total;
+    if (counted != null && counted + size <= limit) {
+      _total = counted + size;
+      return;
+    }
     try {
       final files = [
         for (final entity in directory.listSync())
@@ -236,24 +245,31 @@ class CatalogImageStore {
       ]..sort((a, b) => a.stat.modified.compareTo(b.stat.modified));
       var total = files.fold(0, (sum, f) => sum + f.stat.size);
       for (final (:file, :stat) in files) {
-        if (total <= maxBytes) break;
-        if (file.uri.pathSegments.last == keep.uri.pathSegments.last) continue;
+        if (total <= limit) break;
+        if (file.uri.pathSegments.last == added.uri.pathSegments.last) continue;
         file.deleteSync();
         total -= stat.size;
       }
+      _total = total;
     } on FileSystemException {
-      // Room is made after a later download.
+      // Counted again after a later download.
+      _total = null;
     }
   }
 
-  /// Removes what an interrupted process left.
+  /// Removes what an interrupted process left and counts the rest.
   Future<void> cleanUp() async {
     try {
+      var total = 0;
       await for (final entity in directory.list()) {
-        if (entity is File && entity.path.endsWith('.tmp')) {
+        if (entity is! File) continue;
+        if (entity.path.endsWith('.tmp')) {
           await entity.delete();
+        } else if (maxBytes != null) {
+          total += await entity.length();
         }
       }
+      if (maxBytes != null) _total = total;
     } on FileSystemException {
       // Leftovers are removed the next time.
     }

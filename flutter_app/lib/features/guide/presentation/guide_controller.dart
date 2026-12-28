@@ -49,11 +49,14 @@ GuideState guide(Ref ref) {
 }
 
 /// "Retry" of the offline and error states: one attempt of the launch loader.
-/// Returns `false` when there is still no connection (show the hint).
+/// Returns `false` when there is no connection (show the hint). After a server
+/// error an attempt is made even so: it ends offline, and the menu then loads
+/// by itself when the connection returns.
 @Riverpod(keepAlive: true)
 bool Function() guideRetry(Ref ref) => () {
   final online = ref.read(isOnlineProvider).value ?? true;
-  if (!online && ref.read(guideProvider) is GuideOffline) return false;
-  unawaited(ref.read(launchLoaderProvider.notifier).retry());
-  return true;
+  if (online || ref.read(guideProvider) is! GuideOffline) {
+    unawaited(ref.read(launchLoaderProvider.notifier).retry());
+  }
+  return online;
 };

@@ -78,6 +78,9 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: AppRoutes.guidePlayer,
+        // Without the topics (a restored or typed location) there is no player.
+        redirect: (context, state) =>
+            state.extra is GuidePlayerArgs ? null : AppRoutes.guide,
         builder: (context, state) =>
             GuidePlayerScreen(args: state.extra! as GuidePlayerArgs),
       ),

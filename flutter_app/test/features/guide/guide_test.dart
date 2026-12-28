@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,8 @@ import 'package:room_planner_ar/features/guide/domain/guide.dart';
 import 'package:room_planner_ar/features/guide/domain/guide_builder.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_controller.dart';
 import 'package:room_planner_ar/features/launch/domain/launch_part.dart';
+import 'package:room_planner_ar/features/launch/domain/part_validator.dart';
+import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart';
 
 import '../../support/catalog_fixtures.dart';
 import '../../support/catalog_harness.dart';
@@ -323,7 +326,7 @@ void main() {
     expect(maxGuideIconStoreBytes, 4 * 1024 * 1024);
     final server = await FileServer.start();
     addTearDown(server.close);
-    final h = harness();
+    final h = CatalogHarness(realStorage: true);
     server.routes['/fits'] = FileServer.body([
       ...png,
       ...List.filled(maxGuideIconBytes - png.length, 0),
@@ -332,17 +335,122 @@ void main() {
       ...png,
       ...List.filled(maxGuideIconBytes - png.length + 1, 0),
     ]);
-    final store = await h.container.read(guideIconStoreProvider.future);
+    final icons = await h.container.read(guideIconStoreProvider.future);
 
-    await store.fetch(server.url('/fits'), needed: () => true);
+    await icons.fetch(server.url('/fits'), needed: () => true);
     await expectLater(
-      store.fetch(server.url('/big'), needed: () => true),
+      icons.fetch(server.url('/big'), needed: () => true),
       throwsA(anything),
     );
 
-    expect(store.maxBytes, maxGuideIconStoreBytes);
-    expect(store.cached(server.url('/fits')), isNotNull);
-    expect(store.cached(server.url('/big')), isNull);
+    expect(icons.directory.path, '${h.directory.path}/guide_icons');
+    expect(icons.maxBytes, maxGuideIconStoreBytes);
+    expect(icons.cached(server.url('/fits')), isNotNull);
+    expect(icons.cached(server.url('/big')), isNull);
+
+    // The fresh catalog removes what it does not use; the icons are not its.
+    final stray = File('${h.directory.path}/images/stray');
+    stray.parent.createSync(recursive: true);
+    stray.writeAsBytesSync(png);
+    await h.container.read(catalogImageStoreProvider.future);
+    h.container.listen(launchLoaderProvider, (_, _) {});
+    await h.container.read(launchLoaderProvider.notifier).start();
+    await until(() => !stray.existsSync());
+    expect(icons.cached(server.url('/fits')), isNotNull);
+  });
+
+  test('${states}_iconsStoredBeforeTheStartCountToTheLimit', () async {
+    final server = await FileServer.start();
+    addTearDown(server.close);
+    final h = CatalogHarness(realStorage: true);
+    final directory = Directory('${h.directory.path}/guide_icons')
+      ..createSync(recursive: true);
+    final old = File('${directory.path}/old');
+    old.openSync(mode: FileMode.write)
+      ..truncateSync(maxGuideIconStoreBytes)
+      ..closeSync();
+    old.setLastModifiedSync(DateTime.utc(2026));
+    server.routes['/new'] = FileServer.body(png);
+
+    final icons = await h.container.read(guideIconStoreProvider.future);
+    await icons.fetch(server.url('/new'), needed: () => true);
+
+    expect(old.existsSync(), isFalse);
+    expect(icons.cached(server.url('/new')), isNotNull);
+  });
+
+  test('${states}_catalogPicturesAreNeverEvicted', () async {
+    final server = await FileServer.start();
+    addTearDown(server.close);
+    final h = CatalogHarness(realStorage: true);
+    final store = await h.container.read(catalogImageStoreProvider.future);
+    expect(store.maxBytes, isNull);
+    // More than any limit a cache could reasonably have; sparse on disk.
+    final shown = File('${store.directory.path}/shown');
+    shown.openSync(mode: FileMode.write)
+      ..writeFromSync(png)
+      ..truncateSync(200 * 1024 * 1024)
+      ..closeSync();
+    server.routes['/next'] = FileServer.body(png);
+    final next = server.url('/next');
+    final file = await store.fetch(next, needed: () => true);
+    final written = DateTime.utc(2026);
+    file!.setLastModifiedSync(written);
+
+    expect(store.cached(next), isNotNull);
+
+    expect(shown.existsSync(), isTrue);
+    // Nor is the time of asking kept: nothing depends on it.
+    expect(file.lastModifiedSync().toUtc(), written);
+  });
+
+  test('${states}_iconsWaitForTheSharedQueue', () async {
+    final server = await FileServer.start();
+    addTearDown(server.close);
+    final h = CatalogHarness(realStorage: true);
+    final gates = [
+      for (var i = 0; i < maxImageRequests; i++) Completer<bool>(),
+    ];
+    for (final (i, gate) in gates.indexed) {
+      server.routes['/$i'] = FileServer.gated(png, gate);
+      h.container.listen(catalogImageProvider(server.url('/$i')), (_, _) {});
+    }
+    server.routes['/icon'] = FileServer.body(png);
+    await until(() => server.requests.length == maxImageRequests);
+
+    final icon = server.url('/icon');
+    h.container.listen(guideIconProvider(icon), (_, _) {});
+    await settle();
+    expect(server.requests, isNot(contains('/icon')));
+
+    gates.first.complete(true);
+    await until(() => h.container.read(guideIconProvider(icon)).value != null);
+    for (final gate in gates.skip(1)) {
+      gate.complete(true);
+    }
+  });
+
+  test('${states}_aPositionOutOfRangeOrFractionalDoesNotBreakTheGuide', () {
+    final guide = buildGuide({
+      'topics': [
+        topicJson(1, 'designs', 'None')..remove('position'),
+        topicJson(2, 'designs', 'Huge', position: 3000000000),
+        topicJson(3, 'designs', 'First', position: 1),
+      ],
+    }, platform: 'ios');
+    expect([for (final t in guide) t.title], ['First', 'Huge', 'None']);
+
+    // A fraction is not an integer of the contract: the launch check refuses
+    // the document, and the copy before it stays.
+    final check = validatePart(
+      LaunchPart.guide,
+      jsonBytes({
+        'topics': [
+          {...topicJson(1, 'designs', 'Half'), 'position': 1.5},
+        ],
+      }),
+    );
+    expect(check.isValid, isFalse);
   });
 
   test('${states}_theLeastRecentlyAskedForIconMakesRoom', () async {

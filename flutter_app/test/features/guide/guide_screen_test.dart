@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,7 +40,13 @@ const accessible = 'userGuide_guideScreensAreAccessible';
 
 /// The routes of the app, opened on the main screen with the guide in the
 /// launch cache.
-Future<void> openMainScreen(WidgetTester tester, {bool online = true}) async {
+Future<ProviderContainer> openMainScreen(
+  WidgetTester tester, {
+  bool online = true,
+  FakeConnectivitySource? source,
+  FakeLaunchRemote? remote,
+  bool guideCached = true,
+}) async {
   phoneSurface(tester);
   final bodies = {
     ...validBodies(),
@@ -45,31 +54,34 @@ Future<void> openMainScreen(WidgetTester tester, {bool online = true}) async {
   };
   final repository = _Gallery();
   registerFallbackValue(GalleryItemKind.design);
-  when(() => repository.list(any())).thenAnswer(
-    (_) async => [
+  when(() => repository.list(any())).thenAnswer((call) async {
+    final kind = call.positionalArguments.first as GalleryItemKind;
+    return [
       GalleryItem(
-        id: '1',
-        name: 'Kitchen',
-        kind: GalleryItemKind.design,
+        id: kind.name,
+        name: kind == GalleryItemKind.design ? 'Kitchen' : 'Hallway',
+        kind: kind,
         savedAt: DateTime.utc(2026),
       ),
-    ],
-  );
+    ];
+  });
   late ProviderContainer container;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         galleryRepositoryProvider.overrideWithValue(repository),
         connectivitySourceProvider.overrideWithValue(
-          FakeConnectivitySource(online: online),
+          source ?? FakeConnectivitySource(online: online),
         ),
         launchCacheProvider.overrideWith(
           (ref) async => MemoryLaunchCache({
-            for (final e in bodies.entries) e.key: storedPart(e.value),
+            for (final e in bodies.entries)
+              if (guideCached || e.key != LaunchPart.guide)
+                e.key: storedPart(e.value),
           }) as LaunchCache,
         ),
         launchRemoteProvider.overrideWithValue(
-          FakeLaunchRemote(bodies: bodies) as LaunchRemote,
+          (remote ?? FakeLaunchRemote(bodies: bodies)) as LaunchRemote,
         ),
         assetOriginProvider.overrideWithValue(null),
         guideIconProvider.overrideWith((ref, url) async => null),
@@ -92,12 +104,10 @@ Future<void> openMainScreen(WidgetTester tester, {bool online = true}) async {
   container.read(appRouterProvider).go(AppRoutes.gallery);
   await container.read(launchLoaderProvider.notifier).start();
   await settleGuide(tester);
+  return container;
 }
 
 Future<void> openGuide(WidgetTester tester) async {
-  debugPrint(
-    '${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).toList()}',
-  );
   await tester.tap(find.byTooltip('Open guide'));
   await settleGuide(tester);
 }
@@ -128,13 +138,70 @@ void main() {
 
   testWidgets('${entry}_androidBackFromTheMenu', (tester) async {
     await openMainScreen(tester);
+    await tester.tap(find.text('Scans'));
+    await settleGuide(tester);
+    expect(find.text('Hallway'), findsOneWidget);
     await openGuide(tester);
 
     await tester.binding.handlePopRoute();
     await settleGuide(tester);
 
     expect(find.byType(GuideScreen), findsNothing);
-    expect(find.byTooltip('Open guide'), findsOneWidget);
+    expect(find.text('Hallway'), findsOneWidget);
+    expect(find.text('Kitchen'), findsNothing);
+  });
+
+  testWidgets('userGuide_guidePlayerNavigation_noPlayerWithoutItsTopics', (
+    tester,
+  ) async {
+    final container = await openMainScreen(tester);
+
+    container.read(appRouterProvider).go(AppRoutes.guidePlayer);
+    await settleGuide(tester);
+
+    expect(find.byType(GuidePlayerScreen), findsNothing);
+    expect(find.byType(GuideScreen), findsOneWidget);
+  });
+
+  testWidgets('${states}_offlineRetryAfterAServerErrorThenTheMenuLoads', (
+    tester,
+  ) async {
+    final source = FakeConnectivitySource();
+    final remote = FakeLaunchRemote(
+      bodies: {
+        ...validBodies(),
+        LaunchPart.guide: jsonBytes({'topics': someTopics()}),
+      },
+    );
+    remote.responder = (part, _) async => part == LaunchPart.guide
+        ? const RemoteStatus(500)
+        : RemoteOk(remote.bodies[part]!, null);
+    await openMainScreen(
+      tester,
+      source: source,
+      remote: remote,
+      guideCached: false,
+    );
+    await openGuide(tester);
+    expect(find.text('Something went wrong'), findsOneWidget);
+
+    source.set(online: false);
+    await settleGuide(tester);
+    await tester.tap(find.text('Retry'));
+    await settleGuide(tester);
+    expect(find.text('No internet connection'), findsOneWidget);
+    expect(
+      find.text(
+        'Still no internet connection. Check your connection and try again.',
+      ),
+      findsOneWidget,
+    );
+
+    remote.responder = null;
+    source.set(online: true);
+    await settleGuide(tester);
+    await settleGuide(tester);
+    expect(find.text('Creating the First Session'), findsOneWidget);
   });
 
   testWidgets('${entry}_guideEntryHiddenInSelectionMode', (tester) async {
@@ -400,6 +467,110 @@ void main() {
       tester.getSemantics(find.text('Save, Manage & Export PDF')).id,
     );
     semantics.dispose();
+  });
+
+  testWidgets('${states}_aTopicTheScreenReaderLeftTakesNoFocus', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final focused = <int>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        if (message case {'type': 'focus', 'nodeId': final int node}) {
+          focused.add(node);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => messenger.setMockDecodedMessageHandler<Object?>(
+        SystemChannels.accessibility,
+        null,
+      ),
+    );
+    final screens = GuideScreens();
+    await screens.pump(tester);
+    final row = tester.getSemantics(find.text('Creating the First Session'));
+    for (final action in [
+      SemanticsAction.didGainAccessibilityFocus,
+      // On to "Back".
+      SemanticsAction.didLoseAccessibilityFocus,
+    ]) {
+      tester.binding.performSemanticsAction(
+        SemanticsActionEvent(
+          type: action,
+          nodeId: row.id,
+          viewId: tester.view.viewId,
+        ),
+      );
+    }
+
+    screens.loader.set(guideSnapshot([...someTopics().skip(1)]));
+    await settleGuide(tester);
+
+    expect(focused, isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('${states}_aRefreshDoesNotEndADragInProgress', (tester) async {
+    List<Map<String, dynamic>> many(int from) => [
+      for (var i = from; i < 30; i++) topicJson(i, 'designs', 'Topic $i'),
+    ];
+    final screens = GuideScreens(snapshot: guideSnapshot(many(5)));
+    await screens.pump(tester);
+    final gesture = await tester.startGesture(const Offset(195, 600));
+    // The first move only starts the drag.
+    await gesture.moveBy(const Offset(0, -30));
+    await gesture.moveBy(const Offset(0, -300));
+    await tester.pump();
+    final before = top(tester, 'Topic 15');
+
+    screens.loader.set(guideSnapshot(many(0)));
+    await tester.pump();
+    await tester.pump();
+    expect(top(tester, 'Topic 15'), moreOrLessEquals(before, epsilon: 1));
+
+    // The finger is still the one that scrolls.
+    await gesture.moveBy(const Offset(0, -100));
+    await tester.pump();
+    expect(top(tester, 'Topic 15'), moreOrLessEquals(before - 100, epsilon: 1));
+    await gesture.up();
+  });
+
+  testWidgets('${states}_aRemovedOrNewIconReplacesTheOldOne', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('guide-icons');
+    File picture(String name) => File('${directory.path}/$name')
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAA'
+          'ggCBd81ytgAAAABJRU5ErkJggg==',
+        ),
+      );
+    Map<String, dynamic> topic(String? icon) =>
+        topicJson(1, 'designs', 'Topic', icon: icon);
+    final screens = GuideScreens(
+      snapshot: guideSnapshot([topic('https://files.example/old')]),
+      pictures: {'old': picture('old'), 'new': picture('new')},
+    );
+    await screens.pump(tester);
+    String? shown() {
+      final images = find.byType(Image).evaluate();
+      if (images.isEmpty) return null;
+      final provider = (images.single.widget as Image).image as ResizeImage;
+      return (provider.imageProvider as FileImage).file.path.split('/').last;
+    }
+
+    expect(shown(), 'old');
+
+    screens.loader.set(guideSnapshot([topic('https://files.example/new')]));
+    await settleGuide(tester);
+    expect(shown(), 'new');
+
+    screens.loader.set(guideSnapshot([topic(null)]));
+    await settleGuide(tester);
+    expect(shown(), isNull);
   });
 
   testWidgets('${states}_anOpenPlayerKeepsItsTopics', (tester) async {

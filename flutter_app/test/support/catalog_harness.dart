@@ -202,14 +202,19 @@ class CatalogHarness {
           selectedRoomStoreProvider.overrideWithValue(room),
           modelFileStoreProvider.overrideWith((ref) async => store),
           catalogImageStoreProvider.overrideWith(
-            (ref) async => CatalogImageStore(images, dio),
-          ),
-          guideIconStoreProvider.overrideWith(
             (ref) async => CatalogImageStore(
               images,
               dio,
+              slots: ref.watch(pictureSlotsProvider),
+            ),
+          ),
+          guideIconStoreProvider.overrideWith(
+            (ref) async => CatalogImageStore(
+              Directory('${this.directory.path}/guide_icons')..createSync(),
+              dio,
               maxFileBytes: maxGuideIconBytes,
               maxBytes: maxGuideIconStoreBytes,
+              slots: ref.watch(pictureSlotsProvider),
             ),
           ),
         ],
