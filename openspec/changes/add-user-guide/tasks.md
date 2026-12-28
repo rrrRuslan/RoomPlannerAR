@@ -18,8 +18,8 @@
 
 ## 2. backend-dev — зміст гайду й медіа
 
-- [ ] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами: `guide.json` з ресурсів образу за [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 4, зокрема кожен рядок таблиці станів; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`, інтеграційний тест «без `guide.json` каталог працює».
-- [ ] 2.2 Відео з range-запитами за 1.2 (`mp4` і `video/mp4` в `assets.json`) і 404 для відсутнього файлу, невідомого id і `../`; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
+- [x] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами: `guide.json` з ресурсів образу за [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 4, зокрема кожен рядок таблиці станів; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`, інтеграційний тест «без `guide.json` каталог працює».
+- [x] 2.2 Відео з range-запитами за 1.2 (`mp4` і `video/mp4` в `assets.json`) і 404 для відсутнього файлу, невідомого id і `../`; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
 
 ## 3. ui-designer — макети
 

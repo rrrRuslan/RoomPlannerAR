@@ -57,7 +57,7 @@ class LaunchDocumentPublisher(
                 )
             if (problems.isNotEmpty()) {
                 rejected += kind
-                log.warn("Launch document {} is not published: {}", kind, problems.joinToString("; "))
+                log.error("Launch document {} is not published: {}", kind, problems.joinToString("; "))
             } else if (!publishWithFiles(kind, result.getOrThrow())) {
                 rejected += kind
             }

@@ -12,6 +12,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
 
 class RepositoryCatalogContentSourceTest {
     private val mapper = ObjectMapper()
@@ -51,4 +52,30 @@ class RepositoryCatalogContentSourceTest {
     fun `modelCatalog_catalogContentComesFromLaunchData_repositoryCatalogRequiresPublicBaseUrl`() {
         shouldThrow<IllegalStateException> { source(configured.copy(publicBaseUrl = "")) }
     }
+
+    @Test
+    fun `userGuide_guideMenuSections_repositoryGuideNeedsAssetsDir`() {
+        fixture.guide()
+
+        topics(source(configured)) shouldHaveSize 2
+        topics(source(configured.copy(assetsDir = ""))).shouldBeEmpty()
+        topics(source(configured.copy(assetsDir = "", seedEnabled = true))) shouldHaveSize 4
+        source(configured.copy(assetsDir = "")).assets(LaunchDocumentKind.GUIDE) shouldBe null
+    }
+
+    @Test
+    fun `userGuide_guideMenuSections_guideWithoutCatalogLeavesTheCatalogEmpty`() {
+        fixture.guide()
+        listOf("catalog-menu", "catalog-tags", "catalog-models").forEach {
+            Files.delete(fixture.catalogDir.resolve("$it.json"))
+        }
+
+        val source = source(configured)
+
+        models(source).shouldBeEmpty()
+        source.assets(LaunchDocumentKind.CATALOG_MODELS) shouldBe null
+        topics(source) shouldHaveSize 2
+    }
+
+    private fun topics(source: LaunchContentSource) = source.load(LaunchDocumentKind.GUIDE)["topics"].toList()
 }

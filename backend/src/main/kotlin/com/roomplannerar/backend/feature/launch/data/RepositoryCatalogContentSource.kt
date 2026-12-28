@@ -10,10 +10,11 @@ import org.springframework.core.io.DefaultResourceLoader
 import org.springframework.core.io.Resource
 
 /**
- * Каталог з репозиторію (contracts/catalog/README.md, розділ 4): три документи й `assets.json` з
- * `launch.catalog-location`, `{{assetBaseUrl}}` замінюється на публічний хост. Діє, коли задано `ASSETS_DIR`
- * і в образі є хоч один із чотирьох файлів; тоді має перевагу над dev-набором. Інакше, а також для
- * конфігурації клієнтів і гайду, відповідає [fallback].
+ * Каталог і гайд з репозиторію (contracts/catalog/README.md, розділ 4): документи й спільний `assets.json` з
+ * `launch.catalog-location`, `{{assetBaseUrl}}` замінюється на публічний хост. Потрібен `ASSETS_DIR`.
+ * Каталог і гайд незалежні: каталог діє, коли в образі є хоч один з його трьох документів, гайд — коли є
+ * `guide.json`; тоді вони мають перевагу над dev-набором. Інакше, а також для конфігурації клієнтів,
+ * відповідає [fallback].
  */
 class RepositoryCatalogContentSource(
     private val properties: LaunchProperties,
@@ -21,27 +22,35 @@ class RepositoryCatalogContentSource(
     private val fallback: LaunchContentSource,
 ) : LaunchContentSource {
     private val resources = DefaultResourceLoader()
-    private val active: Boolean
+
+    /** Документи, які читаються з репозиторію. */
+    private val documents: Map<LaunchDocumentKind, String>
 
     init {
-        val present = (CATALOG.values + ASSETS).any { resource(it).exists() }
-        active = present && properties.assetsDir.isNotBlank()
-        check(!active || properties.publicBaseUrl.isNotBlank()) {
-            "launch.assets-dir (ASSETS_DIR) with a catalog requires launch.public-base-url (PUBLIC_BASE_URL)"
+        val catalog = CATALOG.takeIf { names -> names.values.any { resource(it).exists() } }.orEmpty()
+        val guide = GUIDE.takeIf { names -> names.values.any { resource(it).exists() } }.orEmpty()
+        val present = catalog + guide
+        documents = present.takeIf { properties.assetsDir.isNotBlank() }.orEmpty()
+        check(documents.isEmpty() || properties.publicBaseUrl.isNotBlank()) {
+            "launch.assets-dir (ASSETS_DIR) with a catalog or guide requires launch.public-base-url (PUBLIC_BASE_URL)"
         }
-        if (present && !active) log.warn("ASSETS_DIR is empty: the repository catalog is not published")
-        if (!present && properties.assetsDir.isNotBlank()) log.info("ASSETS_DIR is set, but there is no repository catalog")
+        if (present.isNotEmpty() && documents.isEmpty()) {
+            log.warn("ASSETS_DIR is empty: the repository catalog and guide are not published")
+        }
+        if (present.isEmpty() && properties.assetsDir.isNotBlank()) {
+            log.info("ASSETS_DIR is set, but there is no repository catalog or guide")
+        }
     }
 
     override fun load(kind: LaunchDocumentKind): JsonNode {
-        val name = CATALOG[kind]?.takeIf { active } ?: return fallback.load(kind)
+        val name = documents[kind] ?: return fallback.load(kind)
         val text = read(name).replace("{{assetBaseUrl}}", properties.publicBaseUrl.trim().trimEnd('/'))
         return objectMapper.readTree(text)
     }
 
     /** Записи з порушеннями формату пропускаються: документ, що на них посилається, не опублікується. */
     override fun assets(kind: LaunchDocumentKind): Map<String, AssetFile>? {
-        if (!active || kind !in CATALOG) return fallback.assets(kind)
+        if (kind !in documents) return fallback.assets(kind)
         val entries = checkNotNull(objectMapper.readTree(read(ASSETS)).get("assets")?.takeIf { it.isObject })
         return entries
             .properties()
@@ -72,6 +81,7 @@ class RepositoryCatalogContentSource(
                 LaunchDocumentKind.CATALOG_TAGS to "catalog-tags",
                 LaunchDocumentKind.CATALOG_MODELS to "catalog-models",
             )
+        val GUIDE = mapOf(LaunchDocumentKind.GUIDE to "guide")
         val ASSET_ID = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
         val log = LoggerFactory.getLogger(RepositoryCatalogContentSource::class.java)
     }
