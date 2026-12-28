@@ -8,6 +8,8 @@
 - `device-support` (KAN-22), `connectivity` (KAN-20), `gallery` (режим вибору для 4.1/5.1), `onboarding` (`add-onboarding`, PR #30: перевикористовує плеєр).
 - KAN-39 (окремий PR): `guide_video_opened` при кожній зміні поточної теми; `guide_video_failed`: offline → `network_unavailable`, тайм-аут → `timeout`, 404 → `not_found`, інша помилка сервера чи формату → `server_error`. Задачі 4.5 і 5.5 — після його merge.
 - Групи 4 і 5 — після 1.1 (контракт) і 3.1 (макети).
+- Відео можуть бути вертикальними чи горизонтальними, у першому змісті всі вертикальні, 384 × 848. Плеєри (4.3, 5.3) беруть пропорції із самого відео, а не з припущення 16:9.
+- 2.1 і 2.2 не чекають групи 8: `guide.json` і маленькі файли для тестів створюють самі тести. Перший зміст (8.2) потрапляє в образ після merge 2.1–2.2 і копіювання файлів на середовище.
 
 ## 1. architect — контракт (окремий PR)
 
@@ -16,8 +18,8 @@
 
 ## 2. backend-dev — зміст гайду й медіа
 
-- [ ] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`.
-- [ ] 2.2 Відео з range-запитами за 1.2 і 404 для відсутнього файлу, невідомого id і `../`; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
+- [ ] 2.1 Зміст гайду за 1.1 з розділами, порядком і платформами: `guide.json` з ресурсів образу за [contracts/catalog/README.md](../../../contracts/catalog/README.md), розділ 4, зокрема кожен рядок таблиці станів; перевірка: контрактний і інтеграційний тести `userGuide_guideMenuSections_*`, інтеграційний тест «без `guide.json` каталог працює».
+- [ ] 2.2 Відео з range-запитами за 1.2 (`mp4` і `video/mp4` в `assets.json`) і 404 для відсутнього файлу, невідомого id і `../`; перевірка: інтеграційні тести `userGuide_guideVideoPlayback_*` і `userGuide_guideVideoLoadFailures_serverErrorOrMissingVideo`.
 
 ## 3. ui-designer — макети
 
@@ -47,6 +49,11 @@
 ## 7. docs-writer — документація
 
 - [ ] 7.1 Запис KAN-26 у `CHANGELOG.md`, `[Unreleased]` → `Added`; перевірка: запис у diff PR.
+
+## 8. devops — гайд у конвертері й перший зміст
+
+- [ ] 8.1 Конвертер за [contracts/catalog/README.md](../../../contracts/catalog/README.md): опис `guide.json`, перевірка й перестановка блоків відео, lock `videos`, `guide.json` і доповнений `assets.json`, `E_VIDEO_UNSUPPORTED`; у `catalog.yml` — заборона відеофайлів у git; `docs/runbooks/catalog.md` — як додати чи замінити тему; перевірка: тести з розділу 3 того самого файлу зелені в CI, `render --check` без `guide.json` нічого не змінює.
+- [ ] 8.2 Перший зміст за розділом 5: `infra/catalog/source/guide.json`, lock і згенеровані JSON. Відео лежать у каталозі оригіналів на машині техліда; перевірка: `convert`, `render`, `verify` без помилок, `avmediainfo` без помилок на семи готових файлах, `getGuide` на dev віддає сім тем, а відео відтворюється за URL з них.
 
 ## Workflow follow-up
 
