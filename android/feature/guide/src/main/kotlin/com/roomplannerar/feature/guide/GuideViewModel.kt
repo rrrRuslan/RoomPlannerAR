@@ -35,17 +35,26 @@ class GuideViewModel
     ) : ViewModel() {
         private val stillOffline = MutableStateFlow(false)
 
-        /** False until the device profile confirms the scans mode: an unknown profile shows no Scans section. */
-        private val scans = MutableStateFlow(false)
+        /** "Retry" without a connection is being handled: the screen stays offline through it. */
+        private val retryingOffline = MutableStateFlow(false)
+
+        /**
+         * Null until the device profile is read once. Only true offers the Scans section: an unknown profile shows
+         * none.
+         */
+        private val scans = MutableStateFlow<Boolean?>(null)
         private var check: Job? = null
 
         val uiState: StateFlow<GuideUiState> =
             combine(
                 // The hint of "Retry" is gone once anything but a failure was shown.
                 repository.state.onEach {
-                    if (it != GuideState.Offline && it != GuideState.Error) stillOffline.value = false
+                    if (it != GuideState.Offline && it != GuideState.Error && !retryingOffline.value) {
+                        stillOffline.value = false
+                    }
                 },
                 stillOffline,
+                retryingOffline,
                 scans,
                 ::toUiState,
             ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GuideUiState.Starting)
@@ -63,42 +72,60 @@ class GuideViewModel
         fun onAction(action: GuideAction) {
             if (action != GuideAction.Retry) return
             viewModelScope.launch {
-                if (repository.retry() == ManualRetryDecision.StillOffline) stillOffline.value = true
+                val decision =
+                    repository.retry(
+                        onStillOffline = {
+                            stillOffline.value = true
+                            retryingOffline.value = true
+                        },
+                    )
+                retryingOffline.value = false
+                if (decision == ManualRetryDecision.StillOffline) stillOffline.value = true
             }
         }
 
         private fun checkScans() {
-            if (scans.value || check?.isActive == true) return
+            if (scans.value == true || check?.isActive == true) return
             check = viewModelScope.launch { scans.value = capabilities.check().scansAvailable }
         }
 
         private fun toUiState(
             state: GuideState,
             hint: Boolean,
-            scansAvailable: Boolean,
+            retrying: Boolean,
+            scansAvailable: Boolean?,
         ): GuideUiState =
-            when (state) {
-                GuideState.Loading -> GuideUiState.Loading
+            when {
+                retrying -> GuideUiState.Offline(stillOffline = true)
 
-                GuideState.Offline -> GuideUiState.Offline(stillOffline = hint)
+                state == GuideState.Loading -> GuideUiState.Loading
+
+                state == GuideState.Offline -> GuideUiState.Offline(stillOffline = hint)
 
                 // "Retry" without a connection ends in the offline state.
-                GuideState.Error -> if (hint) GuideUiState.Offline(stillOffline = true) else GuideUiState.Error
+                state is GuideState.Content -> content(state, scansAvailable)
 
-                is GuideState.Content -> content(state, scansAvailable)
+                hint -> GuideUiState.Offline(stillOffline = true)
+
+                else -> GuideUiState.Error
             }
 
         private fun content(
             state: GuideState.Content,
-            scansAvailable: Boolean,
+            scansAvailable: Boolean?,
         ): GuideUiState {
             val sections =
                 state.topics
-                    .filter { scansAvailable || it.section != GuideSection.Scans }
+                    .filter { scansAvailable == true || it.section != GuideSection.Scans }
                     .groupBy { it.section }
                     .map { (section, topics) ->
                         SectionUi(section, topics.map { TopicUi(it.id, it.title, it.iconUrl) }.toImmutableList())
                     }
-            return if (sections.isEmpty()) GuideUiState.Empty else GuideUiState.Content(sections.toImmutableList())
+            val pending = scansAvailable == null
+            return if (sections.isEmpty()) {
+                GuideUiState.Empty(pending)
+            } else {
+                GuideUiState.Content(sections.toImmutableList(), pending)
+            }
         }
     }

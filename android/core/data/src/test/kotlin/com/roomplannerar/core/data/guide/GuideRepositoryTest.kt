@@ -1,6 +1,7 @@
 package com.roomplannerar.core.data.guide
 
 import app.cash.turbine.test
+import com.roomplannerar.core.data.catalog.FakeLaunchData
 import com.roomplannerar.core.data.connectivity.ManualRetryDecision
 import com.roomplannerar.core.data.connectivity.ManualRetryPolicy
 import com.roomplannerar.core.data.connectivity.ReconnectRetryCoordinator
@@ -10,6 +11,9 @@ import com.roomplannerar.core.data.launch.FakeForeground
 import com.roomplannerar.core.data.launch.FakeMonitor
 import com.roomplannerar.core.data.launch.LaunchClock
 import com.roomplannerar.core.data.launch.LaunchDataLoader
+import com.roomplannerar.core.data.launch.LaunchSnapshot
+import com.roomplannerar.core.data.launch.PartFailure
+import com.roomplannerar.core.data.launch.PartSlot
 import com.roomplannerar.core.data.launch.validBody
 import com.roomplannerar.core.network.ApiOrigin
 import com.roomplannerar.core.network.launch.LaunchPart
@@ -171,6 +175,67 @@ class GuideRepositoryTest {
                 listOf("Topic 6", "Topic 3", "Topic 1", "Topic 4", "Topic 5", "Topic 2"),
                 app.repository.titles(),
             )
+        }
+
+    @Test
+    fun userGuide_guideMenuSections_topicWithAPositionBeyondIntIsSkipped() =
+        runTest {
+            guide = content(topic(1), topic(2, position = null, extra = ""","position":3000000000"""))
+            val app = launchApp()
+            settle()
+            assertEquals(listOf("Topic 1"), app.repository.titles())
+        }
+
+    @Test
+    fun userGuide_guideMenuStates_retryAfterAServerErrorOfflineIsRetriedWhenTheConnectionReturns() =
+        runTest {
+            failure = TransportResult.Failed(TransportFailure.HttpStatus, 500)
+            val app = launchApp()
+            val states = mutableListOf<GuideState>()
+            backgroundScope.launch { app.repository.state.collect { states += it } }
+            settle()
+            assertEquals(GuideState.Error, states.last())
+
+            monitor.state.value = false
+            var told = false
+            backgroundScope.launch { app.repository.retry { told = true } }
+            settle()
+            assertEquals(true, told)
+            assertEquals(GuideState.Offline, states.last())
+
+            failure = null
+            states.clear()
+            monitor.state.value = true
+            settle()
+
+            assertEquals(GuideState.Loading, states.first())
+            assertEquals(3, (states.last() as GuideState.Content).topics.size)
+        }
+
+    @Test
+    fun userGuide_guideMenuStates_theEndOfAnAttemptDoesNotOvertakeItsResult() =
+        runTest {
+            val failed = LaunchSnapshot(mapOf(LaunchPart.Guide to PartSlot(null, null, false, PartFailure.Server)))
+            val loaded =
+                LaunchSnapshot(
+                    mapOf(LaunchPart.Guide to PartSlot(content(topic(1)).toByteArray(), null, true, null)),
+                )
+            val data = FakeLaunchData(failed)
+            data.attemptActive.value = true
+            val repository =
+                GuideRepository(
+                    data,
+                    ManualRetryPolicy(monitor),
+                    ApiOrigin.of(HOST),
+                    StandardTestDispatcher(testScheduler),
+                )
+            repository.state.test {
+                assertEquals(GuideState.Loading, awaitItem())
+                data.snapshot.value = loaded
+                data.attemptActive.value = false
+                assertEquals(1, (awaitItem() as GuideState.Content).topics.size)
+                expectNoEvents()
+            }
         }
 
     @Test

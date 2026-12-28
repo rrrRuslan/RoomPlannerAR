@@ -49,7 +49,7 @@ private fun ErrorPreview() = GuidePreview(GuideUiState.Error)
 
 @Preview
 @Composable
-private fun EmptyPreview() = GuidePreview(GuideUiState.Empty)
+private fun EmptyPreview() = GuidePreview(GuideUiState.Empty())
 
 @Preview
 @Composable
