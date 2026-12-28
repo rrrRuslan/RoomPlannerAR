@@ -156,7 +156,7 @@ class GuideScreenshotTest {
     fun userGuide_guideMenuStates_errorDark() = menu("guide_error_dark", GuideUiState.Error, dark = true)
 
     @Test
-    fun userGuide_guideMenuStates_empty() = menu("guide_empty", GuideUiState.Empty)
+    fun userGuide_guideMenuStates_empty() = menu("guide_empty", GuideUiState.Empty())
 
     @Test
     fun userGuide_guidePlayerNavigation_pageOfATopic() {

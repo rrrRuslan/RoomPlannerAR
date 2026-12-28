@@ -107,12 +107,25 @@ class PictureStoreTest {
     }
 
     @Test
+    fun modelCatalog_categoryModelList_aStoredPictureKeepsItsTimeWithoutATotalLimit() {
+        val url = serve("/kept").first
+        val file = (images().await(url) as ImageState.Ready).file
+        file.setLastModified(1_000)
+
+        images().await(url)
+
+        assertEquals(1_000L, file.lastModified())
+    }
+
+    @Test
     fun userGuide_guideMenuStates_iconsOverTheTotalLimitDropTheOneNotAskedForTheLongest() {
         val store = limited(PictureLimits(maxTotalBytes = picture.size * 2L))
         val first = (store.await(serve("/first").first) as ImageState.Ready).file
         val second = (store.await(serve("/second").first) as ImageState.Ready).file
-        first.setLastModified(2_000)
-        second.setLastModified(1_000)
+        first.setLastModified(1_000)
+        second.setLastModified(2_000)
+        // A new process asks for the first one again, which makes it the younger of the two.
+        limited(PictureLimits(maxTotalBytes = picture.size * 2L)).await(serve("/first").first)
 
         val third = (store.await(serve("/third").first) as ImageState.Ready).file
 

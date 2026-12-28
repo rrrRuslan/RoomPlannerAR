@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,11 +94,16 @@ internal fun GuideHost(
                 LaunchedEffect(state) {
                     if (page == null) {
                         page = state.playerAt(topicId)
-                        // Restored after the process died, and the topic is gone.
-                        if (page == null && state is GuideUiState.Content) back()
+                        // Restored after the process died, and the topic is not to be had.
+                        if (page == null && state.isSettled) back()
                     }
                 }
-                page?.let { PlayerScreen(it, onBack = back) }
+                when (val shown = page) {
+                    // Never a bare screen: "Back" is there while the topics are read.
+                    null -> GuideScaffold(stringResource(R.string.guide_title), back) {}
+
+                    else -> PlayerScreen(shown, onBack = back)
+                }
             }
         }
     }

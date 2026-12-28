@@ -16,6 +16,7 @@ import com.roomplannerar.core.data.launch.PartSlot
 import com.roomplannerar.core.network.ApiOrigin
 import com.roomplannerar.core.network.asset.AssetFetcher
 import com.roomplannerar.core.network.launch.LaunchPart
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,9 @@ internal class GuideTestEnv(
     /** What the device says now; the checks are counted. */
     var profile = DeviceCapabilityProfile(ArSupport.SUPPORTED)
     var checks = 0
+
+    /** When set, the profile is not read until it completes. */
+    var profileGate: CompletableDeferred<Unit>? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val foreground =
         object : AppForegroundState {
@@ -110,6 +114,7 @@ internal class GuideTestEnv(
             repository,
             DeviceCapabilityChecker {
                 checks++
+                profileGate?.await()
                 profile
             },
             connectivity,

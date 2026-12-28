@@ -73,10 +73,10 @@ class GuideViewModelTest {
         runTest {
             val env = env(guideSnapshot(listOf(topicJson(3, "Corner capture", section = "scans"))))
             env.profile = DeviceCapabilityProfile(ArSupport.UNSUPPORTED)
-            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty, latest()) }
+            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty(), latest()) }
             env.data.snapshot.value = guideSnapshot(emptyList())
             env.profile = DeviceCapabilityProfile(ArSupport.SUPPORTED)
-            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty, latest()) }
+            env.viewModel().uiState.test { assertEquals(GuideUiState.Empty(), latest()) }
         }
 
     @Test
@@ -112,6 +112,24 @@ class GuideViewModelTest {
                 env.connectivity.isOnline.value = false
                 viewModel.onAction(GuideAction.Retry)
                 assertEquals(GuideUiState.Offline(stillOffline = true), awaitItem())
+            }
+        }
+
+    @Test
+    fun userGuide_guideMenuStates_retryAfterAServerErrorOfflineAsksTheLaunchDataAndLoadsLater() =
+        runTest {
+            val env = env(guideSnapshot(null))
+            env.data.onRefresh = { env.data.snapshot.value = guideSnapshot(null, PartFailure.Offline) }
+            val viewModel = env.viewModel()
+            viewModel.uiState.test {
+                assertEquals(GuideUiState.Error, latest())
+                env.connectivity.isOnline.value = false
+                viewModel.onAction(GuideAction.Retry)
+                assertEquals(GuideUiState.Offline(stillOffline = true), awaitItem())
+                assertEquals(1, env.data.refreshCount)
+
+                env.data.snapshot.value = guideSnapshot()
+                assertEquals(2, (awaitItem() as GuideUiState.Content).sections.size)
             }
         }
 

@@ -9,14 +9,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.data.images.ImageState
 import com.roomplannerar.core.data.images.PictureStore
@@ -30,6 +34,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 private val IconSize = 24.dp
 private const val FADE_MILLIS = 150
+internal const val TOPIC_ICON_TAG = "topic-icon"
 
 /** Where the files of the icons come from: [PictureStore] in the app. */
 internal interface IconSource {
@@ -58,10 +63,15 @@ internal class IconLoader(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val decoded = ConcurrentHashMap<String, ImageBitmap>()
+    private val rejected = ConcurrentHashMap.newKeySet<String>()
+    private val broken = ConcurrentHashMap.newKeySet<String>()
 
     fun cached(url: String): ImageBitmap? = decoded[url]
 
-    /** Null when the file is not a picture: it is discarded, to be downloaded again another time. */
+    /** Downloaded again once and still not a picture: the place stays empty, nothing is requested. */
+    fun isBroken(url: String): Boolean = url in broken
+
+    /** Null when the file is not a picture: it is discarded, to be downloaded again, once. */
     suspend fun decode(
         url: String,
         file: File,
@@ -73,7 +83,10 @@ internal class IconLoader(
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= sizePx) sample *= 2
             val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
-            if (bitmap == null) source.discard(url)
+            if (bitmap == null) {
+                if (!rejected.add(url)) broken.add(url)
+                source.discard(url)
+            }
             bitmap?.asImageBitmap()?.also { decoded[url] = it }
         }
 }
@@ -91,13 +104,14 @@ internal fun TopicIcon(
 ) {
     val loader = LocalIconLoader.current
     val sizePx = with(LocalDensity.current) { IconSize.roundToPx() }
-    val icon by
-        produceState(url?.let(loader::cached), loader, url) {
-            if (url == null) return@produceState
-            loader.source.observe(url).collect { state ->
-                if (state is ImageState.Ready) value = loader.decode(url, state.file, sizePx)
-            }
+    // Tied to the address: another one, or none, never starts with the icon of the one before.
+    var icon by remember(loader, url) { mutableStateOf(url?.let(loader::cached)) }
+    LaunchedEffect(loader, url) {
+        if (url == null || loader.isBroken(url)) return@LaunchedEffect
+        loader.source.observe(url).collect { state ->
+            if (state is ImageState.Ready) icon = loader.decode(url, state.file, sizePx)
         }
+    }
     val alpha by animateFloatAsState(if (icon == null) 0f else 1f, tween(FADE_MILLIS), label = "icon")
     Box(modifier.size(IconSize)) {
         icon?.let {
@@ -106,7 +120,7 @@ internal fun TopicIcon(
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                 alpha = alpha,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag(TOPIC_ICON_TAG),
             )
         }
     }

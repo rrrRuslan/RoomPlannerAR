@@ -80,7 +80,7 @@ fun GuideScreen(
                 ErrorState(onRetry = { onAction(GuideAction.Retry) })
             }
 
-            GuideUiState.Empty -> {
+            is GuideUiState.Empty -> {
                 MessageState(
                     title = stringResource(R.string.guide_empty_title),
                     message = stringResource(R.string.guide_empty_hint),

@@ -171,7 +171,8 @@ class PictureStore(
         val file = fileOf(url)
         if (file.isFile) {
             if (isStoredPicture(file)) {
-                file.setLastModified(System.currentTimeMillis()) // asked for: the last one to be deleted
+                // Only for the eviction by age: without it, the time tells one download from the next.
+                if (limits.maxTotalBytes != Long.MAX_VALUE) file.setLastModified(System.currentTimeMillis())
                 set(url, ImageState.Ready(file))
                 return false
             }
