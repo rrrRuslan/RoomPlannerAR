@@ -13,6 +13,10 @@ enum DownloadFailure {
   notFound,
   storageFull,
   fileCorrupted,
+
+  /// The phone could not tell whether the file opens as a model; the file is
+  /// not to blame.
+  notChecked,
   unknown,
 }
 

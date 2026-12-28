@@ -321,6 +321,7 @@ class _Models extends StatelessWidget {
                 model: models[i],
                 list: columns == 1,
                 width: columns == 1 ? 96 : width,
+                plateWidth: columns == 1 ? width - 96 - AppSpacing.md : width,
                 onTap: () => onSelect(models[i]),
               ),
             ),

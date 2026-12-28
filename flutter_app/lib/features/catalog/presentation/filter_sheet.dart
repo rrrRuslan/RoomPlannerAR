@@ -170,16 +170,18 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                // "Clear All" goes under the title when both do not fit in one
+                // line: a word of the title is never broken for it.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Semantics(
-                        key: _title,
-                        header: true,
-                        child: Text(
-                          type?.name ?? l10n.catalogFilter,
-                          style: theme.textTheme.titleLarge,
-                        ),
+                    Semantics(
+                      key: _title,
+                      header: true,
+                      child: Text(
+                        type?.name ?? l10n.catalogFilter,
+                        style: theme.textTheme.titleLarge,
                       ),
                     ),
                     if (type == null)
@@ -262,7 +264,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
     FilterDraft draft,
     AppLocalizations l10n,
   ) {
-    final theme = Theme.of(context);
     final count = draft.selectedCount(type);
     final number = ref.read(deviceFormattingProvider).formatNumber(count);
     return _Row(
@@ -271,16 +272,9 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
       label: count == 0
           ? l10n.catalogA11yTypeAny(type.name)
           : l10n.catalogA11yTypeSelected(type.name, count, number),
-      child: Row(
-        spacing: AppSpacing.md,
-        children: [
-          Expanded(child: Text(type.name, style: theme.textTheme.bodyLarge)),
-          Text(
-            count == 0 ? l10n.catalogFilterAny : number,
-            style: theme.textTheme.titleSmall,
-          ),
-          const Icon(Icons.chevron_right, size: 24),
-        ],
+      child: _TypeLine(
+        name: type.name,
+        value: count == 0 ? l10n.catalogFilterAny : number,
       ),
     );
   }
@@ -395,6 +389,47 @@ class _Row extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A type and what is chosen in it, side by side; the value goes under the name
+/// when they would not fit without breaking a word.
+class _TypeLine extends StatelessWidget {
+  const _TypeLine({required this.name, required this.value});
+
+  final String name;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final nameText = Text(name, style: theme.textTheme.bodyLarge);
+    final valueText = Text(value, style: theme.textTheme.titleSmall);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final room = constraints.maxWidth - AppSpacing.md - 24;
+        final beside =
+            textWidths(context, name, theme.textTheme.bodyLarge).word +
+                AppSpacing.md +
+                textWidths(context, value, theme.textTheme.titleSmall).line <=
+            room;
+        return Row(
+          spacing: AppSpacing.md,
+          children: [
+            Expanded(
+              child: beside
+                  ? nameText
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [nameText, valueText],
+                    ),
+            ),
+            if (beside) valueText,
+            const Icon(Icons.chevron_right, size: 24),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _Box extends StatelessWidget {

@@ -151,6 +151,9 @@ class _ContentState extends ConsumerState<_Content>
                         category: category,
                         list: columns == 1,
                         width: columns == 1 ? 96 : width,
+                        plateWidth: columns == 1
+                            ? width - 96 - AppSpacing.md
+                            : width,
                         onOpen: () => widget.onOpen(category.id),
                       );
                     },
@@ -402,6 +405,7 @@ class _CategoryCard extends StatelessWidget {
     required this.category,
     required this.list,
     required this.width,
+    required this.plateWidth,
     required this.onOpen,
     super.key,
   });
@@ -411,6 +415,7 @@ class _CategoryCard extends StatelessWidget {
   /// One column: the picture at the left.
   final bool list;
   final double width;
+  final double plateWidth;
   final VoidCallback onOpen;
 
   @override
@@ -443,6 +448,7 @@ class _CategoryCard extends StatelessWidget {
       name: category.name,
       note: available ? null : l10n.catalogComingSoon,
       list: list,
+      width: plateWidth,
     );
     return Semantics(
       container: true,
