@@ -56,7 +56,14 @@ class GuideRouteTest {
         env = GuideTestEnv(folder.root, snapshot)
         env.connectivity.isOnline.value = online
         val viewModel = env.viewModel()
-        composeRule.setContent { RoomPlannerTheme { GuideHost(onClose = { closed++ }, viewModel = viewModel) } }
+        composeRule.setContent {
+            RoomPlannerTheme {
+                GuideHost(
+                    onClose = { closed++ },
+                    viewModel = viewModel,
+                ) { id -> remember(id) { env.playerViewModel(id) } }
+            }
+        }
     }
 
     private fun press(text: String) {
@@ -107,7 +114,9 @@ class GuideRouteTest {
         val tester = StateRestorationTester(composeRule)
         tester.setContent {
             RoomPlannerTheme {
-                GuideHost(onClose = { closed++ }, viewModel = remember { env.viewModel() })
+                GuideHost(onClose = { closed++ }, viewModel = remember { env.viewModel() }) { id ->
+                    remember(id) { env.playerViewModel(id) }
+                }
             }
         }
         press(title)
@@ -117,23 +126,16 @@ class GuideRouteTest {
     }
 
     @Test
-    fun userGuide_guidePlayerNavigation_restoredScansTopicWaitsForTheDeviceProfile() {
-        val profile = CompletableDeferred<Unit>()
-        restoreOnTopic("Corner capture") { env.profileGate = profile }
-        composeRule.onNodeWithContentDescription("Back").assertExists()
-        composeRule.onNodeWithText("Placing your first model").assertDoesNotExist()
-
-        profile.complete(Unit)
-        composeRule.waitForIdle()
-
+    fun userGuide_guidePlayerNavigation_restoredOnAScansTopicWhileTheProfileIsNotRead() {
+        restoreOnTopic("Corner capture") { env.profileGate = CompletableDeferred() }
         composeRule.onNodeWithText("Corner capture").assertExists()
-        composeRule.onNodeWithText("1 of 1").assertExists()
+        composeRule.onNodeWithContentDescription("1 of 1").assertExists()
     }
 
     private fun restoreWithout(snapshot: LaunchSnapshot) {
         restoreOnTopic("Placing your first model") { env.data.snapshot.value = snapshot }
         composeRule.onNodeWithText("User Guide").assertExists()
-        composeRule.onNodeWithText("1 of 2").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("1 of 2").assertDoesNotExist()
     }
 
     @Test
@@ -213,7 +215,7 @@ class GuideRouteTest {
     fun userGuide_guidePlayerNavigation_openATopicAndBackToTheMenu() {
         show()
         press("Saving and restoring a design")
-        composeRule.onNodeWithText("2 of 2").assertExists()
+        composeRule.onNodeWithContentDescription("2 of 2").assertExists()
         composeRule.onNodeWithText("Designs").assert(isHeading)
 
         back()
@@ -230,7 +232,7 @@ class GuideRouteTest {
         env.data.snapshot.value = guideSnapshot(listOf(topicJson(9, "New topic")))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Corner capture").assertExists()
-        composeRule.onNodeWithText("1 of 1").assertExists()
+        composeRule.onNodeWithContentDescription("1 of 1").assertExists()
 
         composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.waitForIdle()

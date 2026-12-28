@@ -33,7 +33,8 @@ typealias GalleryContent =
     ) -> Unit
 
 /**
- * The screens of the app. All but the AR screen lie inside the system bars and the display cutout. The keyboard is
+ * The screens of the app. All but the AR screen and the guide (its full-screen video) lie inside the system bars and
+ * the display cutout; the guide keeps clear of them itself. The keyboard is
  * not part of this padding: a screen with a text field handles `WindowInsets.ime` itself.
  *
  * The parameters are for tests, which have no Hilt graph.
@@ -80,7 +81,7 @@ fun RoomPlannerNavHost(
             ArSessionRoute(onExit = toGallery, viewModel = arSession())
         }
         composable<GuideDestination> {
-            InsideSystemBars { guide(toGallery) }
+            guide(toGallery)
         }
         composable<ComingSoonDestination> {
             InsideSystemBars { ComingSoonScreen(onBack = toGallery) }

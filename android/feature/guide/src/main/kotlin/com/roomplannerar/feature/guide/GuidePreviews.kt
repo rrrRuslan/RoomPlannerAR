@@ -20,8 +20,6 @@ internal val sampleGuide =
         ),
     )
 
-internal val samplePlayer = PlayerUiState(GuideSection.Designs, "Saving and restoring a design", 2, 3)
-
 @Composable
 private fun GuidePreview(state: GuideUiState) {
     RoomPlannerTheme { GuideScreen(state, onAction = {}) }
@@ -49,14 +47,8 @@ private fun ErrorPreview() = GuidePreview(GuideUiState.Error)
 
 @Preview
 @Composable
-private fun EmptyPreview() = GuidePreview(GuideUiState.Empty())
+private fun EmptyPreview() = GuidePreview(GuideUiState.Empty)
 
 @Preview
 @Composable
 private fun ContentPreview() = GuidePreview(sampleGuide)
-
-@Preview
-@Composable
-private fun PlayerPreview() {
-    RoomPlannerTheme { PlayerScreen(samplePlayer, onBack = {}) }
-}
