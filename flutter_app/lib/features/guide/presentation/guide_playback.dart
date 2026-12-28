@@ -227,8 +227,10 @@ class GuidePlayer extends _$GuidePlayer {
   /// Plays if everything it waits for is there.
   void _start() {
     final video = _video;
-    if (video == null || !state.hasFrame || _seeks > 0) return;
+    if (video == null || !state.hasFrame) return;
     if (!_wantsPlay || !_startAllowed || _suspended) return;
+    if (_seeks > 0) return _awaitSeek();
+    _stallLimit.cancel();
     state = state.copyWith(
       phase: VideoPhase.playing,
       buffering: false,
@@ -248,11 +250,8 @@ class GuidePlayer extends _$GuidePlayer {
     if (!state.hasFrame) {
       _startLimit.cancel();
       state = state.copyWith(hasFrame: true);
-      if (_position > Duration.zero) {
-        unawaited(_seekTo(video, _position));
-      } else {
-        _start();
-      }
+      if (_position > Duration.zero) unawaited(_seekTo(video, _position));
+      _start();
       return;
     }
     final moved = status.position != _seen;
@@ -272,10 +271,26 @@ class GuidePlayer extends _$GuidePlayer {
   Future<void> _seekTo(GuideVideo video, Duration target) async {
     _position = target;
     _seeks++;
-    await video.seekTo(target);
+    try {
+      await video.seekTo(target);
+    } on Object catch (_) {
+      // Without the video its seeks are forgotten, the place is kept.
+      if (ref.mounted && _video == video) _fail();
+      return;
+    }
     if (!ref.mounted || _video != video) return;
     _seeks--;
     if (_seeks == 0 && state.phase == VideoPhase.loading) _start();
+  }
+
+  /// The video is to play once its seek is over. AVPlayer waits for data to
+  /// seek, maybe for ever: the wait has the limit of a stall.
+  void _awaitSeek() {
+    // A seek of a playing video is watched by its position.
+    if (state.phase == VideoPhase.playing) return;
+    state = state.copyWith(phase: VideoPhase.loading);
+    _stallLimit.start();
+    _watch();
   }
 
   void _watch() {
@@ -294,11 +309,13 @@ class GuidePlayer extends _$GuidePlayer {
 
   void _stalled() {
     _watchdog = null;
-    if (state.phase != VideoPhase.playing) return;
+    final playing = state.phase == VideoPhase.playing;
+    if (!playing && (state.phase != VideoPhase.loading || _seeks == 0)) return;
     // What was loaded is played out.
     if (!_online) return _offline();
     state = state.copyWith(buffering: true);
-    _stallLimit.start();
+    // A wait for a seek has its limit from the start.
+    if (playing) _stallLimit.start();
   }
 
   void _unwatch() {
@@ -380,16 +397,19 @@ class GuidePlayer extends _$GuidePlayer {
     final status = video.status.value;
     // A pause in the last second goes on from there; only a video that told it
     // ended starts over from that far.
+    // Until a seek is over the video reports where it was.
+    final position = _seeks > 0 ? _position : status.position;
     final atEnd =
         state.hasFrame &&
-        (status.position >= status.duration ||
-            status.completed &&
-                status.position >=
-                    status.duration - const Duration(seconds: 1));
+        (position >= status.duration ||
+            _seeks == 0 &&
+                status.completed &&
+                position >= status.duration - const Duration(seconds: 1));
     if (state.phase == VideoPhase.ended || atEnd) {
       // Played only once it is at the start: at the end it would end again.
       state = state.copyWith(phase: VideoPhase.loading, advanceTo: null);
       unawaited(_seekTo(video, Duration.zero));
+      _start();
     } else if (state.hasFrame) {
       _start();
     } else {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:room_planner_ar/core/platform/video_device.dart';
 import 'package:room_planner_ar/features/guide/data/guide_video.dart';
@@ -102,6 +103,13 @@ class FakeGuideVideo implements GuideVideo {
     for (final (position, done) in _heldSeeks) {
       emit(position: position);
       done.complete();
+    }
+    _heldSeeks.clear();
+  }
+
+  void failSeeks() {
+    for (final (_, done) in _heldSeeks) {
+      done.completeError(PlatformException(code: 'VideoError'));
     }
     _heldSeeks.clear();
   }

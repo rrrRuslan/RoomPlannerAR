@@ -660,6 +660,134 @@ void main() {
       expect(p.video.value.position, const Duration(seconds: 15));
     });
 
+    /// Comes back to 0:15 of a lost video; its seek does not end.
+    void resumeAt15(Player p) {
+      p.playing();
+      p.at(15);
+      p.player.pause();
+      p.background();
+      p.video.fail();
+      p.foreground();
+      p.player.play();
+      p.video.holdSeeks = true;
+      p.video.becomeReady();
+      p.wait();
+    }
+
+    run('${failures}_aSeekOfAResumedVideoThatNeverEnds', (p) {
+      resumeAt15(p);
+      p.wait(videoStallDelay);
+      expect(p.state.buffering, isTrue);
+      p.wait(videoTimeout - videoStallDelay - const Duration(milliseconds: 1));
+      expect(p.phase, VideoPhase.loading);
+      p.wait(const Duration(milliseconds: 1));
+      expect(p.phase, VideoPhase.error);
+
+      p.player.retry();
+      p.video.becomeReady();
+      p.wait();
+      expect(p.video.calls, containsAllInOrder(['seek 15', 'play']));
+    });
+
+    run('${failures}_noConnectionWhileASeekIsAwaited', (p) {
+      resumeAt15(p);
+      p.online(false);
+      p.wait(videoStallDelay);
+      expect(p.phase, VideoPhase.offline);
+      p.online(true);
+      p.video.becomeReady();
+      p.wait();
+      expect(p.video.calls, containsAllInOrder(['seek 15', 'play']));
+    });
+
+    run('${failures}_playAgainWhoseSeekNeverEnds', (p) {
+      p.playing();
+      p.end();
+      p.video.holdSeeks = true;
+      p.player.play();
+      p.wait(videoTimeout);
+      expect(p.phase, VideoPhase.error);
+    });
+
+    run('${failures}_aSeekAwaitedInTheBackground', (p) {
+      resumeAt15(p);
+      p.background();
+      p.wait(const Duration(minutes: 1));
+      p.foreground();
+      expect(p.phase, VideoPhase.paused);
+      p.wait(const Duration(minutes: 1));
+      expect(p.phase, VideoPhase.paused);
+
+      // The same seek is still not over: the limit counts again.
+      p.player.play();
+      expect(p.phase, VideoPhase.loading);
+      p.wait(videoTimeout);
+      expect(p.phase, VideoPhase.error);
+    });
+
+    run('${playback}_playWhileASeekIsNotOver', (p) {
+      p.playing();
+      p.player.pause();
+      p.video
+        ..holdSeeks = true
+        ..calls.clear();
+      p.player.seek(const Duration(seconds: 20));
+      p.player.play();
+      p.wait();
+      expect(p.video.calls, isNot(contains('play')));
+      p.video.completeSeeks();
+      p.wait();
+      expect(p.phase, VideoPhase.playing);
+      expect(p.video.calls, contains('play'));
+    });
+
+    run('${playback}_pauseAfterPlayWhileASeekIsNotOver', (p) {
+      p.playing();
+      p.player.pause();
+      p.video
+        ..holdSeeks = true
+        ..calls.clear();
+      p.player.seek(const Duration(seconds: 20));
+      p.player.play();
+      expect(p.phase, VideoPhase.loading);
+      p.player.pause();
+      p.video.completeSeeks();
+      p.wait(const Duration(minutes: 1));
+      expect(p.phase, VideoPhase.paused);
+      expect(p.video.calls, isNot(contains('play')));
+    });
+
+    run('${playback}_playRightAfterASeekBackFromTheEnd', (p) {
+      p.playing();
+      p.player.pause();
+      p.player.seek(videoLength);
+      p.wait();
+      p.video.holdSeeks = true;
+      p.player.seek(const Duration(seconds: 20));
+      p.player.play();
+      p.video.completeSeeks();
+      p.wait();
+      expect(p.video.value.position, const Duration(seconds: 20));
+      expect(p.video.calls, isNot(contains('seek 0')));
+    });
+
+    run('${failures}_aSeekThatThrows', (p) {
+      p.playing();
+      p.at(15);
+      p.player.pause();
+      p.video.holdSeeks = true;
+      p.player.seek(const Duration(seconds: 20));
+      p.video.failSeeks();
+      p.wait();
+      expect(p.phase, VideoPhase.paused);
+
+      p.player.play();
+      p.video.becomeReady();
+      p.wait();
+      expect(p.phase, VideoPhase.playing);
+      expect(p.video.value.position, const Duration(seconds: 20));
+    });
+
     run('${failures}_aSeekOfAVideoThatIsGoneStartsNothing', (p) {
       p.playing();
       p.end();
