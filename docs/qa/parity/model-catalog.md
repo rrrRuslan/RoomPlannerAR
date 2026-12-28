@@ -37,7 +37,7 @@
 | Valid empty catalog | Каталог без моделей → empty з поясненням, не помилка | авто | авто | авто | авто | `CatalogRepositoryIT`; `RT`, `VM`, `SH`; `cd`, `sc` |
 | **MC-4 Room selection** | | | | | | |
 | Switch room | Вибрати іншу кімнату → її категорії | — | ✅ | ✅ | ✅ | E; S (Living room → Kitchen); `cd`, `sc` |
-| Restored after relaunch | Вибрати, закрити застосунок, відкрити каталог → та сама кімната | — | ✅ | авто | ✅ | E; `cd`. S перезапускав із Kitchen — це й кімната за замовчуванням, тож відновлення не доводить |
+| Restored after relaunch | Вибрати, закрити застосунок, відкрити каталог → та сама кімната | — | ✅ | ✅ | ✅ | E, S (після запуску вибрано збережену Living room, а не першу активну Kitchen); `cd` |
 | Remembered room unavailable | Запамʼятованої немає чи неактивна → перша активна | — | авто | авто | авто | `RT`; `cd` |
 | **MC-5 Coming soon** | | | | | | |
 | Tap on an inactive category | «Islands» → не відкривається, «Coming soon» | ✅ | ✅ | ✅ | ✅ | C: прапорці `active` в меню; E, S; `cd` |
