@@ -5,14 +5,14 @@ Backend не зачеплено: події йдуть від клієнтів �
 ## 1. architect
 
 - [ ] 1.1 Машиночитний каталог подій, параметрів і значень, `screen_name`, `dialog_type`, `error_code` і властивостей користувача з `specs/analytics/spec.md`; формат і місце — рішення architect; перевірка: кожна подія і значення зі специфікації є в каталозі, окремий PR
-- [ ] 1.2 Генерація констант для Kotlin і Dart і CI-перевірка синхронності каталогу й коду; перевірка: CI падає на розсинхронізації
-- [ ] 1.3 ADR з рішеннями KAN-17 щодо аналітики: провайдер, продакшн і непродакшн проєкти, згода без ATT. ADR перелічує, що вимикається в маніфесті й `Info.plist` до згоди і назавжди: автозбір аналітики й звітів про збої до згоди; автоматичний `screen_view` (власні `screen_view` з каталогу); збір рекламного ID, сигнали рекламної персоналізації, Google Signals, дозвіл `AD_ID` (`tools:node="remove"`), на iOS — SDK без AdSupport. Також перелічує дозволені службові події, як у вимозі Event naming, скидання ідентифікатора екземпляра при відкликанні згоди і що робимо з геоданими провайдера за IP. Перевірка: ADR у `docs/adr/` прийнято техлідом
+- [ ] 1.2 Генерація констант для Kotlin (`android-dev`) і Dart (`flutter-dev`), крок у `flutter.yml` (`devops`) за ADR-013, розділ 5; перевірка: CI падає, якщо код використовує назву, якої немає в каталозі
+- [ ] 1.3 ADR (`docs/adr/ADR-013-analytics-and-consent.md`, чекає прийняття) з рішеннями KAN-17 щодо аналітики: провайдер, продакшн і непродакшн проєкти, згода без ATT. ADR перелічує, що вимикається в маніфесті й `Info.plist` до згоди і назавжди: автозбір аналітики й звітів про збої до згоди; автоматичний `screen_view` (власні `screen_view` з каталогу); збір рекламного ID, сигнали рекламної персоналізації, Google Signals, дозвіл `AD_ID` (`tools:node="remove"`), на iOS — SDK без AdSupport. Також перелічує дозволені службові події, як у вимозі Event naming, скидання ідентифікатора екземпляра при відкликанні згоди і що робимо з геоданими провайдера за IP. Перевірка: ADR у `docs/adr/` прийнято техлідом
 - [ ] 1.4 Після прийняття ADR-006 підтвердити чи прибрати `scan_mode` = `automatic` для Android і додати параметр способу відновлення в `ar_session_ready`; перевірка: каталог і сценарії Room scan events / AR session and design events посилаються на варіанти з ADR-006
 - [ ] 1.5 Звірити значення `stage` (`ar_session_cancelled`) і `hint` (`ar_tracking_hint_shown`) з вимогами `add-ar-session-setup` (PR #32), коли її змерджено; перевірка: етапи й підказки зміни мають відповідники в каталозі і навпаки
 
 ## 2. ui-designer
 
-- [ ] 2.1 Макети екрана згоди і `privacy_settings` з перемикачем; стани: перший і повторний показ, увімкнено/вимкнено, помилка збереження налаштування; тексти англійською з ключами ресурсів локалізації; перевірка: фрейми всіх станів у Figma, посилання в PR
+- [ ] 2.1 Опис у `docs/design/` замість макетів (рішення техліда 2026-12-18) екрана згоди, `privacy_settings` з перемикачем і входу «Privacy» у меню гайду в усіх його станах; стани: перший і повторний показ, увімкнено/вимкнено, помилка збереження налаштування; тексти англійською з ключами ресурсів локалізації; перевірка: описано всі стани, техлід прийняв опис і тексти
 
 ## 3. android-dev
 
@@ -48,6 +48,27 @@ Backend не зачеплено: події йдуть від клієнтів �
 - [ ] 7.1 Рядки вимог `analytics` (KAN-23) у `docs/qa/parity-matrix.md`; перевірка: кожна вимога має рядок
 - [ ] 7.2 Опис зібраних даних для App Privacy, Data safety і політики конфіденційності; перевірка: перелічено категорії даних, відстеження немає
 - [ ] 7.3 CHANGELOG.md; перевірка: запис посилається на `add-analytics`
+
+## Зріз 5
+
+Що можна зробити до появи Firebase-проєктів, а що ні — ADR-013, розділ 9. Сценарії рядків зрізу 5, які чекають на пізніші фічі, перевіряє DoD відповідного зрізу (ADR-011, розділ 3):
+
+| Вимога | Сценарій | Зріз |
+| --- | --- | --- |
+| No personal data in analytics and crash reports | Saved scan name is not sent; Offline buffer holds no personal data | 8 |
+| No personal data in analytics and crash reports | Fatal crash report carries no user text from the app | 11 |
+| Event naming | Same event from native and Flutter clients | 8 |
+| Event delivery without network | Events recorded offline are delivered later (зі скануванням) | 8 |
+| Non-production builds are isolated | Debug build writes to non-production (зі скануванням) | 8 |
+| Screen view events | Screen opened | 9 |
+| Dialog events | Editor tip shown | 7a |
+| Dialog events | Scan discarded; Dialog shown offline | 8 |
+| Non-fatal error reporting | Expected situations are not errors (зі скануванням); Non-fatal error offline | 8 |
+| Non-fatal error reporting | Design save fails | 11 |
+| Launch routing (`add-app-launch`) | First launch without catalog continues to onboarding (стан каталогу на головному екрані) | 7a |
+| One-time screens support large text (`add-onboarding`) | Largest font on an editor tip | 7a |
+
+До зрізу 7a каталог відкривається лише з тестового входу debug-збірки, тож «Model catalog events» і сценарії з `model_catalog` перевіряють через нього. Рядок «AR tracking hint events» належить зрізу 6, але потребує механізму зрізу 5.
 
 ## Workflow follow-up
 

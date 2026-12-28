@@ -31,6 +31,11 @@
 - WHEN відкривається меню
 - THEN спершу розділ «Designs» з його темами, потім «Scans» з його темами, у порядку з бекенду
 
+#### Scenario: Privacy is not a topic section
+- GIVEN меню гайду має розділ «Privacy» (`analytics`, «Consent can be changed later»)
+- WHEN у змісті гайду є чи немає тем
+- THEN розділ «Privacy» показується в обох випадках: правило про розділи без тем стосується лише Designs і Scans
+
 #### Scenario: Only scan topics
 - GIVEN зміст гайду містить лише теми Scans, режим сканів доступний
 - WHEN відкривається меню
