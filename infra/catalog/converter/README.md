@@ -1,4 +1,4 @@
-# Конвертер каталогу
+# Конвертер каталогу й гайду
 
 Специфікація: [contracts/catalog/README.md](../../../contracts/catalog/README.md). Як ним користуватися: [runbook](../../../docs/runbooks/catalog.md).
 

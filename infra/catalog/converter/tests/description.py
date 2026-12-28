@@ -34,6 +34,7 @@ class Catalog:
             "tags": [{"id": new_id(), "key": "office", "type": "room", "name": "office"}],
             "models": [],
         }
+        self.topics = None  # guide.json is written only when a test adds a topic
 
     def describe(self, key="thing", surface="floor", **fields):
         item = {"id": new_id(), "key": key, "name": key, "published": True, "version": 1,
@@ -43,6 +44,12 @@ class Catalog:
         self.data["models"].append(item)
         return item
 
+    def topic(self, key="intro", section="designs", **fields):
+        item = {"id": new_id(), "key": key, "title": key, "section": section, "published": True,
+                "video": f"Videos/{key}.mp4", **fields}
+        self.topics = [*(self.topics or []), item]
+        return item
+
     def save(self):
         directory = self.root / "infra/catalog/source"
         directory.mkdir(parents=True, exist_ok=True)
@@ -50,6 +57,8 @@ class Catalog:
                             ("models", ["models"])):
             text = json.dumps({key: self.data[key] for key in lists})
             (directory / f"{name}.json").write_text(text, "utf-8")
+        if self.topics is not None:
+            (directory / "guide.json").write_text(json.dumps({"topics": self.topics}), "utf-8")
 
     @property
     def lock(self):

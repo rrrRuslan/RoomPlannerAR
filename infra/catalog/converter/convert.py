@@ -13,11 +13,13 @@ from PIL import Image, ImageOps
 import glb
 import model as usd
 import source
+import video
 from common import Errors, UsageError, dump_json, read_lock, sha256_file
 
 CONVERTER_VERSION = "1.0.0"
 MAX_MODEL_BYTES = 20 * 1024 * 1024
 MAX_IMAGE_BYTES = 500 * 1024
+MAX_VIDEO_BYTES = 20 * 1024 * 1024
 TOLERANCE = 0.001
 HERE = Path(__file__).resolve().parent
 
@@ -116,6 +118,35 @@ def convert_image(path, original, side, staging):
                      "contentType": "image/png" if kind == "png" else "image/jpeg"}}, errors
 
 
+def convert_video(path, original, staging):
+    errors = Errors()
+    data = Path(original).read_bytes()
+    if len(data) > MAX_VIDEO_BYTES:
+        errors.add("E_FILE_TOO_LARGE", path, f"{len(data)} байтів, ліміт {MAX_VIDEO_BYTES}")
+        return None, errors
+    try:
+        ready = video.prepare(data)
+    except video.VideoError as e:
+        for problem in e.problems:
+            errors.add("E_VIDEO_UNSUPPORTED", path, problem)
+        return None, errors
+    file = Path(staging) / "video.tmp"
+    file.write_bytes(ready)
+    try:
+        problems = video.output_problems(data, file.read_bytes())
+    except video.VideoError as e:
+        problems = e.problems
+    for problem in problems:
+        errors.add("E_OUTPUT_INVALID", path, problem)
+    if errors:
+        file.unlink()
+        return None, errors
+    digest = sha256_file(file)
+    file.replace(file.with_name(f"{digest}.mp4"))
+    return {"sourceSha256": sha256_file(original),
+            "file": {"sha256": digest, "sizeBytes": len(ready), "contentType": "video/mp4"}}, errors
+
+
 def inside_git(path):
     return any((p / ".git").exists() for p in [path, *path.parents])
 
@@ -139,7 +170,10 @@ def run(layout, originals, out, only=None, force=False):
     # Unpublished models are converted only when asked for by key.
     wanted_models = [m for m in models if m["published"] or only]
     wanted_images = {m["preview"] for m in wanted_models if "preview" in m} if only else set(sides)
-    for path in sorted(wanted_images | {m["source"] for m in wanted_models}):
+    # --only names a model: the guide is left as it is.
+    topics = [t for t in catalog["topics"] if t["published"]] if not only else []
+    wanted_videos = sorted({t["video"] for t in topics})
+    for path in sorted(wanted_images | {m["source"] for m in wanted_models} | set(wanted_videos)):
         if not (originals / path).is_file():
             errors.add("E_SOURCE_MISSING", path, "немає файлу оригіналу")
     if errors:
@@ -148,7 +182,9 @@ def run(layout, originals, out, only=None, force=False):
     old = read_lock(layout)
     lock = {"images": {p: e for p, e in old["images"].items() if p in sides or p in wanted_images},
             "models": {m["id"]: old["models"][m["id"]]
-                       for m in catalog["models"] if m["id"] in old["models"]}}
+                       for m in catalog["models"] if m["id"] in old["models"]},
+            "videos": {t["video"]: old["videos"][t["video"]]
+                       for t in catalog["topics"] if t["video"] in old["videos"]}}
 
     def changed(item):
         entry = lock["models"].get(item["id"])
@@ -160,12 +196,20 @@ def run(layout, originals, out, only=None, force=False):
                    if force or p not in lock["images"]
                    or lock["images"][p]["sourceSha256"] != sha256_file(originals / p)]
 
+    todo_videos = [p for p in wanted_videos
+                   if force or p not in lock["videos"]
+                   or lock["videos"][p]["sourceSha256"] != sha256_file(originals / p)]
+
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out, prefix=".staging-") as staging:
         for path in todo_images:
             entry, found = convert_image(path, originals / path, sides.get(path, 512), staging)
             errors += found
             lock["images"][path] = entry
+        for path in todo_videos:
+            entry, found = convert_video(path, originals / path, staging)
+            errors += found
+            lock["videos"][path] = entry
         if todo_models:
             jobs = min(6, os.cpu_count() or 1, len(todo_models))
             with ProcessPoolExecutor(jobs) as pool:
@@ -180,8 +224,10 @@ def run(layout, originals, out, only=None, force=False):
         for file in Path(staging).iterdir():
             if file.is_file():
                 file.replace(out / file.name)
+    if not lock["videos"] and not (layout.source / "guide.json").is_file():
+        del lock["videos"]  # no guide: the lock stays as it was before the guide appeared
     text = dump_json(lock, sort_keys=True)
     if not layout.lock.is_file() or layout.lock.read_text("utf-8") != text:
         layout.lock.parent.mkdir(parents=True, exist_ok=True)
         layout.lock.write_text(text, "utf-8")
-    return errors, len(todo_models) + len(todo_images)
+    return errors, len(todo_models) + len(todo_images) + len(todo_videos)
