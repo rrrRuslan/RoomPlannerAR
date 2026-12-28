@@ -15,3 +15,10 @@ dependencies {
     testImplementation(project(":core:network"))
     testImplementation(libs.okhttp)
 }
+
+// NamePlateTest checks the names of the real catalog.
+tasks.withType<Test>().configureEach {
+    inputs
+        .files(listOf("models.json", "menu.json").map { rootProject.file("../infra/catalog/source/$it") })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
