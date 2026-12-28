@@ -54,7 +54,7 @@ class GuideRepositoryTest {
         section: String? = "designs",
         title: String? = "Topic $number",
         video: String? = "$HOST/api/v1/assets/video-$number",
-        position: Int = number,
+        position: Int? = number,
         extra: String = "",
     ): String {
         val fields =
@@ -63,7 +63,7 @@ class GuideRepositoryTest {
                 section?.let { """"section":"$it"""" },
                 title?.let { """"title":"$it"""" },
                 video?.let { """"videoUrl":"$it"""" },
-                """"position":$position""",
+                position?.let { """"position":$it""" },
             )
         return "{${fields.joinToString(",")}$extra}"
     }
@@ -151,6 +151,26 @@ class GuideRepositoryTest {
             val app = launchApp()
             settle()
             assertEquals(listOf("Topic 3", "Topic 4", "Topic 2", "Topic 1"), app.repository.titles())
+        }
+
+    @Test
+    fun userGuide_guideMenuSections_topicsWithoutAPositionFollowTheOthersOfTheirSection() =
+        runTest {
+            guide =
+                content(
+                    topic(1, position = null),
+                    topic(2, section = "scans", position = null),
+                    topic(3, position = 7),
+                    topic(4, position = null),
+                    topic(5, section = "scans", position = 2),
+                    topic(6, position = 0),
+                )
+            val app = launchApp()
+            settle()
+            assertEquals(
+                listOf("Topic 6", "Topic 3", "Topic 1", "Topic 4", "Topic 5", "Topic 2"),
+                app.repository.titles(),
+            )
         }
 
     @Test
