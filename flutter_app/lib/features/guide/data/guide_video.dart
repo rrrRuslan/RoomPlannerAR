@@ -26,6 +26,30 @@ class VideoStatus {
   final Duration position;
   final Duration duration;
   final double aspectRatio;
+
+  @override
+  bool operator ==(Object other) =>
+      other is VideoStatus &&
+      other.ready == ready &&
+      other.playing == playing &&
+      other.buffering == buffering &&
+      other.completed == completed &&
+      other.failed == failed &&
+      other.position == position &&
+      other.duration == duration &&
+      other.aspectRatio == aspectRatio;
+
+  @override
+  int get hashCode => Object.hash(
+    ready,
+    playing,
+    buffering,
+    completed,
+    failed,
+    position,
+    duration,
+    aspectRatio,
+  );
 }
 
 /// One video streamed from the network. A failed one is not used again: the

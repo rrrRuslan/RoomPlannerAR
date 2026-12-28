@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_planner_ar/core/platform/app_lifecycle.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
+import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/core/platform/video_device.dart';
 import 'package:room_planner_ar/features/guide/data/plugin_guide_video.dart';
 import 'package:room_planner_ar/features/guide/domain/guide.dart';
@@ -56,12 +57,18 @@ GuidePlayerArgs args({int index = 0, int topics = 3}) => (
 
 /// The player on virtual time, without a network or a platform.
 class Player {
-  Player(this.async, {bool online = true, int index = 0, int topics = 3})
-    : source = FakeConnectivitySource(online: online),
-      arguments = args(index: index, topics: topics) {
+  Player(
+    this.async, {
+    bool online = true,
+    int index = 0,
+    int topics = 3,
+    AppPlatform platform = AppPlatform.android,
+  }) : source = FakeConnectivitySource(online: online),
+       arguments = args(index: index, topics: topics) {
     container = ProviderContainer(
       overrides: [
         connectivitySourceProvider.overrideWithValue(source),
+        appPlatformProvider.overrideWithValue(platform),
         appLifecycleProvider.overrideWith(() => lifecycle),
         sessionUpdateRequiredProvider.overrideWith(
           (ref) => ref.watch(_blocked),
@@ -146,9 +153,16 @@ void main() {
     bool online = true,
     int index = 0,
     int topics = 3,
+    AppPlatform platform = AppPlatform.android,
   }) => test(name, () {
     fakeAsync((async) {
-      final p = Player(async, online: online, index: index, topics: topics);
+      final p = Player(
+        async,
+        online: online,
+        index: index,
+        topics: topics,
+        platform: platform,
+      );
       body(p);
       p.close();
     });
@@ -302,14 +316,76 @@ void main() {
 
     run('${playback}_slowNetwork', (p) {
       p.playing();
-      p.video.emit(buffering: true);
-      p.wait(const Duration(seconds: 14));
+      p.video.stalled = true;
+      p.wait(const Duration(milliseconds: 999));
+      expect(p.state.buffering, isFalse);
+      p.wait(const Duration(milliseconds: 1));
       expect(p.state.buffering, isTrue);
-      p.video.emit(buffering: false);
-      p.wait(const Duration(seconds: 30));
+
+      p.wait(const Duration(seconds: 13));
+      p.video.stalled = false;
+      p.wait(const Duration(milliseconds: 100));
+      expect(p.state.buffering, isFalse);
+      p.wait(const Duration(seconds: 20));
+      expect(p.phase, VideoPhase.playing);
+    });
+
+    // AVPlayer: "buffering" while what is loaded still plays.
+    run('${playback}_bufferingAheadOfTimeIsNoStall', (p) {
+      p.playing();
+      p.video.emit(buffering: true);
+      p.wait(const Duration(seconds: 20));
       expect(p.phase, VideoPhase.playing);
       expect(p.state.buffering, isFalse);
+    }, platform: AppPlatform.ios);
+
+    // AVPlayer: no event at all when the data ends right after the start.
+    run('${playback}_aStallWithoutAnEventIsNotPlayingForEver', (p) {
+      p.video.stalled = true;
+      p.playing();
+      p.wait(videoStallDelay);
+      expect(p.state.buffering, isTrue);
+      p.wait(videoTimeout);
+      expect(p.phase, VideoPhase.error);
+    }, platform: AppPlatform.ios);
+
+    run('${playback}_anInterruptionWhileAvPlayerSaysBuffering', (p) {
+      p.playing();
+      p.video.emit(buffering: true);
+      p.video.emit(playing: false);
+      p.wait(videoInterruptionWait);
+      expect(p.phase, VideoPhase.paused);
+    }, platform: AppPlatform.ios);
+
+    run('${playback}_pausedInTheLastSecondGoesOnFromThere', (p) {
+      p.playing();
+      p.at(39);
+      p.player.pause();
+      p.player.play();
+      p.wait();
+      expect(p.video.value.position, const Duration(seconds: 39));
+      expect(p.video.calls, isNot(contains('seek 0')));
     });
+
+    run('${fullScreen}_closingItUnderAFingerDoesNotPinTheControls', (p) {
+      p.playing();
+      p.player.setFullScreen(true);
+      p.player.holdControls(true);
+      // Closed by "back": the bar never tells that it was let go.
+      p.player.setFullScreen(false);
+      p.player.showControls();
+      p.wait(videoControlsTime);
+      expect(p.state.controlsVisible, isFalse);
+    });
+
+    run('${fullScreen}_aFingerOnTheBarAtTheEndDoesNotPinTheControls', (p) {
+      p.playing();
+      p.player.holdControls(true);
+      p.end();
+      p.player.play();
+      p.wait(videoControlsTime);
+      expect(p.state.controlsVisible, isFalse);
+    }, index: 2);
 
     run('${playback}_controlsStayWhileTheSeekBarIsHeld', (p) {
       p.playing();
@@ -388,6 +464,31 @@ void main() {
       expect(p.phase, VideoPhase.playing);
     });
 
+    run('${advance}_notUnderTheFullScreen', (p) {
+      p.playing();
+      p.player.setFullScreen(true);
+      p.end();
+      p.wait(const Duration(seconds: 30));
+      expect(p.state.advanceTo, isNull);
+      expect(p.phase, VideoPhase.ended);
+    });
+
+    run('${advance}_openingTheFullScreenCancelsIt', (p) {
+      p.playing();
+      p.end();
+      p.player.setFullScreen(true);
+      p.wait(const Duration(seconds: 30));
+      expect(p.state.advanceTo, isNull);
+    });
+
+    run('${advance}_backCancelsIt', (p) {
+      p.playing();
+      p.end();
+      p.player.leave();
+      p.wait(const Duration(seconds: 30));
+      expect(p.state.advanceTo, isNull);
+    });
+
     // Full screen is the same player: these are its two ends in a row.
     run('${fullScreen}_playAfterTheLastEndAndASecondEnd', (p) {
       p.playing();
@@ -398,8 +499,8 @@ void main() {
       expect(p.device.screenOn, isTrue);
 
       // The limit for data still works.
-      p.video.emit(buffering: true);
-      p.wait(videoTimeout);
+      p.video.stalled = true;
+      p.wait(videoStallDelay + videoTimeout);
       expect(p.phase, VideoPhase.error);
     }, index: 2);
 
@@ -489,11 +590,11 @@ void main() {
 
     run('${failures}_noDataInTheMiddleFor15Seconds', (p) {
       p.playing();
-      p.video.emit(buffering: true);
+      p.video.stalled = true;
       p.wait(const Duration(seconds: 10));
       // Still moving: the limit starts over.
       p.at(5);
-      p.wait(const Duration(seconds: 14));
+      p.wait(const Duration(seconds: 15));
       expect(p.phase, VideoPhase.playing);
       p.wait(const Duration(seconds: 1));
       expect(p.phase, VideoPhase.error);
@@ -503,12 +604,15 @@ void main() {
       p.playing();
       p.at(10);
       p.online(false);
+      p.video.emit(buffering: true);
       p.wait(const Duration(seconds: 5));
       // What is loaded plays on.
       expect(p.phase, VideoPhase.playing);
       p.at(15);
-      p.video.emit(buffering: true);
-      p.wait(videoOfflineGrace);
+      p.video.stalled = true;
+      p.wait(const Duration(milliseconds: 999));
+      expect(p.phase, VideoPhase.playing);
+      p.wait(const Duration(milliseconds: 1));
       expect(p.phase, VideoPhase.offline);
 
       p.online(true);
@@ -519,13 +623,60 @@ void main() {
       expect(p.videos.made, hasLength(2));
     });
 
+    run('${failures}_connectionLostWhileBuffering', (p) {
+      p.playing();
+      p.video.stalled = true;
+      p.wait(videoStallDelay);
+      p.online(false);
+      expect(p.phase, VideoPhase.offline);
+    });
+
+    // AVPlayer reports 0:00 until its seek is over.
+    run('${failures}_aSecondFailedAttemptKeepsThePlace', (p) {
+      p.playing();
+      p.at(15);
+      p.player.pause();
+      p.background();
+      p.video.fail();
+      p.foreground();
+      p.player.play();
+      p.video.holdSeeks = true;
+      p.video.becomeReady();
+      p.wait(const Duration(seconds: 3));
+      expect(p.video.calls, isNot(contains('play')));
+      p.video.emit(position: Duration.zero, buffering: true);
+      p.video.fail();
+      p.wait(videoFailureWait);
+
+      p.player.retry();
+      p.video.holdSeeks = true;
+      p.video.becomeReady();
+      p.wait();
+      expect(p.video.calls, contains('seek 15'));
+      expect(p.video.calls, isNot(contains('play')));
+      p.video.completeSeeks();
+      p.wait();
+      expect(p.phase, VideoPhase.playing);
+      expect(p.video.value.position, const Duration(seconds: 15));
+    });
+
+    run('${failures}_aSeekOfAVideoThatIsGoneStartsNothing', (p) {
+      p.playing();
+      p.end();
+      final first = p.video..holdSeeks = true;
+      p.player.play();
+      p.player.setCurrent(1);
+      p.wait();
+      first.completeSeeks();
+      p.wait();
+      expect(p.phase, VideoPhase.loading);
+      expect(first.calls.last, isNot('play'));
+    });
+
     run('${failures}_aSeekWithoutAConnectionWithinWhatIsLoaded', (p) {
       p.playing();
       p.online(false);
       p.player.seek(const Duration(seconds: 3));
-      p.video.emit(buffering: true);
-      p.wait(const Duration(milliseconds: 300));
-      p.video.emit(buffering: false);
       p.wait(const Duration(seconds: 30));
       expect(p.phase, VideoPhase.playing);
     });

@@ -5,6 +5,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/core/platform/app_lifecycle.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
+import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/core/platform/video_device.dart';
 import 'package:room_planner_ar/features/guide/data/guide_video.dart';
 import 'package:room_planner_ar/features/guide/data/plugin_guide_video.dart';
@@ -25,9 +26,10 @@ const videoTimeout = Duration(seconds: 15);
 /// How long the controls stay over a playing video.
 const videoControlsTime = Duration(seconds: 2);
 
-/// How long a video without a connection may buffer before it is "offline":
-/// a seek within what is loaded buffers for a moment too.
-const videoOfflineGrace = Duration(seconds: 1);
+/// A playing video whose position stands this long is buffering. The events of
+/// the plugin do not say it: AVPlayer reports buffering ahead of time, while it
+/// still plays what is loaded, and not at all right after the start.
+const videoStallDelay = Duration(seconds: 1);
 
 /// How long a late "connection lost" is awaited after a failure.
 const videoFailureWait = Duration(seconds: 1);
@@ -78,7 +80,18 @@ class GuidePlayer extends _$GuidePlayer {
   late Countdown _stallLimit;
 
   GuideVideo? _video;
+
+  /// Where the video is to go on from.
   Duration _position = Duration.zero;
+
+  /// The last position the video reported.
+  Duration _seen = Duration.zero;
+
+  /// Seeks not finished yet: until then the video reports other positions.
+  int _seeks = 0;
+
+  bool _fullScreen = false;
+  bool _ios = false;
 
   /// The video is to play: by itself or because the user asked.
   bool _wantsPlay = true;
@@ -104,7 +117,7 @@ class GuidePlayer extends _$GuidePlayer {
   Timer? _autoplay;
   Timer? _advance;
   Timer? _hide;
-  Timer? _grace;
+  Timer? _watchdog;
   Timer? _interruption;
   Timer? _failure;
 
@@ -117,6 +130,7 @@ class GuidePlayer extends _$GuidePlayer {
   GuidePlayerState build(GuidePlayerArgs args) {
     _factory = ref.read(guideVideoFactoryProvider);
     final device = ref.read(videoDeviceProvider);
+    _ios = ref.read(appPlatformProvider) == AppPlatform.ios;
     final now = ref.read(monotonicClockProvider);
     _startLimit = Countdown(videoTimeout, now, _giveUp);
     _stallLimit = Countdown(videoTimeout, now, _giveUp);
@@ -193,6 +207,7 @@ class GuidePlayer extends _$GuidePlayer {
     _cancelLimits();
     _drop();
     _leftSinceLoad = _suspended;
+    _seen = Duration.zero;
     final video = _factory(args.topics[state.index].videoUrl);
     _video = video;
     video.status.addListener(_read);
@@ -212,9 +227,14 @@ class GuidePlayer extends _$GuidePlayer {
   /// Plays if everything it waits for is there.
   void _start() {
     final video = _video;
-    if (video == null || !state.hasFrame) return;
+    if (video == null || !state.hasFrame || _seeks > 0) return;
     if (!_wantsPlay || !_startAllowed || _suspended) return;
-    state = state.copyWith(phase: VideoPhase.playing, controlsVisible: true);
+    state = state.copyWith(
+      phase: VideoPhase.playing,
+      buffering: false,
+      controlsVisible: true,
+    );
+    _watch();
     unawaited(video.play());
     _scheduleHide();
   }
@@ -228,32 +248,63 @@ class GuidePlayer extends _$GuidePlayer {
     if (!state.hasFrame) {
       _startLimit.cancel();
       state = state.copyWith(hasFrame: true);
-      if (_position > Duration.zero) unawaited(video.seekTo(_position));
-      _start();
+      if (_position > Duration.zero) {
+        unawaited(_seekTo(video, _position));
+      } else {
+        _start();
+      }
       return;
     }
-    final moved = status.position != _position;
-    _position = status.position;
+    final moved = status.position != _seen;
+    _seen = status.position;
+    if (_seeks == 0) _position = status.position;
     if (state.phase == VideoPhase.ended) return;
     final atEnd =
         status.position >= status.duration - const Duration(seconds: 1);
     if (status.completed && atEnd && state.phase == VideoPhase.playing) {
       return _end();
     }
-    if (status.buffering != state.buffering) {
-      state = state.copyWith(buffering: status.buffering);
-      if (status.buffering) {
-        _stallLimit.start();
-        if (!_online) _startGrace();
-      } else {
-        _stallLimit.cancel();
-        _grace?.cancel();
-      }
-    } else if (status.buffering && moved) {
-      // Data still comes.
-      _stallLimit.start();
-    }
+    if (moved && state.phase == VideoPhase.playing) _progressed();
     _watchInterruption(status);
+  }
+
+  /// Goes to [target] and, when the video was waiting for it, plays from there.
+  Future<void> _seekTo(GuideVideo video, Duration target) async {
+    _position = target;
+    _seeks++;
+    await video.seekTo(target);
+    if (!ref.mounted || _video != video) return;
+    _seeks--;
+    if (_seeks == 0 && state.phase == VideoPhase.loading) _start();
+  }
+
+  void _watch() {
+    _watchdog?.cancel();
+    _watchdog = Timer(videoStallDelay, _stalled);
+  }
+
+  /// The position moved: the video plays, whatever was thought before.
+  void _progressed() {
+    if (state.buffering) {
+      _stallLimit.cancel();
+      state = state.copyWith(buffering: false);
+    }
+    _watch();
+  }
+
+  void _stalled() {
+    _watchdog = null;
+    if (state.phase != VideoPhase.playing) return;
+    // What was loaded is played out.
+    if (!_online) return _offline();
+    state = state.copyWith(buffering: true);
+    _stallLimit.start();
+  }
+
+  void _unwatch() {
+    _watchdog?.cancel();
+    _watchdog = null;
+    _stallLimit.cancel();
   }
 
   /// A call, another sound: the player stopped on its own. It is paused for
@@ -262,7 +313,9 @@ class GuidePlayer extends _$GuidePlayer {
     bool stopped(VideoStatus s) =>
         state.phase == VideoPhase.playing &&
         !s.playing &&
-        !s.buffering &&
+        // Android says "not playing" while it buffers. AVPlayer keeps playing
+        // then, and its "buffering" may stand while it was stopped from outside.
+        (_ios || !s.buffering) &&
         !s.completed &&
         s.position < s.duration - const Duration(milliseconds: 500);
     if (!stopped(status)) {
@@ -279,8 +332,8 @@ class GuidePlayer extends _$GuidePlayer {
 
   void _end() {
     _wantsPlay = false;
-    _stallLimit.cancel();
-    _grace?.cancel();
+    _held = false;
+    _unwatch();
     _interruption?.cancel();
     _interruption = null;
     _hide?.cancel();
@@ -292,8 +345,27 @@ class GuidePlayer extends _$GuidePlayer {
     final next = state.index + 1;
     if (next >= args.topics.length || _suspended) return;
     _advance = Timer(videoStartDelay, () {
-      state = state.copyWith(advanceTo: next);
+      // Never under the full screen.
+      if (!_fullScreen) state = state.copyWith(advanceTo: next);
     });
+  }
+
+  /// The full screen opened or closed over the player.
+  void setFullScreen(bool open) {
+    _fullScreen = open;
+    _held = false;
+    if (open) {
+      _advance?.cancel();
+      if (state.advanceTo != null) state = state.copyWith(advanceTo: null);
+    }
+  }
+
+  /// "Back": nothing goes on while the player is closing.
+  void leave() {
+    _advance?.cancel();
+    _autoplay?.cancel();
+    if (state.advanceTo != null) state = state.copyWith(advanceTo: null);
+    pause();
   }
 
   /// "Play" and "Play again".
@@ -306,25 +378,23 @@ class GuidePlayer extends _$GuidePlayer {
     _startAllowed = true;
     if (video == null) return _open();
     final status = video.status.value;
+    // A pause in the last second goes on from there; only a video that told it
+    // ended starts over from that far.
     final atEnd =
         state.hasFrame &&
-        status.position >= status.duration - const Duration(seconds: 1);
+        (status.position >= status.duration ||
+            status.completed &&
+                status.position >=
+                    status.duration - const Duration(seconds: 1));
     if (state.phase == VideoPhase.ended || atEnd) {
-      unawaited(_replay(video));
+      // Played only once it is at the start: at the end it would end again.
+      state = state.copyWith(phase: VideoPhase.loading, advanceTo: null);
+      unawaited(_seekTo(video, Duration.zero));
     } else if (state.hasFrame) {
       _start();
     } else {
       state = state.copyWith(phase: VideoPhase.loading);
     }
-  }
-
-  Future<void> _replay(GuideVideo video) async {
-    state = state.copyWith(phase: VideoPhase.loading, advanceTo: null);
-    // Played only once it is at the start: at the end it would end again.
-    await video.seekTo(Duration.zero);
-    if (!ref.mounted || _video != video || !_wantsPlay) return;
-    _position = Duration.zero;
-    _start();
   }
 
   void pause() {
@@ -337,7 +407,12 @@ class GuidePlayer extends _$GuidePlayer {
     _interruption?.cancel();
     _interruption = null;
     _hide?.cancel();
-    state = state.copyWith(phase: VideoPhase.paused, controlsVisible: true);
+    _unwatch();
+    state = state.copyWith(
+      phase: VideoPhase.paused,
+      buffering: false,
+      controlsVisible: true,
+    );
     unawaited(_video?.pause());
   }
 
@@ -354,7 +429,7 @@ class GuidePlayer extends _$GuidePlayer {
       _advance?.cancel();
       state = state.copyWith(phase: VideoPhase.paused, advanceTo: null);
     }
-    unawaited(video.seekTo(position));
+    unawaited(_seekTo(video, position));
   }
 
   void retry() {
@@ -430,6 +505,7 @@ class GuidePlayer extends _$GuidePlayer {
 
   /// Without a video: a failure, or a wait for the connection.
   void _close(VideoPhase phase) {
+    _held = false;
     _cancelAll();
     _drop();
     state = state.copyWith(
@@ -446,7 +522,6 @@ class GuidePlayer extends _$GuidePlayer {
     if (online == _online) return;
     _online = online;
     if (online) {
-      _grace?.cancel();
       state = state.copyWith(stillOffline: false);
       if (state.phase != VideoPhase.offline) return;
       if (_suspended) {
@@ -460,15 +535,8 @@ class GuidePlayer extends _$GuidePlayer {
     if (_failure != null || _video != null && !state.hasFrame) {
       _offline();
     } else if (state.buffering) {
-      _startGrace();
+      _offline();
     }
-  }
-
-  void _startGrace() {
-    _grace?.cancel();
-    _grace = Timer(videoOfflineGrace, () {
-      if (!_online && state.buffering) _offline();
-    });
   }
 
   /// One start without the user, without the pause of 2 seconds.
@@ -495,7 +563,6 @@ class GuidePlayer extends _$GuidePlayer {
     _autoplay = null;
     _advance?.cancel();
     _hide?.cancel();
-    _grace?.cancel();
     _interruption?.cancel();
     _interruption = null;
     _startLimit.suspend();
@@ -508,8 +575,7 @@ class GuidePlayer extends _$GuidePlayer {
 
   void _cancelLimits() {
     _startLimit.cancel();
-    _stallLimit.cancel();
-    _grace?.cancel();
+    _unwatch();
     _interruption?.cancel();
     _interruption = null;
     _failure?.cancel();
@@ -526,6 +592,7 @@ class GuidePlayer extends _$GuidePlayer {
 
   void _drop() {
     final video = _video;
+    _seeks = 0;
     if (video == null) return;
     _video = null;
     video.status.removeListener(_read);

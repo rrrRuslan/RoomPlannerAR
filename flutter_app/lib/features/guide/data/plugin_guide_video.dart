@@ -31,6 +31,9 @@ class PluginGuideVideo implements GuideVideo {
 
   final VideoPlayerController _controller;
   final _status = ValueNotifier(const VideoStatus());
+
+  /// Apart from [_status]: the picture is not rebuilt as the position moves.
+  final _aspectRatio = ValueNotifier<double>(1);
   bool _disposed = false;
 
   @override
@@ -39,6 +42,7 @@ class PluginGuideVideo implements GuideVideo {
   void _read() {
     if (_disposed) return;
     final value = _controller.value;
+    if (!value.hasError) _aspectRatio.value = value.aspectRatio;
     _status.value = value.hasError
         ? const VideoStatus(failed: true)
         : VideoStatus(
@@ -77,12 +81,10 @@ class PluginGuideVideo implements GuideVideo {
 
   @override
   Widget view() => ValueListenableBuilder(
-    valueListenable: _status,
-    builder: (context, status, _) => Center(
-      child: AspectRatio(
-        aspectRatio: status.aspectRatio,
-        child: VideoPlayer(_controller),
-      ),
+    valueListenable: _aspectRatio,
+    child: VideoPlayer(_controller),
+    builder: (context, aspectRatio, player) => Center(
+      child: AspectRatio(aspectRatio: aspectRatio, child: player),
     ),
   );
 

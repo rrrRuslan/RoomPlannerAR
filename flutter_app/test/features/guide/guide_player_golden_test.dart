@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,7 +38,20 @@ Future<void> fullScreen(WidgetTester tester) async {
   await wait(tester, 400);
 }
 
+/// Without it the icons are squares, and "play" looks like "pause".
+Future<void> loadIcons() async {
+  final file = File(
+    '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
+    'material_fonts/MaterialIcons-Regular.otf',
+  );
+  final icons = FontLoader(Icons.play_arrow.fontFamily!)
+    ..addFont(file.readAsBytes().then(ByteData.sublistView));
+  await icons.load();
+}
+
 void main() {
+  setUpAll(loadIcons);
+
   final states = <String, (bool, int, _Step)>{
     'player_start': (true, 0, frame),
     'player_playing': (true, 0, playingWithControls),
@@ -46,8 +62,8 @@ void main() {
       (tester, screens) async {
         await play(tester, screens);
         await wait(tester, 2500);
-        screens.videos.last.emit(buffering: true);
-        await wait(tester, 100);
+        screens.videos.last.stalled = true;
+        await wait(tester, 1100);
       },
     ),
     'player_lastEnded': (

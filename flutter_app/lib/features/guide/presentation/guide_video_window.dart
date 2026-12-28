@@ -71,7 +71,7 @@ class GuideVideoWindow extends ConsumerWidget {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      sortKey: const OrdinalSortKey(1),
+      sortKey: const OrdinalSortKey(2),
       label: l10n.guideVideoLabel(title),
       value: value,
       onTap: player.toggle,
@@ -124,7 +124,11 @@ class GuideVideoWindow extends ConsumerWidget {
                             order: 1,
                           ),
                         ),
-                        if (state.hasFrame)
+                        // Not after the end of a topic that has a next one:
+                        // the player moves on in a moment.
+                        if (state.hasFrame &&
+                            (state.phase != VideoPhase.ended ||
+                                state.index == args.topics.length - 1))
                           Positioned(
                             right: AppSpacing.sm,
                             bottom: AppSpacing.sm,

@@ -315,14 +315,78 @@ void main() {
     await wait(tester, 5000);
 
     expect(button('Pause').hitTestable(), findsOneWidget);
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTouch;
-    addTearDown(
-      () => FocusManager.instance.highlightStrategy =
-          FocusHighlightStrategy.automatic,
-    );
+    // A touch: the keyboard is no longer in use.
+    await tester.tap(find.text(titles[0]));
     await wait(tester, 200);
     expect(button('Pause').hitTestable(), findsNothing);
+  });
+
+  testWidgets('${playback}_volumeButtonsDoNotPinTheControls', (tester) async {
+    final screens = screensOf();
+    await open(tester, screens);
+    await play(tester, screens);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.audioVolumeUp);
+    await tester.sendKeyEvent(LogicalKeyboardKey.audioVolumeDown);
+    await wait(tester, 2500);
+    await wait(tester, 200);
+
+    expect(button('Pause').hitTestable(), findsNothing);
+  });
+
+  testWidgets('${fullScreen}_notOfferedAfterTheEndOfATopicWithANextOne', (
+    tester,
+  ) async {
+    final screens = screensOf();
+    await open(tester, screens);
+    await play(tester, screens);
+    await endVideo(tester, screens);
+
+    expect(button('Play again').hitTestable(), findsOneWidget);
+    expect(button('Full screen'), findsNothing);
+  });
+
+  testWidgets('${advance}_backCancelsItWhileThePlayerCloses', (tester) async {
+    final screens = screensOf();
+    await open(tester, screens);
+    await play(tester, screens);
+    await endVideo(tester, screens);
+    await tester.pump(const Duration(milliseconds: 1700));
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    // The two seconds are over while the player is still closing.
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(pages.page, 0);
+    await wait(tester);
+    await wait(tester);
+  });
+
+  testWidgets('${accessible}_screenReaderOrder', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final screens = screensOf();
+    await open(tester, screens, topic: 1);
+    await play(tester, screens);
+    await wait(tester, 200);
+
+    final expected = [
+      titles[1],
+      '2 of 3',
+      'Video: ${titles[1]}',
+      'Pause',
+      'Full screen',
+      'Previous topic',
+      'Next topic',
+    ];
+    final order = [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        if (expected.contains(node.label)) node.label,
+    ];
+    expect(order, expected);
+    semantics.dispose();
   });
 
   testWidgets('${advance}_autoAdvance', (tester) async {
@@ -395,7 +459,7 @@ void main() {
 
       expect(find.byType(GuideFullScreen), findsNothing);
       expect(video.value.playing, isTrue);
-      expect(video.value.position, at);
+      expect(video.value.position, greaterThanOrEqualTo(at));
       expect(screens.videos.made, hasLength(1));
     });
   }
@@ -500,7 +564,7 @@ void main() {
 
     screens.source.set(online: false);
     await wait(tester);
-    screens.videos.last.emit(buffering: true);
+    screens.videos.last.stalled = true;
     await wait(tester, 1000);
     await wait(tester);
 

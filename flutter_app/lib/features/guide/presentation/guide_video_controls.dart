@@ -1,7 +1,60 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
+
+/// Whether a keyboard drives the app: a key that moves or presses was used
+/// after the last touch. Volume and other keys do not count, and neither does
+/// the highlight mode of the framework, which they change.
+class _Keyboard extends ValueNotifier<bool> {
+  _Keyboard._() : super(false);
+
+  static final instance = _Keyboard._();
+
+  static final _keys = {
+    LogicalKeyboardKey.tab,
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.space,
+  };
+
+  int _watchers = 0;
+
+  void watch(VoidCallback listener) {
+    if (_watchers++ == 0) {
+      HardwareKeyboard.instance.addHandler(_key);
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
+    }
+    addListener(listener);
+  }
+
+  void unwatch(VoidCallback listener) {
+    removeListener(listener);
+    if (--_watchers > 0) return;
+    HardwareKeyboard.instance.removeHandler(_key);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
+    value = false;
+  }
+
+  bool _key(KeyEvent event) {
+    if (event is KeyDownEvent && _keys.contains(event.logicalKey)) value = true;
+    // Only listening.
+    return false;
+  }
+
+  void _pointer(PointerEvent event) {
+    if (event is PointerDownEvent && event.kind == PointerDeviceKind.touch) {
+      value = false;
+    }
+  }
+}
 
 /// Tells whether the controls over a video must not hide: a screen reader,
 /// switch control or a keyboard is in use (`user-guide.md`, 4.2).
@@ -18,22 +71,21 @@ class _ControlsPinnedState extends State<ControlsPinned> {
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.addHighlightModeListener(_changed);
+    _Keyboard.instance.watch(_changed);
   }
 
   @override
   void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_changed);
+    _Keyboard.instance.unwatch(_changed);
     super.dispose();
   }
 
-  void _changed(FocusHighlightMode mode) => setState(() {});
+  void _changed() => setState(() {});
 
   @override
   Widget build(BuildContext context) => widget.builder(
     context,
-    MediaQuery.accessibleNavigationOf(context) ||
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    MediaQuery.accessibleNavigationOf(context) || _Keyboard.instance.value,
   );
 }
 

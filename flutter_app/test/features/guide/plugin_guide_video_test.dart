@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_planner_ar/core/platform/video_device.dart';
 import 'package:room_planner_ar/features/guide/data/plugin_guide_video.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -13,6 +14,14 @@ class _Platform extends VideoPlayerPlatform {
   final mix = <bool>[];
   var events = StreamController<VideoEvent>(sync: true);
   Duration position = Duration.zero;
+
+  int views = 0;
+
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) {
+    views++;
+    return const SizedBox.expand();
+  }
 
   @override
   Future<void> init() async {}
@@ -175,6 +184,70 @@ void main() {
     expect(video.status.value.failed, isTrue);
     expect(platform.created, hasLength(1));
   });
+
+  testWidgets('${playback}_thePictureIsNotRebuiltAsThePositionMoves', (
+    tester,
+  ) async {
+    final video = PluginGuideVideo(url);
+    unawaited(video.load());
+    await tester.pump();
+    platform.initialized();
+    await tester.pump();
+    await tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: video.view()),
+    );
+    var changes = 0;
+    video.status.addListener(() => changes++);
+    final built = platform.views;
+
+    for (var second = 1; second <= 3; second++) {
+      await video.seekTo(Duration(seconds: second));
+      await tester.pump();
+    }
+    expect(changes, 3);
+    expect(platform.views, built);
+    // More is loaded: nothing of it is in the status, so no change.
+    platform.events.add(
+      VideoEvent(
+        eventType: VideoEventType.bufferingUpdate,
+        buffered: [DurationRange(Duration.zero, const Duration(seconds: 9))],
+      ),
+    );
+    await tester.pump();
+    expect(changes, 3);
+
+    await tester.pumpWidget(const SizedBox());
+    video.dispose();
+    await tester.pump();
+  });
+
+  test(
+    'userGuide_guideVideoPlayback_oneHeadphonesStreamForAllPlayers',
+    () async {
+      const channel = EventChannel('com.roomplannerar.flutter/becoming_noisy');
+      MockStreamHandlerEventSink? sink;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockStreamHandler(
+        channel,
+        MockStreamHandler.inline(onListen: (_, events) => sink = events),
+      );
+      addTearDown(() => messenger.setMockStreamHandler(channel, null));
+      final device = AndroidVideoDevice();
+      var first = 0;
+      var second = 0;
+
+      final one = device.becomingNoisy.listen((_) => first++);
+      final two = device.becomingNoisy.listen((_) => second++);
+      addTearDown(one.cancel);
+      addTearDown(two.cancel);
+      await pumpEventQueue();
+      sink!.success(null);
+      await pumpEventQueue();
+
+      expect((first, second), (1, 1));
+    },
+  );
 
   test('${playback}_disposeReleasesThePlayer', () async {
     final video = await ready();

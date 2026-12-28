@@ -134,14 +134,19 @@ class _GuidePlayerScreenState extends ConsumerState<GuidePlayerScreen> {
   }
 
   Future<void> _openFullScreen() async {
-    ref.read(guidePlayerProvider(widget.args).notifier).showControls();
+    final provider = guidePlayerProvider(widget.args);
+    ref.read(provider.notifier)
+      ..setFullScreen(true)
+      ..showControls();
     final route = guideFullScreenRoute(widget.args);
     unawaited(Navigator.of(context).push(route));
     // Not the result of the push: the screen under has no semantics until the
     // route is gone.
     await route.completed;
     if (!mounted) return;
-    ref.read(guidePlayerProvider(widget.args).notifier).showControls();
+    ref.read(provider.notifier)
+      ..setFullScreen(false)
+      ..showControls();
     focusSemantics(_fullScreen);
   }
 
@@ -152,10 +157,14 @@ class _GuidePlayerScreenState extends ConsumerState<GuidePlayerScreen> {
     ref.listen(provider, _changed);
     final index = ref.watch(provider.select((s) => s.index));
     final formats = ref.watch(deviceFormattingProvider);
+    final position = l10n.guidePosition(
+      formats.formatNumber(index + 1),
+      formats.formatNumber(_topics.length),
+    );
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         // Silent at once, not when the closing animation is over.
-        if (didPop) ref.read(provider.notifier).pause();
+        if (didPop) ref.read(provider.notifier).leave();
       },
       child: Semantics(
         container: true,
@@ -180,6 +189,7 @@ class _GuidePlayerScreenState extends ConsumerState<GuidePlayerScreen> {
                       itemBuilder: (context, i) => _TopicPage(
                         args: widget.args,
                         topic: _topics[i],
+                        position: position,
                         current: i == index,
                         onFullScreen: _openFullScreen,
                         fullScreenKey: i == index ? _fullScreen : null,
@@ -189,10 +199,7 @@ class _GuidePlayerScreenState extends ConsumerState<GuidePlayerScreen> {
                 ),
               ),
               _Navigation(
-                position: l10n.guidePosition(
-                  formats.formatNumber(index + 1),
-                  formats.formatNumber(_topics.length),
-                ),
+                position: position,
                 onPrevious: index > 0 ? () => _show(index - 1) : null,
                 onNext: index < _topics.length - 1
                     ? () => _show(index + 1)
@@ -211,6 +218,7 @@ class _TopicPage extends StatelessWidget {
   const _TopicPage({
     required this.args,
     required this.topic,
+    required this.position,
     required this.current,
     required this.onFullScreen,
     this.fullScreenKey,
@@ -218,6 +226,9 @@ class _TopicPage extends StatelessWidget {
 
   final GuidePlayerArgs args;
   final GuideTopic topic;
+
+  /// "2 of 3": shown in the row below, said here.
+  final String position;
   final bool current;
   final VoidCallback onFullScreen;
   final Key? fullScreenKey;
@@ -245,18 +256,38 @@ class _TopicPage extends StatelessWidget {
                     fullScreenKey: fullScreenKey,
                   ),
                 ),
-                // Read before the window above it.
-                Semantics(
-                  header: true,
-                  sortKey: const OrdinalSortKey(0),
-                  child: Text(
-                    topic.title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                    textScaler: wordFitScaler(context, [
-                      (topic.title, theme.textTheme.titleLarge),
-                    ], room),
-                  ),
+                // Read before the window above it: the title, then the
+                // position of the topic.
+                Stack(
+                  children: [
+                    Semantics(
+                      header: true,
+                      sortKey: const OrdinalSortKey(0),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          topic.title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge,
+                          textScaler: wordFitScaler(context, [
+                            (topic.title, theme.textTheme.titleLarge),
+                          ], room),
+                        ),
+                      ),
+                    ),
+                    if (current)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 1,
+                        child: Semantics(
+                          container: true,
+                          sortKey: const OrdinalSortKey(1),
+                          label: position,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -303,8 +334,7 @@ class _Navigation extends StatelessWidget {
           children: [
             button(Icons.chevron_left, l10n.guidePrevious, onPrevious),
             Expanded(
-              child: Semantics(
-                container: true,
+              child: ExcludeSemantics(
                 child: Text(
                   position,
                   textAlign: TextAlign.center,

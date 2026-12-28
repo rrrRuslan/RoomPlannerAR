@@ -16,15 +16,16 @@ abstract interface class VideoDevice {
 
 /// Android (`VideoDeviceChannels.kt`).
 class AndroidVideoDevice implements VideoDevice {
-  const AndroidVideoDevice();
+  AndroidVideoDevice();
 
   static const _channel = MethodChannel('com.roomplannerar.flutter/video');
   static const _noisy = EventChannel(
     'com.roomplannerar.flutter/becoming_noisy',
   );
 
+  /// One stream for all players: the native channel has one listener.
   @override
-  Stream<void> get becomingNoisy => _noisy.receiveBroadcastStream();
+  late final Stream<void> becomingNoisy = _noisy.receiveBroadcastStream();
 
   @override
   void keepScreenOn(bool on) {
@@ -49,5 +50,5 @@ class SystemVideoDevice implements VideoDevice {
 @Riverpod(keepAlive: true)
 VideoDevice videoDevice(Ref ref) =>
     ref.watch(appPlatformProvider) == AppPlatform.android
-    ? const AndroidVideoDevice()
+    ? AndroidVideoDevice()
     : const SystemVideoDevice();

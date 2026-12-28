@@ -109,6 +109,7 @@ unzip -p build/app/outputs/flutter-apk/app-release.apk lib/arm64-v8a/libapp.so |
 
 - Відео — `video_player` за інтерфейсом `features/guide/data/GuideVideo` (`PluginGuideVideo`). Нативні плеєри роблять запити самі, тому адресу перевірено до передачі (`https`, хост API; виняток про редиректи в ADR-002).
 - Стани й таймери — `presentation/guide_playback.dart` (`guidePlayerProvider`); повний екран — `guide_full_screen.dart` на тому самому плеєрі.
+- «Відео грає» визначає рух позиції, а не події буферизації плагіна: AVPlayer шле їх наперед або не шле зовсім. Позиція стоїть 1 с — буферизація, далі offline або (через 15 с) помилка.
 - `core/platform/video_device.dart`: на Android екран не гасне під час відтворення, а відʼєднані навушники ставлять паузу (`VideoDeviceChannels.kt`). На iOS це робить AVPlayer.
 - Тести: логіка на віртуальному часі з `test/support/fake_guide_video.dart`, адаптер — з підміненим `VideoPlayerPlatform`.
 - `video_player` не бачить `DEV_CA_BASE64`: з локальним HTTPS-сертифікатом відео не грає, доки сертифікат не довірений на пристрої.

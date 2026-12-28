@@ -7,7 +7,10 @@ import 'package:room_planner_ar/features/guide/data/guide_video.dart';
 
 const videoLength = Duration(seconds: 40);
 
-/// A video whose platform the test plays.
+const _tick = Duration(milliseconds: 100);
+
+/// A video whose platform the test plays. While it says it is playing, its
+/// position moves, unless the test stalls it.
 class FakeGuideVideo implements GuideVideo {
   FakeGuideVideo(this.url, {this.aspectRatio = 384 / 848});
 
@@ -15,6 +18,14 @@ class FakeGuideVideo implements GuideVideo {
   final double aspectRatio;
   final calls = <String>[];
   bool disposed = false;
+
+  /// No more data: the position stands.
+  bool stalled = false;
+
+  /// Seeks are finished by [completeSeeks], not at once.
+  bool holdSeeks = false;
+  final _heldSeeks = <(Duration, Completer<void>)>[];
+  Timer? _clock;
 
   final _status = ValueNotifier(const VideoStatus());
 
@@ -57,7 +68,16 @@ class FakeGuideVideo implements GuideVideo {
   @override
   Future<void> play() async {
     calls.add('play');
+    _clock ??= Timer.periodic(_tick, (_) => _advance());
     emit(playing: true, completed: false);
+  }
+
+  void _advance() {
+    final next = value.position + _tick;
+    if (stalled || !value.playing || value.failed || next >= videoLength) {
+      return;
+    }
+    emit(position: next);
   }
 
   @override
@@ -67,9 +87,23 @@ class FakeGuideVideo implements GuideVideo {
   }
 
   @override
-  Future<void> seekTo(Duration position) async {
+  Future<void> seekTo(Duration position) {
     calls.add('seek ${position.inSeconds}');
-    emit(position: position);
+    if (!holdSeeks) {
+      emit(position: position);
+      return Future.value();
+    }
+    final done = Completer<void>();
+    _heldSeeks.add((position, done));
+    return done.future;
+  }
+
+  void completeSeeks() {
+    for (final (position, done) in _heldSeeks) {
+      emit(position: position);
+      done.complete();
+    }
+    _heldSeeks.clear();
   }
 
   @override
@@ -81,7 +115,10 @@ class FakeGuideVideo implements GuideVideo {
   );
 
   @override
-  void dispose() => disposed = true;
+  void dispose() {
+    _clock?.cancel();
+    disposed = true;
+  }
 }
 
 /// Every video made, in order.
