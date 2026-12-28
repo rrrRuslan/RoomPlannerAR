@@ -29,6 +29,7 @@ class MainActivity : FlutterActivity() {
     private var sink: EventChannel.EventSink? = null
     private var connectivityManager: ConnectivityManager? = null
     private var cameraRequest: MethodChannel.Result? = null
+    private val videoDevice = VideoDeviceChannels(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,6 +37,7 @@ class MainActivity : FlutterActivity() {
         val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         connectivityManager = manager
         val main = Handler(Looper.getMainLooper())
+        videoDevice.register(messenger)
 
         // System "Back" on the launch screens minimises the app instead of
         // finishing the activity (spec app-launch, "Android back on launch
@@ -174,6 +176,7 @@ class MainActivity : FlutterActivity() {
         // one could not start its own.
         cameraRequest?.success(cameraFacts())
         cameraRequest = null
+        videoDevice.release()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

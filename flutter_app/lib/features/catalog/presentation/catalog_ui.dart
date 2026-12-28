@@ -120,8 +120,12 @@ class CatalogPage extends StatefulWidget {
     required this.body,
     this.action,
     this.pinned,
+    this.darkBanner = false,
     super.key,
   });
+
+  /// A screen with video: the connection banner is dark in both themes.
+  final bool darkBanner;
 
   final String title;
   final GlobalKey<ScaffoldMessengerState> messengerKey;
@@ -163,6 +167,7 @@ class _CatalogPageState extends State<CatalogPage> {
     );
     return BannerInsetScope(
       extent: _extent,
+      darkBanner: widget.darkBanner,
       child: GalleryMessenger(
         messengerKey: widget.messengerKey,
         child: Scaffold(
