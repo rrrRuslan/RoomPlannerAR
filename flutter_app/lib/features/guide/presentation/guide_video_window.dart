@@ -68,11 +68,17 @@ class GuideVideoWindow extends ConsumerWidget {
     final state = ref.watch(guidePlayerProvider(args));
     final player = ref.watch(guidePlayerProvider(args).notifier);
     if (state.phase case VideoPhase.offline || VideoPhase.error) {
-      return window(
-        _Failure(
-          offline: state.phase == VideoPhase.offline,
-          stillOffline: state.stillOffline,
-          onRetry: player.retry,
+      return Semantics(
+        container: true,
+        explicitChildNodes: true,
+        // The place of the video in the reading order.
+        sortKey: const OrdinalSortKey(2),
+        child: window(
+          _Failure(
+            offline: state.phase == VideoPhase.offline,
+            stillOffline: state.stillOffline,
+            onRetry: player.retry,
+          ),
         ),
       );
     }

@@ -102,6 +102,34 @@ void main() {
     semantics.dispose();
   });
 
+  for (final (name, online) in [('offline', false), ('error', true)]) {
+    testWidgets('onboarding_introVideoDuringOnboarding_screenReaderOrder_'
+        '$name', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final video = IntroVideo(online: online);
+      await video.pump(tester);
+      if (online) video.videos.last.fail();
+      await video.wait(tester, 2500);
+
+      final expected = [
+        IntroVideo.title,
+        if (online) 'Something went wrong' else 'No internet connection',
+        if (online)
+          'Please try again.'
+        else
+          'Internet connection is required to load this.',
+        'Retry',
+        'Skip',
+      ];
+      final order = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          if (expected.contains(node.label)) node.label,
+      ];
+      expect(order, expected);
+      semantics.dispose();
+    });
+  }
+
   for (final (platform, scale) in [
     (TargetPlatform.android, 2.0),
     (TargetPlatform.iOS, 3.1),

@@ -389,6 +389,32 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('${navigation}_screenReaderOrderOfAVideoThatFailed', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final screens = screensOf();
+    await open(tester, screens, topic: 1);
+    screens.videos.last.fail();
+    await wait(tester, 1000);
+
+    final expected = [
+      titles[1],
+      '2 of 3',
+      'Something went wrong',
+      'Please try again.',
+      'Retry',
+      'Previous topic',
+      'Next topic',
+    ];
+    final order = [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        if (expected.contains(node.label)) node.label,
+    ];
+    expect(order, expected);
+    semantics.dispose();
+  });
+
   testWidgets('${advance}_autoAdvance', (tester) async {
     final screens = screensOf();
     await open(tester, screens);
