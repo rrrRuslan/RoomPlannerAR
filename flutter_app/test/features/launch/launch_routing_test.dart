@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -284,6 +285,38 @@ void main() {
 
     expect(find.byType(IntroStep), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('${routing}_screenReaderStartsOnTheTitleOfARoute', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final focused = <int>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        if (message case {'type': 'focus', 'nodeId': final int node}) {
+          focused.add(node);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => messenger.setMockDecodedMessageHandler<Object?>(
+        SystemChannels.accessibility,
+        null,
+      ),
+    );
+    int title(String text) => tester.getSemantics(find.text(text)).id;
+    final app = _App();
+    await app.start(tester);
+    expect(focused.last, title('Share usage data?'));
+
+    await app.tap(tester, 'Allow');
+
+    expect(focused.last, title('Design your room in AR'));
+    semantics.dispose();
   });
 
   group('the second tap of a double tap does nothing', () {

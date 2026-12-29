@@ -50,6 +50,25 @@ void focusSemantics(GlobalKey key) {
     ..scheduleFrame();
 }
 
+/// Moves a screen reader to [key] when the route of [context] has come in: in
+/// its first frame a pushed route has no semantics to move to.
+void focusWhenEntered(BuildContext context, GlobalKey key) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      final entering = ModalRoute.of(context)?.animation;
+      if (entering == null || entering.isCompleted) return focusSemantics(key);
+      void changed(AnimationStatus status) {
+        if (!status.isCompleted) return;
+        entering.removeStatusListener(changed);
+        focusSemantics(key);
+      }
+
+      entering.addStatusListener(changed);
+    })
+    ..scheduleFrame();
+}
+
 /// How much the system enlarges text. Measured at a small size: the scaling
 /// of Android 14 is not linear and barely grows 100 sp.
 double fontScaleOf(BuildContext context) =>
@@ -154,7 +173,7 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.focusTitle) focusSemantics(_title);
+    if (widget.focusTitle) focusWhenEntered(context, _title);
   }
 
   @override

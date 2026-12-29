@@ -208,7 +208,7 @@ class _OneTimeTitleState extends State<OneTimeTitle> {
   @override
   void initState() {
     super.initState();
-    focusSemantics(_node);
+    focusWhenEntered(context, _node);
   }
 
   @override
