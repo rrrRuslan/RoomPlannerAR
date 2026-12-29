@@ -5,6 +5,7 @@ import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dar
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
 import 'package:room_planner_ar/app/crossfade_page.dart';
 import 'package:room_planner_ar/features/consent/presentation/consent_screen.dart';
+import 'package:room_planner_ar/features/consent/presentation/privacy_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_flow.dart';
 import 'package:room_planner_ar/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_debug_screen.dart';
@@ -26,6 +27,7 @@ abstract final class AppRoutes {
   static const arDesign = '/ar/design';
   static const guide = '/guide';
   static const guidePlayer = '/guide/player';
+  static const privacy = '/guide/privacy';
 
   /// Registered in debug builds only.
   static const debugCatalog = '/debug/catalog';
@@ -100,6 +102,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.guide,
         builder: (context, state) => GuideScreen(
+          onOpenPrivacy: () => context.push<void>(AppRoutes.privacy),
           onOpenTopic: (args) =>
               context.push<void>(AppRoutes.guidePlayer, extra: args),
         ),
@@ -111,6 +114,10 @@ GoRouter appRouter(Ref ref) {
             state.extra is GuidePlayerArgs ? null : AppRoutes.guide,
         builder: (context, state) =>
             GuidePlayerScreen(args: state.extra! as GuidePlayerArgs),
+      ),
+      GoRoute(
+        path: AppRoutes.privacy,
+        builder: (context, state) => const PrivacyScreen(),
       ),
       GoRoute(
         path: AppRoutes.comingSoon,

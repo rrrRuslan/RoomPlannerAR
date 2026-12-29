@@ -25,10 +25,17 @@ const _iconSize = 24.0;
 
 /// The guide menu (`user-guide.md`, 2).
 class GuideScreen extends ConsumerStatefulWidget {
-  const GuideScreen({required this.onOpenTopic, super.key});
+  const GuideScreen({
+    required this.onOpenTopic,
+    required this.onOpenPrivacy,
+    super.key,
+  });
 
   /// Opens the player; completes when the user is back.
   final Future<void> Function(GuidePlayerArgs args) onOpenTopic;
+
+  /// Opens the privacy settings; completes when the user is back.
+  final Future<void> Function() onOpenPrivacy;
 
   @override
   ConsumerState<GuideScreen> createState() => _GuideScreenState();
@@ -37,6 +44,10 @@ class GuideScreen extends ConsumerStatefulWidget {
 class _GuideScreenState extends ConsumerState<GuideScreen> {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   final _menu = GlobalKey<_MenuState>();
+
+  /// The same section in every state: the screen reader stays on its row.
+  final _privacy = GlobalKey();
+  final _privacyRow = GlobalKey();
   late final ReconnectRetry _reconnect;
 
   /// "Retry" was pressed with no connection.
@@ -104,6 +115,39 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
     if (last != null) _menu.currentState?.focus(last);
   }
 
+  Future<void> _openPrivacy() async {
+    if (_opening) return;
+    _opening = true;
+    await widget.onOpenPrivacy();
+    _opening = false;
+    if (mounted) focusWhenUncovered(context, _privacyRow);
+  }
+
+  /// A state of the menu with "Privacy" under it, scrolled as one column.
+  Widget _with(Widget privacy, Widget state, {bool fill = true}) =>
+      CustomScrollView(
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (fill) Expanded(child: state) else state,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    fill ? 0 : AppSpacing.lg,
+                    AppSpacing.lg,
+                    MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
+                  ),
+                  child: privacy,
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -111,29 +155,49 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
     ref.listen(isOnlineProvider, (_, next) {
       if (next.value == true) setState(() => _stillOffline = false);
     });
+    final privacy = _PrivacySection(
+      key: _privacy,
+      rowKey: _privacyRow,
+      onOpen: () => unawaited(_openPrivacy()),
+    );
     return CatalogPage(
       title: l10n.guideTitle,
       messengerKey: _messenger,
-      body: switch (state) {
-        GuideLoading() => const GuideSkeleton(),
-        GuideOffline() => StateView.offline(
-          context,
-          onRetry: _retry,
-          hint: _stillOffline ? l10n.catalogStillOffline : null,
-        ),
-        GuideError() => StateView.error(context, onRetry: _retry),
-        GuideEmpty() => StateView(
-          icon: Icons.help_outline,
-          iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-          title: l10n.guideEmptyTitle,
-          message: l10n.guideEmptyHint,
-        ),
-        GuideContent(:final topics) => _Menu(
-          key: _menu,
-          topics: topics,
-          onOpen: (topic) => unawaited(_open(topics, topic)),
-        ),
-      },
+      // A context under the bar, which has taken the top inset.
+      body: Builder(
+        builder: (context) => switch (state) {
+          GuideLoading() => _with(privacy, const GuideSkeleton(), fill: false),
+          GuideOffline() => _with(
+            privacy,
+            StateView.offline(
+              context,
+              onRetry: _retry,
+              hint: _stillOffline ? l10n.catalogStillOffline : null,
+              embedded: true,
+            ),
+          ),
+          GuideError() => _with(
+            privacy,
+            StateView.error(context, onRetry: _retry, embedded: true),
+          ),
+          GuideEmpty() => _with(
+            privacy,
+            StateView(
+              icon: Icons.help_outline,
+              iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+              title: l10n.guideEmptyTitle,
+              message: l10n.guideEmptyHint,
+              embedded: true,
+            ),
+          ),
+          GuideContent(:final topics) => _Menu(
+            key: _menu,
+            topics: topics,
+            privacy: privacy,
+            onOpen: (topic) => unawaited(_open(topics, topic)),
+          ),
+        },
+      ),
     );
   }
 }
@@ -141,9 +205,17 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
 /// Sections with their topics. New content is applied in place: the topic at
 /// the top of the screen stays where it is.
 class _Menu extends StatefulWidget {
-  const _Menu({required this.topics, required this.onOpen, super.key});
+  const _Menu({
+    required this.topics,
+    required this.privacy,
+    required this.onOpen,
+    super.key,
+  });
 
   final List<GuideTopic> topics;
+
+  /// The last section, whatever the topics are.
+  final Widget privacy;
   final ValueChanged<GuideTopic> onOpen;
 
   @override
@@ -222,7 +294,6 @@ class _MenuState extends State<_Menu> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return SingleChildScrollView(
       controller: _scroll,
       padding: EdgeInsets.fromLTRB(
@@ -239,28 +310,26 @@ class _MenuState extends State<_Menu> {
               if (widget.topics.any((t) => t.section == s)) s,
           ].indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.xl - AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.lg,
-                bottom: AppSpacing.sm,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  guideSectionTitle(l10n, section),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
+            _SectionTitle(guideSectionTitle(l10n, section)),
             for (final topic in widget.topics)
               if (topic.section == section)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: _TopicRow(
+                  child: _MenuRow(
                     key: _key(topic.id),
-                    topic: topic,
+                    title: topic.title,
+                    // The place is kept for a topic without an icon too.
+                    icon: SizedBox.square(
+                      dimension: _iconSize,
+                      child: CatalogPicture(
+                        url: topic.iconUrl,
+                        guideIcon: true,
+                        width: _iconSize,
+                        tint: Theme.of(context).colorScheme.onSurface,
+                        placeholder: false,
+                        fadeIn: const Duration(milliseconds: 150),
+                      ),
+                    ),
                     onTap: () => widget.onOpen(topic),
                     onRead: () => _read = topic.id,
                     onLeft: () {
@@ -269,59 +338,129 @@ class _MenuState extends State<_Menu> {
                   ),
                 ),
           ],
+          const SizedBox(height: AppSpacing.xl - AppSpacing.sm),
+          widget.privacy,
         ],
       ),
     );
   }
 }
 
-/// One topic (`user-guide.md`, 2.2 and 2.3).
-class _TopicRow extends StatelessWidget {
-  const _TopicRow({
-    required this.topic,
-    required this.onTap,
-    required this.onRead,
-    required this.onLeft,
+/// The section titles of the menu.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.lg,
+        bottom: AppSpacing.sm,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Privacy" (`user-guide.md`, 2.6): the way to change consent, which depends
+/// on neither the guide nor the network.
+class _PrivacySection extends StatelessWidget {
+  const _PrivacySection({
+    required this.rowKey,
+    required this.onOpen,
     super.key,
   });
 
-  final GuideTopic topic;
+  final Key rowKey;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(l10n.privacyTitle),
+        _MenuRow(
+          key: rowKey,
+          byScreen: true,
+          title: l10n.privacyTitle,
+          icon: ExcludeSemantics(
+            child: Icon(
+              Icons.lock,
+              size: _iconSize,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          onTap: onOpen,
+        ),
+      ],
+    );
+  }
+}
+
+/// One row of the menu (`user-guide.md`, 2.2 and 2.3).
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.onRead,
+    this.onLeft,
+    this.byScreen = false,
+    super.key,
+  });
+
+  /// The width of the words comes from the screen, not from the row.
+  final bool byScreen;
+
+  final String title;
+  final Widget icon;
   final VoidCallback onTap;
-  final VoidCallback onRead;
+  final VoidCallback? onRead;
 
   /// The screen reader moved away from the row.
-  final VoidCallback onLeft;
+  final VoidCallback? onLeft;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Above 1.3 the icon goes over the title and the chevron goes.
     final stacked = fontScaleOf(context) > 1.3;
-    // The place is kept for a topic without an icon too.
-    final icon = SizedBox.square(
-      dimension: _iconSize,
-      child: CatalogPicture(
-        url: topic.iconUrl,
-        guideIcon: true,
-        width: _iconSize,
-        tint: theme.colorScheme.onSurface,
-        placeholder: false,
-        fadeIn: const Duration(milliseconds: 150),
-      ),
+    Widget fitted(double width) => Text(
+      title,
+      style: theme.textTheme.titleMedium,
+      textScaler: wordFitScaler(context, [
+        (title, theme.textTheme.titleMedium),
+      ], width),
     );
-    final title = LayoutBuilder(
-      builder: (context, constraints) => Text(
-        topic.title,
-        style: theme.textTheme.titleMedium,
-        textScaler: wordFitScaler(context, [
-          (topic.title, theme.textTheme.titleMedium),
-        ], constraints.maxWidth),
-      ),
-    );
+    // Where the row stands in a column that asks for its height first, the
+    // width of the words is told: what is left of the screen.
+    final words = byScreen
+        ? fitted(
+            MediaQuery.sizeOf(context).width -
+                AppSpacing.lg * 4 -
+                (stacked ? 0 : _iconSize * 2 + AppSpacing.md + AppSpacing.sm),
+          )
+        : LayoutBuilder(
+            builder: (context, constraints) => fitted(constraints.maxWidth),
+          );
     return Semantics(
       container: true,
       button: true,
-      label: topic.title,
+      label: title,
       onTap: onTap,
       onDidGainAccessibilityFocus: onRead,
       onDidLoseAccessibilityFocus: onLeft,
@@ -346,14 +485,14 @@ class _TopicRow extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         icon,
-                        SizedBox(width: double.infinity, child: title),
+                        SizedBox(width: double.infinity, child: words),
                       ],
                     )
                   : Row(
                       children: [
                         icon,
                         const SizedBox(width: AppSpacing.md),
-                        Expanded(child: title),
+                        Expanded(child: words),
                         const SizedBox(width: AppSpacing.sm),
                         Icon(
                           Icons.chevron_right,
@@ -391,17 +530,20 @@ class GuideSkeleton extends StatelessWidget {
       container: true,
       label: AppLocalizations.of(context).launchLoading,
       child: Pulse(
-        child: ListView(
-          physics: const NeverScrollableScrollPhysics(),
+        child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            shape(width: 80, height: 20),
-            const SizedBox(height: AppSpacing.sm),
-            for (var i = 0; i < 4; i++) ...[
-              shape(height: 56),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              shape(width: 80, height: 20),
               const SizedBox(height: AppSpacing.sm),
+              for (var i = 0; i < 4; i++) ...[
+                shape(height: 56),
+                const SizedBox(height: AppSpacing.sm),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

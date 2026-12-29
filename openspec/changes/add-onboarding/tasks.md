@@ -26,11 +26,11 @@
 
 ## 3. flutter-dev — Flutter (iOS і Android)
 
-- [ ] 3.1 Інтро, екран порад і позначка завершення; «Назад» на Android; перевірка: widget-тести `onboarding_firstLaunchIntroScreen_*`, `onboarding_usageTipsConfirmationCompletesOnboarding_*`, `onboarding_onboardingCompletionIsRecordedOnlyOnFinish_*` зелені на iOS і Android.
-- [ ] 3.2 Вступне відео в режимі онбордингу; перевірка: widget- та integration-тести `onboarding_introVideoDuringOnboarding_*` зелені, зокрема офлайн.
+- [x] 3.1 Інтро, екран порад і позначка завершення; «Назад» на Android; перевірка: widget-тести `onboarding_firstLaunchIntroScreen_*`, `onboarding_usageTipsConfirmationCompletesOnboarding_*`, `onboarding_onboardingCompletionIsRecordedOnlyOnFinish_*` зелені на iOS і Android.
+- [ ] 3.2 Вступне відео в режимі онбордингу; перевірка: widget- та integration-тести `onboarding_introVideoDuringOnboarding_*` зелені, зокрема офлайн. Стан (KAN-102): екран і widget-тести є, зокрема офлайн; integration-тестів немає.
 - [ ] 3.3 Попередження: на iOS — лише «Got it», без жестів закриття; на Android — після надання доступу до камери (KAN-83), «Назад» скасовує вхід; діалог `lower_accuracy_warning` в аналітиці (KAN-39); перевірка: тести `onboarding_lowerAccuracyWarningBeforeTheFirstArSession_*` з підробленим профілем зелені, ручний прогін на iPhone без LiDAR. Стан (KAN-88): попередження і тести є; подію аналітики не додано (аналітики ще немає, KAN-39), ручного прогону на iPhone без LiDAR не було.
 - [ ] 3.4 Підказки редактора; перевірка: тести `onboarding_editorBasicsTipsAreShownOnce_*`, `onboarding_modelEditingTipsAreShownOnce_*`, `onboarding_editorTipsDoNotBlockTheEditor_*` зелені.
-- [ ] 3.5 Найбільший системний шрифт; перевірка: тести `onboarding_oneTimeScreensSupportLargeText_*` зелені.
+- [ ] 3.5 Найбільший системний шрифт; перевірка: тести `onboarding_oneTimeScreensSupportLargeText_*` зелені. Стан (KAN-102): згода, інтро, відео й поради покриті; підказок редактора ще немає (3.4).
 
 ## 4. qa — паритетні кейси
 

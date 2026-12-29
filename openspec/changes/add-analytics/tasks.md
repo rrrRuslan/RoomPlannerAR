@@ -26,7 +26,7 @@ Backend не зачеплено: події йдуть від клієнтів �
 ## 4. flutter-dev
 
 - [ ] 4.1 SDK для iOS і Android без збору до згоди: автозбір вимкнено в `Info.plist` і маніфесті, без ATT, IDFA і рекламного ID; перевірка: тести `analytics_noAdvertisingIdentifierAndNoTracking_*`, в `Info.plist` немає опису відстеження
-- [ ] 4.2 Екран згоди за 2.1 і перемикач у `privacy_settings`, рядки з ресурсів локалізації, видалення ненадісланого при відмові чи відкликанні; перевірка: віджет-тести `analytics_consentBeforeDataCollection_*`, `analytics_consentCanBeChangedLater_*`
+- [ ] 4.2 Екран згоди за 2.1 і перемикач у `privacy_settings`, рядки з ресурсів локалізації, видалення ненадісланого при відмові чи відкликанні; перевірка: віджет-тести `analytics_consentBeforeDataCollection_*`, `analytics_consentCanBeChangedLater_*`. Стан (KAN-102, PR 1): екран, `privacy_settings`, збереження згоди й позначка очищення є з тестами; запуск, зупинку й видалення ненадісланого підключає PR 2 з SDK (`core/analytics/collection.dart`, зараз `NoCollection`)
 - [ ] 4.3 Сервіс на згенерованому каталозі (`client_stack` = `flutter`) з правилами 3.3; перевірка: ті самі тести, що в 3.3
 - [ ] 4.4 Події всіх груп, як у 3.4; `video_shared` на iOS — після завершення надсилання, на Android — після вибору отримувача; перевірка: віджет- та інтеграційні тести за назвами вимог
 - [ ] 4.5 Звіти про неперехоплені помилки Dart, нативні збої і нефатальні помилки з правилами 3.5 (обробники неперехоплених помилок не передають `toString()` з користувацьким текстом), символи для iOS і Android; перевірка: тести `analytics_crashReporting_*`, `analytics_nonFatalErrorReporting_*`, lint-правило як у 3.5, символізований стек тестового збою

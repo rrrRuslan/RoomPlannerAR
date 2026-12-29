@@ -204,6 +204,33 @@ void main() {
     expect(find.byType(GalleryScreen), findsOneWidget);
   });
 
+  testWidgets('${routing}_forcedUpdateAppliesWhenCatalogIsUnavailable', (
+    tester,
+  ) async {
+    final app = _App(
+      online: false,
+      cache: MemoryLaunchCache({
+        LaunchPart.clientConfig: storedPart(jsonBytes(_config('9.0.0'))),
+      }),
+    );
+    await app.start(tester);
+    await app.tap(tester, 'Continue');
+
+    expect(find.text('Update required'), findsOneWidget);
+    expect(find.byType(ConsentScreen), findsNothing);
+    expect(find.byType(OnboardingScreen), findsNothing);
+  });
+
+  testWidgets('${routing}_versionCheckIsUnavailable', (tester) async {
+    // No configuration at all, neither fresh nor cached.
+    final app = _App(online: false, consent: MemoryConsentStore.answered());
+    await app.start(tester);
+    await app.tap(tester, 'Continue');
+
+    expect(find.text('Update required'), findsNothing);
+    expect(find.byType(IntroStep), findsOneWidget);
+  });
+
   testWidgets('${routing}_backFromMainDoesNotReturnToLaunchScreens', (
     tester,
   ) async {
