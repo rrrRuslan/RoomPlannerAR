@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,6 +181,108 @@ void main() {
         throwsA(isA<FileSystemException>()),
       );
       expect(await file().read(), const ConsentRecord(granted: false));
+    });
+  });
+
+  group('an overlap with the cleanup', () {
+    const marked = ConsentRecord(granted: true, cleanupPending: true);
+    const withdrawn = ConsentRecord(granted: false, cleanupPending: true);
+
+    Future<Consent> openMarked() async {
+      store.record = marked;
+      collection.cleanGate = Completer<void>();
+      return open();
+    }
+
+    Future<void> release(Completer<void> gate) async {
+      gate.complete();
+      await pumpEventQueue();
+    }
+
+    test('${later}_withdrawalDuringTheCleanupStays', () async {
+      final consent = await openMarked();
+      await save(consent, granted: false);
+      await release(collection.cleanGate!);
+
+      expect(store.record, withdrawn);
+      expect(collection.calls, ['cleanUp', 'drop', 'stop']);
+    });
+
+    test('${later}_withdrawalStillBeingSavedWhenTheCleanupEnds', () async {
+      final consent = await openMarked();
+      final write = store.gate = Completer<void>();
+      final saved = consent.save(granted: false);
+      await pumpEventQueue();
+      await release(collection.cleanGate!);
+      await release(write);
+
+      expect(await saved, isTrue);
+      expect(store.record, withdrawn);
+      expect(collection.calls, ['cleanUp', 'drop', 'stop']);
+    });
+
+    test('${later}_onThenOffWhileBusyStartsNothing', () async {
+      store.record = const ConsentRecord(granted: false, cleanupPending: true);
+      collection.cleanGate = Completer<void>();
+      final consent = await open();
+      await save(consent, granted: true);
+      await save(consent, granted: false);
+      await release(collection.cleanGate!);
+
+      expect(store.record, withdrawn);
+      expect(collection.calls, ['cleanUp', 'drop', 'stop']);
+    });
+
+    test('${later}_grantedAgainDuringTheCleanupStartsOnce', () async {
+      final consent = await openMarked();
+      await save(consent, granted: false);
+      await save(consent, granted: true);
+      await release(collection.cleanGate!);
+
+      expect(store.record!.granted, isTrue);
+      expect(collection.calls.where((c) => c.startsWith('start')), [
+        'start fresh cleanupPending',
+      ]);
+    });
+
+    test('${later}_aWithdrawalThatIsNotSavedKeepsTheStart', () async {
+      store.record = const ConsentRecord(granted: false, cleanupPending: true);
+      collection.cleanGate = Completer<void>();
+      final consent = await open();
+      await save(consent, granted: true);
+      store.failWrites = true;
+      expect(await save(consent, granted: false), isFalse);
+      store.failWrites = false;
+      await release(collection.cleanGate!);
+
+      expect(store.record!.granted, isTrue);
+      expect(collection.calls.last, startsWith('start fresh'));
+      expect(collection.calls, isNot(contains('stop')));
+    });
+
+    test('${later}_aFailedCleanupKeepsTheMarkAndTheConsent', () async {
+      store.record = marked;
+      collection.failCleanUp = true;
+      final consent = await open();
+
+      expect(store.record, marked);
+      expect(collection.calls, ['cleanUp']);
+      // Nor later in the same session.
+      await save(consent, granted: false);
+      await save(consent, granted: true);
+      expect(store.record!.granted, isTrue);
+      expect(store.record!.cleanupPending, isTrue);
+      expect(collection.calls.where((c) => c.startsWith('start')), isEmpty);
+    });
+
+    test('${later}_theStartGoesOnWhenTheMarkCannotBeRemoved', () async {
+      store
+        ..record = marked
+        ..failWrites = true;
+      await open();
+
+      expect(store.record, marked);
+      expect(collection.calls, ['cleanUp', 'start']);
     });
   });
 }

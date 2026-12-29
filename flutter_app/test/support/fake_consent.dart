@@ -36,6 +36,11 @@ class FakeCollection implements CollectionControl {
 
   /// What [cleanUp] answers.
   bool cleaned = true;
+  bool failCleanUp = false;
+
+  /// Set to make the next call of its kind wait for it.
+  Completer<void>? cleanGate;
+  Completer<void>? startGate;
 
   @override
   void accept({required bool accepted}) =>
@@ -45,9 +50,12 @@ class FakeCollection implements CollectionControl {
   Future<void> start({
     required bool fresh,
     required bool cleanupPending,
-  }) async => calls.add(
-    'start${fresh ? ' fresh' : ''}${cleanupPending ? ' cleanupPending' : ''}',
-  );
+  }) async {
+    calls.add(
+      'start${fresh ? ' fresh' : ''}${cleanupPending ? ' cleanupPending' : ''}',
+    );
+    await startGate?.future;
+  }
 
   @override
   Future<void> stop() async => calls.add('stop');
@@ -55,6 +63,8 @@ class FakeCollection implements CollectionControl {
   @override
   Future<bool> cleanUp() async {
     calls.add('cleanUp');
+    await cleanGate?.future;
+    if (failCleanUp) throw StateError('cleanup');
     return cleaned;
   }
 }
