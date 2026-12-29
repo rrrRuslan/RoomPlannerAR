@@ -13,8 +13,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.roomplannerar.core.data.consent.ConsentRecord
+import com.roomplannerar.core.data.consent.ConsentRepository
+import com.roomplannerar.core.data.consent.ConsentStatus
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -78,11 +83,15 @@ class ConsentScreenTest {
 
     @Test
     fun analytics_consentBeforeDataCollection_androidBackOnTheConsentRequest() {
-        val viewModel = ConsentViewModel(mockk())
+        val consent =
+            mockk<ConsentRepository> {
+                every { status } returns MutableStateFlow(ConsentStatus(ConsentRecord()))
+            }
+        val viewModel = ConsentViewModel(consent)
         composeRule.setContent { RoomPlannerTheme { ConsentRoute(onDone = {}, viewModel = viewModel) } }
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()
-        // Sent to the background, not closed and not answered (the view model has no repository to call).
+        // Sent to the background, not closed and not answered (an answer would call the repository, which has none).
         assert(!composeRule.activity.isFinishing)
         assertEquals(ConsentUiState(), viewModel.uiState.value)
         composeRule.onNodeWithText("Allow").assertIsDisplayed()

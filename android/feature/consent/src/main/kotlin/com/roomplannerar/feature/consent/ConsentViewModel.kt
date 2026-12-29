@@ -2,11 +2,13 @@ package com.roomplannerar.feature.consent
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.roomplannerar.core.data.consent.ConsentDecision
 import com.roomplannerar.core.data.consent.ConsentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,6 +25,15 @@ class ConsentViewModel
 
         private var answering = false
 
+        init {
+            // Also an answer this view model did not save: the activity may have been destroyed between the write
+            // and the step on, or during the write.
+            viewModelScope.launch {
+                consent.status.first { it.saving == null && it.record.decision != ConsentDecision.Unanswered }
+                state.update { it.copy(done = true) }
+            }
+        }
+
         fun onAction(action: ConsentAction) {
             when (action) {
                 ConsentAction.Allow -> answer(granted = true)
@@ -37,6 +48,8 @@ class ConsentViewModel
             answering = true
             viewModelScope.launch {
                 val saved = consent.decide(granted)
+                // The dialog says it here: "Privacy" has nothing to add.
+                if (!saved) consent.failureShown()
                 state.update { if (saved) it.copy(done = true) else it.copy(saveFailed = true) }
             }
         }

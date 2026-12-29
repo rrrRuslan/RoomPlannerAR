@@ -4,32 +4,35 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.roomplannerar.core.data.consent.ConsentDecision
 import com.roomplannerar.core.data.consent.ConsentRepository
+import com.roomplannerar.core.data.consent.ConsentStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** `privacy_settings`: the switch of the one consent. The value is local and read at once. */
+/**
+ * `privacy_settings`: the switch of the one consent. The value is local and read at once; a save that is still going
+ * on, or that failed after the screen was left, is shown when it is opened again.
+ */
 @HiltViewModel
 class PrivacyViewModel
     @Inject
     constructor(
         private val consent: ConsentRepository,
     ) : ViewModel() {
-        private val state =
-            MutableStateFlow(PrivacyUiState(on = consent.current().decision == ConsentDecision.Granted))
-        val uiState: StateFlow<PrivacyUiState> = state.asStateFlow()
-
-        private var saving = false
+        val uiState: StateFlow<PrivacyUiState> =
+            consent.status
+                .map(::toUiState)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, toUiState(consent.status.value))
 
         fun onAction(action: PrivacyAction) {
             when (action) {
                 is PrivacyAction.Switch -> switch(action.on)
 
-                PrivacyAction.FailureShown -> state.update { it.copy(failure = null) }
+                PrivacyAction.FailureShown -> consent.failureShown()
 
                 // Navigation: the route handles it.
                 PrivacyAction.Back -> Unit
@@ -37,17 +40,18 @@ class PrivacyViewModel
         }
 
         private fun switch(on: Boolean) {
-            val before = state.value.on
             // The switch shows the new position while it is saved, and takes no more taps until then.
-            if (saving || on == before) return
-            saving = true
-            state.value = PrivacyUiState(on = on)
-            viewModelScope.launch {
-                if (!consent.decide(on)) {
-                    val failure = if (before) PrivacyFailure.StillOn else PrivacyFailure.StillOff
-                    state.value = PrivacyUiState(on = before, failure = failure)
-                }
-                saving = false
-            }
+            val status = consent.status.value
+            if (status.saving != null || on == toUiState(status).on) return
+            viewModelScope.launch { consent.decide(on) }
+        }
+
+        private fun toUiState(status: ConsentStatus): PrivacyUiState {
+            val granted = status.record.decision == ConsentDecision.Granted
+            val failure = if (granted) PrivacyFailure.StillOn else PrivacyFailure.StillOff
+            return PrivacyUiState(
+                on = status.saving ?: granted,
+                failure = failure.takeIf { status.failed },
+            )
         }
     }
