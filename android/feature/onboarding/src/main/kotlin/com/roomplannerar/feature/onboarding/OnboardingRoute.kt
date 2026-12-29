@@ -14,7 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -23,6 +26,7 @@ import androidx.navigation.toRoute
 import com.roomplannerar.core.data.launch.OnboardingStep
 import com.roomplannerar.core.ui.MinimiseOnBack
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import com.roomplannerar.core.ui.onetime.SettledTouches
 import kotlinx.serialization.Serializable
 
 private const val FADE_MILLIS = 200
@@ -84,15 +88,17 @@ private fun OnboardingSteps(
     ) {
         composable<IntroDestination> {
             MinimiseOnBack()
-            IntroScreen(onContinue = viewModel::onIntroContinue)
+            StepTouches { IntroScreen(onContinue = viewModel::onIntroContinue) }
         }
         composable<VideoDestination> { entry ->
             val topicId = entry.toRoute<VideoDestination>().topicId
-            video(topicId, viewModel::onSkipVideo, viewModel::onVideoBack, viewModel::onVideoUnavailable)
+            StepTouches {
+                video(topicId, viewModel::onSkipVideo, viewModel::onVideoBack, viewModel::onVideoUnavailable)
+            }
         }
         composable<TipsDestination> {
             BackHandler(onBack = viewModel::onTipsBack)
-            TipsScreen(onContinue = viewModel::onTipsContinue)
+            StepTouches { TipsScreen(onContinue = viewModel::onTipsContinue) }
         }
     }
     LaunchedEffect(step) {
@@ -102,6 +108,14 @@ private fun OnboardingSteps(
             navController.navigate(destination) { popUpTo(navController.graph.id) }
         }
     }
+}
+
+/** A step takes touches once its destination has settled: the next step has its button where this one had it. */
+@Composable
+private fun StepTouches(content: @Composable () -> Unit) {
+    // The entry of a destination is resumed when its transition is over.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    SettledTouches(moving = !lifecycle.isAtLeast(Lifecycle.State.RESUMED), content = content)
 }
 
 private fun OnboardingStep.destination(): Any =

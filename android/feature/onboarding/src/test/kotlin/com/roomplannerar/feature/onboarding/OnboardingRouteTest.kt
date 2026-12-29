@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
+private const val SETTLED = 1_000L
 private const val INTRO = "Design your room in AR"
 private const val TIPS = "Tips for best results"
 
@@ -55,6 +56,8 @@ class OnboardingRouteTest {
     }
 
     private fun tap(text: String) {
+        // A step takes no touches in its first moment.
+        composeRule.mainClock.advanceTimeBy(SETTLED)
         composeRule.onNodeWithText(text).performClick()
         composeRule.waitForIdle()
     }
