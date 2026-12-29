@@ -460,6 +460,7 @@ class _MenuRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      enabled: true,
       label: title,
       onTap: onTap,
       onDidGainAccessibilityFocus: onRead,

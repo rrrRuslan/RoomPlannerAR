@@ -125,6 +125,8 @@ class _SwitchRow extends StatelessWidget {
     return Semantics(
       container: true,
       toggled: value,
+      // Without it iOS reads a switch as dimmed.
+      enabled: true,
       label: label,
       onTap: onToggle,
       excludeSemantics: true,

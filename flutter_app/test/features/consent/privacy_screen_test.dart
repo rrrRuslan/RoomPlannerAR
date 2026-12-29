@@ -203,7 +203,23 @@ void main() {
     );
     final data = node.getSemanticsData();
     expect(data.flagsCollection.isToggled, Tristate.isTrue);
+    // Without it iOS reads a switch as dimmed.
+    expect(data.flagsCollection.isEnabled, Tristate.isTrue);
     expect(data.hasAction(SemanticsAction.tap), isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('${changed}_menuRowsAreEnabledForAScreenReader', (tester) async {
+    final handle = tester.ensureSemantics();
+    final screens = _screens();
+    await screens.pump(tester);
+
+    for (final label in ['Creating the First Session', 'Privacy']) {
+      final data = tester
+          .getSemantics(find.text(label).last)
+          .getSemanticsData();
+      expect(data.flagsCollection.isEnabled, Tristate.isTrue, reason: label);
+    }
     handle.dispose();
   });
 
