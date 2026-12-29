@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
@@ -65,7 +66,7 @@ class OneTimeLayout extends ConsumerWidget {
                 spacing: AppSpacing.md,
                 children: [
                   for (final action in actions)
-                    _ActionButton(action: action, scaler: scaler),
+                    OneTimeButton(action: action, scaler: scaler),
                 ],
               );
               Widget block(Widget child) => Center(
@@ -114,8 +115,9 @@ class OneTimeLayout extends ConsumerWidget {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.action, required this.scaler});
+/// A button of the full width: primary or secondary.
+class OneTimeButton extends StatelessWidget {
+  const OneTimeButton({required this.action, required this.scaler, super.key});
 
   final OneTimeAction action;
   final TextScaler scaler;
@@ -155,30 +157,46 @@ class _ActionButton extends StatelessWidget {
 
 /// Text whose words are never broken (`onboarding-and-consent.md`, 2.1).
 class WholeWords extends StatelessWidget {
-  const WholeWords(this.text, {this.style, this.align, super.key});
+  const WholeWords(this.text, {this.style, this.align, this.room, super.key});
 
   final String text;
   final TextStyle? style;
   final TextAlign? align;
 
+  /// The width there is, where a parent cannot wait for it to be measured.
+  final double? room;
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Text(
+  Widget build(BuildContext context) {
+    Widget fitted(double width) => Text(
       text,
       style: style,
       textAlign: align ?? TextAlign.center,
-      textScaler: wordFitScaler(context, [(text, style)], constraints.maxWidth),
-    ),
-  );
+      textScaler: wordFitScaler(context, [(text, style)], width),
+    );
+    final known = room;
+    if (known != null) return fitted(known);
+    return LayoutBuilder(
+      builder: (context, constraints) => fitted(constraints.maxWidth),
+    );
+  }
 }
 
 /// The title of a step: the screen reader starts on it, and it names the
 /// screen.
 class OneTimeTitle extends StatefulWidget {
-  const OneTimeTitle(this.text, {this.style, super.key});
+  const OneTimeTitle(
+    this.text, {
+    this.style,
+    this.room,
+    this.sortKey,
+    super.key,
+  });
 
   final String text;
   final TextStyle? style;
+  final double? room;
+  final SemanticsSortKey? sortKey;
 
   @override
   State<OneTimeTitle> createState() => _OneTimeTitleState();
@@ -199,7 +217,11 @@ class _OneTimeTitleState extends State<OneTimeTitle> {
     container: true,
     header: true,
     namesRoute: true,
-    child: WholeWords(widget.text, style: widget.style),
+    sortKey: widget.sortKey,
+    child: SizedBox(
+      width: double.infinity,
+      child: WholeWords(widget.text, style: widget.style, room: widget.room),
+    ),
   );
 }
 

@@ -23,6 +23,7 @@ Future<FakeMinimizer> pumpOneTime(
   double textScale = 1,
   double width = 390,
   double height = 844,
+  FakeConnectivitySource? connectivity,
   bool online = true,
 }) async {
   final minimizer = FakeMinimizer();
@@ -31,7 +32,7 @@ Future<FakeMinimizer> pumpOneTime(
     ProviderScope(
       overrides: [
         connectivitySourceProvider.overrideWithValue(
-          FakeConnectivitySource(online: online),
+          connectivity ?? FakeConnectivitySource(online: online),
         ),
         appPlatformProvider.overrideWithValue(
           platform == TargetPlatform.iOS
