@@ -66,6 +66,15 @@ class DefaultPostLaunchRouterTest {
             assertEquals(Onboarding, route())
         }
 
+    /** Nothing here has a connection to ask for: the request comes and the answer is kept on the device. */
+    @Test
+    fun analytics_consentBeforeDataCollection_consentAskedWhileOffline() =
+        runTest {
+            assertEquals(Consent(Onboarding), route())
+            assertEquals(true, consent().decide(granted = true))
+            assertEquals(Onboarding, route())
+        }
+
     @Test
     fun appLaunch_onboardingIsShownUntilCompleted_onboardingInterrupted() =
         runTest {

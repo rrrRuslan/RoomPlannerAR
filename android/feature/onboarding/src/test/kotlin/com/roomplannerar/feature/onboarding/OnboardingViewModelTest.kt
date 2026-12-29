@@ -131,4 +131,16 @@ class OnboardingViewModelTest {
         assertEquals(PostLaunchTarget.Home, env.flow.stage.value)
         assertFalse(env.completed.value)
     }
+
+    @Test
+    fun onboarding_usageTipsConfirmationCompletesOnboarding_tipsConfirmationOffline() {
+        // Offline on the first launch: there is no guide, and nothing is requested.
+        val env = OnboardingTestEnv(initial = null)
+        env.flow.onLaunchFinished(PostLaunchTarget.Onboarding)
+        val viewModel = env.viewModel()
+        viewModel.onIntroContinue()
+        viewModel.onTipsContinue()
+        assertTrue(env.completed.value)
+        assertEquals(PostLaunchTarget.Home, env.flow.stage.value)
+    }
 }

@@ -4,6 +4,9 @@ import android.app.Application
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -12,6 +15,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -58,6 +64,9 @@ class IntroVideoTest {
 
     private val player get() = env.players.last()
 
+    /** As the forced update screen does to what it covers. */
+    private var covered by mutableStateOf(false)
+
     @After
     fun close() = env.close()
 
@@ -70,7 +79,8 @@ class IntroVideoTest {
         env.connectivity.isOnline.value = online
         composeRule.setContent {
             RoomPlannerTheme {
-                CompositionLocalProvider(LocalInputModeManager provides Touch) {
+                val below = rememberLifecycleOwner(if (covered) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
+                CompositionLocalProvider(LocalInputModeManager provides Touch, LocalLifecycleOwner provides below) {
                     IntroVideoHost(topicId(topic), { skipped++ }, { back++ }, { unavailable++ }) {
                         viewModel(
                             factory =
@@ -194,6 +204,30 @@ class IntroVideoTest {
         composeRule.waitForIdle()
         assertEquals(1, back)
         assertFalse(player.playing)
+    }
+
+    private fun assertStaysStopped(hide: () -> Unit) {
+        show()
+        video { frame() }
+        after(3)
+        assertTrue(player.playing)
+        hide()
+        composeRule.waitForIdle()
+        after(3)
+        assertFalse(player.playing)
+    }
+
+    @Test
+    fun onboarding_introVideoDuringOnboarding_nothingPlaysInTheBackground() =
+        assertStaysStopped { composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED) }
+
+    @Test
+    fun onboarding_introVideoDuringOnboarding_nothingPlaysUnderAForcedUpdate() {
+        assertStaysStopped { covered = true }
+        covered = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Skip").assertIsDisplayed()
+        assertEquals(0, skipped)
     }
 
     @Test
