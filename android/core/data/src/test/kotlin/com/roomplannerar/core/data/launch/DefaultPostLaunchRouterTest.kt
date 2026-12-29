@@ -67,6 +67,22 @@ class DefaultPostLaunchRouterTest {
         }
 
     @Test
+    fun appLaunch_onboardingIsShownUntilCompleted_onboardingInterrupted() =
+        runTest {
+            consent().decide(granted = true)
+            // Closed in the middle of onboarding: nothing marks it, whatever step it was on.
+            assertEquals(Onboarding, route())
+            assertEquals(Onboarding, route())
+        }
+
+    @Test
+    fun analytics_consentBeforeDataCollection_appClosedBeforeAnswering() =
+        runTest {
+            assertEquals(Consent(Onboarding), route())
+            assertEquals(Consent(Onboarding), route())
+        }
+
+    @Test
     fun appLaunch_onboardingIsShownUntilCompleted_onboardingCompleted() =
         runTest {
             consent().decide(granted = true)
