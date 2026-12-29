@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.roomplannerar.core.ui.accessibility.rememberScreenReaderOn
 import com.roomplannerar.feature.guide.player.Media3VideoPlayer
 
 /** The player of a section. [onTopic] tells the menu where to put the focus of the screen reader afterwards. */
