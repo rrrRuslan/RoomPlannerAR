@@ -21,8 +21,8 @@ class OneTimeAction {
 }
 
 /// The frame of consent, intro and tips (`onboarding-and-consent.md`, 2): the
-/// content centred or scrolled, the actions pinned under it unless they would
-/// take more than 40 % of the screen.
+/// content centred or scrolled, the actions pinned under it unless, with their
+/// padding and the safe area, they would take more than 40 % of the screen.
 class OneTimeLayout extends ConsumerWidget {
   const OneTimeLayout({
     required this.content,
@@ -35,6 +35,8 @@ class OneTimeLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Read here: below the safe area it is gone.
+    final inset = MediaQuery.paddingOf(context).bottom;
     return BannerInsetScope(
       extent: 0,
       child: Scaffold(
@@ -59,7 +61,14 @@ class OneTimeLayout extends ConsumerWidget {
                 );
                 painter.dispose();
               }
-              final pinned = height <= MediaQuery.sizeOf(context).height * 0.4;
+              const under = EdgeInsets.only(
+                top: AppSpacing.lg,
+                bottom: AppSpacing.xl,
+              );
+              // What the pinned block would take from the text above it.
+              final pinned =
+                  height + under.vertical + inset <=
+                  MediaQuery.sizeOf(context).height * 0.4;
               final buttons = Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,10 +80,6 @@ class OneTimeLayout extends ConsumerWidget {
               );
               Widget block(Widget child) => Center(
                 child: SizedBox(width: width, child: child),
-              );
-              const under = EdgeInsets.only(
-                top: AppSpacing.lg,
-                bottom: AppSpacing.xl,
               );
               return Column(
                 children: [

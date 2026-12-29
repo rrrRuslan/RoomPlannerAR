@@ -14,6 +14,61 @@ import '../../support/one_time_app.dart';
 const before = 'analytics_consentBeforeDataCollection';
 
 void main() {
+  Future<void> pumpBare(
+    WidgetTester tester, {
+    required double textScale,
+    required double width,
+    required double height,
+  }) async {
+    await pumpOneTime(
+      tester,
+      ConsentScreen(onDone: () {}),
+      overrides: [
+        consentStoreProvider.overrideWithValue(MemoryConsentStore()),
+        collectionControlProvider.overrideWithValue(FakeCollection()),
+      ],
+      platform: TargetPlatform.iOS,
+      textScale: textScale,
+      width: width,
+      height: height,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  bool scrolls(WidgetTester tester) => find
+      .ancestor(
+        of: find.text('Allow'),
+        matching: find.byType(SingleChildScrollView),
+      )
+      .evaluate()
+      .isNotEmpty;
+
+  testWidgets(
+    'onboarding_oneTimeScreensSupportLargeText_consentTextIsSeenOnASmallPhone',
+    (tester) async {
+      await pumpBare(tester, textScale: 3.1, width: 375, height: 667);
+
+      // With their padding the actions take over 40 %: they end the scroll.
+      expect(scrolls(tester), isTrue);
+      final area = tester.getRect(find.byType(SingleChildScrollView));
+      final text = find.textContaining('If you allow it');
+      expect(tester.getTopLeft(text).dy, lessThan(area.bottom - 40));
+    },
+  );
+
+  testWidgets(
+    'onboarding_oneTimeScreensSupportLargeText_theSafeAreaCountsForTheActions',
+    (tester) async {
+      await pumpBare(tester, textScale: 1, width: 390, height: 844);
+      expect(scrolls(tester), isFalse);
+
+      tester.view.padding = const FakeViewPadding(bottom: 200 * 2);
+      await tester.pumpAndSettle();
+
+      expect(scrolls(tester), isTrue);
+    },
+  );
+
   late MemoryConsentStore store;
   late FakeCollection collection;
   var done = 0;

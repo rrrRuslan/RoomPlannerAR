@@ -39,8 +39,12 @@ void main() {
     );
     await loadLogo(tester);
     if (failing) {
+      // With a large font the actions are at the end of the scroll.
+      await tester.ensureVisible(find.text('Allow'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Allow'));
       await tester.pumpAndSettle();
+      expect(find.text('Continue'), findsOneWidget);
     }
   }
 
@@ -88,4 +92,17 @@ void main() {
       await matches('consent_saveFailed_largestFont_$name');
     });
   }
+
+  testWidgets('analytics_golden_consentLargestFont_smallIphone', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      platform: TargetPlatform.iOS,
+      textScale: 3.1,
+      width: 375,
+      height: 667,
+    );
+    await matches('consent_largestFont_ios_375');
+  });
 }
