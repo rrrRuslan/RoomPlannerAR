@@ -92,7 +92,7 @@ internal fun GuideScaffold(
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        var barHeight by remember { mutableStateOf(0) }
+        var barHeight by remember { mutableIntStateOf(0) }
         TitleTopBar(
             title = title,
             backLabel = stringResource(R.string.guide_back),
@@ -162,7 +162,8 @@ private fun Menu(
                     title = stringResource(R.string.guide_privacy_row),
                     icon = { LockIcon() },
                     modifier =
-                        focusTarget(target == PRIVACY_FOCUS, focus)
+                        Modifier
+                            .focusTarget(target == PRIVACY_FOCUS, focus)
                             .onSizeChanged { rowHeight = it.height }
                             .padding(horizontal = Spacing.lg),
                     onClick = { onAction(GuideAction.OpenPrivacy) },
@@ -191,7 +192,7 @@ private fun LazyListScope.sections(
             MenuRow(
                 title = topic.title,
                 icon = { TopicIcon(topic.iconUrl) },
-                modifier = focusTarget(topic.id == target, focus).padding(horizontal = Spacing.lg),
+                modifier = Modifier.focusTarget(topic.id == target, focus).padding(horizontal = Spacing.lg),
                 onClick = { onAction(GuideAction.OpenTopic(topic.id)) },
             )
         }
@@ -203,13 +204,13 @@ private fun LazyListScope.sections(
  * mode, so it is made focusable.
  */
 @Composable
-private fun focusTarget(
+private fun Modifier.focusTarget(
     isTarget: Boolean,
     focus: FocusRequester,
 ): Modifier {
     var focused by remember { mutableStateOf(false) }
     if (isTarget) focused = true
-    return if (focused) Modifier.focusRequester(focus).focusProperties { canFocus = true } else Modifier
+    return if (focused) focusRequester(focus).focusProperties { canFocus = true } else this
 }
 
 @Composable
