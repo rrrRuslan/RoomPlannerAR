@@ -7,12 +7,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
@@ -51,7 +55,12 @@ fun ConsentScreen(
         Spacer(Modifier.height(Spacing.md))
         Paragraph(stringResource(R.string.consent_change_later))
     }
-    if (uiState.saveFailed) SaveFailedDialog { onAction(ConsentAction.ContinueAfterFailure) }
+    // A dialog is a window of its own and would stay above the forced update screen, which keeps the lifecycle of
+    // what it covers below STARTED.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (uiState.saveFailed && lifecycle.isAtLeast(Lifecycle.State.STARTED)) {
+        SaveFailedDialog { onAction(ConsentAction.ContinueAfterFailure) }
+    }
 }
 
 @Composable

@@ -153,6 +153,26 @@ class AppStagesTest {
     }
 
     @Test
+    fun analytics_consentBeforeDataCollection_theSaveFailureDialogStaysUnderAForcedUpdate() {
+        var blocking by mutableStateOf(false)
+        composeRule.setContent {
+            RoomPlannerTheme {
+                ForcedUpdateGateContent(blocking, onUpdate = {}, snackbar = SnackbarHostState()) {
+                    ConsentScreen(ConsentUiState(saveFailed = true), onAction = {})
+                }
+            }
+        }
+        composeRule.onNodeWithText("Choice not saved").assertIsDisplayed()
+        blocking = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Choice not saved").assertDoesNotExist()
+        composeRule.onNodeWithText("Update required").assertIsDisplayed()
+        blocking = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Choice not saved").assertIsDisplayed()
+    }
+
+    @Test
     fun appLaunch_forcedUpdateBlocksTheApp_coversTheConsentRequest() {
         var blocking by mutableStateOf(false)
         composeRule.setContent {
