@@ -46,6 +46,9 @@ class FileConsentStore implements ConsentStore {
   }
 
   Future<void> _replace(ConsentRecord record) async {
+    // A consent must not travel to another device. A refusal may: it starts
+    // nothing, and holding it back would keep the consent in force.
+    if (record.granted) await excludedDirectory(directory: directory);
     final file = await _file;
     final temp = File('${file.path}.tmp');
     await temp.writeAsString(

@@ -25,3 +25,16 @@ Future<Directory> noBackupDirectory() async {
   await excludeFromBackup(directory.path);
   return directory;
 }
+
+/// As [directory], for what must not reach another device: throws where iOS
+/// did not take the backup exclusion, instead of going on without it.
+Future<Directory> excludedDirectory({
+  Future<Directory> Function() directory = noBackupDirectory,
+}) async {
+  final excluded = await directory();
+  if (defaultTargetPlatform == TargetPlatform.iOS &&
+      !await excludeFromBackup(excluded.path)) {
+    throw const FileSystemException('Not excluded from backups');
+  }
+  return excluded;
+}

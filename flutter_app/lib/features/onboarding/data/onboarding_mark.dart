@@ -8,4 +8,5 @@ part 'onboarding_mark.g.dart';
 /// backups, so that a reinstalled app shows it again.
 @Riverpod(keepAlive: true)
 LocalFlag onboardingMark(Ref ref) =>
-    FileFlag(noBackupDirectory, 'onboarding-completed');
+    // Not excluded from a backup: not written, so onboarding is shown again.
+    FileFlag(excludedDirectory, 'onboarding-completed');
