@@ -42,6 +42,7 @@ include(":feature:consent")
 include(":feature:gallery")
 include(":feature:guide")
 include(":feature:launch")
+include(":feature:onboarding")
 include(":feature:ar-entry")
 include(":feature:ar-session-setup")
 

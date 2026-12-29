@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.roomplannerar.core.ui.banner.TopBannerInsetState
 import com.roomplannerar.feature.consent.ConsentRoute
 import com.roomplannerar.feature.launch.ForcedUpdateGate
 import com.roomplannerar.feature.launch.LaunchRoute
+import com.roomplannerar.feature.onboarding.OnboardingRoute
 import com.roomplannerar.nativeapp.navigation.AppStages
 import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
 import dagger.hilt.android.AndroidEntryPoint
@@ -65,7 +67,15 @@ class MainActivity : ComponentActivity() {
                                     // The launch screens never come back after the launch.
                                     launch = { LaunchRoute(onFinished = appState::onLaunchFinished) },
                                     consent = { ConsentRoute(onDone = appState::onConsentAnswered) },
-                                    onboarding = { RoomPlannerNavHost() },
+                                    onboarding = {
+                                        OnboardingRoute(video = {
+                                            _,
+                                            skip,
+                                            _,
+                                            ->
+                                            LaunchedEffect(Unit) { skip() }
+                                        })
+                                    },
                                     home = { RoomPlannerNavHost() },
                                 )
                             }
