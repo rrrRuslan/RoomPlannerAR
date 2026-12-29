@@ -26,13 +26,19 @@ class ConsentRepository
     ) {
         private val writes = Mutex()
 
+        /** Saved withdrawals in this process; changed under [writes]. */
+        private var withdrawals = 0
+
         @Volatile
         private var saved: ConsentRecord? = null
 
         /** The saved record; a few bytes, read once. */
         fun current(): ConsentRecord = saved ?: store.read().also { saved = it }
 
-        fun onProcessStart() = collection.onProcessStart(current(), ::cleanupDone)
+        fun onProcessStart() {
+            val asked = withdrawals
+            collection.onProcessStart(current()) { cleanupDone(asked) }
+        }
 
         /**
          * Saves the answer and starts or stops the collection. False when it could not be saved. A screen that is
@@ -50,7 +56,10 @@ class ConsentRepository
                     cleanupPending = before.cleanupPending || withdrawn,
                 )
             val written = store.write(after)
-            if (written) saved = after
+            if (written) {
+                saved = after
+                if (withdrawn) withdrawals++
+            }
             when {
                 !written -> if (withdrawn) collection.resumeIntake()
                 granted -> collection.start(after)
@@ -59,12 +68,16 @@ class ConsentRepository
             return written
         }
 
-        private fun cleanupDone() {
+        /**
+         * The cleanup that was asked for after [asked] withdrawals is over. A withdrawal since then left data of its
+         * own behind: its mark stays for the next cleanup.
+         */
+        private fun cleanupDone(asked: Int) {
             scope.launch(io) {
                 writes.withLock {
                     val before = current()
                     val after = before.copy(cleanupPending = false)
-                    if (before.cleanupPending && store.write(after)) saved = after
+                    if (asked == withdrawals && before.cleanupPending && store.write(after)) saved = after
                 }
             }
         }

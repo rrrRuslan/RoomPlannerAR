@@ -3,6 +3,8 @@ package com.roomplannerar.core.data.consent
 /**
  * Where the analytics and crash report wrapper attaches (`add-analytics` 3.1, module `core:analytics`): bind another
  * implementation in place of [NoDataCollection]. [ConsentRepository] calls it in the order of ADR-013, section 2.
+ * An implementation that does part of the work later must not start collecting after a [suspendIntake] or a
+ * [stopAndDelete] that came in between.
  */
 interface DataCollection {
     /**

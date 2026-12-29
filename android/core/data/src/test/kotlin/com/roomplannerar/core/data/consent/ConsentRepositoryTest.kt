@@ -148,4 +148,37 @@ class ConsentRepositoryTest {
             assertEquals(ConsentDecision.Denied, store.record.decision)
             assertEquals(listOf("suspend", "delete"), calls)
         }
+
+    @Test
+    fun analytics_consentCanBeChangedLater_aLateCleanupKeepsTheMarkOfANewerWithdrawal() =
+        runTest {
+            val store = Store(ConsentRecord(ConsentDecision.Denied, cleanupPending = true))
+            val repository = repository(store)
+            repository.onProcessStart()
+            repository.decide(granted = true)
+            repository.decide(granted = false)
+
+            cleanupDone!!()
+            advanceUntilIdle()
+
+            val withdrawn = ConsentRecord(ConsentDecision.Denied, cleanupPending = true)
+            assertEquals(withdrawn, store.record)
+            assertEquals(withdrawn, repository.current())
+            assertEquals(listOf("process Denied true", "start true", "suspend", "delete"), calls)
+        }
+
+    @Test
+    fun analytics_consentCanBeChangedLater_aCleanupThatCannotBeSavedKeepsTheMark() =
+        runTest {
+            val store = Store(ConsentRecord(ConsentDecision.Denied, cleanupPending = true))
+            val repository = repository(store)
+            repository.onProcessStart()
+            store.fails = true
+            cleanupDone!!()
+            advanceUntilIdle()
+            assertTrue(repository.current().cleanupPending)
+            store.fails = false
+            repository.decide(granted = true)
+            assertEquals(ConsentRecord(ConsentDecision.Granted, cleanupPending = true), store.record)
+        }
 }
