@@ -41,13 +41,26 @@ internal data class PlayerDestination(
     val singleTopic: Boolean = false,
 )
 
+@Serializable
+internal data object PrivacyDestination
+
+/** The screen behind the "Privacy" row: another module draws it, the app wires it in. */
+typealias PrivacyContent =
+    @Composable (
+        onBack: () -> Unit,
+        modifier: Modifier,
+    ) -> Unit
+
 /** The user guide: the menu, then the player of a section. [onClose] is "Back" from the menu. */
 @Composable
 fun GuideRoute(
     onClose: () -> Unit,
+    privacy: PrivacyContent,
     modifier: Modifier = Modifier,
 ) {
-    GuideHost(onClose = onClose, viewModel = hiltViewModel(), modifier = modifier) { hiltViewModel() }
+    GuideHost(onClose = onClose, viewModel = hiltViewModel(), modifier = modifier, privacy = privacy) {
+        hiltViewModel()
+    }
 }
 
 /** The screens keep clear of the system bars themselves: the full-screen video covers them. */
@@ -61,6 +74,7 @@ internal fun GuideHost(
     onClose: () -> Unit,
     viewModel: GuideViewModel,
     modifier: Modifier = Modifier,
+    privacy: PrivacyContent = { _, _ -> },
     playerViewModel: @Composable (topicId: String) -> PlayerViewModel,
 ) {
     val navController = rememberNavController()
@@ -103,6 +117,13 @@ internal fun GuideHost(
                                 }
                             }
 
+                            GuideAction.OpenPrivacy -> {
+                                if (navController.currentDestination?.hasRoute<MenuDestination>() == true) {
+                                    lastTopic = PRIVACY_FOCUS
+                                    navController.navigate(PrivacyDestination)
+                                }
+                            }
+
                             GuideAction.Retry -> {
                                 viewModel.onAction(action)
                             }
@@ -112,6 +133,9 @@ internal fun GuideHost(
                     focusTopic = returned,
                     onFocused = { returned = null },
                 )
+            }
+            composable<PrivacyDestination> {
+                privacy({ navController.popBackStack(MenuDestination, inclusive = false) }, Modifier.guideInsets())
             }
             composable<PlayerDestination> { entry ->
                 PlayerRoute(

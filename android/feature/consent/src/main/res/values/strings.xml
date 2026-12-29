@@ -9,4 +9,12 @@
     <string name="consent_save_failed_title">Choice not saved</string>
     <string name="consent_save_failed_message">Analytics and crash reports stay off. We will ask you again the next time you open the app.</string>
     <string name="consent_save_failed_action">Continue</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_back">Back</string>
+    <string name="privacy_switch">Analytics and crash reports</string>
+    <string name="privacy_collected">When this is on, the app collects information about how you use it, and about crashes and errors.</string>
+    <string name="privacy_not_collected">It does not collect the text you type, your photos and videos, or the shape and size of your rooms.</string>
+    <string name="privacy_off_note">When you turn this off, the app stops collecting and deletes data on this device that has not been sent yet.</string>
+    <string name="privacy_save_failed_on">Your choice was not saved. Analytics and crash reports are still on.</string>
+    <string name="privacy_save_failed_off">Your choice was not saved. Analytics and crash reports are still off.</string>
 </resources>

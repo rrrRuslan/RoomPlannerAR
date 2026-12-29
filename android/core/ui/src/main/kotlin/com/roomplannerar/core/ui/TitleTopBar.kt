@@ -38,6 +38,8 @@ fun TitleTopBar(
     modifier: Modifier = Modifier,
     /** What the screen reader says about the screen: it is read with the title and adds no stop of its own. */
     status: String? = null,
+    /** For what the screen does with its title, such as the first focus of the screen reader. */
+    titleModifier: Modifier = Modifier,
     actions: @Composable () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
@@ -53,7 +55,7 @@ fun TitleTopBar(
                             )
                         }
                     },
-                    { TopBarTitle(title, status) },
+                    { TopBarTitle(title, status, titleModifier) },
                     { Row { actions() } },
                 ),
             modifier = Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = Spacing.xs),
@@ -80,13 +82,14 @@ fun TitleTopBar(
 private fun TopBarTitle(
     title: String,
     status: String?,
+    modifier: Modifier,
 ) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
         modifier =
-            Modifier
+            modifier
                 .padding(horizontal = Spacing.sm)
                 .semantics {
                     heading()

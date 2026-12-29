@@ -45,6 +45,8 @@ sealed interface GuideAction {
 
     data object Retry : GuideAction
 
+    data object OpenPrivacy : GuideAction
+
     data class OpenTopic(
         val topicId: String,
     ) : GuideAction

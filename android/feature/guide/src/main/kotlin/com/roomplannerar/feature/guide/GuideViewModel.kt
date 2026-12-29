@@ -65,7 +65,7 @@ class GuideViewModel
         /** The menu is shown again: a profile that was not confirmed is read again. */
         fun onShown() = checkScans()
 
-        /** [GuideAction.OpenTopic] and [GuideAction.Back] are navigation: the route handles them. */
+        /** Only "Retry" is for the view model: the other actions are navigation, the route handles them. */
         fun onAction(action: GuideAction) {
             if (action != GuideAction.Retry) return
             viewModelScope.launch {

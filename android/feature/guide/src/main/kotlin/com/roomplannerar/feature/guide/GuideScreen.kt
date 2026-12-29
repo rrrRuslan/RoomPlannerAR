@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -23,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,10 +41,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.data.guide.GuideSection
 import com.roomplannerar.core.designsystem.theme.Spacing
@@ -52,18 +55,16 @@ import com.roomplannerar.core.ui.TitleTopBar
 import com.roomplannerar.core.ui.accessibility.rememberScreenReaderOn
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
-import com.roomplannerar.core.ui.pulse
 import com.roomplannerar.core.ui.text.shrinkToKeepWords
 import kotlinx.coroutines.delay
-import com.roomplannerar.core.ui.R as CoreUiR
 
 private const val LARGE_FONT_SCALE = 1.3f
-private const val SKELETON_ROWS = 4
 private const val SCREEN_READER_SETTLE_MILLIS = 700L
-private val RowMinHeight = 56.dp
+
+/** The "Privacy" row, for the focus on the way back from its screen. */
+internal const val PRIVACY_FOCUS = "privacy"
+internal val RowMinHeight = 56.dp
 private val TrailingSize = 24.dp
-private val SkeletonTitleWidth = 80.dp
-private val SkeletonTitleHeight = 20.dp
 
 /** The menu of the guide (`docs/design/screens/user-guide.md`, section 2). */
 @Composable
@@ -76,34 +77,7 @@ fun GuideScreen(
     onFocused: () -> Unit = {},
 ) {
     GuideScaffold(stringResource(R.string.guide_title), { onAction(GuideAction.Back) }, modifier) {
-        when (uiState) {
-            GuideUiState.Starting -> {
-            }
-
-            GuideUiState.Loading -> {
-                GuideSkeleton()
-            }
-
-            is GuideUiState.Offline -> {
-                OfflineState(onRetry = { onAction(GuideAction.Retry) }, stillOffline = uiState.stillOffline)
-            }
-
-            GuideUiState.Error -> {
-                ErrorState(onRetry = { onAction(GuideAction.Retry) })
-            }
-
-            GuideUiState.Empty -> {
-                MessageState(
-                    title = stringResource(R.string.guide_empty_title),
-                    message = stringResource(R.string.guide_empty_hint),
-                    iconRes = R.drawable.ic_guide_help,
-                )
-            }
-
-            is GuideUiState.Content -> {
-                Topics(uiState, onAction, focusTopic, onFocused)
-            }
-        }
+        Menu(uiState, onAction, focusTopic, onFocused)
     }
 }
 
@@ -130,10 +104,13 @@ internal fun GuideScaffold(
     }
 }
 
-/** Keyed by the topic: new content keeps the scroll and the focus on the topics that stay. */
+/**
+ * The menu in every state is one list, so that "Privacy", its last section, stays the same row, with its focus, when
+ * the state changes. Without content the state takes the height the section leaves, and at least its own.
+ */
 @Composable
-private fun Topics(
-    state: GuideUiState.Content,
+private fun Menu(
+    state: GuideUiState,
     onAction: (GuideAction) -> Unit,
     focusTopic: String?,
     onFocused: () -> Unit,
@@ -154,49 +131,138 @@ private fun Topics(
         }
         onFocused()
     }
-    LazyColumn(
-        state = list,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        state.sections.forEachIndexed { index, section ->
-            item(key = section.section.name) {
+    var titleHeight by remember { mutableIntStateOf(0) }
+    var rowHeight by remember { mutableIntStateOf(0) }
+    val content = state is GuideUiState.Content
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // What the section and the gaps around it leave of the screen.
+        val section = with(LocalDensity.current) { (titleHeight + rowHeight).toDp() }
+        val free = (maxHeight - section - Spacing.sm * 2 - Spacing.lg).coerceAtLeast(0.dp)
+        LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = if (content) Spacing.lg else 0.dp, bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            if (state is GuideUiState.Content) {
+                sections(state, target, focus, onAction)
+            } else if (state != GuideUiState.Starting) {
+                item(key = "state") { MenuState(state, onAction, free) }
+            }
+            item(key = "privacy-title") {
                 SectionTitle(
-                    section.section,
-                    // Together with the space between the items: 24 between the sections.
-                    Modifier.padding(start = Spacing.lg, top = if (index == 0) 0.dp else Spacing.lg),
+                    stringResource(R.string.guide_section_privacy),
+                    Modifier
+                        .onSizeChanged { titleHeight = it.height }
+                        .padding(start = Spacing.xxl, end = Spacing.lg, top = if (content) Spacing.lg else 0.dp),
                 )
             }
-            items(section.topics, key = { it.id }) { topic ->
-                // The focus target stays once given: removing it would drop the focus again. A clickable node takes
-                // no focus in touch mode, so it is made focusable.
-                var focused by remember { mutableStateOf(false) }
-                if (topic.id == target) focused = true
-                val focusable =
-                    if (focused) {
-                        Modifier
-                            .focusRequester(
-                                focus,
-                            ).focusProperties { canFocus = true }
-                    } else {
-                        Modifier
-                    }
-                TopicRow(topic, focusable) { onAction(GuideAction.OpenTopic(topic.id)) }
+            item(key = PRIVACY_FOCUS) {
+                MenuRow(
+                    title = stringResource(R.string.guide_privacy_row),
+                    icon = { LockIcon() },
+                    modifier =
+                        focusTarget(target == PRIVACY_FOCUS, focus)
+                            .onSizeChanged { rowHeight = it.height }
+                            .padding(horizontal = Spacing.lg),
+                    onClick = { onAction(GuideAction.OpenPrivacy) },
+                )
             }
         }
     }
 }
 
-/** The place in the list: a title before the topics of each section. */
-private fun GuideUiState.Content.itemIndexOf(topicId: String): Int {
-    var index = 0
-    sections.forEach { section ->
-        val topic = section.topics.indexOfFirst { it.id == topicId }
-        if (topic >= 0) return index + 1 + topic
-        index += 1 + section.topics.size
+/** Keyed by the topic: new content keeps the scroll and the focus on the topics that stay. */
+private fun LazyListScope.sections(
+    state: GuideUiState.Content,
+    target: String?,
+    focus: FocusRequester,
+    onAction: (GuideAction) -> Unit,
+) {
+    state.sections.forEachIndexed { index, section ->
+        item(key = section.section.name) {
+            SectionTitle(
+                sectionName(section.section),
+                // Together with the space between the items: 24 between the sections.
+                Modifier.padding(start = Spacing.xxl, end = Spacing.lg, top = if (index == 0) 0.dp else Spacing.lg),
+            )
+        }
+        items(section.topics, key = { it.id }) { topic ->
+            MenuRow(
+                title = topic.title,
+                icon = { TopicIcon(topic.iconUrl) },
+                modifier = focusTarget(topic.id == target, focus).padding(horizontal = Spacing.lg),
+                onClick = { onAction(GuideAction.OpenTopic(topic.id)) },
+            )
+        }
     }
-    return -1
+}
+
+/**
+ * The focus target stays once given: removing it would drop the focus again. A clickable node takes no focus in touch
+ * mode, so it is made focusable.
+ */
+@Composable
+private fun focusTarget(
+    isTarget: Boolean,
+    focus: FocusRequester,
+): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    if (isTarget) focused = true
+    return if (focused) Modifier.focusRequester(focus).focusProperties { canFocus = true } else Modifier
+}
+
+@Composable
+private fun MenuState(
+    state: GuideUiState,
+    onAction: (GuideAction) -> Unit,
+    free: Dp,
+) {
+    val retry = { onAction(GuideAction.Retry) }
+    val modifier = Modifier.heightIn(min = free)
+    when (state) {
+        GuideUiState.Loading -> {
+            GuideSkeleton()
+        }
+
+        is GuideUiState.Offline -> {
+            OfflineState(retry, modifier, stillOffline = state.stillOffline, scrolls = false)
+        }
+
+        GuideUiState.Error -> {
+            ErrorState(retry, modifier, scrolls = false)
+        }
+
+        GuideUiState.Empty -> {
+            MessageState(
+                title = stringResource(R.string.guide_empty_title),
+                message = stringResource(R.string.guide_empty_hint),
+                iconRes = R.drawable.ic_guide_help,
+                modifier = modifier,
+                scrolls = false,
+            )
+        }
+
+        GuideUiState.Starting, is GuideUiState.Content -> {
+        }
+    }
+}
+
+/** The place in the list: a title before the topics of each section, "Privacy" at the end. */
+private fun GuideUiState.itemIndexOf(target: String): Int {
+    val sections = (this as? GuideUiState.Content)?.sections.orEmpty()
+    // The keys of the list, as [Menu] builds it.
+    val keys =
+        buildList {
+            sections.forEach { section ->
+                add(section.section.name)
+                section.topics.forEach { add(it.id) }
+            }
+            if (this@itemIndexOf !is GuideUiState.Content && this@itemIndexOf != GuideUiState.Starting) add("state")
+            add("privacy-title")
+            add(PRIVACY_FOCUS)
+        }
+    return keys.indexOf(target)
 }
 
 @Composable
@@ -210,11 +276,11 @@ internal fun sectionName(section: GuideSection): String =
 
 @Composable
 private fun SectionTitle(
-    section: GuideSection,
+    title: String,
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = sectionName(section),
+        text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.semantics { heading() },
@@ -223,8 +289,9 @@ private fun SectionTitle(
 
 /** With a large font the icon stands above the title and there is no chevron: the title gets the whole width. */
 @Composable
-private fun TopicRow(
-    topic: TopicUi,
+private fun MenuRow(
+    title: String,
+    icon: @Composable () -> Unit,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -236,10 +303,10 @@ private fun TopicRow(
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = RowMinHeight)
             .padding(horizontal = Spacing.lg, vertical = Spacing.md)
-    val title: @Composable (Modifier) -> Unit = { modifier ->
+    val label: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
             Text(
-                text = topic.title,
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.shrinkToKeepWords(),
@@ -248,13 +315,13 @@ private fun TopicRow(
     }
     if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
         Column(row, verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)) {
-            TopicIcon(topic.iconUrl)
-            title(Modifier.fillMaxWidth())
+            icon()
+            label(Modifier.fillMaxWidth())
         }
     } else {
         Row(row, verticalAlignment = Alignment.CenterVertically) {
-            TopicIcon(topic.iconUrl)
-            title(Modifier.weight(1f).padding(start = Spacing.md, end = Spacing.sm))
+            icon()
+            label(Modifier.weight(1f).padding(start = Spacing.md, end = Spacing.sm))
             Icon(
                 painter = painterResource(R.drawable.ic_guide_chevron_right),
                 contentDescription = null,
@@ -265,25 +332,12 @@ private fun TopicRow(
     }
 }
 
-/** One node for the screen reader; no pulse when motion is reduced. */
 @Composable
-private fun GuideSkeleton() {
-    val loading = stringResource(CoreUiR.string.core_ui_loading)
-    val pulse = if (rememberReduceMotion()) Modifier else Modifier.pulse()
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(Spacing.lg)
-                .clearAndSetSemantics { contentDescription = loading }
-                .then(pulse),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        val block =
-            Modifier
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        Box(Modifier.width(SkeletonTitleWidth).height(SkeletonTitleHeight).then(block))
-        repeat(SKELETON_ROWS) { Box(Modifier.fillMaxWidth().height(RowMinHeight).then(block)) }
-    }
+private fun LockIcon() {
+    Icon(
+        painter = painterResource(R.drawable.ic_guide_lock),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.size(TrailingSize),
+    )
 }
