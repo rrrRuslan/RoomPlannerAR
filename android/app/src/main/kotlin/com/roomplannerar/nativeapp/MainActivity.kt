@@ -21,8 +21,10 @@ import com.roomplannerar.core.ui.banner.BannerKind
 import com.roomplannerar.core.ui.banner.ConnectionBannerHost
 import com.roomplannerar.core.ui.banner.LocalTopBannerInset
 import com.roomplannerar.core.ui.banner.TopBannerInsetState
+import com.roomplannerar.feature.consent.ConsentRoute
 import com.roomplannerar.feature.launch.ForcedUpdateGate
 import com.roomplannerar.feature.launch.LaunchRoute
+import com.roomplannerar.nativeapp.navigation.AppStages
 import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -43,6 +45,8 @@ class MainActivity : ComponentActivity() {
         // System splash on Android 12+ (and its compat version before); the branded splash follows at once.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Not a restore: the app was closed, so interrupted onboarding starts over.
+        if (savedInstanceState == null) appState.onNewActivity()
         enableEdgeToEdge()
         setContent {
             RoomPlannerTheme {
@@ -50,19 +54,20 @@ class MainActivity : ComponentActivity() {
                     val banner by bannerViewModel.banner.collectAsStateWithLifecycle()
                     val insets = remember { TopBannerInsetState() }
                     Box(Modifier.fillMaxSize()) {
-                        val launchCompleted by appState.launchCompleted.collectAsStateWithLifecycle()
+                        val stage by appState.stage.collectAsStateWithLifecycle()
                         // Mid-session forced update: over the navigator (which it hides from the screen reader and
                         // from focus while it is up), under the connection banner.
                         // The insets are provided around the gate: its own screen also moves below the banner.
                         CompositionLocalProvider(LocalTopBannerInset provides insets) {
                             ForcedUpdateGate(Modifier.fillMaxSize()) {
-                                if (launchCompleted) {
-                                    RoomPlannerNavHost()
-                                } else {
+                                AppStages(
+                                    stage = stage,
                                     // The launch screens never come back after the launch.
-                                    // TODO(add-app-launch 4.6): route to onboarding or home by the launch target.
-                                    LaunchRoute(onFinished = { })
-                                }
+                                    launch = { LaunchRoute(onFinished = appState::onLaunchFinished) },
+                                    consent = { ConsentRoute(onDone = appState::onConsentAnswered) },
+                                    onboarding = { RoomPlannerNavHost() },
+                                    home = { RoomPlannerNavHost() },
+                                )
                             }
                         }
                         // Above the navigator, so the banner survives navigation and covers every screen.

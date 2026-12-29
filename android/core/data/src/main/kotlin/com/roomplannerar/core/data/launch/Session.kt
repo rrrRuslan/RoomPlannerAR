@@ -142,9 +142,16 @@ class FileFirstLaunchStore(
     }
 }
 
-/** Where the launch goes after the launch screens. Onboarding (task 4.6) plugs in here. */
+/** Where the launch goes after the launch screens. */
 sealed interface PostLaunchTarget {
     data object Home : PostLaunchTarget
+
+    data object Onboarding : PostLaunchTarget
+
+    /** The consent request comes first, [then] the rest. */
+    data class Consent(
+        val then: PostLaunchTarget,
+    ) : PostLaunchTarget
 }
 
 fun interface PostLaunchRouter {
