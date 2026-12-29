@@ -46,10 +46,15 @@ class OnboardingViewModel
             }
         }
 
-        /** "Skip", also the way on when the video's topic is gone. */
+        /** "Skip". */
         fun onSkipVideo() {
             val video = step.value as? OnboardingStep.Video ?: return
             flow.showOnboardingStep(OnboardingStep.Tips(video.topicId))
+        }
+
+        /** The topic is no longer in the guide: on to the tips, as if there had been no video. */
+        fun onVideoUnavailable() {
+            if (step.value is OnboardingStep.Video) flow.showOnboardingStep(OnboardingStep.Tips())
         }
 
         fun onVideoBack() {

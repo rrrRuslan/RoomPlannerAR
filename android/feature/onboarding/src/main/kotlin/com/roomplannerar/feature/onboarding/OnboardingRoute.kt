@@ -44,6 +44,7 @@ typealias IntroVideo =
         topicId: String,
         onSkip: () -> Unit,
         onBack: () -> Unit,
+        onUnavailable: () -> Unit,
     ) -> Unit
 
 /** The first-launch onboarding (`add-onboarding`). It ends by changing what the app shows. */
@@ -86,7 +87,8 @@ private fun OnboardingSteps(
             IntroScreen(onContinue = viewModel::onIntroContinue)
         }
         composable<VideoDestination> { entry ->
-            video(entry.toRoute<VideoDestination>().topicId, viewModel::onSkipVideo, viewModel::onVideoBack)
+            val topicId = entry.toRoute<VideoDestination>().topicId
+            video(topicId, viewModel::onSkipVideo, viewModel::onVideoBack, viewModel::onVideoUnavailable)
         }
         composable<TipsDestination> {
             BackHandler(onBack = viewModel::onTipsBack)

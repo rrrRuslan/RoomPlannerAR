@@ -67,6 +67,8 @@ internal fun VideoWindow(
     onAction: (PlayerAction) -> Unit,
     picture: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
+    /** False where there is no full screen, as in onboarding. */
+    fullScreen: Boolean = true,
 ) {
     val frame =
         modifier
@@ -87,7 +89,7 @@ internal fun VideoWindow(
                 picture(Modifier.matchParentSize())
                 TouchArea(title, video, onAction)
                 if (video.spinner) Spinner(video.hasFrame)
-                Controls(video, isLast, onAction)
+                Controls(video, fullScreen && (!video.ended || isLast), onAction)
             }
         }
     }
@@ -139,7 +141,7 @@ private fun BoxScope.Spinner(overFrame: Boolean) {
 @Composable
 private fun BoxScope.Controls(
     video: VideoUiState,
-    isLast: Boolean,
+    fullScreen: Boolean,
     onAction: (PlayerAction) -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -161,7 +163,7 @@ private fun BoxScope.Controls(
                 onAction(PlayerAction.TogglePlayback)
             }
             // At the end of a topic that is not the last one there is nothing to watch in full screen any more.
-            if (video.hasFrame && (!video.ended || isLast)) {
+            if (video.hasFrame && fullScreen) {
                 RoundButton(
                     R.drawable.ic_guide_fullscreen,
                     R.string.guide_full_screen,

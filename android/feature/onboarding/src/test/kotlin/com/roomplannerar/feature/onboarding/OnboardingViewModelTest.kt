@@ -55,6 +55,14 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun onboarding_firstLaunchIntroScreen_theVideoTopicIsGone() {
+        val viewModel = OnboardingTestEnv().viewModel()
+        viewModel.onIntroContinue()
+        viewModel.onVideoUnavailable()
+        assertEquals(OnboardingStep.Tips(), viewModel.step.value)
+    }
+
+    @Test
     fun onboarding_introVideoDuringOnboarding_androidBackOnTheIntroVideo() {
         val env = OnboardingTestEnv()
         val viewModel = env.viewModel()

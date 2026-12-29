@@ -37,7 +37,7 @@ class OnboardingRouteTest {
     private val content: @androidx.compose.runtime.Composable () -> Unit = {
         RoomPlannerTheme {
             OnboardingRoute(
-                video = { topicId, onSkip, onBack ->
+                video = { topicId, onSkip, onBack, _ ->
                     videoBack = onBack
                     androidx.activity.compose.BackHandler(onBack = onBack)
                     TextButton(onClick = onSkip) { Text("video $topicId") }
@@ -123,7 +123,7 @@ class OnboardingRouteTest {
         restoration.setContent {
             RoomPlannerTheme {
                 OnboardingRoute(
-                    video = { topicId, onSkip, _ -> TextButton(onClick = onSkip) { Text("video $topicId") } },
+                    video = { topicId, onSkip, _, _ -> TextButton(onClick = onSkip) { Text("video $topicId") } },
                     viewModel = model,
                 )
             }

@@ -26,13 +26,7 @@ internal fun PlayerRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val gone by viewModel.gone.collectAsStateWithLifecycle()
     LaunchedEffect(gone) { if (gone) onBack() }
-    // In the background, and on the way back to the menu, nothing plays.
-    LifecycleStartEffect(viewModel) {
-        viewModel.onForeground(true)
-        onStopOrDispose { viewModel.onForeground(false) }
-    }
-    val keep = rememberScreenReaderOn() || LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    LaunchedEffect(viewModel, keep) { viewModel.onKeepControls(keep) }
+    val keep = playerEffects(viewModel)
     val now = state
     if (now == null) {
         // Never a bare screen: "Back" is there while the topics are read.
@@ -40,7 +34,6 @@ internal fun PlayerRoute(
         return
     }
     LaunchedEffect(now.topic.id) { onTopic(now.topic.id) }
-    KeepScreenOn(now.video.playing)
     val exo = (viewModel.player as? Media3VideoPlayer)?.exo
     if (now.fullScreen) {
         val exit = { viewModel.onAction(PlayerAction.ExitFullScreen) }
@@ -53,6 +46,24 @@ internal fun PlayerRoute(
             modifier = Modifier.fillMaxSize().guideInsets(),
         )
     }
+}
+
+/**
+ * What every screen with a video does: nothing plays out of sight, the controls stay with a screen reader, a switch
+ * or a keyboard, the screen stays on while the video plays. Returns whether the controls are kept.
+ */
+@Composable
+internal fun playerEffects(viewModel: PlayerViewModel): Boolean {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // In the background, and on the way off the screen, nothing plays.
+    LifecycleStartEffect(viewModel) {
+        viewModel.onForeground(true)
+        onStopOrDispose { viewModel.onForeground(false) }
+    }
+    val keep = rememberScreenReaderOn() || LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    LaunchedEffect(viewModel, keep) { viewModel.onKeepControls(keep) }
+    KeepScreenOn(state?.video?.playing == true)
+    return keep
 }
 
 /**

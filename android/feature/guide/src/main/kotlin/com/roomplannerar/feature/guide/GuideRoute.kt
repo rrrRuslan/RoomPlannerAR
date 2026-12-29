@@ -37,6 +37,8 @@ internal data object MenuDestination
 @Serializable
 internal data class PlayerDestination(
     val topicId: String,
+    /** The name of the property is [SINGLE_TOPIC_ARG]. */
+    val singleTopic: Boolean = false,
 )
 
 /** The user guide: the menu, then the player of a section. [onClose] is "Back" from the menu. */
