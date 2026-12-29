@@ -5,6 +5,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/launch/domain/later_record.dart';
 import 'package:room_planner_ar/app/router.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_controller.dart';
+import 'package:room_planner_ar/features/consent/domain/consent.dart';
+import 'package:room_planner_ar/features/consent/presentation/consent_controller.dart';
+import 'package:room_planner_ar/features/onboarding/data/onboarding_mark.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/features/launch/data/launch_providers.dart';
 import 'package:room_planner_ar/features/launch/data/update_platform.dart';
@@ -15,14 +18,23 @@ import 'package:room_planner_ar/features/launch/presentation/launch_loader.dart'
 
 part 'launch_flow.g.dart';
 
-/// Where the app goes when the launch is over.
-///
-/// Seam for `Launch routing` and `Onboarding is shown until completed`
-/// (task 5.5, not part of this change set yet): the onboarding slice overrides
-/// this with "onboarding if not completed, else main". Until then the main
-/// screen always opens.
+/// Where the app goes when the launch is over (spec app-launch, "Launch
+/// routing"): the consent request while there is no saved answer, then as
+/// [routeAfterConsent] says.
 @Riverpod(keepAlive: true)
-String launchNextRoute(Ref ref) => AppRoutes.gallery;
+Future<String> Function() launchNextRoute(Ref ref) => () async {
+  final consent = await ref.read(consentProvider.future);
+  if (consent == ConsentDecision.unanswered) return AppRoutes.consent;
+  return ref.read(routeAfterConsentProvider)();
+};
+
+/// The onboarding until it is completed, then the main screen. A mark that
+/// cannot be read is not there.
+@Riverpod(keepAlive: true)
+Future<String> Function() routeAfterConsent(Ref ref) =>
+    () async => await ref.read(onboardingMarkProvider).isSet()
+    ? AppRoutes.gallery
+    : AppRoutes.onboarding;
 
 /// The launch sequence: splash, loading and the hand-over to the app.
 @Riverpod(keepAlive: true)
@@ -39,6 +51,8 @@ class LaunchFlow extends _$LaunchFlow {
     _begun = true;
     ref.read(bannerSuppressionProvider.notifier).suppress();
     unawaited(ref.read(launchLoaderProvider.notifier).start());
+    // Read next to the splash: with a saved consent the collection starts now.
+    unawaited(ref.read(consentProvider.future));
     var firstLaunch = true;
     LaterRecord? later;
     try {

@@ -10,11 +10,14 @@ import 'package:room_planner_ar/app/router.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
 import 'package:room_planner_ar/core/platform/app_minimizer.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
+import 'package:room_planner_ar/core/storage/local_flag.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/core/ui/app_theme.dart';
 import 'package:room_planner_ar/features/launch/data/update_platform.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_overlay.dart';
+import 'package:room_planner_ar/features/consent/data/consent_store.dart';
 import 'package:room_planner_ar/features/launch/data/launch_cache.dart';
+import 'package:room_planner_ar/features/onboarding/data/onboarding_mark.dart';
 import 'package:room_planner_ar/features/launch/data/launch_prefs.dart';
 import 'package:room_planner_ar/features/launch/data/launch_providers.dart';
 import 'package:room_planner_ar/features/launch/data/launch_remote.dart';
@@ -24,6 +27,8 @@ import 'package:room_planner_ar/features/launch/presentation/update_gate.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 import 'fake_connectivity.dart';
+import 'fake_consent.dart';
+import 'fake_flag.dart';
 import 'launch_fixtures.dart';
 
 /// Records opened store links; [canOpen] decides which succeed.
@@ -73,7 +78,11 @@ class LaunchApp {
     this.appStoreId = '1234567890',
     this.themeMode = ThemeMode.light,
     this.extraOverrides = const [],
-  }) : source = FakeConnectivitySource(online: online),
+    MemoryConsentStore? consent,
+    MemoryFlag? onboarding,
+  }) : consent = consent ?? MemoryConsentStore.answered(),
+       onboarding = onboarding ?? MemoryFlag(value: true),
+       source = FakeConnectivitySource(online: online),
        prefs = prefs ?? MemoryLaunchPrefs(),
        cache = cache ?? MemoryLaunchCache(),
        remote = remote ?? FakeLaunchRemote();
@@ -89,6 +98,10 @@ class LaunchApp {
   final launcher = FakeStoreLauncher();
   final ThemeMode themeMode;
   final List<Override> extraOverrides;
+
+  /// Answered and completed unless a test says otherwise.
+  final MemoryConsentStore consent;
+  final MemoryFlag onboarding;
   final minimizer = FakeMinimizer();
   Duration elapsed = Duration.zero;
   int mainTaps = 0;
@@ -141,6 +154,8 @@ class LaunchApp {
           launchPrefsProvider.overrideWith((ref) async => prefs as LaunchPrefs),
           launchRemoteProvider.overrideWithValue(remote as LaunchRemote),
           monotonicClockProvider.overrideWithValue(() => elapsed),
+          consentStoreProvider.overrideWithValue(consent),
+          onboardingMarkProvider.overrideWithValue(onboarding),
           appMinimizerProvider.overrideWithValue(minimizer),
           splashCompositionProvider.overrideWith((ref) async => composition),
           installedVersionProvider.overrideWith(
@@ -191,16 +206,29 @@ void phoneSurface(
 
 /// Fakes for tests that start the real `RoomPlannerApp` (which opens on the
 /// launch route): no files, no network, no animation file.
-List<Override> hermeticLaunchOverrides() => [
+List<Override> hermeticLaunchOverrides({
+  MemoryConsentStore? consent,
+  LocalFlag? onboarding,
+  MemoryLaunchCache? cache,
+  FakeLaunchRemote? remote,
+}) => [
   launchCacheProvider.overrideWith(
-    (ref) async => MemoryLaunchCache() as LaunchCache,
+    (ref) async => (cache ?? MemoryLaunchCache()) as LaunchCache,
   ),
   launchPrefsProvider.overrideWith(
     (ref) async => MemoryLaunchPrefs(firstLaunchDone: true) as LaunchPrefs,
   ),
-  launchRemoteProvider.overrideWithValue(FakeLaunchRemote() as LaunchRemote),
+  launchRemoteProvider.overrideWithValue(
+    (remote ?? FakeLaunchRemote()) as LaunchRemote,
+  ),
   splashCompositionProvider.overrideWith((ref) async => null),
   installedVersionProvider.overrideWith((ref) async => '1.0.0'),
+  consentStoreProvider.overrideWithValue(
+    consent ?? MemoryConsentStore.answered(),
+  ),
+  onboardingMarkProvider.overrideWithValue(
+    onboarding ?? MemoryFlag(value: true),
+  ),
 ];
 
 /// Repeat launch with the fallback splash: a tap skips it, then a few frames

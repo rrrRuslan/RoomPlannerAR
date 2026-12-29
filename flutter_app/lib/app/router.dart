@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
+import 'package:room_planner_ar/app/crossfade_page.dart';
+import 'package:room_planner_ar/features/consent/presentation/consent_screen.dart';
+import 'package:room_planner_ar/features/launch/presentation/launch_flow.dart';
+import 'package:room_planner_ar/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_debug_screen.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
@@ -16,6 +20,8 @@ part 'router.g.dart';
 abstract final class AppRoutes {
   static const launch = '/launch';
   static const gallery = '/';
+  static const consent = '/consent';
+  static const onboarding = '/onboarding';
   static const comingSoon = '/coming-soon';
   static const arDesign = '/ar/design';
   static const guide = '/guide';
@@ -42,21 +48,43 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const LaunchScreen(),
       ),
       GoRoute(
+        path: AppRoutes.consent,
+        pageBuilder: (context, state) => CrossfadePage<void>(
+          key: state.pageKey,
+          child: ConsentScreen(
+            onDone: () async {
+              final next = await ref.read(routeAfterConsentProvider)();
+              if (context.mounted) context.go(next);
+            },
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        pageBuilder: (context, state) => CrossfadePage<void>(
+          key: state.pageKey,
+          child: OnboardingScreen(onDone: () => context.go(AppRoutes.gallery)),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.gallery,
-        builder: (context, state) => ArEntryHost(
-          // Room scanning comes later, its action still opens the stub.
-          onOpenAr: (kind) => context.push<void>(switch (kind) {
-            GalleryItemKind.design => AppRoutes.arDesign,
-            GalleryItemKind.scan => AppRoutes.comingSoon,
-          }),
-          builder: (context, creating, create) => GalleryScreen(
-            onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
-            onOpenGuide: () => context.push(AppRoutes.guide),
-            onCreate: create,
-            creating: creating,
-            onOpenDebugCatalog: debug
-                ? () => context.push(AppRoutes.debugCatalog)
-                : null,
+        pageBuilder: (context, state) => CrossfadePage<void>(
+          key: state.pageKey,
+          child: ArEntryHost(
+            // Room scanning comes later, its action still opens the stub.
+            onOpenAr: (kind) => context.push<void>(switch (kind) {
+              GalleryItemKind.design => AppRoutes.arDesign,
+              GalleryItemKind.scan => AppRoutes.comingSoon,
+            }),
+            builder: (context, creating, create) => GalleryScreen(
+              onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
+              onOpenGuide: () => context.push(AppRoutes.guide),
+              onCreate: create,
+              creating: creating,
+              onOpenDebugCatalog: debug
+                  ? () => context.push(AppRoutes.debugCatalog)
+                  : null,
+            ),
           ),
         ),
       ),
