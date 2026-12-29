@@ -647,6 +647,56 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get catalogDebugStands => pseudo(super.catalogDebugStands);
   @override
   String get catalogDebugMissing => pseudo(super.catalogDebugMissing);
+  @override
+  String get consentTitle => pseudo(super.consentTitle);
+  @override
+  String get consentCollected => pseudo(super.consentCollected);
+  @override
+  String get consentNotCollected => pseudo(super.consentNotCollected);
+  @override
+  String get consentChangeLater => pseudo(super.consentChangeLater);
+  @override
+  String get consentAllow => pseudo(super.consentAllow);
+  @override
+  String get consentDeny => pseudo(super.consentDeny);
+  @override
+  String get consentSaveFailedTitle => pseudo(super.consentSaveFailedTitle);
+  @override
+  String get consentSaveFailedMessage => pseudo(super.consentSaveFailedMessage);
+  @override
+  String get consentSaveFailedAction => pseudo(super.consentSaveFailedAction);
+  @override
+  String get introTitle => pseudo(super.introTitle);
+  @override
+  String get introPointPlace => pseudo(super.introPointPlace);
+  @override
+  String get introPointBrowse => pseudo(super.introPointBrowse);
+  @override
+  String get introPointSave => pseudo(super.introPointSave);
+  @override
+  String get onboardingContinue => pseudo(super.onboardingContinue);
+  @override
+  String get onboardingSkip => pseudo(super.onboardingSkip);
+  @override
+  String get tipsTitle => pseudo(super.tipsTitle);
+  @override
+  String get tipsLight => pseudo(super.tipsLight);
+  @override
+  String get tipsObstacles => pseudo(super.tipsObstacles);
+  @override
+  String get privacyTitle => pseudo(super.privacyTitle);
+  @override
+  String get privacySwitch => pseudo(super.privacySwitch);
+  @override
+  String get privacyCollected => pseudo(super.privacyCollected);
+  @override
+  String get privacyNotCollected => pseudo(super.privacyNotCollected);
+  @override
+  String get privacyOffNote => pseudo(super.privacyOffNote);
+  @override
+  String get privacySaveFailedOn => pseudo(super.privacySaveFailedOn);
+  @override
+  String get privacySaveFailedOff => pseudo(super.privacySaveFailedOff);
 }
 
 class PseudoLocalizationsDelegate
