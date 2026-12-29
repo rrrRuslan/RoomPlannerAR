@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "enums": {
+    "client_stack": ["native", "flutter"],
+    "measurement_system": ["metric", "imperial"],
+    "screen_name": [
+      "splash",
+      "onboarding",
+      "gallery",
+      "user_guide",
+      "user_guide_video",
+      "privacy_settings",
+      "room_scan",
+      "floor_plan",
+      "ar_session_setup",
+      "ar_session_restore",
+      "ar_editor",
+      "model_catalog",
+      "model_category",
+      "model_filter",
+      "video_preview"
+    ],
+    "dialog_type": [
+      "save_scan",
+      "save_design",
+      "discard_changes",
+      "discard_scan",
+      "delete_item",
+      "delete_all",
+      "permission_required",
+      "update_optional",
+      "update_required",
+      "lower_accuracy_warning",
+      "alignment_mismatch"
+    ],
+    "dialog_action": ["confirm", "cancel", "dismiss"],
+    "error_code": [
+      "network_unavailable",
+      "timeout",
+      "server_error",
+      "not_found",
+      "storage_full",
+      "permission_denied",
+      "file_corrupted",
+      "unsupported_device",
+      "tracking_lost",
+      "ar_services_unavailable",
+      "camera_unavailable",
+      "scan_processing_failed",
+      "scan_interrupted",
+      "ar_session_runtime_failed",
+      "recording_unavailable",
+      "unknown"
+    ],
+    "guide_section": ["designs", "scans"],
+    "guide_source": ["onboarding", "guide"],
+    "gallery_tab": ["designs", "scans"],
+    "delete_scope": ["selected", "all"],
+    "scan_mode": ["automatic", "guided"],
+    "export_format": ["pdf"],
+    "design_source": ["blank", "scan"],
+    "ar_session_mode": ["new", "restore"],
+    "ar_session_stage": [
+      "starting",
+      "start_position",
+      "surroundings_scan",
+      "restore_position",
+      "plan_alignment"
+    ],
+    "plan_alignment_mode": ["new", "restore", "realign"],
+    "design_save_mode": ["new", "overwrite", "copy"],
+    "ar_tracking_hint": [
+      "find_position",
+      "slow_down",
+      "tracking_lost",
+      "restore_tracking",
+      "low_light",
+      "low_features",
+      "off_grid"
+    ],
+    "recording_stop_reason": ["user", "duration_limit", "interrupted", "storage_full"],
+    "permission": ["camera", "photo_library"],
+    "permission_result": ["granted", "denied", "permanently_denied", "restricted"]
+  },
+  "valueClients": {
+    "scan_mode": {
+      "automatic": ["flutterIos"],
+      "guided": ["androidNative", "flutterAndroid"]
+    }
+  },
+  "userProperties": {
+    "client_stack": { "enum": "client_stack" },
+    "measurement_system": { "enum": "measurement_system" },
+    "ar_supported": { "type": "bool", "optional": true },
+    "scan_supported": { "type": "bool", "optional": true }
+  },
+  "events": [
+    {
+      "name": "screen_view",
+      "params": {
+        "screen_name": { "enum": "screen_name" }
+      }
+    },
+    {
+      "name": "dialog_shown",
+      "params": {
+        "dialog_type": { "enum": "dialog_type" }
+      }
+    },
+    {
+      "name": "dialog_action",
+      "params": {
+        "dialog_type": { "enum": "dialog_type" },
+        "action": { "enum": "dialog_action" }
+      }
+    },
+    {
+      "name": "onboarding_completed",
+      "params": {}
+    },
+    {
+      "name": "guide_video_opened",
+      "params": {
+        "guide_item_id": { "type": "uuid" },
+        "section": { "enum": "guide_section" },
+        "source": { "enum": "guide_source" }
+      }
+    },
+    {
+      "name": "guide_video_failed",
+      "params": {
+        "guide_item_id": { "type": "uuid" },
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "gallery_tab_selected",
+      "params": {
+        "tab": { "enum": "gallery_tab" }
+      }
+    },
+    {
+      "name": "gallery_search_performed",
+      "params": {
+        "tab": { "enum": "gallery_tab" },
+        "has_results": { "type": "bool" }
+      }
+    },
+    {
+      "name": "gallery_items_deleted",
+      "params": {
+        "tab": { "enum": "gallery_tab" },
+        "count": { "type": "int" },
+        "scope": { "enum": "delete_scope" }
+      }
+    },
+    {
+      "name": "design_opened",
+      "params": {
+        "linked_to_scan": { "type": "bool" }
+      }
+    },
+    {
+      "name": "design_open_failed",
+      "params": {
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "scan_opened",
+      "params": {}
+    },
+    {
+      "name": "scan_open_failed",
+      "params": {
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "scan_started",
+      "params": {
+        "scan_mode": { "enum": "scan_mode" }
+      }
+    },
+    {
+      "name": "scan_completed",
+      "params": {
+        "scan_mode": { "enum": "scan_mode" },
+        "duration_sec": { "type": "int" },
+        "wall_count": { "type": "int" },
+        "door_count": { "type": "int" },
+        "window_count": { "type": "int" }
+      }
+    },
+    {
+      "name": "scan_cancelled",
+      "params": {
+        "scan_mode": { "enum": "scan_mode" },
+        "duration_sec": { "type": "int" }
+      }
+    },
+    {
+      "name": "scan_failed",
+      "params": {
+        "scan_mode": { "enum": "scan_mode" },
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "scan_saved",
+      "params": {
+        "scan_mode": { "enum": "scan_mode" }
+      }
+    },
+    {
+      "name": "scan_save_failed",
+      "params": {
+        "scan_mode": { "enum": "scan_mode" },
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "floor_plan_export_completed",
+      "params": {
+        "format": { "enum": "export_format" }
+      }
+    },
+    {
+      "name": "floor_plan_export_failed",
+      "params": {
+        "format": { "enum": "export_format" },
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "design_create_started",
+      "params": {
+        "source": { "enum": "design_source" }
+      }
+    },
+    {
+      "name": "ar_session_ready",
+      "params": {
+        "mode": { "enum": "ar_session_mode" },
+        "duration_sec": { "type": "int" }
+      }
+    },
+    {
+      "name": "ar_session_failed",
+      "params": {
+        "mode": { "enum": "ar_session_mode" },
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "ar_session_cancelled",
+      "params": {
+        "mode": { "enum": "ar_session_mode" },
+        "stage": { "enum": "ar_session_stage" }
+      }
+    },
+    {
+      "name": "plan_alignment_completed",
+      "params": {
+        "mode": { "enum": "plan_alignment_mode" },
+        "corner_count": { "type": "int", "values": [2, 3] },
+        "within_tolerance": { "type": "bool" }
+      }
+    },
+    {
+      "name": "design_saved",
+      "params": {
+        "model_count": { "type": "int" },
+        "linked_to_scan": { "type": "bool" },
+        "save_mode": { "enum": "design_save_mode" }
+      }
+    },
+    {
+      "name": "design_save_failed",
+      "params": {
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "design_discarded",
+      "params": {
+        "model_count": { "type": "int" }
+      }
+    },
+    {
+      "name": "ar_tracking_hint_shown",
+      "params": {
+        "hint": { "enum": "ar_tracking_hint" }
+      }
+    },
+    {
+      "name": "catalog_category_opened",
+      "params": {
+        "category_id": { "type": "uuid" }
+      }
+    },
+    {
+      "name": "catalog_filter_applied",
+      "params": {
+        "category_id": { "type": "uuid" },
+        "tag_count": { "type": "int" }
+      }
+    },
+    {
+      "name": "catalog_model_selected",
+      "params": {
+        "model_id": { "type": "uuid" },
+        "category_id": { "type": "uuid" }
+      }
+    },
+    {
+      "name": "catalog_load_failed",
+      "params": {
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "model_download_failed",
+      "params": {
+        "model_id": { "type": "uuid" },
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "model_placed",
+      "params": {
+        "model_id": { "type": "uuid" },
+        "category_id": { "type": "uuid" }
+      }
+    },
+    {
+      "name": "model_replaced",
+      "params": {
+        "model_id": { "type": "uuid" }
+      }
+    },
+    {
+      "name": "model_deleted",
+      "params": {
+        "model_id": { "type": "uuid" }
+      }
+    },
+    {
+      "name": "model_placement_cancelled",
+      "params": {
+        "model_id": { "type": "uuid" }
+      }
+    },
+    {
+      "name": "screenshot_taken",
+      "params": {}
+    },
+    {
+      "name": "screenshot_failed",
+      "params": {
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "video_recording_started",
+      "params": {}
+    },
+    {
+      "name": "video_recording_failed",
+      "params": {
+        "error_code": {
+          "enum": "error_code",
+          "values": ["storage_full", "recording_unavailable", "unknown"]
+        }
+      }
+    },
+    {
+      "name": "video_recording_stopped",
+      "params": {
+        "duration_sec": { "type": "int" },
+        "reason": { "enum": "recording_stop_reason" }
+      }
+    },
+    {
+      "name": "video_saved",
+      "params": {}
+    },
+    {
+      "name": "video_save_failed",
+      "params": {
+        "error_code": { "enum": "error_code" }
+      }
+    },
+    {
+      "name": "video_shared",
+      "params": {}
+    },
+    {
+      "name": "permission_requested",
+      "params": {
+        "permission": { "enum": "permission" }
+      }
+    },
+    {
+      "name": "permission_result",
+      "params": {
+        "permission": { "enum": "permission" },
+        "result": { "enum": "permission_result" }
+      }
+    },
+    {
+      "name": "permission_settings_opened",
+      "params": {
+        "permission": { "enum": "permission" }
+      }
+    },
+    {
+      "name": "connection_lost",
+      "params": {
+        "screen_name": { "enum": "screen_name" }
+      }
+    },
+    {
+      "name": "connection_restored",
+      "params": {
+        "offline_duration_sec": { "type": "int" }
+      }
+    },
+    {
+      "name": "offline_state_shown",
+      "params": {
+        "screen_name": { "enum": "screen_name" }
+      }
+    },
+    {
+      "name": "offline_content_reloaded",
+      "params": {
+        "screen_name": { "enum": "screen_name" }
+      }
+    },
+    {
+      "name": "review_prompt_requested",
+      "clients": ["androidNative", "flutterIos"],
+      "params": {}
+    }
+  ]
+}
