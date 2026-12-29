@@ -67,6 +67,8 @@ class OnboardingApp {
       height: height,
     );
     minimized = () => minimizer.calls;
+    // A step that has just come takes no touches yet.
+    await wait(tester);
   }
 
   /// Past the fade between two steps.

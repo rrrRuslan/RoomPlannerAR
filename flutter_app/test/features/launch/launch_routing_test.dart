@@ -286,6 +286,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('the second tap of a double tap does nothing', () {
+    Future<void> doubleTap(WidgetTester tester, String label) async {
+      final at = tester.getCenter(find.text(label).last);
+      await tester.tapAt(at);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(at);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('${routing}_doubleTapOnTheAnswerDoesNotPassTheIntro', (
+      tester,
+    ) async {
+      final app = _App();
+      await app.start(tester);
+
+      await doubleTap(tester, "Don't allow");
+
+      expect(find.byType(IntroStep), findsOneWidget);
+      expect(app.consent.written, hasLength(1));
+    });
+
+    testWidgets('${routing}_doubleTapOnLaunchContinueAnswersNothing', (
+      tester,
+    ) async {
+      final app = _App(online: false);
+      await app.start(tester);
+      // Where the refusal will be.
+      final probe = _App();
+      await probe.start(tester);
+      final deny = tester.getCenter(find.text("Don't allow"));
+      await tester.pumpWidget(const SizedBox());
+      await app.start(tester);
+
+      await tester.tap(find.text('Continue'));
+      for (
+        var i = 0;
+        i < 12 && find.byType(ConsentScreen).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(find.byType(ConsentScreen), findsOneWidget);
+      await tester.tapAt(deny);
+      await app.wait(tester);
+
+      expect(find.byType(ConsentScreen), findsOneWidget);
+      expect(app.consent.written, isEmpty);
+    });
+  });
+
   group('a forced update from the refresh covers the step', () {
     _App cached() => _App(
       online: false,

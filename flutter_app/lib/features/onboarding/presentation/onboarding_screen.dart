@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/app_minimizer.dart';
+import 'package:room_planner_ar/core/ui/entry_guard.dart';
 import 'package:room_planner_ar/features/guide/domain/guide.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_playback.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_player_args.dart';
@@ -90,16 +91,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
         child: KeyedSubtree(
           key: ValueKey(state.runtimeType),
-          child: switch (state) {
-            OnboardingIntro() => IntroStep(onContinue: controller.leaveIntro),
-            OnboardingVideo(:final topic) => IntroVideoStep(
-              args: _args(topic),
-              onSkip: _skip,
-            ),
-            OnboardingTips() => TipsStep(
-              onContinue: () => unawaited(_finish()),
-            ),
-          },
+          child: EntryGuard(
+            child: switch (state) {
+              OnboardingIntro() => IntroStep(onContinue: controller.leaveIntro),
+              OnboardingVideo(:final topic) => IntroVideoStep(
+                args: _args(topic),
+                onSkip: _skip,
+              ),
+              OnboardingTips() => TipsStep(
+                onContinue: () => unawaited(_finish()),
+              ),
+            },
+          ),
         ),
       ),
     );

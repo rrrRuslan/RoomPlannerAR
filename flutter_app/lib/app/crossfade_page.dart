@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/ui/entry_guard.dart';
 
 /// A page of the first launch and the main screen after it: it fades in
 /// (`onboarding-and-consent.md`, 7); how it is covered stays the platform's.
@@ -17,7 +18,7 @@ class _CrossfadeRoute<T> extends PageRoute<T>
 
   @override
   Widget buildContent(BuildContext context) =>
-      (settings as CrossfadePage<T>).child;
+      EntryGuard(child: (settings as CrossfadePage<T>).child);
 
   @override
   bool get maintainState => true;

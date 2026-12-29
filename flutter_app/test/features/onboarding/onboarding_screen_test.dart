@@ -1,3 +1,6 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +30,71 @@ Future<void> toTips(WidgetTester tester, OnboardingApp app) async {
 }
 
 void main() {
+  for (final still in [false, true]) {
+    final motion = still ? '_reducedMotion' : '';
+    Future<OnboardingApp> start(WidgetTester tester) async {
+      if (still) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      final app = OnboardingApp();
+      await app.pump(tester);
+      await app.wait(tester);
+      return app;
+    }
+
+    /// The second tap of a double tap, on the step that has just come.
+    Future<void> doubleTap(WidgetTester tester, String label) async {
+      final at = tester.getCenter(find.text(label));
+      await tester.tapAt(at);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tapAt(at);
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    }
+
+    testWidgets('${intro}_doubleTapDoesNotSkipTheVideo$motion', (tester) async {
+      final app = await start(tester);
+
+      await doubleTap(tester, 'Continue');
+
+      expect(find.byType(IntroVideoStep), findsOneWidget);
+      expect(app.done, 0);
+    });
+
+    testWidgets('${video}_doubleTapOnSkipDoesNotCompleteOnboarding$motion', (
+      tester,
+    ) async {
+      final app = await start(tester);
+      await toVideo(tester, app);
+
+      await doubleTap(tester, 'Skip');
+
+      expect(find.byType(TipsStep), findsOneWidget);
+      expect(app.done, 0);
+      expect(await app.mark.isSet(), isFalse);
+    });
+  }
+
+  testWidgets('${intro}_aNewStepIsNotBlockedForAScreenReader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final app = OnboardingApp();
+    await app.pump(tester);
+    await app.wait(tester);
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final skip = tester.getSemantics(find.text('Skip'));
+    expect(skip.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(skip.getSemanticsData().flagsCollection.isEnabled, Tristate.isTrue);
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
   testWidgets('${intro}_introIsTheFirstOnboardingStep', (tester) async {
     final app = OnboardingApp();
     await app.pump(tester);
