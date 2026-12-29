@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,11 +116,14 @@ private fun Menu(
     focusTopic: String?,
     onFocused: () -> Unit,
 ) {
-    val list = rememberLazyListState()
+    val content = state is GuideUiState.Content
+    // The content has a position of its own, which starts at the top: the list would otherwise keep in view the row
+    // that was first before the content, "Privacy".
+    val list = key(content) { rememberLazyListState() }
     val focus = remember { FocusRequester() }
     // Only with a screen reader or a switch: for a touch user a focused row would be a highlight out of nowhere.
     val target = focusTopic.takeIf { rememberScreenReaderOn() }
-    LaunchedEffect(target) {
+    LaunchedEffect(target, content) {
         if (target == null) return@LaunchedEffect
         val index = state.itemIndexOf(target)
         if (index >= 0) {
@@ -133,7 +137,6 @@ private fun Menu(
     }
     var titleHeight by remember { mutableIntStateOf(0) }
     var rowHeight by remember { mutableIntStateOf(0) }
-    val content = state is GuideUiState.Content
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // What the section and the gaps around it leave of the screen.
         val section = with(LocalDensity.current) { (titleHeight + rowHeight).toDp() }

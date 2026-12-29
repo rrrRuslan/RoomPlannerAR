@@ -6,17 +6,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import com.roomplannerar.core.data.guide.GuideSection
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.After
@@ -72,6 +76,57 @@ class GuidePrivacyTest {
             row().assertIsDisplayed().assertHasClickAction().performClick()
         }
         assertEquals(List(states.size) { GuideAction.OpenPrivacy }, actions)
+    }
+
+    private val sevenTopics =
+        GuideUiState.Content(
+            persistentListOf(
+                SectionUi(
+                    GuideSection.Designs,
+                    persistentListOf(
+                        *(1..7).map { TopicUi("$it", "Topic number $it") }.toTypedArray(),
+                    ),
+                ),
+            ),
+        )
+
+    private fun opensAtTheTopAfter(before: GuideUiState) {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        var state by mutableStateOf(before)
+        composeRule.setContent { RoomPlannerTheme { GuideScreen(state, {}) } }
+        composeRule.waitForIdle()
+        state = sevenTopics
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Designs").assertIsDisplayed()
+        composeRule.onNodeWithText("Topic number 1").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun userGuide_guideMenuSections_theMenuOpensAtTheTopWhenTheContentArrives() =
+        opensAtTheTopAfter(GuideUiState.Starting)
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun userGuide_guideMenuStates_theContentAfterLoadingOpensAtTheTop() = opensAtTheTopAfter(GuideUiState.Loading)
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun userGuide_guideMenuStates_theContentAfterOfflineOpensAtTheTop() = opensAtTheTopAfter(GuideUiState.Offline())
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun userGuide_guideMenuStates_theContentAfterAnErrorOpensAtTheTop() = opensAtTheTopAfter(GuideUiState.Error)
+
+    @Test
+    fun userGuide_guideMenuStates_theFocusStaysOnPrivacyWhenTheContentArrives() {
+        var state by mutableStateOf<GuideUiState>(GuideUiState.Offline())
+        composeRule.setContent { RoomPlannerTheme { GuideScreen(state, {}) } }
+        row().performSemanticsAction(SemanticsActions.RequestFocus)
+        row().assertIsFocused()
+        state = sevenTopics
+        composeRule.waitForIdle()
+        row().assertIsFocused()
     }
 
     @Test
