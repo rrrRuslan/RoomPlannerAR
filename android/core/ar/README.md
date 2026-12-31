@@ -12,7 +12,7 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 | `session` | `ArSessionFactory.open()` → `ArSession`: стан як `StateFlow`, команди, знімок стартового виду |
 | `view` | `ArSessionView`: камера й сітка сканування для Compose; типи ARCore й SceneView з модуля не виходять |
 | `modelfile` | `ModelFileChecker.check(file)` → `ModelFileCheck`: чи відкривається завантажений GLB як 3D-модель (`model-catalog`) |
-| `model` | `RoomModel`: тимчасова модель плану, метри, координати відносно площини підлоги |
+| `model` | `RoomModel` за `contracts/room-model.schema.json` v1; `RoomModelJson` читає й пише файл |
 | `di` | Hilt-привʼязки |
 
 ## Профіль можливостей
@@ -121,9 +121,14 @@ session.scan()                                            // Instruction
 session.emit(SceneSetupState.Scanning(progressPercent = 25), ArTracking.INSUFFICIENT_LIGHT)
 ```
 
+## Модель кімнати (`RoomModel`)
+
+- Конструктори перевіряють схему й правила з `contracts/room-model/README.md`, інакше `IllegalArgumentException`. Тож кожен екземпляр можна зберегти.
+- `RoomModelJson.write(model)` дає байти файлу, `read(input)` читає не більше 1 МіБ і до розбору. `RoomModelException` — файл пошкоджено, завеликий або новішої версії: скан не відкривай, файл не чіпай. Інший `IOException` — файл не читається.
+- Назви, дати й мініатюри скану тут немає: їх тримає сховище. Виклики — не на головному потоці.
+
 ## Решта
 
-- `RoomModel` тимчасова: її замінить модель за `contracts/room-model.schema.json` (KAN-51, `TODO(KAN-51)` у коді). Модель нейтральна до ADR-006.
 - Вібрацію SceneView (`SceneViewHaptic`, `ARHapticFeedback`) не використовуй: дозвіл `VIBRATE` прибрано.
 - Відповідність причин трекінгу й винятків ARCore нашим значенням уже є в `session/ArCoreMapping.kt`.
 - `DeviceCapabilityChecker` — `fun interface`, у тестах вистачає лямбди.
