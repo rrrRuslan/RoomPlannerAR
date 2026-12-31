@@ -28,6 +28,9 @@ import kotlin.time.TimeSource
 /** The argument of the player destination. */
 internal const val TOPIC_ID_ARG = "topicId"
 
+/** Set for the intro video of onboarding: the player then holds its topic alone, with nothing to go on to. */
+internal const val SINGLE_TOPIC_ARG = "singleTopic"
+
 private val StartDelay = 2.seconds
 private val ControlsTime = 2.seconds
 private val AdvanceDelay = 2.seconds
@@ -93,7 +96,8 @@ class PlayerViewModel
                     goneState.value = true
                     return@launch
                 }
-                videos = content.topics.filter { it.section == section }
+                val single = savedState.get<Boolean>(SINGLE_TOPIC_ARG) == true
+                videos = content.topics.filter { if (single) it.id == id else it.section == section }
                 val index = videos.indexOfFirst { it.id == id }
                 val topics = videos.map { TopicUi(it.id, it.title, it.iconUrl) }.toImmutableList()
                 state.value = PlayerUiState(section, topics, index)
@@ -120,6 +124,12 @@ class PlayerViewModel
 
                 PlayerAction.Retry -> retry(now.video)
             }
+        }
+
+        /** The screen is being left: nothing starts or goes on playing while it fades away. */
+        fun stop() {
+            cancelTimers()
+            player.pause()
         }
 
         fun onForeground(visible: Boolean) {

@@ -18,4 +18,7 @@
   <string name="guide_video_paused">Paused</string>
   <string name="guide_video_ended">Finished</string>
   <string name="guide_topic_announcement">%1$s, %2$d of %3$d</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="guide_section_privacy">Privacy</string>
+    <string name="guide_privacy_row">Privacy</string>
 </resources>

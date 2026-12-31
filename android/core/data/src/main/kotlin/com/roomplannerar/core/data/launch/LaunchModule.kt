@@ -76,7 +76,6 @@ object LaunchModule {
                 }
         }
 
-    /** Until onboarding exists (task 4.6) every launch goes home. */
     @Provides
-    fun providePostLaunchRouter(): PostLaunchRouter = PostLaunchRouter { PostLaunchTarget.Home }
+    fun providePostLaunchRouter(router: DefaultPostLaunchRouter): PostLaunchRouter = router
 }

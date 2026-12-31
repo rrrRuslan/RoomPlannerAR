@@ -53,6 +53,8 @@ class LaunchViewModelTest {
     private val opened = mutableListOf<String>()
     private var storeWorks = true
     private var firstDone = false
+    private var routed = 0
+    private var nextTarget: PostLaunchTarget = PostLaunchTarget.Home
     private var later: LaterRecord? = null
     private var installedVersion: AppVersion? = AppVersion(1, 0, 0)
 
@@ -82,7 +84,10 @@ class LaunchViewModelTest {
             object : InstalledVersion {
                 override val version = installedVersion
             },
-            { PostLaunchTarget.Home },
+            {
+                routed++
+                nextTarget
+            },
             retry,
             banner,
             { url ->
@@ -268,6 +273,31 @@ class LaunchViewModelTest {
         vm.onAction(LaunchAction.Update)
         assertEquals(listOf(StoreLinks.MARKET), opened) // the first working default page
     }
+
+    @Test
+    fun appLaunch_launchRouting_forcedUpdatePrecedesOnboarding() {
+        nextTarget = PostLaunchTarget.Consent(PostLaunchTarget.Onboarding)
+        val vm = viewModel()
+        snapshot.value = loaded(androidNative(min = "2.0.0"))
+        attemptActive.value = false
+        finishSplash(vm)
+        assertEquals(LaunchUiState.ForcedUpdate, vm.uiState.value)
+        assertEquals(0, routed) // neither consent nor onboarding is chosen
+    }
+
+    @Test
+    fun appLaunch_launchRouting_firstLaunchWithoutCatalogContinuesToOnboarding() =
+        runTest {
+            nextTarget = PostLaunchTarget.Consent(PostLaunchTarget.Onboarding)
+            val vm = viewModel()
+            snapshot.value = failed(PartFailure.Offline)
+            attemptActive.value = false
+            finishSplash(vm)
+            vm.events.test {
+                vm.onAction(LaunchAction.Continue)
+                assertEquals(LaunchEvent.Finished(nextTarget), awaitItem())
+            }
+        }
 
     @Test
     fun appLaunch_updateActionOpensTheStorePage_webFallbackThenMessageWhenNothingOpens() =

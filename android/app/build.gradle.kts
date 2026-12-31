@@ -96,9 +96,11 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:database"))
     implementation(project(":core:network"))
+    implementation(project(":feature:consent"))
     implementation(project(":feature:gallery"))
     implementation(project(":feature:guide"))
     implementation(project(":feature:launch"))
+    implementation(project(":feature:onboarding"))
     implementation(project(":feature:ar-entry"))
     implementation(project(":feature:ar-session-setup"))
     // Until the editor (slice 7a) opens the catalog, only the debug entry (src/debug) does: not in release.

@@ -74,15 +74,12 @@ fun MessageState(
     titleModifier: Modifier = Modifier,
     /** The state hangs under what is above it instead of standing in the middle. */
     alignTop: Boolean = false,
+    /** False inside a list that scrolls by itself: the state is then as high as [modifier] makes it. */
+    scrolls: Boolean = true,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    val column: @Composable (Modifier) -> Unit = { placed ->
         Column(
-            modifier =
-                Modifier
-                    .heightIn(min = maxHeight)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.xxl, vertical = if (alignTop) Spacing.xxl else Spacing.xl),
+            modifier = placed.padding(horizontal = Spacing.xxl, vertical = if (alignTop) Spacing.xxl else Spacing.xl),
             verticalArrangement = if (alignTop) Arrangement.Top else Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -179,6 +176,13 @@ fun MessageState(
             }
         }
     }
+    if (scrolls) {
+        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+            column(Modifier.heightIn(min = maxHeight).fillMaxWidth().verticalScroll(rememberScrollState()))
+        }
+    } else {
+        column(modifier.fillMaxWidth())
+    }
 }
 
 /** Connected, but the request failed. After «Retry» the screen shows Loading, then content or empty. */
@@ -186,6 +190,7 @@ fun MessageState(
 fun ErrorState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    scrolls: Boolean = true,
 ) {
     MessageState(
         title = stringResource(R.string.core_ui_error_title),
@@ -195,6 +200,7 @@ fun ErrorState(
         iconRes = R.drawable.ic_warning,
         iconTint = MaterialTheme.colorScheme.error,
         modifier = modifier,
+        scrolls = scrolls,
     )
 }
 
@@ -207,6 +213,7 @@ fun OfflineState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     stillOffline: Boolean = false,
+    scrolls: Boolean = true,
 ) {
     MessageState(
         title = stringResource(R.string.core_ui_offline_title),
@@ -216,6 +223,7 @@ fun OfflineState(
         iconRes = R.drawable.ic_wifi_off,
         hint = if (stillOffline) stringResource(R.string.core_ui_still_offline) else null,
         modifier = modifier,
+        scrolls = scrolls,
     )
 }
 

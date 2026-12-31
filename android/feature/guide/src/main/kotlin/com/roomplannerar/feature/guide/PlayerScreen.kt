@@ -68,7 +68,7 @@ private const val TITLE_ORDER = -2f
 private const val POSITION_ORDER = -1f
 private val NavButtonSize = 56.dp
 private val NavIconSize = 24.dp
-private val MinWindowHeight = 240.dp
+internal val MinWindowHeight = 240.dp
 
 /** Turns the pages: by the scroll of 300 ms, or a cross-fade when motion is reduced. */
 private class Turner(
@@ -139,7 +139,7 @@ fun PlayerScreen(
  * nothing, and is silent and out of reach again after a moment.
  */
 @Composable
-private fun Announcements(uiState: PlayerUiState) {
+internal fun Announcements(uiState: PlayerUiState) {
     val topic =
         stringResource(R.string.guide_topic_announcement, uiState.topic.title, uiState.current + 1, uiState.topics.size)
     val failure =

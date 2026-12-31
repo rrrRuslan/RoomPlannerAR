@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_title">Design your room in AR</string>
+    <string name="intro_point_place">Place furniture in your room and see how it fits.</string>
+    <string name="intro_point_browse">Browse items by room and category.</string>
+    <string name="intro_point_save">Save your designs and come back to them.</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="tips_title">Tips for best results</string>
+    <string name="tips_light">Use the app in a well-lit room.</string>
+    <string name="tips_obstacles">Keep furniture, curtains and plants from blocking the camera\'s view of floors and walls.</string>
+</resources>

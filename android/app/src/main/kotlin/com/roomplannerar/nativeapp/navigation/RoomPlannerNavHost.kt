@@ -18,6 +18,7 @@ import com.roomplannerar.feature.arentry.ArEntryRoute
 import com.roomplannerar.feature.arentry.ArEntryViewModel
 import com.roomplannerar.feature.arsession.ArSessionRoute
 import com.roomplannerar.feature.arsession.ArSessionViewModel
+import com.roomplannerar.feature.consent.PrivacyRoute
 import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
 import com.roomplannerar.feature.guide.GuideRoute
@@ -44,7 +45,9 @@ fun RoomPlannerNavHost(
     modifier: Modifier = Modifier,
     arEntry: @Composable () -> ArEntryViewModel = { hiltViewModel() },
     arSession: @Composable () -> ArSessionViewModel = { hiltViewModel() },
-    guide: @Composable (onClose: () -> Unit) -> Unit = { onClose -> GuideRoute(onClose = onClose) },
+    guide: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
+        GuideRoute(onClose = onClose, privacy = { back, placed -> PrivacyRoute(onBack = back, modifier = placed) })
+    },
     gallery: GalleryContent = { openComingSoon, create, checking, opening, openGuide ->
         GalleryRoute(
             onOpenComingSoon = openComingSoon,
