@@ -56,6 +56,15 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
     case "skip": session?.skip()
     case "confirm": session?.confirm()
     case "restart": session?.restart()
+    case "addModel":
+      guard let wire = call.arguments as? [String: Any], let model = EditorModel(wire: wire),
+        let path = wire["filePath"] as? String
+      else { return result(FlutterError(code: "unknown", message: "Wrong model", details: nil)) }
+      session?.addModel(model, file: URL(fileURLWithPath: path))
+    case "confirmPlacement": return result(session?.confirmPlacement() ?? false)
+    case "cancelPlacement": session?.edit { $0.cancelPlacement() }
+    case "done": session?.edit { $0.done() }
+    case "deleteSelected": session?.edit { $0.deleteSelected() }
     default:
       return result(FlutterMethodNotImplemented)
     }
@@ -65,7 +74,11 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
   /// Also the retry after a failure: every attempt is a new session.
   private func openSession() {
     closeSession()
-    let session = ArKitSession { [weak self] state in self?.eventSink?(state.wire) }
+    let session = ArKitSession(
+      onChange: { [weak self] state in self?.eventSink?(state.wire) },
+      onEdit: { [weak self] state, event in
+        self?.eventSink?(["editor": state.wire(with: event)])
+      })
     self.session = session
     eventSink?(ArSessionState.starting.wire)
     // The screen stays on while the AR screen is open, also with an error.
@@ -130,8 +143,6 @@ private final class ArViewContainer: UIView, FlutterPlatformView {
     guard let camera else { return }
     camera.frame = bounds
     camera.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    // Touches belong to Flutter.
-    camera.isUserInteractionEnabled = false
     addSubview(camera)
   }
 }

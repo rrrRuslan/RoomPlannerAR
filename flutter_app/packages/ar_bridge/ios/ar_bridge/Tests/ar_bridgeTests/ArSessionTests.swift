@@ -213,9 +213,13 @@ final class ArSessionTests: XCTestCase {
   func test_arSessionSetup_arSessionStartStates_deviceWithoutArFails() throws {
     try XCTSkipIf(ARWorldTrackingConfiguration.isSupported)
     var states: [ArSessionState] = []
-    let session = ArKitSession { states.append($0) }
+    var edits = 0
+    let session = ArKitSession(onChange: { states.append($0) }, onEdit: { _, _ in edits += 1 })
 
     session.start()
+    session.addModel(testModel(.floor), file: URL(fileURLWithPath: "/chair.usdz"))
+    XCTAssertFalse(session.confirmPlacement())
+    XCTAssertEqual(edits, 0, "no editor without a session")
     XCTAssertEqual(states, [.failed(.arNotAvailable)])
     XCTAssertNil(session.view)
     session.close()

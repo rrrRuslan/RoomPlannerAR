@@ -8,7 +8,7 @@ import 'ar_bridge_channels.dart';
 
 /// Native AR camera view embedded as a platform view.
 ///
-/// Shows the camera and the scan grid of the session opened with
+/// Shows the camera, the scan grid and the models of the session opened with
 /// `ArBridge.openSession`; black without one. Everything else on the screen is
 /// Flutter. On platforms other than Android and iOS it renders nothing.
 class ArView extends StatelessWidget {
@@ -32,6 +32,9 @@ class ArView extends StatelessWidget {
       TargetPlatform.iOS => const UiKitView(
         viewType: viewType,
         creationParamsCodec: StandardMessageCodec(),
+        // The gestures of the editor are native: a touch that no control over
+        // the camera takes goes to the camera at once.
+        gestureRecognizers: {Factory(EagerGestureRecognizer.new)},
       ),
       _ => const SizedBox.shrink(),
     };

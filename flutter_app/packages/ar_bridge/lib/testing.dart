@@ -2,4 +2,5 @@
 /// AR runs neither in the simulator nor in the emulator.
 library;
 
+export 'src/fake_ar_editor.dart';
 export 'src/fake_ar_session.dart';

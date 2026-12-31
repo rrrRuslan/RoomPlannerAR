@@ -6,6 +6,8 @@ library;
 
 export 'src/ar_bridge.dart';
 export 'src/ar_bridge_channels.dart';
+export 'src/ar_editor.dart' show ArEditor;
+export 'src/ar_editor_state.dart';
 export 'src/ar_services_install_result.dart';
 export 'src/ar_session.dart' show ArSession;
 export 'src/ar_session_state.dart';
