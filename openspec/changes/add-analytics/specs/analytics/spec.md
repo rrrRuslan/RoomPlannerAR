@@ -36,7 +36,7 @@
 - THEN застосунок згортається, відповідь не записується, збір вимкнено, а після повернення показано той самий запит
 
 ### Requirement: Consent can be changed later
-Користувач SHALL мати змогу будь-коли змінити рішення перемикачем на екрані `privacy_settings` (розділ «Privacy» меню гайду, `user-guide`), незалежно від того, чи є зміст гайду. Відкликання згоди MUST одразу припиняти збір і видаляти з пристрою ще не надіслані події та звіти про збої.
+Користувач SHALL мати змогу будь-коли змінити рішення перемикачем на екрані `privacy_settings` (розділ «Privacy» меню гайду, `user-guide`), незалежно від того, чи є зміст гайду. Відкликання згоди MUST одразу припиняти збір і видаляти з пристрою ще не надіслані події та звіти про збої. Якщо видалення завершилося помилкою, збір MUST NOT починатися до кінця сеансу, навіть за нової згоди.
 
 #### Scenario: User revokes consent
 - GIVEN згоду надано і на пристрої є ненадіслані події та звіт про збій
@@ -57,6 +57,12 @@
 - GIVEN пристрій без мережі і на пристрої є ненадіслані події
 - WHEN користувач відкликає згоду
 - THEN події видаляються одразу, і після появи мережі нічого не надсилається
+
+#### Scenario: Deletion after withdrawal fails
+- GIVEN користувач відкликав згоду, а видалення ненадісланих даних завершилося помилкою
+- WHEN у тому самому сеансі він знову вмикає перемикач у «Privacy»
+- THEN рішення зберігається, але до кінця сеансу не збираються ні події, ні звіти про збої
+- AND наступний запуск повторює видалення до початку збору
 
 #### Scenario: Privacy is reachable without guide content
 - GIVEN меню гайду показує стан loading, empty, error або offline, бо змісту гайду немає
@@ -492,12 +498,17 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `ar_tracking_hint_shown` з `hint` = `low_features` доставляється пізніше
 
 ### Requirement: Model catalog events
-Каталог SHALL надсилати: `catalog_category_opened` (`category_id`), `catalog_filter_applied` (`category_id`, `tag_count`), `catalog_model_selected` (`model_id`, `category_id`), `catalog_load_failed` (`error_code`), `model_download_failed` (`model_id`, `error_code`).
+Каталог SHALL надсилати: `catalog_category_opened` (`category_id`), `catalog_filter_applied` (`category_id`, `tag_count`), `catalog_model_selected` (`model_id`, `category_id`), `catalog_load_failed` (`error_code`), `model_download_failed` (`model_id`, `error_code`). `tag_count` — усі застосовані теги, зокрема тег кімнати, встановлений автоматично. Відкриття категорії `catalog_filter_applied` не надсилає, прибирання групи тегів над сіткою — надсилає.
 
 #### Scenario: Model selected from a filtered category
-- GIVEN користувач відкрив категорію і застосував два теги
-- WHEN він обирає модель
-- THEN надсилаються `catalog_category_opened`, `catalog_filter_applied` з `tag_count` = 2 і `catalog_model_selected` з `model_id`
+- GIVEN користувач відкрив категорію кімнати «Kitchen», тож тег «kitchen» застосовано автоматично, і надіслано `catalog_category_opened` без `catalog_filter_applied`
+- WHEN він додає у фільтрі тег «leather», застосовує фільтр і обирає модель
+- THEN надсилаються `catalog_filter_applied` з `tag_count` = 2 і `catalog_model_selected` з `model_id`
+
+#### Scenario: Tag group removed above the grid
+- GIVEN у категорії застосовано теги «kitchen», «black» і «white»
+- WHEN користувач прибирає групу «Color» над сіткою
+- THEN надсилається `catalog_filter_applied` з `tag_count` = 1
 
 #### Scenario: Filter cleared
 - GIVEN у категорії застосовано теги
