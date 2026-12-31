@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RoomModel",
+  "description": "План однієї кімнати за одним сканом, однаковий для iOS і Android. Усі довжини — числа в метрах без округлення й без тексту чи одиниць показу; кут — у радіанах. Координати на підлозі: X і Z на площині підлоги (Y = 0), Y угору, права система координат. Назва, дата й мініатюра скану сюди не входять. Правила, яких схема не перевіряє, і читання версій — contracts/room-model/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "scanMode", "walls", "openings", "objects"],
+  "properties": {
+    "schemaVersion": {
+      "description": "Версія формату. Її читають першою; новішу за відому не відкривають.",
+      "const": 1
+    },
+    "scanMode": {
+      "description": "Як зроблено скан: automatic — розпізнано автоматично, guided — за кутами. Ті самі значення, що scan_mode в аналітиці.",
+      "enum": ["automatic", "guided"]
+    },
+    "walls": {
+      "description": "Прямі стіни. Для guided — за порядком кутів: кінець кожної стіни є початком наступної, а кінець останньої — початком першої. Для automatic порядок довільний, а контур може бути незамкненим.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/wall" }
+    },
+    "openings": {
+      "description": "Двері, вікна й прорізи; порожній масив, якщо їх немає.",
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/opening" }
+    },
+    "objects": {
+      "description": "Розпізнані обʼєкти; порожній масив, якщо їх немає. Для guided завжди порожній.",
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/object" }
+    },
+    "floorOutline": {
+      "description": "Контур підлоги з автоматичного сканування: вершини багатокутника по порядку, перша в кінці не повторюється. Немає, якщо сканування його не дало; для guided не пишеться.",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/floorPoint" }
+    }
+  },
+  "if": {
+    "properties": { "scanMode": { "const": "guided" } }
+  },
+  "then": {
+    "properties": {
+      "walls": { "type": "array", "minItems": 3 },
+      "objects": { "type": "array", "maxItems": 0 },
+      "floorOutline": false
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "UUID малими літерами, унікальний у межах моделі.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "coordinate": {
+      "description": "Метри від точки відліку скану, яка може бути де завгодно.",
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100
+    },
+    "horizontalSize": {
+      "description": "Горизонтальний розмір, метри.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100
+    },
+    "verticalSize": {
+      "description": "Вертикальний розмір, метри.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 20
+    },
+    "floorPoint": {
+      "description": "Точка на площині підлоги.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "properties": {
+        "x": { "$ref": "#/$defs/coordinate" },
+        "z": { "$ref": "#/$defs/coordinate" }
+      }
+    },
+    "wall": {
+      "description": "Прямий відрізок стіни від підлоги вгору. Довжина — відстань між start і end, окремо не зберігається.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "start", "end", "height"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "start": { "$ref": "#/$defs/floorPoint" },
+        "end": { "$ref": "#/$defs/floorPoint" },
+        "height": { "$ref": "#/$defs/verticalSize" },
+        "thickness": {
+          "description": "Товщина, метри. Немає, якщо сканування її не визначає: 0 чи типове значення не пишуть.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2
+        }
+      }
+    },
+    "opening": {
+      "description": "Отвір у стіні wallId.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "wallId", "type", "offset", "width"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "wallId": {
+          "description": "id стіни з walls.",
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "description": "door — двері, window — вікно, opening — проріз без дверей.",
+          "enum": ["door", "window", "opening"]
+        },
+        "offset": {
+          "description": "Відстань уздовж стіни від її start до середини отвору, метри.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 283
+        },
+        "width": { "$ref": "#/$defs/horizontalSize" },
+        "height": {
+          "description": "Висота отвору, метри. Немає лише тоді, коли сканування її не визначило.",
+          "$ref": "#/$defs/verticalSize"
+        },
+        "sillHeight": {
+          "description": "Висота низу отвору над підлогою, метри. Для вікна обовʼязкова; для дверей і прорізу відсутнє значення — 0.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "if": {
+        "properties": { "type": { "const": "window" } }
+      },
+      "then": {
+        "required": ["sillHeight"]
+      }
+    },
+    "object": {
+      "description": "Розпізнаний обʼєкт, вид згори — прямокутник width × depth.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "category", "position", "rotation", "width", "depth", "height"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "category": {
+          "description": "Категорія. Усе, чого немає в переліку, — other.",
+          "enum": [
+            "bathtub",
+            "bed",
+            "chair",
+            "dishwasher",
+            "fireplace",
+            "oven",
+            "refrigerator",
+            "sink",
+            "sofa",
+            "stairs",
+            "storage",
+            "stove",
+            "table",
+            "television",
+            "toilet",
+            "washerDryer",
+            "other"
+          ]
+        },
+        "position": {
+          "description": "Середина прямокутника обʼєкта на підлозі.",
+          "$ref": "#/$defs/floorPoint"
+        },
+        "rotation": {
+          "description": "Поворот навколо осі Y, радіани, від -π до π; додатний — проти годинникової стрілки, якщо дивитися згори. За 0 ширина йде вздовж X, глибина — вздовж Z.",
+          "type": "number",
+          "minimum": -3.1416,
+          "maximum": 3.1416
+        },
+        "width": { "$ref": "#/$defs/horizontalSize" },
+        "depth": { "$ref": "#/$defs/horizontalSize" },
+        "height": { "$ref": "#/$defs/verticalSize" }
+      }
+    }
+  }
+}
