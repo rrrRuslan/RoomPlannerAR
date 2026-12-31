@@ -1,5 +1,7 @@
 package com.roomplannerar.core.ar.session
 
+import com.roomplannerar.core.ar.placement.ArPlacementState
+import com.roomplannerar.core.ar.placement.FakeArPlacement
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +19,8 @@ class FakeArSession(
 ) : ArSession {
     private val _state = MutableStateFlow(initial)
     override val state: StateFlow<ArSessionState> = _state.asStateFlow()
+
+    override val placement = FakeArPlacement()
 
     /** Names of the called commands, in order. */
     val commands = mutableListOf<String>()
@@ -55,7 +59,9 @@ class FakeArSession(
 
     override fun retry() {
         commands += "retry"
-        if (_state.value is ArSessionState.Failed) emit(ArSessionState.Starting)
+        if (_state.value !is ArSessionState.Failed) return
+        placement.emit(ArPlacementState())
+        emit(ArSessionState.Starting)
     }
 
     override fun startViewSnapshot(): ByteArray? = snapshot
