@@ -116,7 +116,7 @@
 - THEN показується крок стартової позиції, прогрес скинуто до 0 %
 
 ### Requirement: Exit before the session is ready
-До стану «Ready for placement» Cancel SHALL закривати екран AR-сесії без підтвердження й відкривати головний екран (сесію з плану — план, `scan-design-link`); дизайн MUST NOT створюватися. На Android системне «назад» діє так само, як Cancel. За згодою надсилається `ar_session_cancelled` з `mode` і `stage` (`starting`, `start_position`, `surroundings_scan`, `plan_alignment`).
+До стану «Ready for placement» Cancel SHALL закривати екран AR-сесії без підтвердження й відкривати головний екран (сесію з плану — план, `scan-design-link`); дизайн MUST NOT створюватися. На Android системне «назад» діє так само, як Cancel. За згодою надсилається `ar_session_cancelled` з `mode` і `stage` (`starting`, `start_position`, `surroundings_scan`, `plan_alignment`; для `restore` — завжди `restore_position`).
 
 #### Scenario: Cancel during the surroundings scan
 - GIVEN триває сканування оточення

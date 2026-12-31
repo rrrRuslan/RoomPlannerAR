@@ -41,3 +41,7 @@
 - `permissions` («Saving media to the gallery», «Video recording requires no microphone or screen recording consent») блокує 3.2, 4.2, 5.x.
 - 1.1 блокує 3.2, 4.2, 5.x; KAN-41 (1.2) блокує 3.x, 4.x у частині подій, обмеженого трекінгу й «назад».
 - ADR-006 цю зміну не блокує.
+
+## Відкриті питання
+
+- Що робить системне «назад» на Android у діалозі «Video not saved» і чи надсилається тоді `dialog_action` з `action` = `dismiss`? `analytics` описує лише «Try Again» і «Discard». Вирішити до задачі 3.1.

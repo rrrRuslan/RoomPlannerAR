@@ -49,3 +49,7 @@
 - `model-catalog` («Catalog entry and exit», «Model replacement selection» з умовами заміни з KAN-40, PR #33) блокує 4.2, 5.2.
 - `design-persistence` і `media-capture` (хвиля 4) визначають «Save», фото й відео; до них сценарій «Save, photo and video entry points» перевіряє лише наявність дій. Тести KAN-41 залежать від `media-capture` («Editor during recording») і відновлення дизайну (`design-persistence`): вихід з відкритого дизайну й поведінка під час запису. Тести KAN-42 (`arPlacement_editorActionsForADesignOnAScan_*`, `arPlacement_editorExitDestination_*`) залежать від `scan-design-link` («Re-align with the plan», «Return to the plan from the editor»).
 - Підказки редактора — `onboarding`; оклюзія — `device-support`; ADR-006 цю зміну не блокує.
+
+## Відкриті питання
+
+- Чи має нефатальний звіт про модель, яку не вдалося показати, містити `error_code` і стек? Тут дозволено лише `model_id`, версію й тип помилки («Add a model from the catalog»), а `analytics` («Non-fatal error reporting») вимагає ще `error_code` і стек. Вирішити до задач 6.1 і 6.3.

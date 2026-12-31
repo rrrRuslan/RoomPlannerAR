@@ -36,7 +36,7 @@
 - THEN застосунок згортається, відповідь не записується, збір вимкнено, а після повернення показано той самий запит
 
 ### Requirement: Consent can be changed later
-Користувач SHALL мати змогу будь-коли змінити рішення перемикачем на екрані `privacy_settings` (розділ «Privacy» меню гайду, `user-guide`), незалежно від того, чи є зміст гайду. Відкликання згоди MUST одразу припиняти збір і видаляти з пристрою ще не надіслані події та звіти про збої.
+Користувач SHALL мати змогу будь-коли змінити рішення перемикачем на екрані `privacy_settings` (розділ «Privacy» меню гайду, `user-guide`), незалежно від того, чи є зміст гайду. Відкликання згоди MUST одразу припиняти збір і видаляти з пристрою ще не надіслані події та звіти про збої. Якщо видалення завершилося помилкою, збір MUST NOT починатися до кінця сеансу, навіть за нової згоди.
 
 #### Scenario: User revokes consent
 - GIVEN згоду надано і на пристрої є ненадіслані події та звіт про збій
@@ -57,6 +57,12 @@
 - GIVEN пристрій без мережі і на пристрої є ненадіслані події
 - WHEN користувач відкликає згоду
 - THEN події видаляються одразу, і після появи мережі нічого не надсилається
+
+#### Scenario: Deletion after withdrawal fails
+- GIVEN користувач відкликав згоду, а видалення ненадісланих даних завершилося помилкою
+- WHEN у тому самому сеансі він знову вмикає перемикач у «Privacy»
+- THEN рішення зберігається, але до кінця сеансу не збираються ні події, ні звіти про збої
+- AND наступний запуск повторює видалення до початку збору
 
 #### Scenario: Privacy is reachable without guide content
 - GIVEN меню гайду показує стан loading, empty, error або offline, бо змісту гайду немає
@@ -234,7 +240,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `screen_view` з `screen_name` = `gallery` доставляється пізніше
 
 ### Requirement: Dialog events
-Показ діалогу SHALL надсилати `dialog_shown` з `dialog_type`, а відповідь — `dialog_action` з `dialog_type` і `action` (`confirm`, `cancel`, `dismiss`). Значення `dialog_type`: `save_scan`, `save_design`, `discard_changes`, `discard_scan`, `delete_item`, `delete_all`, `permission_required`, `update_optional`, `update_required`, `lower_accuracy_warning`, `alignment_mismatch`. Одноразові підказки редактора подій не надсилають.
+Показ діалогу SHALL надсилати `dialog_shown` з `dialog_type`, а відповідь — `dialog_action` з `dialog_type` і `action` (`confirm`, `cancel`, `dismiss`). Значення `dialog_type`: `save_scan`, `save_design`, `discard_changes`, `discard_scan`, `delete_item`, `delete_all`, `permission_required`, `update_optional`, `update_required`, `lower_accuracy_warning`, `alignment_mismatch`, `video_not_saved`. Одноразові підказки редактора подій не надсилають.
 
 #### Scenario: User confirms deletion
 - GIVEN користувач обрав дизайн для видалення
@@ -261,6 +267,11 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - WHEN користувач натискає Cancel і підтверджує, що скан треба відкинути, відмовляється або закриває діалог системним жестом
 - THEN надсилаються `dialog_shown` з `dialog_type` = `discard_scan` і `dialog_action` з `action` = `confirm`, `cancel` чи `dismiss` відповідно
 - AND після `confirm` надсилається `scan_cancelled`
+
+#### Scenario: Video not saved
+- GIVEN записане відео не вдалося зберегти, показано діалог «Video not saved» (`media-capture`) і надіслано `dialog_shown` з `dialog_type` = `video_not_saved`
+- WHEN користувач обирає «Try Again» або «Discard»
+- THEN надсилається `dialog_action` з `dialog_type` = `video_not_saved` і `action` = `confirm` чи `cancel` відповідно
 
 #### Scenario: Editor tip shown
 - GIVEN користувач уперше відкрив редактор дизайну
@@ -370,7 +381,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN експорт працює, а `floor_plan_export_completed` доставляється пізніше
 
 ### Requirement: AR session and design events
-Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`/`restore_position`/`plan_alignment`) при виході до готовності сесії. Події збереження дизайну — у вимозі «Design save events».
+Застосунок SHALL надсилати: `design_create_started` (`source`: `blank`/`scan`), `ar_session_ready` (`mode`: `new`/`restore`, `duration_sec`), `ar_session_failed` (`mode`, `error_code`), `ar_session_cancelled` (`mode`, `stage`: `starting`/`start_position`/`surroundings_scan`/`restore_position`/`plan_alignment`) при виході до готовності сесії. Для `mode` = `restore` `stage` завжди `restore_position`. Події збереження дизайну — у вимозі «Design save events».
 
 #### Scenario: Design created on a scanned plan
 - GIVEN у галереї є збережений скан
@@ -413,7 +424,7 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `ar_session_cancelled` доставляється пізніше
 
 ### Requirement: Plan alignment events
-Після вирівнювання AR-сесії з планом скану застосунок SHALL надсилати `plan_alignment_completed` з параметрами `mode` (`new`, `restore` або `realign`), `corner_count` (2 або 3) і `within_tolerance` (true або false). Вихід до завершення вирівнювання — `ar_session_cancelled` зі `stage` = `plan_alignment`, неточне вирівнювання — діалог з `dialog_type` = `alignment_mismatch`.
+Після вирівнювання AR-сесії з планом скану застосунок SHALL надсилати `plan_alignment_completed` з параметрами `mode` (`new`, `restore` або `realign`), `corner_count` (2 або 3) і `within_tolerance` (true або false). Вихід до завершення вирівнювання — `ar_session_cancelled` зі `stage` = `plan_alignment` для нового дизайну і `restore_position` для відновлення, неточне вирівнювання — діалог з `dialog_type` = `alignment_mismatch`.
 
 #### Scenario: Plan aligned for a new design
 - GIVEN користувач створює дизайн на плані скану
@@ -426,9 +437,14 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN надсилаються `dialog_shown` і `dialog_action` з `dialog_type` = `alignment_mismatch`, `action` = `confirm`, і `plan_alignment_completed` з `within_tolerance` = false
 
 #### Scenario: Exit during plan alignment
-- GIVEN триває вирівнювання з планом до готовності сесії (створення чи відновлення дизайну)
+- GIVEN триває вирівнювання нового дизайну з планом до готовності сесії
 - WHEN користувач натискає Cancel
-- THEN надсилається `ar_session_cancelled` зі `stage` = `plan_alignment`, а `plan_alignment_completed` не надсилається
+- THEN надсилається `ar_session_cancelled` з `mode` = `new` і `stage` = `plan_alignment`, а `plan_alignment_completed` не надсилається
+
+#### Scenario: Exit during plan alignment of a restored design
+- GIVEN відкрито збережений дизайн на скані, і триває вирівнювання з планом до готовності сесії
+- WHEN користувач натискає Cancel
+- THEN надсилається `ar_session_cancelled` з `mode` = `restore` і `stage` = `restore_position`, а `plan_alignment_completed` не надсилається
 
 #### Scenario: Re-alignment cancelled
 - GIVEN у редакторі триває повторне вирівнювання («Re-align»)
@@ -482,12 +498,22 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN `ar_tracking_hint_shown` з `hint` = `low_features` доставляється пізніше
 
 ### Requirement: Model catalog events
-Каталог SHALL надсилати: `catalog_category_opened` (`category_id`), `catalog_filter_applied` (`category_id`, `tag_count`), `catalog_model_selected` (`model_id`, `category_id`), `catalog_load_failed` (`error_code`), `model_download_failed` (`model_id`, `error_code`).
+Каталог SHALL надсилати: `catalog_category_opened` (`category_id`), `catalog_filter_applied` (`category_id`, `tag_count`), `catalog_model_selected` (`model_id`, `category_id`), `catalog_load_failed` (`error_code`), `model_download_failed` (`model_id`, `error_code`). `tag_count` — усі застосовані теги, зокрема тег кімнати, встановлений автоматично. Відкриття категорії `catalog_filter_applied` не надсилає, прибирання групи тегів над сіткою — надсилає.
 
 #### Scenario: Model selected from a filtered category
-- GIVEN користувач відкрив категорію і застосував два теги
-- WHEN він обирає модель
-- THEN надсилаються `catalog_category_opened`, `catalog_filter_applied` з `tag_count` = 2 і `catalog_model_selected` з `model_id`
+- GIVEN користувач відкрив категорію кімнати «Kitchen», тож тег «kitchen» застосовано автоматично, і надіслано `catalog_category_opened` без `catalog_filter_applied`
+- WHEN він додає у фільтрі тег «leather», застосовує фільтр і обирає модель
+- THEN надсилаються `catalog_filter_applied` з `tag_count` = 2 і `catalog_model_selected` з `model_id`
+
+#### Scenario: Tag group removed above the grid
+- GIVEN у категорії застосовано теги «kitchen», «black» і «white»
+- WHEN користувач прибирає групу «Color» над сіткою
+- THEN надсилається `catalog_filter_applied` з `tag_count` = 1
+
+#### Scenario: Filter cleared
+- GIVEN у категорії застосовано теги
+- WHEN користувач обирає «Clear All», і фільтр застосовано без тегів
+- THEN надсилається `catalog_filter_applied` з `tag_count` = 0
 
 #### Scenario: Model file fails to download
 - GIVEN сервер повертає помилку на файл моделі
@@ -500,12 +526,17 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN надсилається `catalog_load_failed` з `error_code` = `network_unavailable`
 
 ### Requirement: Model placement events
-Редактор SHALL надсилати `model_placed` (`model_id`, `category_id`), `model_replaced` (`model_id`), `model_deleted` (`model_id`) і `model_placement_cancelled` (`model_id`) у момент, коли дію застосовано до сцени.
+Редактор SHALL надсилати `model_placed` (`model_id`, `category_id`), `model_replaced` (`model_id`), `model_deleted` (`model_id`) і `model_placement_cancelled` (`model_id`) у момент, коли дію застосовано до сцени. У `model_replaced` `model_id` — нова модель.
 
 #### Scenario: Model placed
 - GIVEN модель обрано в каталозі і знайдено площину
 - WHEN користувач ставить модель у сцену
 - THEN надсилається `model_placed` з `model_id` і `category_id`
+
+#### Scenario: Model replaced
+- GIVEN у сцені вибрано модель
+- WHEN користувач замінює її іншою моделлю з каталогу
+- THEN надсилається `model_replaced` з `model_id` нової моделі
 
 #### Scenario: Placement does not happen
 - GIVEN модель обрано, але файл моделі не завантажився або площину не знайдено
@@ -656,12 +687,17 @@ Debug-збірки і збірки для тестерів SHALL надсила�
 - THEN звіт зберігається на пристрої і доставляється після появи мережі
 
 ### Requirement: Non-fatal error reporting
-Помилки критичних сценаріїв (сканування, збереження й відкриття дизайну чи скану, експорт, завантаження моделі, AR-сесія) SHALL надсилатися як нефатальні звіти з типом помилки, тим самим `error_code`, що й подія, і стеком, але MUST NOT містити повідомлень винятків. Скасування і `error_code` `network_unavailable`, `timeout`, `permission_denied`, `storage_full`, `scan_interrupted` нефатальних звітів не створюють.
+Помилки критичних сценаріїв (сканування, збереження й відкриття дизайну чи скану, експорт, завантаження моделі, AR-сесія) SHALL надсилатися як нефатальні звіти з типом помилки, тим самим `error_code`, що й подія, і стеком, але MUST NOT містити повідомлень винятків. Звіт про модель, яку не вдалося показати, може містити її `model_id` і версію. Скасування і `error_code` `network_unavailable`, `timeout`, `permission_denied`, `storage_full`, `scan_interrupted` нефатальних звітів не створюють.
 
 #### Scenario: Design save fails
 - GIVEN запис файлу дизайну завершився помилкою `file_corrupted`
 - WHEN користувач зберігає дизайн
 - THEN надсилаються `design_save_failed` і нефатальний звіт з тим самим `error_code` і стеком, без повідомлення винятку
+
+#### Scenario: Model cannot be shown in the scene
+- GIVEN редактор не може показати в сцені модель, передану з каталогу
+- WHEN формується нефатальний звіт
+- THEN він може містити `model_id` і версію моделі, але не містить повідомлення винятку, шляхів до файлів і URL
 
 #### Scenario: Expected situations are not errors
 - GIVEN користувач скасовує сканування або каталог не завантажився без мережі
