@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'ar_session.dart';
 import 'ar_session_state.dart';
+import 'fake_ar_editor.dart';
 
 /// [ArSession] without a camera. Commands move the steps like the native side
 /// and are recorded in [commands]; everything the phone decides (start,
@@ -11,7 +12,14 @@ import 'ar_session_state.dart';
 /// Nothing happens by itself: after [scan] emit [SetupScanning] to end the
 /// instruction.
 class FakeArSession implements ArSession {
-  FakeArSession({this._state = const ArSessionStarting(), this.snapshot});
+  FakeArSession({
+    this._state = const ArSessionStarting(),
+    this.snapshot,
+    FakeArEditor? editor,
+  }) : editor = editor ?? FakeArEditor();
+
+  @override
+  final FakeArEditor editor;
 
   /// Names of the called commands, in order.
   final List<String> commands = [];
@@ -82,7 +90,9 @@ class FakeArSession implements ArSession {
   @override
   Future<void> retry() async {
     commands.add('retry');
-    if (_state is ArSessionFailed) emit(const ArSessionStarting());
+    if (_state is! ArSessionFailed) return;
+    editor.reset();
+    emit(const ArSessionStarting());
   }
 
   @override
@@ -93,6 +103,7 @@ class FakeArSession implements ArSession {
     commands.add('close');
     snapshot = null;
     if (!isClosed) unawaited(_states.close());
+    editor.close();
   }
 
   bool get _canStart => switch (_state) {

@@ -12,6 +12,7 @@ Status: the device capability profile works on both platforms (KAN-63), Android 
 | `ArBridge().installArServices()` | `ArServicesInstallResult`: `ready`, `declined`, `failed`, `offline` | official ARCore flow on Google Play | not needed: the profile never asks for it |
 | `ArBridge().checkModelFile(path)` | `ModelFileCheck`: `ready`, `damaged`, `notChecked` | GLB, `android/core/ar` (Filament) | USDZ, RealityKit; also in the simulator |
 | `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | `android/core/ar` (`ArSessionModel`) | ARKit; in the simulator `arNotAvailable` |
+| `ArSession.editor` | `ArEditor`: placing models, see below | not yet: `ModelLoadFailed(notSupported)`, task 6.4 | ARKit and RealityKit |
 | `ArView()` | Camera and scan grid of the open session (platform view) | `ArSessionView` of `android/core/ar` on SceneView | RealityKit `ARView` |
 
 The profile is one value and is not cached: read it at launch, before every entry into AR, after the camera permission is granted and on "Retry", and show a loading state meanwhile. If it cannot be read, the call throws `CapabilityProfileException`; do not treat that as "not supported".
@@ -77,7 +78,7 @@ await session.close();                       // on every exit from the screen
 - No camera image for 10 seconds is an error: `cameraUnavailable` at the start (another app holds the camera), `runtimeFailed` later. Time in the background or in a call does not count.
 - iOS needs `NSCameraUsageDescription` in the app's `Info.plist`: iOS ends an app that uses the camera without it.
 - `startViewSnapshot()`: JPEG in memory, for the editor hint of a later slice. Never write it to a file, a log or a report.
-- The plugin draws the camera and the grid; the reticle, cards and buttons are Flutter.
+- The plugin draws the camera, the scan grid, the models and the placement reticle; the ring in the centre during the scan, cards and buttons are Flutter.
 - Events of an unknown shape are skipped; an unknown error code is `unknown`, an unknown tracking is `initializing`.
 
 Without a phone use `FakeArSession` from `package:ar_bridge/testing.dart`: commands move the steps, `emit` / `emitSetup` play the phone. Give the screen its `ArSession` through a provider and override it.
@@ -88,6 +89,46 @@ await session.scan();                                          // SetupInstructi
 session.emitSetup(const SetupScanning(progressPercent: 25));
 ```
 
+### Editor: placing models
+
+`session.editor` works from `SetupReadyForPlacement` on. Selecting (long press), moving (one finger) and rotating (two fingers) are gestures inside of `ArView`: keep the camera free of Flutter widgets that take touches.
+
+```dart
+final editor = session.editor;
+editor.state;                                // ArEditorState: placed models and the mode
+editor.states;                               // changes, without the current value
+editor.events;                               // ArEditorEvent: what happened once
+await editor.addModel(const ArModel(modelId: id, version: 2, filePath: path, surface: ModelSurface.floor));
+if (!await editor.confirmPlacement()) { /* the hint to find a surface */ }
+```
+
+| `ArEditorState.mode` | Panel | Commands |
+| --- | --- | --- |
+| `EditorIdle` | without a selection | `addModel` |
+| `EditorLoading` | as before; the file is being opened | `cancelPlacement` |
+| `EditorPending(surface, surfaceFits, canConfirm)` | pending; the confirmation is available with `canConfirm`, announce changes of `surfaceFits` | `confirmPlacement`, `cancelPlacement` |
+| `EditorSelected(itemId)` | selected | `done`, `deleteSelected` |
+
+| `ArEditorEvent` | Meaning |
+| --- | --- |
+| `ModelPlaced`, `ModelDeleted`, `ModelMoved`, `ModelRotated` | the design has changed; the last two come once, when the fingers are lifted |
+| `ModelLoadFailed(modelId, version, error)` | show the message; the scene and the panel are as before |
+
+- A command that does not fit the mode does nothing; none throws.
+- With limited tracking the native side hides the models and ignores the gestures; `state` stays, hide the controls by `ArSessionRunning.tracking`. The 0.8 seconds before `canConfirm` start again afterwards.
+- After a failure of the session `state.placed` still has the models, for the warning before Retry. `retry()` clears it.
+- Item on item, replacing and occlusion come with slice 7b; `canHoldItems` and `canBePlacedOnItem` are passed but not used yet.
+
+`FakeArSession.editor` is a `FakeArEditor`:
+
+```dart
+final editor = FakeArSession().editor;
+await editor.addModel(model);                // EditorPending; loadError = ... makes it fail
+editor.aim(surfaceFits: true);               // canConfirm too, unless given
+await editor.confirmPlacement();
+editor.longPress(editor.state.placed.single.itemId);
+```
+
 ## Channels
 
 Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` and `ios/ar_bridge/Sources/ar_bridge/ArBridgePlugin.swift`; change them together.
@@ -96,7 +137,9 @@ Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` a
 | --- | --- | --- |
 | Method channel | `com.roomplannerar.ar_bridge/methods` | `getCapabilityProfile` -> map, examples in `test/fixtures/capability_profiles.json`; `installArServices` (Android) -> string, `test/fixtures/ar_services_install_results.json`; `checkModelFile` (path) -> string, `test/fixtures/model_file_checks.json` |
 | | | `openSession`, `closeSession`, `scan`, `skip`, `confirm`, `restart` -> null; `startViewSnapshot` -> bytes or null. `openSession` on a failed session is the retry |
+| | | `addModel` (`ArModel.toWire`), `cancelPlacement`, `done`, `deleteSelected` -> null; `confirmPlacement` -> bool. Android answers with the error `notSupported` |
 | Event channel | `com.roomplannerar.ar_bridge/session_events` | the whole state on every change, `test/fixtures/ar_session_states.json`; nothing is replayed on listen, `openSession` sends `starting` first |
+| | | `{"editor": ...}`: the whole state of the editor and at most one event, `test/fixtures/ar_editor_updates.json` |
 | Platform view | `com.roomplannerar.ar_bridge/ar_view` | no creation params yet |
 
 Plain method/event channels are used instead of the Pigeon setup from the Flutter 3.50 plugin template: the surface is small and no generated code has to be kept in sync.
