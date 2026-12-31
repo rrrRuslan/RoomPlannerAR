@@ -143,7 +143,16 @@ final class ModelFileChecker: NSObject {
 
   /// RealityKit reads the file on its own queue and gives the entity on the main
   /// one; there only the finished tree is looked through.
-  static func open(_ file: URL) async throws {
+  static func open(_ file: URL) async throws { _ = try await load(file) }
+
+  /// The model for the editor. The file was checked when it was downloaded; its
+  /// structure is read again, because RealityKit does not survive every damage.
+  static func model(_ file: URL) async throws -> Entity {
+    _ = try await images(of: file)
+    return try await load(file)
+  }
+
+  private static func load(_ file: URL) async throws -> Entity {
     let loading = Loading()
     let entity = try await withTaskCancellationHandler {
       try await loading.start(file)
@@ -154,6 +163,7 @@ final class ModelFileChecker: NSObject {
     let size = entity.visualBounds(relativeTo: nil).extents
     try DamagedModel.unless(
       (0..<3).allSatisfy { size[$0].isFinite && size[$0] > 0 }, "size \(size)")
+    return entity
   }
 
   private static func hasMesh(_ entity: Entity) -> Bool {
