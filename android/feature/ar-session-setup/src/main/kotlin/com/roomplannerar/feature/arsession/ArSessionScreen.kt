@@ -47,11 +47,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.roomplannerar.core.ar.session.ArSessionState
+import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.designsystem.theme.AppTheme
 import com.roomplannerar.core.designsystem.theme.Spacing
 import com.roomplannerar.core.ui.banner.PublishTopBannerInset
 import com.roomplannerar.core.ui.banner.rememberReduceMotion
+import com.roomplannerar.feature.arsession.editor.ArEditorAction
+import com.roomplannerar.feature.arsession.editor.ArEditorLostScreen
+import com.roomplannerar.feature.arsession.editor.ArEditorScreen
+import com.roomplannerar.feature.arsession.editor.ArEditorUiState
+import com.roomplannerar.feature.arsession.editor.DiscardDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -70,27 +76,50 @@ private val CardMargin = 48.dp
 private val GradientExtra = 24.dp
 
 /**
- * The AR screen of a new design. [camera] is the place for the camera picture with the grid; the screen knows
- * nothing about the session and keeps only the timing of its own messages.
+ * The AR screen of a new design: the steps of the setup and then the editor. [camera] is the place for the camera
+ * picture with the scene; the screen knows nothing about the session and keeps only the timing of its own messages.
+ * [startView] is the picture of `ArSession.startViewSnapshot`. A [covered] screen keeps the camera only.
  */
 @Composable
 fun ArSessionScreen(
     uiState: ArSessionState,
     onAction: (ArSessionAction) -> Unit,
     modifier: Modifier = Modifier,
+    editor: ArEditorUiState = ArEditorUiState(),
+    onEditorAction: (ArEditorAction) -> Unit = {},
+    startView: () -> ByteArray? = { null },
+    covered: Boolean = false,
     camera: @Composable () -> Unit = {},
 ) {
-    val ready = (uiState as? ArSessionState.Running)?.setup == SceneSetupState.ReadyForPlacement
-    val leave = if (ready) ArSessionAction.Close else ArSessionAction.Cancel
+    val running = uiState as? ArSessionState.Running
+    val inEditor = running?.setup == SceneSetupState.ReadyForPlacement
     val failed = uiState is ArSessionState.Failed
     // The system back does what the button on screen does; after a failure that is "Close".
-    BackHandler { onAction(if (failed) ArSessionAction.Close else leave) }
+    BackHandler(enabled = !covered) {
+        when {
+            failed -> onAction(ArSessionAction.Close)
+            !inEditor -> onAction(ArSessionAction.Cancel)
+            running.tracking == ArTracking.NORMAL -> onEditorAction(ArEditorAction.Back)
+            else -> onEditorAction(ArEditorAction.Cancel)
+        }
+    }
     PublishTopBannerInset(0.dp, overMedia = !failed)
+
+    // Kept here, so that the message does not come back after the catalog.
+    var readyShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(inEditor) {
+        if (inEditor && !readyShown) {
+            delay(READY_MILLIS)
+            readyShown = true
+        }
+        if (!inEditor) readyShown = false
+    }
 
     Box(modifier.fillMaxSize()) {
         // Always composed, at the bottom: the view gets the first camera image, which ends "Starting". It releases
         // the camera by the state of the session.
         Box(Modifier.fillMaxSize().clearAndSetSemantics {}) { camera() }
+        if (covered) return@Box
         Crossfade(uiState.screen(), animationSpec = tween(STARTING_MILLIS), label = "screen") { screen ->
             when (screen) {
                 Screen.Failed -> {
@@ -104,16 +133,44 @@ fun ArSessionScreen(
                     Box(Modifier.fillMaxSize()) {
                         ArStartingScreen()
                         Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().controls()) {
-                            ArControls(ArSessionAction.Cancel, center = null, skip = null, onAction)
+                            ArControls(center = null, skip = null, onAction)
                         }
                     }
                 }
 
                 Screen.Camera -> {
-                    val running = uiState as? ArSessionState.Running
-                    if (running != null) CameraOverlay(running, leave, onAction)
+                    val state = uiState as? ArSessionState.Running
+                    if (state?.setup == SceneSetupState.ReadyForPlacement) {
+                        EditorOverlay(state.tracking, editor, onEditorAction, startView, readyMessage = !readyShown)
+                    } else if (state != null) {
+                        CameraOverlay(state, onAction)
+                    }
                 }
             }
+        }
+        if (editor.discardDialog) DiscardDialog(onEditorAction)
+    }
+}
+
+/** What lies over the camera in the editor; limited tracking hides the editor. */
+@Composable
+private fun EditorOverlay(
+    tracking: ArTracking,
+    editor: ArEditorUiState,
+    onAction: (ArEditorAction) -> Unit,
+    startView: () -> ByteArray?,
+    readyMessage: Boolean,
+) {
+    val hint = heldHint(tracking.hint())
+    val reduceMotion = rememberReduceMotion()
+    Box(Modifier.fillMaxSize()) {
+        StatusBarShade()
+        if (hint == null) {
+            ArEditorScreen(editor, onAction) {
+                CardChange(ArCard.SceneReady.takeIf { readyMessage }, reduceMotion)
+            }
+        } else {
+            ArEditorLostScreen(startView, { onAction(ArEditorAction.Cancel) }) { CardChange(hint, reduceMotion) }
         }
     }
 }
@@ -129,24 +186,13 @@ private fun ArSessionState.screen() =
 
 private fun Modifier.controls() = padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)
 
-/** What lies over the camera of a running session. */
+/** What lies over the camera during the setup of the scene. */
 @Composable
 private fun CameraOverlay(
     state: ArSessionState.Running,
-    leave: ArSessionAction,
     onAction: (ArSessionAction) -> Unit,
 ) {
-    val ready = state.setup == SceneSetupState.ReadyForPlacement
-    var readyShown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(ready) {
-        if (ready && !readyShown) {
-            delay(READY_MILLIS)
-            readyShown = true
-        }
-        if (!ready) readyShown = false
-    }
-    val hint = heldHint(state.tracking.hint())
-    val layout = layoutOf(state, hint, readyMessage = !readyShown)
+    val layout = layoutOf(state, heldHint(state.tracking.hint()), readyMessage = false)
     val largeFont = LocalDensity.current.fontScale > LARGE_FONT
     val reduceMotion = rememberReduceMotion()
 
@@ -163,7 +209,7 @@ private fun CameraOverlay(
             ) {
                 CardChange(layout.card, reduceMotion)
             }
-            ArControls(leave, layout.center, layout.skip, onAction, Modifier.controls())
+            ArControls(layout.center, layout.skip, onAction, Modifier.controls())
         }
     }
 }
