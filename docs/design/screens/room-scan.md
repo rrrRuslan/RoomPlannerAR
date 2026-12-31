@@ -111,7 +111,7 @@ HintCard по центру з прокруткою. Заголовок `titleMed
 
 **Помилка** (зокрема без стін): State **(П)** «Could not process the scan», «Scan the room again slowly, with the lights on.», «Restart», «Close».
 
-**«Scan preview»:** фон `background`, заголовок по центру; ліворуч угорі «Close» **(П)**. План **зверху, 2D** **(П)**, вписаний з полями 24: стіни 3 `textPrimary`, двері й прорізи як розриви (двері з дугою), вікна подвійною лінією, обʼєкти iOS прямокутниками `surfaceStrong` з рамкою; довжини стін `labelMedium`. Без масштабування. Під планом «Wall height: 2.50 m» (лише Android). Внизу «Restart» (вторинна) і «Done» (Primary), рівної ширини.
+**«Scan preview»:** фон `background`, заголовок по центру; ліворуч угорі «Close» **(П)**. План **зверху, 2D**, без 3D-моделі (рішення техліда 2026-12-31, для MVP), вписаний з полями 24: стіни 3 `textPrimary`, двері й прорізи як розриви (двері з дугою), вікна подвійною лінією, обʼєкти iOS прямокутниками `surfaceStrong` з рамкою; довжини стін `labelMedium`. Без масштабування. Під планом «Wall height: 2.50 m» (лише Android). Внизу «Restart» (вторинна) і «Done» (Primary), рівної ширини.
 - «Restart»: одразу нове сканування.
 - «Close» і Android «Назад»: «Discard scan?», «This scan will be lost.», «Cancel», «Discard».
 - iOS: свайп назад вимкнено.
