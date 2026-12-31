@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "scanMode": "automatic",
+  "walls": [
+    {
+      "id": "3d9f6b52-0c1e-4b7a-b0c4-5e8a7d2c0001",
+      "start": { "x": 0, "z": 0 },
+      "end": { "x": 400, "z": 0 },
+      "height": 2.5
+    }
+  ],
+  "openings": [],
+  "objects": []
+}
