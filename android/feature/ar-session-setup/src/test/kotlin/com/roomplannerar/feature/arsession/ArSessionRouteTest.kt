@@ -43,7 +43,7 @@ class ArSessionRouteTest {
     private lateinit var model: ArSessionViewModel
 
     private fun show(savedState: SavedStateHandle = SavedStateHandle()) {
-        model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState)
+        model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState) {}
         composeRule.mainClock.autoAdvance = false // the spinner never stops
         composeRule.setContent {
             view = LocalView.current

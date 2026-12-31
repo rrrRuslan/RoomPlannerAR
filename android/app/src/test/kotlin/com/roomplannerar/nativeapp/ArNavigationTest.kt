@@ -73,7 +73,7 @@ class ArNavigationTest {
             ArSessionFactory { FakeArSession().also { sessions += it } },
             busy,
             SavedStateHandle(),
-        )
+        ) {}
 
     @Before
     fun show() {

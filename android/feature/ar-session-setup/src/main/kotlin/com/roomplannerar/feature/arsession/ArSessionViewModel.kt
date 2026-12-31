@@ -2,11 +2,14 @@ package com.roomplannerar.feature.arsession
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.roomplannerar.core.ar.session.ArSession
 import com.roomplannerar.core.ar.session.ArSessionFactory
 import com.roomplannerar.core.ar.session.ArSessionState
+import com.roomplannerar.core.data.catalog.CatalogDiagnostics
 import com.roomplannerar.core.data.launch.BusyReason
 import com.roomplannerar.core.data.launch.BusyRegistry
+import com.roomplannerar.feature.arsession.editor.ArEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
@@ -22,6 +25,7 @@ class ArSessionViewModel
         sessions: ArSessionFactory,
         busyRegistry: BusyRegistry,
         savedState: SavedStateHandle,
+        diagnostics: CatalogDiagnostics,
     ) : ViewModel() {
         /** True when the system ended the process and navigation brought the AR screen back: it has to be left. */
         val isRestored: Boolean = savedState.contains(OPENED)
@@ -33,6 +37,9 @@ class ArSessionViewModel
         private val busy = busyRegistry.acquire(BusyReason.ArSession)
 
         val uiState: StateFlow<ArSessionState> = session.state
+
+        /** The editor of the design, from "Ready for placement". */
+        val editor = ArEditor(session, viewModelScope, diagnostics)
 
         init {
             savedState[OPENED] = true
