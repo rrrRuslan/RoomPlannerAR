@@ -62,6 +62,14 @@
 - **`guide_video_failed` при 404** — `server_error` в усіх клієнтах.
 - **Запізнілі офлайн-події:** втрату прийнято, межу визначить перевірка `qa`.
 
+Оновлення 2026-12-31 (KAN-99, питання з каталогу подій):
+
+- **`catalog_filter_applied`** після «Clear All» надсилається з `tag_count` = 0.
+- **`model_replaced.model_id`** — нова модель.
+- **`ar_session_cancelled` у режимі `restore`** завжди має `stage` = `restore_position`, зокрема під час вирівнювання з планом. `plan_alignment` лишається для `mode` = `new`.
+- **`dialog_type`** отримує значення `video_not_saved` для діалогу «Video not saved» (`media-capture`): «Try Again» — `confirm`, «Discard» — `cancel`.
+- **Нефатальний звіт** про модель, яку не вдалося показати в сцені, може містити її `model_id` і версію (`ar-placement`).
+
 ## Свідомі відмінності від референсу
 
 Вади `reference/ios-app` (теґ `AppStore-2.0(9)`), які не відтворюються:

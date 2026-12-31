@@ -31,7 +31,8 @@
       "update_optional",
       "update_required",
       "lower_accuracy_warning",
-      "alignment_mismatch"
+      "alignment_mismatch",
+      "video_not_saved"
     ],
     "dialog_action": ["confirm", "cancel", "dismiss"],
     "error_code": [
