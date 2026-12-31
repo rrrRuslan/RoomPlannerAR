@@ -106,6 +106,7 @@
 }
 ```
 
+- Повний формат, зокрема ключі `clients` у події, `valueClients`, `values` і `optional`, описує [`contracts/analytics/README.md`](../../contracts/analytics/README.md).
 - Типи параметрів: `uuid`, `int`, `bool` або посилання на перелік. Довільного рядка немає навмисно: так текст користувача не може потрапити в подію.
 - Параметр обовʼязковий, якщо не вказано `"optional": true`.
 - `screen_name`, `dialog_type` і `error_code` — теж переліки. Службові події провайдера в каталог не входять.
