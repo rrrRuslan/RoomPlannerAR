@@ -58,7 +58,7 @@ FAB зі спінером, повторні тапи ігноруються: [`g
 - **Помилка, офлайн:** п. 1.2.
 
 ### 1.4 Попередження про нижчу точність
-Уточнює п. 5 [`onboarding-and-consent.md`](onboarding-and-consent.md): показується **над головним екраном, до AR-екрана** (місце в порядку кроків — на початку розд. 1), тому це звичайний діалог (`surfaceElevated`, радіус `lg`, `elevationDialog`, `scrim`), а не glass поверх AR, як на макеті.
+Не входить в онбординг ([`onboarding-and-consent.md`](onboarding-and-consent.md)): показується **над головним екраном, до AR-екрана** (місце в порядку кроків — на початку розд. 1), тому це звичайний діалог (`surfaceElevated`, радіус `lg`, `elevationDialog`, `scrim`), а не glass поверх AR, як на макеті.
 - Заголовок `headlineSmall` по центру **(П)** «Lower accuracy on this device».
 - Текст `bodyMedium` `textSecondary` по центру **(П)**:
   - iPhone без LiDAR: «Item placement may be less accurate on this device.»
