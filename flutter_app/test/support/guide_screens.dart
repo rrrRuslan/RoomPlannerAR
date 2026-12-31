@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/analytics/collection.dart';
 import 'package:room_planner_ar/core/network/reconnect_retry.dart';
+import 'package:room_planner_ar/features/consent/data/consent_store.dart';
+import 'package:room_planner_ar/features/consent/presentation/privacy_screen.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
 import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/core/platform/video_device.dart';
@@ -23,6 +26,7 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 import 'fake_ar_bridge.dart';
 import 'fake_connectivity.dart';
+import 'fake_consent.dart';
 import 'fake_guide_video.dart';
 import 'launch_app.dart';
 
@@ -117,6 +121,8 @@ class GuideScreens {
   late final videos = FakeVideos(aspectRatio: videoAspectRatio);
   double videoAspectRatio = 384 / 848;
   final device = FakeVideoDevice();
+  final consent = MemoryConsentStore.answered();
+  final collection = FakeCollection();
 
   Future<void> pump(
     WidgetTester tester, {
@@ -137,6 +143,8 @@ class GuideScreens {
           arBridgeProvider.overrideWithValue(bridge),
           guideVideoFactoryProvider.overrideWithValue(videos.create),
           videoDeviceProvider.overrideWithValue(device),
+          consentStoreProvider.overrideWithValue(consent),
+          collectionControlProvider.overrideWithValue(collection),
           assetOriginProvider.overrideWithValue(null),
           launchLoaderProvider.overrideWith(() => loader),
           guideIconProvider.overrideWith((ref, url) async {
@@ -161,6 +169,11 @@ class GuideScreens {
                   ConnectivityBannerOverlay(child: child!),
               home: Builder(
                 builder: (context) => GuideScreen(
+                  onOpenPrivacy: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PrivacyScreen(),
+                    ),
+                  ),
                   onOpenTopic: (args) => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => GuidePlayerScreen(args: args),

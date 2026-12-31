@@ -50,6 +50,25 @@ void focusSemantics(GlobalKey key) {
     ..scheduleFrame();
 }
 
+/// Moves a screen reader to [key] when the route of [context] has come in: in
+/// its first frame a pushed route has no semantics to move to.
+void focusWhenEntered(BuildContext context, GlobalKey key) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      final entering = ModalRoute.of(context)?.animation;
+      if (entering == null || entering.isCompleted) return focusSemantics(key);
+      void changed(AnimationStatus status) {
+        if (!status.isCompleted) return;
+        entering.removeStatusListener(changed);
+        focusSemantics(key);
+      }
+
+      entering.addStatusListener(changed);
+    })
+    ..scheduleFrame();
+}
+
 /// How much the system enlarges text. Measured at a small size: the scaling
 /// of Android 14 is not linear and barely grows 100 sp.
 double fontScaleOf(BuildContext context) =>
@@ -121,8 +140,16 @@ class CatalogPage extends StatefulWidget {
     this.action,
     this.pinned,
     this.darkBanner = false,
+    this.avoidBanner = false,
+    this.focusTitle = false,
     super.key,
   });
+
+  /// The content moves under the connection banner instead of being covered.
+  final bool avoidBanner;
+
+  /// A screen reader starts on the title.
+  final bool focusTitle;
 
   /// A screen with video: the connection banner is dark in both themes.
   final bool darkBanner;
@@ -141,6 +168,13 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   double _extent = 57;
+  final _title = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focusTitle) focusWhenEntered(context, _title);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,6 +188,7 @@ class _CatalogPageState extends State<CatalogPage> {
         ? null
         : Semantics(sortKey: const OrdinalSortKey(2), child: widget.action);
     final title = Semantics(
+      key: _title,
       header: true,
       sortKey: const OrdinalSortKey(1),
       child: Padding(
@@ -214,7 +249,9 @@ class _CatalogPageState extends State<CatalogPage> {
                 child: MediaQuery.removePadding(
                   context: context,
                   removeTop: true,
-                  child: widget.body,
+                  child: widget.avoidBanner
+                      ? _UnderBanner(extent: _extent, child: widget.body)
+                      : widget.body,
                 ),
               ),
             ],
@@ -305,6 +342,30 @@ class _CatalogPageState extends State<CatalogPage> {
         else
           ?action,
       ],
+    );
+  }
+}
+
+/// Keeps [child], which starts [extent] below the top inset, under the banner.
+class _UnderBanner extends ConsumerWidget {
+  const _UnderBanner({required this.extent, required this.child});
+
+  final double extent;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final banner = ref.watch(bannerBottomProvider);
+    // The inset is the screen's: the body below the bar has none.
+    final top = MediaQueryData.fromView(View.of(context)).padding.top + extent;
+    final overlap = banner > top ? banner - top : 0.0;
+    return AnimatedPadding(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(top: overlap),
+      child: child,
     );
   }
 }

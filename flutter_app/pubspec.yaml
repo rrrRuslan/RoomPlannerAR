@@ -52,4 +52,5 @@ flutter:
     - assets/animations/initialization.json
     - assets/images/ar/
     - assets/images/splash_last_frame.png
+    - assets/images/logo/logo.png
   generate: true

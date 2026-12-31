@@ -62,13 +62,21 @@ lib/
 
 `features/gallery` is the reference feature (partial: the "refresh when the screen becomes visible" part of "Gallery content loading" is left to `add-gallery`): a freezed `GalleryState` union (loading, content, empty, error, offline), a repository behind an interface, a Riverpod controller, a pure `GalleryView`, and one golden test per state.
 
+## Згода, онбординг і Privacy
+
+- Маршрут після запуску — `launchNextRoute` (`features/launch/presentation/launch_flow.dart`): згода (`/consent`), поки немає збереженого рішення, далі онбординг (`/onboarding`), поки він не завершений, далі галерея. Примусове оновлення накриває обидва кроки.
+- `features/consent`: рішення у файлі `consent` в `noBackupDirectory()` (без резервної копії на обох платформах), екран згоди й `privacy_settings` (`/guide/privacy`, вхід — рядок «Privacy» в меню гайду в усіх станах).
+- `features/onboarding`: інтро, вступне відео на програвачі гайду, поради; позначка завершення — `onboarding-completed` там само.
+- Збір даних: `core/analytics/collection.dart` (`CollectionControl`) — місце, куди підключаються SDK; зараз `NoCollection`, нічого не збирається.
+- Тести справжнього застосунку беруть `hermeticLaunchOverrides()` або `LaunchApp` (`test/support/launch_app.dart`): за замовчуванням згоду вже дано відповідь «ні», а онбординг завершений. У застосунку обходу згоди немає.
+
 ## API client (`packages/api_client`)
 
 `tool/generate_api_client.sh` can generate a Dart client from `contracts/openapi.yaml` (openapi-generator `dart-dio`, [ADR-002](../docs/adr/ADR-002-contract-first-openapi.md)), but the app does not depend on it yet and CI does not run it. The launch data (`features/launch`) uses `Dio` directly because it needs the raw body for the cache, the ETag and a size limit applied while the body is read, none of which the generated API classes expose. The five paths and operation ids it uses are checked against the contract by `test/features/launch/launch_part_contract_test.dart`. Details: `CLAUDE.md`.
 
 ## Not done yet
 
-- Firebase Analytics and Crashlytics (ADR-009): TODO in `lib/main.dart`, separate ticket; needs the Firebase projects.
+- Firebase Analytics and Crashlytics (ADR-009, ADR-013): TODO in `lib/main.dart`; consent is already asked and stored, the SDKs come next.
 - Design system: `core/ui/app_theme.dart` and `app_tokens.dart` implement the tokens from `docs/design/README.md` (Light and Dark, `AppExtraColors` theme extension).
 - `packages/ar_bridge`: owned by ar-dev; AR plugin stub (platform view, method/event channels, LiDAR check on iOS), linked as a path dependency — see its README.
 - Real connectivity and drift tables: with `add-connectivity` and `add-design-persistence`.

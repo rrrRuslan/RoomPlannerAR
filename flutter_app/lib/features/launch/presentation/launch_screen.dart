@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,12 +46,16 @@ class _LaunchScreenState extends ConsumerState<LaunchScreen> {
     }
     if (stage is LaunchProceed) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        if (ref.read(launchFlowProvider).proceeded) return;
-        ref.read(launchFlowProvider.notifier).handedOver();
-        context.go(ref.read(launchNextRouteProvider));
+        if (mounted) unawaited(_proceed());
       });
     }
+  }
+
+  Future<void> _proceed() async {
+    if (ref.read(launchFlowProvider).proceeded) return;
+    ref.read(launchFlowProvider.notifier).handedOver();
+    final next = await ref.read(launchNextRouteProvider)();
+    if (mounted) context.go(next);
   }
 
   @override

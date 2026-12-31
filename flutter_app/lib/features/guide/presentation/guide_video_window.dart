@@ -2,6 +2,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
+import 'package:room_planner_ar/features/catalog/presentation/catalog_ui.dart';
+import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_view.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_playback.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_player_args.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_video_controls.dart';
@@ -10,6 +12,25 @@ import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 /// The least height of the video window.
 const videoWindowMinHeight = 240.0;
 
+/// VoiceOver is told that the video failed; Android reads the live region of
+/// the title itself.
+void announceVideoFailure(
+  BuildContext context,
+  VideoPhase? previous,
+  VideoPhase next,
+) {
+  if (previous == next || !announcesExplicitly(Theme.of(context).platform)) {
+    return;
+  }
+  final l10n = AppLocalizations.of(context);
+  final title = switch (next) {
+    VideoPhase.offline => l10n.stateOfflineTitle,
+    VideoPhase.error => l10n.stateErrorTitle,
+    _ => null,
+  };
+  if (title != null) catalogAnnounce(context, title);
+}
+
 /// The video of one topic with its controls (`user-guide.md`, 3.1 and 4). Only
 /// the [current] topic shows anything.
 class GuideVideoWindow extends ConsumerWidget {
@@ -17,7 +38,7 @@ class GuideVideoWindow extends ConsumerWidget {
     required this.args,
     required this.title,
     required this.current,
-    required this.onFullScreen,
+    this.onFullScreen,
     this.fullScreenKey,
     super.key,
   });
@@ -25,7 +46,9 @@ class GuideVideoWindow extends ConsumerWidget {
   final GuidePlayerArgs args;
   final String title;
   final bool current;
-  final VoidCallback onFullScreen;
+
+  /// `null` where there is no full screen (onboarding).
+  final VoidCallback? onFullScreen;
   final Key? fullScreenKey;
 
   @override
@@ -45,11 +68,17 @@ class GuideVideoWindow extends ConsumerWidget {
     final state = ref.watch(guidePlayerProvider(args));
     final player = ref.watch(guidePlayerProvider(args).notifier);
     if (state.phase case VideoPhase.offline || VideoPhase.error) {
-      return window(
-        _Failure(
-          offline: state.phase == VideoPhase.offline,
-          stillOffline: state.stillOffline,
-          onRetry: player.retry,
+      return Semantics(
+        container: true,
+        explicitChildNodes: true,
+        // The place of the video in the reading order.
+        sortKey: const OrdinalSortKey(2),
+        child: window(
+          _Failure(
+            offline: state.phase == VideoPhase.offline,
+            stillOffline: state.stillOffline,
+            onRetry: player.retry,
+          ),
         ),
       );
     }
@@ -126,7 +155,8 @@ class GuideVideoWindow extends ConsumerWidget {
                         ),
                         // Not after the end of a topic that has a next one:
                         // the player moves on in a moment.
-                        if (state.hasFrame &&
+                        if (onFullScreen != null &&
+                            state.hasFrame &&
                             (state.phase != VideoPhase.ended ||
                                 state.index == args.topics.length - 1))
                           Positioned(

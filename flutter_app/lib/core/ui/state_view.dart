@@ -29,6 +29,7 @@ class StateView extends StatelessWidget {
     this.topAligned = false,
     this.topPadding,
     this.hint,
+    this.embedded = false,
     super.key,
   });
 
@@ -42,9 +43,11 @@ class StateView extends StatelessWidget {
     VoidCallback? onSecondary,
     String? hint,
     Key? key,
+    bool embedded = false,
   }) {
     final l10n = AppLocalizations.of(context);
     return StateView(
+      embedded: embedded,
       key: key,
       icon: Icons.wifi_off,
       iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -66,9 +69,11 @@ class StateView extends StatelessWidget {
     String? secondaryLabel,
     VoidCallback? onSecondary,
     Key? key,
+    bool embedded = false,
   }) {
     final l10n = AppLocalizations.of(context);
     return StateView(
+      embedded: embedded,
       key: key,
       icon: Icons.warning,
       iconColor: Theme.of(context).colorScheme.error,
@@ -97,6 +102,9 @@ class StateView extends StatelessWidget {
   /// Under the top of the area instead of in its middle.
   final bool topAligned;
 
+  /// Without its own scrolling, to stand in a column that scrolls as a whole.
+  final bool embedded;
+
   /// Above the icon when [topAligned]; `lg` without it.
   final double? topPadding;
 
@@ -107,97 +115,93 @@ class StateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Align(
-              alignment: topAligned ? Alignment.topCenter : Alignment.center,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.xxl,
-                  topAligned ? topPadding ?? AppSpacing.lg : AppSpacing.xl,
-                  AppSpacing.xxl,
-                  topAligned ? AppSpacing.lg : AppSpacing.xl,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: kStateMaxContentWidth,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ExcludeSemantics(
-                        child: Icon(
-                          icon,
-                          size: kStateIconSize,
-                          color: iconColor ?? scheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (primaryLabel != null) ...[
-                        const SizedBox(height: AppSpacing.xl),
-                        _StateButton(
-                          label: primaryLabel!,
-                          onPressed: primaryBusy ? null : onPrimary,
-                          busy: primaryBusy,
-                          background: scheme.primary,
-                          foreground: scheme.onPrimary,
-                        ),
-                      ],
-                      if (hint != null) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            hint!,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (secondaryLabel != null) ...[
-                        SizedBox(
-                          // As far from the text as a primary button would be.
-                          height: primaryLabel == null
-                              ? AppSpacing.xl
-                              : AppSpacing.md,
-                        ),
-                        _StateButton(
-                          label: secondaryLabel!,
-                          onPressed: onSecondary,
-                          background: scheme.surfaceContainerHighest,
-                          foreground: scheme.onSurface,
-                        ),
-                      ],
-                    ],
-                  ),
+    final content = Align(
+      alignment: topAligned ? Alignment.topCenter : Alignment.center,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xxl,
+          topAligned ? topPadding ?? AppSpacing.lg : AppSpacing.xl,
+          AppSpacing.xxl,
+          topAligned ? AppSpacing.lg : AppSpacing.xl,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kStateMaxContentWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: kStateIconSize,
+                  color: iconColor ?? scheme.onSurface,
                 ),
               ),
-            ),
+              const SizedBox(height: AppSpacing.lg),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (primaryLabel != null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                _StateButton(
+                  label: primaryLabel!,
+                  onPressed: primaryBusy ? null : onPrimary,
+                  busy: primaryBusy,
+                  background: scheme.primary,
+                  foreground: scheme.onPrimary,
+                ),
+              ],
+              if (hint != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    hint!,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+              if (secondaryLabel != null) ...[
+                SizedBox(
+                  // As far from the text as a primary button would be.
+                  height: primaryLabel == null ? AppSpacing.xl : AppSpacing.md,
+                ),
+                _StateButton(
+                  label: secondaryLabel!,
+                  onPressed: onSecondary,
+                  background: scheme.surfaceContainerHighest,
+                  foreground: scheme.onSurface,
+                ),
+              ],
+            ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+    if (embedded) return content;
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: content,
+        ),
+      ),
     );
   }
 }

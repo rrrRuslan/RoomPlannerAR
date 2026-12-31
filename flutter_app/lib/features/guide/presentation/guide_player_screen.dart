@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/device_settings.dart';
 import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_ui.dart';
-import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_view.dart';
 import 'package:room_planner_ar/features/guide/domain/guide.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_full_screen.dart';
 import 'package:room_planner_ar/features/guide/presentation/guide_last_topic.dart';
@@ -120,17 +119,7 @@ class _GuidePlayerScreenState extends ConsumerState<GuidePlayerScreen> {
         ),
       );
     }
-    final failed = switch (next.phase) {
-      VideoPhase.offline => l10n.stateOfflineTitle,
-      VideoPhase.error => l10n.stateErrorTitle,
-      _ => null,
-    };
-    // Android reads the live region of the title itself.
-    if (failed != null &&
-        previous?.phase != next.phase &&
-        announcesExplicitly(Theme.of(context).platform)) {
-      catalogAnnounce(context, failed);
-    }
+    announceVideoFailure(context, previous?.phase, next.phase);
   }
 
   Future<void> _openFullScreen() async {
