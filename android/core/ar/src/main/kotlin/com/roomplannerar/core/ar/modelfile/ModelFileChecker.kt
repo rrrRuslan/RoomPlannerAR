@@ -66,7 +66,7 @@ internal class GlbFileChecker(
         oneAtATime.withLock {
             withContext(dispatcher) {
                 try {
-                    checkAll(map(file))
+                    checkAll(mapGlb(file))
                     ModelFileCheck.READY
                 } catch (damage: DamagedModelException) {
                     Log.w(TAG, "Damaged model: ${damage.message}")
@@ -98,13 +98,6 @@ internal class GlbFileChecker(
         openInEngine(glb)
     }
 
-    /** Mapped, not read: the file takes no heap, and the system can drop its pages. */
-    private fun map(file: File): ByteBuffer =
-        FileChannel.open(file.toPath()).use { channel ->
-            need(channel.size() <= MAX_BYTES) { "too large" }
-            channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size()).order(ByteOrder.LITTLE_ENDIAN)
-        }
-
     /** Only the class: a message may have the path. */
     private fun notChecked(failure: Throwable): ModelFileCheck {
         Log.w(TAG, "Model not checked: ${failure.javaClass.simpleName}")
@@ -114,10 +107,17 @@ internal class GlbFileChecker(
     private companion object {
         const val TAG = "ModelFileChecker"
 
-        /** The limit of the converter, `contracts/catalog/README.md`, E_FILE_TOO_LARGE. */
-        const val MAX_BYTES = 20L * 1024 * 1024
-
         /** For the whole process: the memory of one check is up to a few tens of megabytes. */
         val oneAtATime = Mutex()
     }
 }
+
+/** Mapped, not read: the file takes no heap, and the system can drop its pages. */
+internal fun mapGlb(file: File): ByteBuffer =
+    FileChannel.open(file.toPath()).use { channel ->
+        need(channel.size() <= MAX_BYTES) { "too large" }
+        channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size()).order(ByteOrder.LITTLE_ENDIAN)
+    }
+
+/** The limit of the converter, `contracts/catalog/README.md`, E_FILE_TOO_LARGE. */
+private const val MAX_BYTES = 20L * 1024 * 1024
