@@ -43,6 +43,12 @@ private const val MIDDLE = 2
 private const val FOURTH = 3
 private const val LAST = 4
 
+/** From the left edge of a slot to its middle, in slots. */
+private const val SLOT_MIDDLE = 0.5f
+
+/** In two rows "Cancel" and "Save" are apart, and the three circles share the upper row. */
+private const val CIRCLES = SLOTS - 2
+
 /** In two rows "Save" is the right one of two buttons. */
 private const val RIGHT_HALF = 0.75f
 
@@ -137,10 +143,10 @@ private fun arrowsOf(
 
     fun slot(index: Int) =
         if (twoRows) {
-            // The three circles share the upper row.
-            PanelInsetHorizontal + inner / (SLOTS - 2) * (index - 0.5f)
+            // The first circle is the second slot.
+            PanelInsetHorizontal + inner / CIRCLES * (index - SLOT_MIDDLE)
         } else {
-            PanelInsetHorizontal + inner / SLOTS * (index + 0.5f)
+            PanelInsetHorizontal + inner / SLOTS * (index + SLOT_MIDDLE)
         }
     return when (tip.set) {
         EditorTipSet.BASICS -> {

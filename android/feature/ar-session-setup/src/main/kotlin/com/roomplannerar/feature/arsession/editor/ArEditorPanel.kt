@@ -96,7 +96,12 @@ internal fun needsTwoRows(width: Dp): Boolean {
         val slot = (width - PanelInsetHorizontal * 2) / SLOTS
         fontScale > LARGE_FONT ||
             width < NarrowPanel ||
-            words.any { measurer.measure(it, style, maxLines = 1).size.width.toDp() > slot }
+            words.any {
+                measurer
+                    .measure(it, style, maxLines = 1)
+                    .size.width
+                    .toDp() > slot
+            }
     }
 }
 

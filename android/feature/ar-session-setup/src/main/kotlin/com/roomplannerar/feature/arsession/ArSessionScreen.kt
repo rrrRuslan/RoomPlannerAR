@@ -91,18 +91,9 @@ fun ArSessionScreen(
     covered: Boolean = false,
     camera: @Composable () -> Unit = {},
 ) {
-    val running = uiState as? ArSessionState.Running
-    val inEditor = running?.setup == SceneSetupState.ReadyForPlacement
+    val inEditor = (uiState as? ArSessionState.Running)?.setup == SceneSetupState.ReadyForPlacement
     val failed = uiState is ArSessionState.Failed
-    // The system back does what the button on screen does; after a failure that is "Close".
-    BackHandler(enabled = !covered) {
-        when {
-            failed -> onAction(ArSessionAction.Close)
-            !inEditor -> onAction(ArSessionAction.Cancel)
-            running.tracking == ArTracking.NORMAL -> onEditorAction(ArEditorAction.Back)
-            else -> onEditorAction(ArEditorAction.Cancel)
-        }
-    }
+    SystemBack(uiState, enabled = !covered, onAction, onEditorAction)
     PublishTopBannerInset(0.dp, overMedia = !failed)
 
     // Kept here, so that the message does not come back after the catalog.
@@ -172,6 +163,25 @@ private fun EditorOverlay(
             }
         } else {
             ArEditorLostScreen(startView, { onAction(ArEditorAction.Cancel) }) { CardChange(hint, reduceMotion) }
+        }
+    }
+}
+
+/** The system back does what the button on screen does; after a failure that is "Close". */
+@Composable
+private fun SystemBack(
+    uiState: ArSessionState,
+    enabled: Boolean,
+    onAction: (ArSessionAction) -> Unit,
+    onEditorAction: (ArEditorAction) -> Unit,
+) {
+    BackHandler(enabled) {
+        val running = uiState as? ArSessionState.Running
+        when {
+            uiState is ArSessionState.Failed -> onAction(ArSessionAction.Close)
+            running?.setup != SceneSetupState.ReadyForPlacement -> onAction(ArSessionAction.Cancel)
+            running.tracking == ArTracking.NORMAL -> onEditorAction(ArEditorAction.Back)
+            else -> onEditorAction(ArEditorAction.Cancel)
         }
     }
 }

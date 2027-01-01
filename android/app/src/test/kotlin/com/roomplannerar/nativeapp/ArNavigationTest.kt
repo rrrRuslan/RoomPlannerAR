@@ -216,7 +216,11 @@ class ArNavigationTest {
         settle()
         tap("Place item")
 
-        assertEquals(listOf("chair"), session.placement.state.value.items.map { it.model.id })
+        assertEquals(
+            listOf("chair"),
+            session.placement.state.value.items
+                .map { it.model.id },
+        )
         assertEquals(1, sessions.size)
         assertFalse(session.isClosed)
 

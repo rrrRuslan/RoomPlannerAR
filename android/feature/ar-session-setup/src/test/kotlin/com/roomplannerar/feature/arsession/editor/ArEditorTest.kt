@@ -127,7 +127,7 @@ class ArEditorTest {
             assertEquals(EditorMessage.AddFailed, state.notice?.message)
             assertEquals(listOf("model_show_failed model_id=chair version=2 error=not_shown"), logs)
 
-            editor.onAction(ArEditorAction.NoticeShown(state.notice!!.id))
+            editor.onAction(ArEditorAction.NoticeShown(checkNotNull(state.notice).id))
             assertNull(state.notice)
         }
 
@@ -141,8 +141,11 @@ class ArEditorTest {
             editor.onAction(ArEditorAction.Confirm)
 
             assertEquals(EditorMessage.NeedsSurface(PlacementSurface.WALL), state.notice?.message)
-            assertTrue(placement.state.value.items.isEmpty())
-            val first = state.notice!!.id
+            assertTrue(
+                placement.state.value.items
+                    .isEmpty(),
+            )
+            val first = checkNotNull(state.notice).id
             editor.onAction(ArEditorAction.Confirm)
             editor.onAction(ArEditorAction.NoticeShown(first))
             assertTrue("a second tap starts the time anew", state.notice != null)
@@ -201,7 +204,10 @@ class ArEditorTest {
 
             editor.onAction(ArEditorAction.Delete)
 
-            assertTrue(placement.state.value.items.isEmpty())
+            assertTrue(
+                placement.state.value.items
+                    .isEmpty(),
+            )
             assertEquals(EditorPanel.Idle, state.panel)
             assertEquals(EditorAnnouncement.Removed("Oslo chair"), state.announcement)
         }

@@ -68,7 +68,10 @@ class ArEditor(
         // Events are not kept for a late collector, so it starts before anything can be sent.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { placement.events.collect(::onEvent) }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            placement.state.map { it.mode }.distinctUntilChanged().collect(::onMode)
+            placement.state
+                .map { it.mode }
+                .distinctUntilChanged()
+                .collect(::onMode)
         }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { announceReticle() }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { session.state.collect(::onSession) }
@@ -145,7 +148,9 @@ class ArEditor(
 
     /** A new design has changes only when it has placed models. */
     private fun cancel() {
-        val changed = placement.state.value.items.isNotEmpty()
+        val changed =
+            placement.state.value.items
+                .isNotEmpty()
         _uiState.update { if (changed) it.copy(discardDialog = true) else it.copy(leave = true) }
     }
 
@@ -252,8 +257,11 @@ class ArEditor(
             .mapNotNull { pending ->
                 when (pending?.reticle) {
                     null -> Aim(null, fits = false)
+
                     ReticleState.READY -> Aim(pending.model.surface, fits = true)
+
                     ReticleState.UNSUITABLE -> Aim(pending.model.surface, fits = false)
+
                     // Not yet long enough to say anything.
                     ReticleState.SUITABLE -> null
                 }

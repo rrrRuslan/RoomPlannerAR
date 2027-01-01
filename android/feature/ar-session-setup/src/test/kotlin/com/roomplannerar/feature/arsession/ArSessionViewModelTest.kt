@@ -39,7 +39,8 @@ class ArSessionViewModelTest {
                 opened++
                 session
             }
-        val factory = viewModelFactory { initializer { ArSessionViewModel(sessions, busy, savedState, tipsStore()) {} } }
+        val create = { ArSessionViewModel(sessions, busy, savedState, tipsStore()) {} }
+        val factory = viewModelFactory { initializer { create() } }
         return ViewModelProvider.create(store, factory)[ArSessionViewModel::class]
     }
 
