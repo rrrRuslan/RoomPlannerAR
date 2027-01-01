@@ -24,7 +24,7 @@ class PlaceableGlbTest {
     val folder = TemporaryFolder()
 
     @Test
-    fun arPlacement_pendingModel_copyCanBecomeTranslucent() {
+    fun arPlacement_addAModelFromTheCatalog_copyCanBecomeTranslucent() {
         val source = SyntheticGlb().bytes()
         val copy = folder.newFile("copy.glb")
 
@@ -44,7 +44,7 @@ class PlaceableGlbTest {
     }
 
     @Test
-    fun arPlacement_pendingModel_originalColorsAreKept() {
+    fun arPlacement_addAModelFromTheCatalog_originalColorsAreKept() {
         val glb =
             SyntheticGlb().apply {
                 first("materials").put("emissiveFactor", JSONArray("[0.5, 0.25, 0]"))
@@ -60,7 +60,7 @@ class PlaceableGlbTest {
     }
 
     @Test
-    fun arPlacement_pendingModel_colorsByDefault() {
+    fun arPlacement_addAModelFromTheCatalog_colorsByDefault() {
         val colors = PlaceableGlb.read(file(SyntheticGlb().bytes())).colors.first()
 
         assertEquals(listOf(1f, 1f, 1f, 1f), colors.base)
@@ -68,11 +68,59 @@ class PlaceableGlbTest {
     }
 
     @Test
-    fun arPlacement_modelLoadFailure_wrongFileDoesNotReachTheEngine() {
+    fun arPlacement_addAModelFromTheCatalog_wrongFileDoesNotReachTheEngine() {
         val whole = SyntheticGlb().bytes()
 
         assertThrows(DamagedModelException::class.java) { PlaceableGlb.read(file(whole.copyOf(whole.size / 2))) }
         assertThrows(IOException::class.java) { PlaceableGlb.read(File(folder.root, "missing.glb")) }
+    }
+
+    @Test
+    fun arPlacement_addAModelFromTheCatalog_modelWithoutMaterialsGetsADefaultOne() {
+        val glb =
+            SyntheticGlb().apply {
+                json.remove("materials")
+                primitive().remove("material")
+            }
+        val copy = folder.newFile("copy.glb")
+
+        val placeable = PlaceableGlb.read(file(glb.bytes()))
+        placeable.write(copy)
+
+        assertEquals(listOf(1f, 1f, 1f, 1f), placeable.colors.single().base)
+        val document = json(copy.readBytes())
+        val material = document.getJSONArray("materials").getJSONObject(0)
+        assertEquals("BLEND", material.getString("alphaMode"))
+        val primitive =
+            document
+                .getJSONArray("meshes")
+                .getJSONObject(0)
+                .getJSONArray("primitives")
+                .getJSONObject(0)
+        assertEquals(0, primitive.getInt("material"))
+    }
+
+    @Test
+    fun arPlacement_addAModelFromTheCatalog_wrongColorIsADamagedModel() {
+        listOf("[1, 0.5, 0]", "[1, 0.5, 0, \"a\"]", "[]").forEach { color ->
+            val glb = SyntheticGlb()
+            glb.first("materials").getJSONObject("pbrMetallicRoughness").put("baseColorFactor", JSONArray(color))
+
+            assertThrows(color, DamagedModelException::class.java) { PlaceableGlb.read(file(glb.bytes())) }
+        }
+        val glb = SyntheticGlb().apply { first("materials").put("emissiveFactor", 1) }
+        assertThrows(DamagedModelException::class.java) { PlaceableGlb.read(file(glb.bytes())) }
+    }
+
+    @Test
+    fun arPlacement_addAModelFromTheCatalog_copyLeftByAnEndedAppIsReplaced() {
+        val copy = file(ByteArray(1_000_000) { 1 })
+
+        PlaceableGlb.read(file(SyntheticGlb().bytes())).write(copy)
+
+        val bytes = copy.readBytes()
+        assertEquals(bytes.size, buffer(bytes).getInt(8))
+        GlbStructure.read(buffer(bytes))
     }
 
     private fun file(bytes: ByteArray) = folder.newFile().apply { writeBytes(bytes) }

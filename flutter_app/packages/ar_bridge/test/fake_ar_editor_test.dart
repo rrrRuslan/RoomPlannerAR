@@ -89,6 +89,36 @@ void main() {
     ]);
   });
 
+  test('arPlacement_addAModelFromTheCatalog_fakeIgnoresASecondModel', () async {
+    const lamp = ArModel(
+      modelId: 'lamp',
+      version: 7,
+      filePath: '/models/lamp.usdz',
+      surface: ModelSurface.ceiling,
+    );
+    final editor = FakeArSession().editor..holdLoading = true;
+
+    await editor.addModel(mirror);
+    await editor.addModel(lamp);
+    editor.finishLoading();
+    expect(
+      editor.state.mode,
+      const EditorPending(
+        modelId: 'mirror',
+        surface: ModelSurface.wall,
+        surfaceFits: false,
+        canConfirm: false,
+      ),
+    );
+
+    await editor.addModel(lamp);
+    editor.aim(surfaceFits: true);
+    await editor.confirmPlacement();
+    expect(editor.addedModels, [mirror, lamp, lamp]);
+    expect(editor.state.placed.single.modelId, 'mirror');
+    expect(editor.state.placed.single.version, mirror.version);
+  });
+
   test(
     'arPlacement_editorStateSurvivesInterruptions_fakeRetryClearsTheScene',
     () async {

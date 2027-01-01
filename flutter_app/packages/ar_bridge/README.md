@@ -138,6 +138,7 @@ The behaviour is the `ar-placement` spec. Android (`android/core/ar`, package `p
 | The reticle and a dragged model take the nearest found surface of any type on the ray through the screen, inside of its found outline: a wall hides the floor behind it | |
 | Floors count only from above, ceilings from below, walls from both sides | |
 | Type by the normal (iOS; ARCore tells the type itself): up or down from 0.9, a wall up to 0.1 of its vertical part; any other plane fits nothing | 0.9 / 0.1 |
+| A horizontal plane that ARKit has not classified yet (iOS): a floor seen from above, a ceiling seen from below | |
 | Smallest surface for the reticle, both sides of the found part. Moving does not ask for the size | 0.40 m |
 | Time on one surface before the confirmation. Parts of a surface with nearly the same normal (cosine) and level are one, any other surface starts the time again | 0.8 s; 0.95; 0.05 m |
 | Reticle and model without a surface: on the ray through the centre, in front of the camera | 1.5 m |

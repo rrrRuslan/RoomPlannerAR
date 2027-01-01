@@ -300,12 +300,19 @@ extension DetectedPlane {
       return SIMD3(Double(moved.x), Double(moved.y), Double(moved.z))
     }
     var normal = normalize(world([0, 1, 0], 0))
-    // A ceiling faces down, whatever axes its anchor has.
-    if anchor.classification == .ceiling, normal.y > 0 { normal = -normal }
+    // A ceiling faces down, whatever axes its anchor has. ARKit finds a
+    // plane first and classifies it later.
+    var isFacingKnown = true
+    switch anchor.classification {
+    case .ceiling: normal = normal.y > 0 ? -normal : normal
+    case .floor, .table, .seat: break
+    default: isFacingKnown = anchor.alignment != .horizontal
+    }
     self.init(
       normal: normal,
       extent: [Double(anchor.planeExtent.width), Double(anchor.planeExtent.height)],
-      boundary: anchor.geometry.boundaryVertices.map { world($0, 1) })
+      boundary: anchor.geometry.boundaryVertices.map { world($0, 1) },
+      isFacingKnown: isFacingKnown)
   }
 }
 
