@@ -317,7 +317,7 @@ enum ModelLoadError {
   /// The file does not open as a 3D model.
   damaged,
 
-  /// This platform has no editor yet (Android until task 6.4).
+  /// This platform has no editor.
   notSupported,
   unknown,
 }

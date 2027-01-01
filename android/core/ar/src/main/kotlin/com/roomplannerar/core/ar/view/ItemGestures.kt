@@ -2,6 +2,7 @@ package com.roomplannerar.core.ar.view
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -11,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import com.roomplannerar.core.ar.placement.ItemGestures
 import com.roomplannerar.core.ar.placement.ViewPoint
+import kotlin.math.abs
 
 /**
  * One finger moves an item, two fingers turn it, a long press selects it. Touches that do not start on an item are
@@ -62,9 +64,19 @@ private suspend fun AwaitPointerEventScope.turn(
 ) {
     if (!gestures.onTurnStart(first.pressed().map { point(it.position) })) return
     var event = first
+    // Two fingers never lie quite still: a pinch must not turn the item, so a turn starts past the touch slop.
+    var beforeTurn = 0f
+    var isTurning = false
     try {
         while (event.pressed().size > 1) {
-            gestures.onTurn(event.calculateRotation().toDouble())
+            val rotation = event.calculateRotation()
+            if (isTurning) {
+                gestures.onTurn(rotation.toDouble())
+            } else {
+                beforeTurn += rotation
+                val way = Math.toRadians(abs(beforeTurn).toDouble()) * event.calculateCentroidSize(useCurrent = false)
+                isTurning = way > viewConfiguration.touchSlop
+            }
             event.changes.forEach { it.consume() }
             event = awaitPointerEvent()
         }

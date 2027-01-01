@@ -1,10 +1,10 @@
 {
   "about": [
-    "Placing models: the same planes and gestures have to give the same positions on every platform (ar-placement). Checked by the iOS part of ar_bridge; meant for android/core/ar too.",
+    "Placing models: the same planes and gestures have to give the same positions on every platform (ar-placement). Checked by the iOS and the Android tests of ar_bridge.",
     "World coordinates in meters, Y up. planes: rectangles, size = [along right, along normal x right].",
     "look: seconds * 10 frames, one every 100 ms, with the center of the screen on target and the top of the screen up. Only the direction matters, not the angle of view. loseTracking: frames without tracking.",
     "add: a model with the bounds box = [min, max] in its own axes, loaded at once; its position is known from the next frame. confirm, cancel, done, delete: commands.",
-    "longPress, drag, rotate: points of the screen where the camera of the last look sees these world points. clockwise: degrees on the screen.",
+    "longPress, drag, rotate: points of the screen where the camera of the last look sees these world points. clockwise: degrees on the screen, 0 is a pinch.",
     "expect: only the listed values. yaw: degrees around Y, 0 = front (+Z of the file) along +Z, 90 = along +X. selected: index in items. events: all since the start. Accuracy 1 mm and 0.01 degrees."
   ],
   "scenarios": [
@@ -450,6 +450,23 @@
         {"do": "confirm"},
         {"do": "rotate", "at": [0, 1.5, -4], "clockwise": 90},
         {"expect": {"items": [{"position": [0, 1.5, -4], "yaw": 0}], "events": ["placed"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_rotateAPlacedModel_pinchDoesNotScale",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-1, 0, -0.45], [1, 0.8, 0.45]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "rotate", "at": [0, 0, -2], "clockwise": 0},
+        {"expect": {"items": [{"position": [0, 0, -2], "yaw": 0}], "events": ["placed"]}},
+        {"do": "longPress", "at": [1.5, 0, -2]},
+        {"expect": {"mode": "idle"}},
+        {"do": "longPress", "at": [0.9, 0, -2]},
+        {"expect": {"mode": "selected", "selected": 0}}
       ]
     },
     {

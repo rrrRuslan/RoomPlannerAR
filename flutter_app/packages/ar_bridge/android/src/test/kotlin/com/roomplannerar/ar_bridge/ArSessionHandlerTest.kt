@@ -106,18 +106,6 @@ class ArSessionHandlerTest {
         assertFalse(opened.any())
     }
 
-    @Test
-    fun arPlacement_addAModelFromTheCatalog_noEditorOnAndroidYet() {
-        call("openSession")
-        for (method in listOf("addModel", "confirmPlacement", "cancelPlacement", "done", "deleteSelected")) {
-            val result = mockk<MethodChannel.Result>(relaxed = true)
-
-            handler.handle(method, result)
-
-            verify(exactly = 1) { result.error("notSupported", any(), null) }
-        }
-    }
-
     private fun call(method: String): Any? {
         val answers = mutableListOf<Any?>()
         handler.handle(method, mockk { every { success(captureNullable(answers)) } returns Unit })
