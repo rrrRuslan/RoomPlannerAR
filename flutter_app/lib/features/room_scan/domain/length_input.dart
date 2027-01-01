@@ -47,8 +47,9 @@ abstract class LengthInput with _$LengthInput {
 
   /// Null when a field is empty or there are more than 11 inches.
   double? get meters {
-    if (!imperial)
+    if (!imperial) {
       return double.tryParse(main.replaceAll(RegExp(r'[,\u066B]'), '.'));
+    }
     final feet = int.tryParse(main), rest = int.tryParse(inches);
     if (feet == null || rest == null || rest >= inchesPerFoot) return null;
     return (feet * inchesPerFoot + rest) * metersPerInch;

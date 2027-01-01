@@ -36,9 +36,11 @@ class ScanScreenController extends _$ScanScreenController {
   Future<void> finish() async {
     // The result of a guided scan is there at once: "Processing scan" still
     // stays long enough to be read.
-    if (_processing == null && _scan.state case RoomScanRunning(
-      capture: GuidedCapture(canFinish: true),
-    )) {
+    final closed = switch (_scan.state) {
+      RoomScanRunning(capture: GuidedCapture(canFinish: true)) => true,
+      _ => false,
+    };
+    if (_processing == null && closed) {
       state = const RoomScanProcessing();
       _processing = Timer(kGuidedProcessingTime, () {
         _processing = null;
