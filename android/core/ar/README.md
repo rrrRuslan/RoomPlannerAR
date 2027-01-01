@@ -193,6 +193,7 @@ RoomScanView(scan, ScanLabels(format, textStyle, background), Modifier.fillMaxSi
 - Лінії малює Compose поверх камери за проєкцією ARCore, не SceneView: однакова товщина на будь-якій відстані, знімки в `src/test/snapshots/`.
 - Кути тримають якорі ARCore: поки контур відкритий і отворів немає, вони йдуть за уточненнями карти. Після замикання розміри не змінюються.
 - На телефоні сканування ще не перевірено.
+- Той самий код працює у Flutter через `ar_bridge`. `src/test/resources/guided_scan.json` — вигадана кімната, яку грають тести обох: ті самі точки дають той самий JSON.
 
 Для тестів екрана — `FakeRoomScan`: команди рухають кроки без перевірок, решту задають `emit`, `markProblem`, `openingProblem`, `removedOpenings` і `result`.
 

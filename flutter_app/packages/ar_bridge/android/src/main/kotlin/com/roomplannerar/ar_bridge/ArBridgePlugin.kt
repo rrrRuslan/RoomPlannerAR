@@ -4,6 +4,7 @@ import android.app.Activity
 import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
 import com.roomplannerar.core.ar.capability.ArCoreServicesInstaller
 import com.roomplannerar.core.ar.modelfile.GlbFileChecker
+import com.roomplannerar.core.ar.scan.RoomScanModel
 import com.roomplannerar.core.ar.session.ArSessionModel
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -33,7 +34,7 @@ class ArBridgePlugin :
     private var arSession: ArSessionHandler? = null
     private var arEditor: ArEditorHandler? = null
     private var scanEventChannel: EventChannel? = null
-    private val roomScan = RoomScanHandler()
+    private val roomScan = RoomScanHandler({ RoomScanModel(it) }, CoroutineScope(Dispatchers.Main.immediate))
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -57,7 +58,7 @@ class ArBridgePlugin :
             EventChannel(binding.binaryMessenger, SCAN_EVENT_CHANNEL).also {
                 it.setStreamHandler(roomScan)
             }
-        binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory(session) { activity })
+        binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory(session, roomScan) { activity })
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -69,6 +70,7 @@ class ArBridgePlugin :
         modelFiles?.cancel()
         arEditor?.cancel()
         arSession?.close()
+        roomScan.close()
         capabilityProfile = null
         arServices = null
         modelFiles = null
@@ -97,7 +99,7 @@ class ArBridgePlugin :
         call: MethodCall,
         result: MethodChannel.Result,
     ) {
-        if (roomScan.handle(call.method, result)) return
+        if (roomScan.handle(call.method, call.arguments, result)) return
         when (call.method) {
             "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             "installArServices" -> arServices?.handle(activity, result) ?: result.notImplemented()

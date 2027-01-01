@@ -186,6 +186,16 @@ void main() {
 
   test('roomScan_guidedCornerCapture_refusalsReachTheScreen', () async {
     final guided = (await open()).guided;
+    // The native side is checked against the same names.
+    final names = jsonDecode(
+      File('test/fixtures/guided_scan_problems.json').readAsStringSync(),
+    );
+    expect(names, {
+      'scanMark': [for (final problem in MarkProblem.values) problem.name],
+      'scanSaveOpening': [
+        for (final problem in OpeningProblem.values) problem.name,
+      ],
+    });
     for (final problem in MarkProblem.values) {
       answers['scanMark'] = problem.name;
       expect(await guided.mark(), problem);
@@ -200,6 +210,31 @@ void main() {
     answers.clear();
     expect(await guided.mark(), isNull);
     expect(await guided.saveOpening(width: 1, height: 1), isNull);
+  });
+
+  test('roomScan_guidedCornerCapture_sharedModelOfTheSamePoints', () {
+    // Both native sides play the points of this file and get this model.
+    const path = '../../../android/core/ar/src/test/resources/guided_scan.json';
+    final scenario = jsonDecode(File(path).readAsStringSync()) as Map;
+    final written = utf8.encode(jsonEncode(scenario['model']));
+
+    final model =
+        (RoomScanState.fromWire({'scan': 'completed', 'model': written})!
+                as RoomScanCompleted)
+            .model;
+
+    expect(model.scanMode, ScanMode.guided);
+    expect(model.walls, hasLength(6));
+    expect(model.walls.every((wall) => wall.height == 2.7), isTrue);
+    expect(model.walls.last.end, model.walls.first.start);
+    final [door, window] = model.openings;
+    expect((door.type, door.wallId), (OpeningType.door, model.walls[0].id));
+    expect(
+      (window.type, window.wallId),
+      (OpeningType.window, model.walls[5].id),
+    );
+    expect(window.sillHeight, 0.85);
+    expect(jsonDecode(utf8.decode(model.encode())), scenario['model']);
   });
 
   test('roomScan_guidedCornerCapture_labelsOfTheTheme', () async {
