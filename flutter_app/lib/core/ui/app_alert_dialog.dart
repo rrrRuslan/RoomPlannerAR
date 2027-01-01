@@ -4,13 +4,21 @@ import 'package:room_planner_ar/core/ui/app_tokens.dart';
 
 /// An action of an [AppAlertDialog].
 class AppDialogAction {
-  const AppDialogAction(this.label, this.onPressed, {this.isDefault = false});
+  const AppDialogAction(
+    this.label,
+    this.onPressed, {
+    this.isDefault = false,
+    this.isDestructive = false,
+  });
 
   final String label;
   final VoidCallback onPressed;
 
   /// iOS only: the emphasised action.
   final bool isDefault;
+
+  /// Removes something: in the error colour.
+  final bool isDestructive;
 }
 
 /// A question or a message with its actions: a Material dialog on Android, the
@@ -43,6 +51,7 @@ class AppAlertDialog extends StatelessWidget {
             for (final action in actions)
               CupertinoDialogAction(
                 isDefaultAction: action.isDefault,
+                isDestructiveAction: action.isDestructive,
                 onPressed: action.onPressed,
                 child: Text(action.label),
               ),
@@ -86,7 +95,9 @@ class AppAlertDialog extends StatelessWidget {
             onPressed: action.onPressed,
             style: TextButton.styleFrom(
               minimumSize: const Size.square(kMinTouchTarget),
-              foregroundColor: colors.textAction,
+              foregroundColor: action.isDestructive
+                  ? theme.colorScheme.error
+                  : colors.textAction,
               textStyle: theme.textTheme.titleSmall,
             ),
             child: Text(action.label),
