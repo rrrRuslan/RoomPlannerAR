@@ -5,6 +5,7 @@ import 'ar_services_install_result.dart';
 import 'ar_session.dart';
 import 'ar_session_state.dart';
 import 'device_capability_profile.dart';
+import 'guided_capture.dart';
 import 'model_file_check.dart';
 import 'room_scan.dart';
 import 'room_scan_state.dart';
@@ -98,8 +99,11 @@ class ArBridge {
   /// Opens the scan of a room; the camera starts at once and shows the room
   /// under the tips. Check `scanMethods` of the profile and the camera
   /// permission first: the plugin never asks for it. A scan that cannot start is
-  /// [RoomScanStartFailed], not an exception; on Android that is still every
-  /// scan ([RoomScanStartError.notSupported]). Close the `ArSession` first: the
+  /// [RoomScanStartFailed], not an exception. Close the `ArSession` first: the
   /// camera is only one.
-  RoomScan openRoomScan() => ChannelRoomScan(_methods, _scanEvents);
+  ///
+  /// [units] are for the guided scan (Android): what its sizes are rounded to
+  /// and how the lengths over the camera look. They stay until `close`.
+  RoomScan openRoomScan({ScanUnits units = ScanUnits.metric}) =>
+      ChannelRoomScan(_methods, _scanEvents, units);
 }

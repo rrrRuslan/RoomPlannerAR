@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'guided_capture.dart';
 import 'room_model.dart';
 
 /// What the scan screen shows (`room-scan`). One value holds everything.
@@ -24,6 +25,13 @@ sealed class RoomScanState {
         capture: AutomaticCapture(hasWall: hasWall),
         hint: RoomScanHint.values.asNameMap()[wire['hint']],
       ),
+    {'scan': 'running', 'capture': 'guided'} => switch (_guided(wire)) {
+      final capture? => RoomScanRunning(
+        capture: capture,
+        hint: RoomScanHint.values.asNameMap()[wire['hint']],
+      ),
+      null => null,
+    },
     {'scan': 'processing'} => const RoomScanProcessing(),
     {'scan': 'completed', 'model': final Uint8List model} => _completed(model),
     {'scan': 'processingFailed'} => const RoomScanProcessingFailed(),
@@ -32,6 +40,29 @@ sealed class RoomScanState {
     ),
     _ => null,
   };
+
+  static GuidedCapture? _guided(Map<Object?, Object?> wire) {
+    final step = ScanStep.fromWire(wire['step']);
+    final height = WallHeight.fromWire(wire['wallHeight']);
+    if (step == null || height == null) return null;
+    return switch (wire) {
+      {
+        'cornerCount': final int cornerCount,
+        'wallLengths': final List<Object?> wallLengths,
+        'openings': final List<Object?> openings,
+      } =>
+        GuidedCapture(
+          step: step,
+          cornerCount: cornerCount,
+          wallLengths: wallLengths.whereType<double>().toList(),
+          wallHeight: height,
+          openings: [
+            for (final opening in openings) ?ScanOpening.fromWire(opening),
+          ],
+        ),
+      _ => null,
+    };
+  }
 
   static RoomScanState _completed(Uint8List model) {
     try {
@@ -118,8 +149,6 @@ final class RoomScanRunning extends RoomScanState {
 }
 
 /// How far the scan is, by the method of the platform.
-// TODO(KAN-29, task 5.4): GuidedCapture for Android with the corners, the
-// lengths, the height and the openings.
 sealed class RoomCapture {
   const RoomCapture();
 
@@ -146,6 +175,71 @@ final class AutomaticCapture extends RoomCapture {
 
   @override
   String toString() => 'AutomaticCapture(hasWall: $hasWall)';
+}
+
+/// Android, by the corners; the commands are in `RoomScan.guided`. Lengths are in
+/// meters.
+final class GuidedCapture extends RoomCapture {
+  const GuidedCapture({
+    this.step = const CornersStep(CornerReticle.noFloor),
+    this.cornerCount = 0,
+    this.wallLengths = const [],
+    this.wallHeight = const WallHeight(2.5),
+    this.openings = const [],
+  });
+
+  final ScanStep step;
+
+  /// Ask before the exit when it is not 0.
+  final int cornerCount;
+
+  /// In the order of the corners; once the outline is closed, the last one is
+  /// the wall back to the first corner.
+  final List<double> wallLengths;
+  final WallHeight wallHeight;
+
+  /// The saved ones.
+  final List<ScanOpening> openings;
+
+  @override
+  bool get canFinish => step is OutlineStep && wallHeight.problem == null;
+
+  GuidedCapture copyWith({
+    ScanStep? step,
+    int? cornerCount,
+    List<double>? wallLengths,
+    WallHeight? wallHeight,
+    List<ScanOpening>? openings,
+  }) => GuidedCapture(
+    step: step ?? this.step,
+    cornerCount: cornerCount ?? this.cornerCount,
+    wallLengths: wallLengths ?? this.wallLengths,
+    wallHeight: wallHeight ?? this.wallHeight,
+    openings: openings ?? this.openings,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GuidedCapture &&
+      other.step == step &&
+      other.cornerCount == cornerCount &&
+      listEquals(other.wallLengths, wallLengths) &&
+      other.wallHeight == wallHeight &&
+      listEquals(other.openings, openings);
+
+  @override
+  int get hashCode => Object.hash(
+    step,
+    cornerCount,
+    Object.hashAll(wallLengths),
+    wallHeight,
+    Object.hashAll(openings),
+  );
+
+  @override
+  String toString() =>
+      'GuidedCapture($step, $cornerCount corners, walls $wallLengths, '
+      '$wallHeight, $openings)';
 }
 
 enum RoomScanHint {

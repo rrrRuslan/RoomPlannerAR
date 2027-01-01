@@ -136,7 +136,7 @@ void main() {
       scan.states.listen(states.add);
       expect(scan.state, const RoomScanStarting());
       // Listening first, so that no state of the new scan is lost.
-      expect(calls, ['listen', 'openScan(false)']);
+      expect(calls, ['listen', 'openScan({withTips: true, units: metric})']);
 
       await scan.start();
       expect(calls, hasLength(2), reason: 'no camera image yet');
@@ -189,7 +189,9 @@ void main() {
     await retry;
     await send(examples['ready']);
     await scan.restart();
-    expect(calls, ['openScan(false)'], reason: 'nothing to restart');
+    expect(calls, [
+      'openScan({withTips: true, units: metric})',
+    ], reason: 'nothing to restart');
 
     await scan.start();
     calls.clear();
@@ -203,7 +205,7 @@ void main() {
       await scan.restart();
       expect(scan.state, const RoomScanStarting());
     }
-    expect(calls, List.filled(4, 'openScan(true)'));
+    expect(calls, List.filled(4, 'openScan({withTips: false, units: metric})'));
   });
 
   test('roomScan_cancelScanning_cancelOnIos', () async {
@@ -226,7 +228,12 @@ void main() {
     final second = await open();
     await first.close();
 
-    expect(calls, ['cancel', 'closeScan', 'listen', 'openScan(false)']);
+    expect(calls, [
+      'cancel',
+      'closeScan',
+      'listen',
+      'openScan({withTips: true, units: metric})',
+    ]);
     await send(examples['ready']);
     expect(second.state, const RoomScanReady());
   });

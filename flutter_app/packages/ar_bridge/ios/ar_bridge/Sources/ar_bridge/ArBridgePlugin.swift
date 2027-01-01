@@ -70,7 +70,8 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
     case "cancelPlacement": session?.edit { $0.cancelPlacement() }
     case "done": session?.edit { $0.done() }
     case "deleteSelected": session?.edit { $0.deleteSelected() }
-    case "openScan": openScan(withTips: call.arguments as? Bool != true)
+    case "openScan":
+      openScan(withTips: (call.arguments as? [String: Any])?["withTips"] as? Bool != false)
     case "startScan": roomScan?.start()
     case "finishScan": roomScan?.finish()
     case "closeScan": closeScan()
