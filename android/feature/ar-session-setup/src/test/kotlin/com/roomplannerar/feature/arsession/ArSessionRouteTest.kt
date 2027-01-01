@@ -4,12 +4,15 @@ import android.content.res.Configuration
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.view.WindowCompat
@@ -42,13 +45,21 @@ class ArSessionRouteTest {
 
     private lateinit var model: ArSessionViewModel
 
+    private val session get() = model.session as FakeArSession
+
     private fun show(savedState: SavedStateHandle = SavedStateHandle()) {
         model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState) {}
         composeRule.mainClock.autoAdvance = false // the spinner never stops
         composeRule.setContent {
             view = LocalView.current
             fontScale = LocalDensity.current.fontScale
-            RoomPlannerTheme { if (shown) ArSessionRoute(onExit = { exits++ }, viewModel = model) }
+            RoomPlannerTheme {
+                if (shown) {
+                    ArSessionRoute(onExit = { exits++ }, viewModel = model) { _, close ->
+                        TextButton(onClick = close) { Text(CATALOG) }
+                    }
+                }
+            }
         }
         composeRule.mainClock.advanceTimeByFrame()
     }
@@ -126,8 +137,63 @@ class ArSessionRouteTest {
         assertEquals(1, exits)
     }
 
+    private fun openCatalog() {
+        composeRule.runOnUiThread { session.emit(SceneSetupState.ReadyForPlacement) }
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+        composeRule.onNodeWithContentDescription("Add item").performClick()
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+    }
+
+    @Test
+    fun arPlacement_addAModelFromTheCatalog_catalogCoversTheEditorAndTheCameraStays() {
+        show()
+        openCatalog()
+
+        composeRule.onNodeWithText(CATALOG).assertExists()
+        composeRule.onNodeWithContentDescription("Add item").assertDoesNotExist()
+        // The camera view holds the screen on while it is in the composition.
+        assertTrue(view.keepScreenOn)
+
+        // "Your scene is ready" ends under the catalog.
+        composeRule.mainClock.advanceTimeBy(READY_MILLIS)
+        composeRule.onNodeWithText(CATALOG).performClick()
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+
+        composeRule.onNodeWithText(CATALOG).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add item").assertExists()
+        composeRule.onNodeWithText("Your scene is ready").assertDoesNotExist()
+        assertFalse(session.isClosed)
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun arPlacement_addAModelFromTheCatalog_systemBackClosesTheCatalog() {
+        show()
+        openCatalog()
+
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+
+        composeRule.onNodeWithText(CATALOG).assertDoesNotExist()
+        assertEquals(0, exits)
+    }
+
+    @Test
+    fun arPlacement_editorExitDestination_cancelInTheEditorLeavesOnce() {
+        show()
+        composeRule.runOnUiThread { session.emit(SceneSetupState.ReadyForPlacement) }
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+
+        assertEquals(1, exits)
+    }
+
     private companion object {
+        const val CATALOG = "Catalog stand-in"
         const val TRANSITION_MILLIS = 1_000L
+        const val READY_MILLIS = 3_000L
         const val LARGE_FONT_SCALE = 2f
     }
 }

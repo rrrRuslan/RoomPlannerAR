@@ -103,8 +103,7 @@ dependencies {
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:ar-entry"))
     implementation(project(":feature:ar-session-setup"))
-    // Until the editor (slice 7a) opens the catalog, only the debug entry (src/debug) does: not in release.
-    debugImplementation(project(":feature:catalog"))
+    implementation(project(":feature:catalog"))
     // The 3D check of a downloaded model (ModelInspectionModule).
     implementation(project(":core:ar"))
     // :feature:room-scan is added by ar-dev (see settings.gradle.kts).

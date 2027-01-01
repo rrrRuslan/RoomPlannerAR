@@ -13,11 +13,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.roomplannerar.core.data.catalog.ModelInsertionTarget
 import com.roomplannerar.core.data.model.GalleryItemKind
 import com.roomplannerar.feature.arentry.ArEntryRoute
 import com.roomplannerar.feature.arentry.ArEntryViewModel
 import com.roomplannerar.feature.arsession.ArSessionRoute
 import com.roomplannerar.feature.arsession.ArSessionViewModel
+import com.roomplannerar.feature.catalog.CatalogRoute
 import com.roomplannerar.feature.consent.PrivacyRoute
 import com.roomplannerar.feature.gallery.ComingSoonScreen
 import com.roomplannerar.feature.gallery.GalleryRoute
@@ -45,6 +47,9 @@ fun RoomPlannerNavHost(
     modifier: Modifier = Modifier,
     arEntry: @Composable () -> ArEntryViewModel = { hiltViewModel() },
     arSession: @Composable () -> ArSessionViewModel = { hiltViewModel() },
+    catalog: @Composable (target: ModelInsertionTarget, onClose: () -> Unit) -> Unit = { target, onClose ->
+        CatalogRoute(target = target, onClose = onClose)
+    },
     guide: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
         GuideRoute(onClose = onClose, privacy = { back, placed -> PrivacyRoute(onBack = back, modifier = placed) })
     },
@@ -81,7 +86,7 @@ fun RoomPlannerNavHost(
             }
         }
         composable<ArSessionDestination> {
-            ArSessionRoute(onExit = toGallery, viewModel = arSession())
+            ArSessionRoute(onExit = toGallery, viewModel = arSession(), catalog = catalog)
         }
         composable<GuideDestination> {
             guide(toGallery)
