@@ -1,5 +1,6 @@
 package com.roomplannerar.core.ar.scan
 
+import com.roomplannerar.core.ar.placement.cross
 import com.roomplannerar.core.ar.setup.CameraPose
 import com.roomplannerar.core.ar.setup.Vector3
 
@@ -84,6 +85,3 @@ private fun ScreenLine.clipped(): ScreenLine? {
     fun at(share: Double) = ScreenPoint(from.x + dx * share, from.y + dy * share)
     return if (start < end) ScreenLine(at(start), at(end)) else null
 }
-
-internal fun Vector3.cross(other: Vector3) =
-    Vector3(y * other.z - z * other.y, z * other.x - x * other.z, x * other.y - y * other.x)

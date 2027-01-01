@@ -36,6 +36,20 @@ class FilamentModelEngineTest : InstrumentationTestCase() {
         assertEquals(ModelFileCheck.DAMAGED, check { color().put("texCoord", 8) })
     }
 
+    @Suppress("ktlint:standard:function-naming")
+    fun test_arPlacement_addAModelFromTheCatalog_engineOpensTheTranslucentCopy() {
+        val source = File.createTempFile("model", ".glb", instrumentation.targetContext.cacheDir)
+        val copy = File.createTempFile("copy", ".glb", instrumentation.targetContext.cacheDir)
+        try {
+            source.writeBytes(SyntheticGlb().bytes())
+            PlaceableGlb.read(source).write(copy)
+            assertEquals(ModelFileCheck.READY, runBlocking { GlbFileChecker().check(copy) })
+        } finally {
+            source.delete()
+            copy.delete()
+        }
+    }
+
     private fun check(change: SyntheticGlb.() -> Unit): ModelFileCheck {
         val file = File.createTempFile("model", ".glb", instrumentation.targetContext.cacheDir)
         try {

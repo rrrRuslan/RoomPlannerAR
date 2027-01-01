@@ -6,7 +6,8 @@ abstract final class ArBridgeChannels {
   /// Method channel for the capability profile and the session commands.
   static const String methods = 'com.roomplannerar.ar_bridge/methods';
 
-  /// Event channel that streams AR session events to Dart.
+  /// Event channel that streams the session states and, as `{'editor': ...}`,
+  /// the changes of the editor to Dart.
   static const String sessionEvents =
       'com.roomplannerar.ar_bridge/session_events';
 
@@ -30,4 +31,12 @@ abstract final class ArBridgeMethods {
   static const String confirm = 'confirm';
   static const String restart = 'restart';
   static const String startViewSnapshot = 'startViewSnapshot';
+
+  // The editor. addModel takes `ArModel.toWire`, confirmPlacement returns a
+  // bool.
+  static const String addModel = 'addModel';
+  static const String confirmPlacement = 'confirmPlacement';
+  static const String cancelPlacement = 'cancelPlacement';
+  static const String done = 'done';
+  static const String deleteSelected = 'deleteSelected';
 }

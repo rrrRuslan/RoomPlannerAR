@@ -2,7 +2,7 @@
 
 AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Власник — `ar-dev`. Його ж використовує Android-частина плагіна `flutter_app/packages/ar_bridge`.
 
-Стан: можливості пристрою (KAN-63), сервіси ARCore, підготовка сцени й AR-сесія з переглядом на SceneView 4.82.1 (KAN-85), перевірка файлу моделі (KAN-72) готові. Що перевірено на телефоні — у README плагіна `ar_bridge`.
+Стан: можливості пристрою (KAN-63), сервіси ARCore, підготовка сцени й AR-сесія з переглядом на SceneView 4.82.1 (KAN-85), перевірка файлу моделі (KAN-72) готові. Розміщення моделей (KAN-107) перевірено unit-тестами й на емуляторі зі штучною кімнатою; з ARCore на телефоні ще ні. Сканування кімнати за кутами (KAN-113) перевірено лише unit-тестами. Що перевірено на телефоні — у README плагіна `ar_bridge`.
 
 | Пакет | Вміст |
 | --- | --- |
@@ -10,7 +10,8 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 | `capability` | `ArServicesInstaller.install(activity)` → `ArServicesInstallResult`: встановлення й оновлення сервісів ARCore |
 | `setup` | `SceneSetup`: кроки нового дизайну до «Ready for placement», сітка й прогрес сканування оточення; чистий Kotlin |
 | `session` | `ArSessionFactory.open()` → `ArSession`: стан як `StateFlow`, команди, знімок стартового виду |
-| `view` | `ArSessionView`: камера й сітка сканування для Compose; типи ARCore й SceneView з модуля не виходять |
+| `placement` | `ArPlacement` (`ArSession.placement`): модель на прицілі, вставка, вибір, переміщення, обертання, видалення (`ar-placement`); чистий Kotlin |
+| `view` | `ArSessionView`: камера, сітка сканування, моделі й жести для Compose; типи ARCore й SceneView з модуля не виходять |
 | `scan` | `RoomScanFactory.open(units)` → `RoomScan`: кероване сканування кімнати за кутами, результат — `RoomModel` |
 | `modelfile` | `ModelFileChecker.check(file)` → `ModelFileCheck`: чи відкривається завантажений GLB як 3D-модель (`model-catalog`) |
 | `model` | `RoomModel` за `contracts/room-model.schema.json` v1; `RoomModelJson` читає й пише файл |
@@ -98,7 +99,7 @@ Box(Modifier.fillMaxSize()) {
 ```
 
 - Тримай `ArSessionView` у композиції весь час, поки екран відкрито, також під «Starting» і помилкою: він веде сесію, ставить її на паузу у фоні й не дає екрану гаснути.
-- Дотиків перегляд не забирає. З `FakeArSession` і в `@Preview` він чорний, SceneView не запускається.
+- Перегляд забирає лише дотики, що почалися на розміщеній моделі, решта йде до екрана. З `FakeArSession` і в `@Preview` він чорний, SceneView не запускається.
 - Перестворена активність (тема, шрифт чи мова системи) повертає на стартову позицію з 0 %: SceneView створює ARCore-сесію всередині перегляду, а в новій сесії інші координати.
 
 | `ArSessionState` | Що показувати |
@@ -121,6 +122,34 @@ session.emit(SceneSetupState.StartPosition(actionsEnabled = true))
 session.scan()                                            // Instruction
 session.emit(SceneSetupState.Scanning(progressPercent = 25), ArTracking.INSUFFICIENT_LIGHT)
 ```
+
+## Розміщення моделей (`ArPlacement`)
+
+Працює після кроку `ReadyForPlacement`. Екран передає локальний GLB, який пройшов `ModelFileChecker`, і тип поверхні; про каталог і мережу модуль не знає.
+
+```kotlin
+val placement = session.placement
+placement.add(ArModel(id = modelId, file = glb, surface = PlacementSurface.FLOOR))
+placement.state    // StateFlow<ArPlacementState>: mode + items
+placement.events   // SharedFlow<ArPlacementEvent>: Placed, Cancelled, Deleted, LoadFailed
+```
+
+| `ArPlacementMode` | Панель і команди |
+| --- | --- |
+| `Idle` | без вибору; `add(model)`. Довге натискання на модель веде в `Selected` |
+| `Loading(model)` | та сама панель; `cancel()`. При збої — подія `LoadFailed` і знову `Idle` |
+| `Pending(model, reticle)` | очікування вставки; `confirm()` спрацьовує лише з `ReticleState.READY` (0,8 с на тій самій поверхні), інакше повертає `false` — покажи підказку; `cancel()` |
+| `Selected(itemId)` | вибрана модель; `delete()`, `done()` |
+
+- `events` не повторюються для нових підписників: збирай їх у ViewModel від її створення, а не на екрані.
+- Тримай `ArSessionView` у композиції і під каталогом. Якщо його прибрати, ARCore почне нову сесію, і всі моделі зникнуть.
+- Положення в `items` оновлюється після вставки й наприкінці жесту, тож «незбережені зміни» — це інший список `items`. Уточнення якорів ARCore сюди не потрапляють.
+- `ItemPose` — метри й кут навколо вертикалі в координатах поточної ARCore-сесії. Моделі показуються 1:1; початок координат файлу — точка кріплення (`contracts/openapi.yaml`).
+- Після збою сесії `items` лишаються до `retry()`, щоб екран міг попередити про втрату.
+- Прозорість: `PlaceableGlb` робить у `cacheDir` тимчасову копію з `alphaMode = BLEND`, бо рушій вибирає змішування під час завантаження. Копія видаляється одразу після нього.
+- Ще немає: предмет на предметі й заміна (6.2), оклюзія, вимкнення жестів під час запису.
+
+Для тестів екрана — `FakeArSession().placement`: `finishLoading()`, `failLoading()`, `aim(ReticleState.READY)`, `select(id)`.
 
 ## Сканування кімнати за кутами (`RoomScan`)
 

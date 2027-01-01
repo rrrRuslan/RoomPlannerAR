@@ -6,6 +6,15 @@ struct CameraPose: Equatable {
   let position: SIMD3<Double>
   let forward: SIMD3<Double>
   let up: SIMD3<Double>
+
+  /// The horizontal direction from the user into the room. When the phone looks
+  /// almost straight down or up, the top edge of the screen decides.
+  var horizontalHeading: SIMD3<Double> {
+    let almostVertical = 0.1
+    var direction = forward * [1, 0, 1]
+    if length(direction) <= almostVertical { direction = up * -forward.y * [1, 0, 1] }
+    return normalize(direction)
+  }
 }
 
 /// The vertical square in front of the user that the center of the screen has
@@ -31,7 +40,7 @@ struct ScanGrid {
 
   /// Placed by where the phone is and looks now, not by where the session started.
   init(inFrontOf camera: CameraPose) {
-    let heading = Self.horizontalHeading(camera)
+    let heading = camera.horizontalHeading
     center = camera.position + heading * Self.distance - [0, Self.centerBelowCamera, 0]
     right = [-heading.z, 0, heading.x]
     normal = -heading
@@ -73,16 +82,5 @@ struct ScanGrid {
         coveredCount += 1
       }
     }
-  }
-
-  /// The horizontal direction from the user into the room. When the phone looks
-  /// almost straight down or up, the top edge of the screen decides.
-  private static func horizontalHeading(_ camera: CameraPose) -> SIMD3<Double> {
-    let almostVertical = 0.1
-    var direction = camera.forward * [1, 0, 1]
-    if length(direction) <= almostVertical {
-      direction = camera.up * -camera.forward.y * [1, 0, 1]
-    }
-    return normalize(direction)
   }
 }

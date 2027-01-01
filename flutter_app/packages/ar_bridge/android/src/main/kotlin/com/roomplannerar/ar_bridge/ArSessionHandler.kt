@@ -41,6 +41,8 @@ internal class ArSessionHandler(
             "skip" -> session?.skip()
             "confirm" -> session?.confirm()
             "restart" -> session?.restart()
+            // TODO(KAN-32, task 6.4): the editor of android/core/ar.
+            in EDITOR_METHODS -> return result.error("notSupported", "No editor on Android yet", null)
             else -> return result.notImplemented()
         }
         result.success(null)
@@ -58,6 +60,10 @@ internal class ArSessionHandler(
         states?.cancel()
         _session.value?.close()
         _session.value = null
+    }
+
+    private companion object {
+        val EDITOR_METHODS = setOf("addModel", "confirmPlacement", "cancelPlacement", "done", "deleteSelected")
     }
 }
 
