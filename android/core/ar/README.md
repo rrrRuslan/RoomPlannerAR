@@ -11,6 +11,7 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 | `setup` | `SceneSetup`: кроки нового дизайну до «Ready for placement», сітка й прогрес сканування оточення; чистий Kotlin |
 | `session` | `ArSessionFactory.open()` → `ArSession`: стан як `StateFlow`, команди, знімок стартового виду |
 | `view` | `ArSessionView`: камера й сітка сканування для Compose; типи ARCore й SceneView з модуля не виходять |
+| `scan` | `RoomScanFactory.open(units)` → `RoomScan`: кероване сканування кімнати за кутами, результат — `RoomModel` |
 | `modelfile` | `ModelFileChecker.check(file)` → `ModelFileCheck`: чи відкривається завантажений GLB як 3D-модель (`model-catalog`) |
 | `model` | `RoomModel` за `contracts/room-model.schema.json` v1; `RoomModelJson` читає й пише файл |
 | `di` | Hilt-привʼязки |
@@ -120,6 +121,38 @@ session.emit(SceneSetupState.StartPosition(actionsEnabled = true))
 session.scan()                                            // Instruction
 session.emit(SceneSetupState.Scanning(progressPercent = 25), ArTracking.INSUFFICIENT_LIGHT)
 ```
+
+## Сканування кімнати за кутами (`RoomScan`)
+
+```kotlin
+private val scan = scans.open(LengthUnits.METRIC)   // RoomScanFactory; одиниці — за регіоном
+scan.state: StateFlow<RoomScanState>
+scan.close()                                        // на кожному виході, до навігації
+```
+
+| `RoomScanState` | Що показувати |
+| --- | --- |
+| `Starting`, `Failed(error)` | завантаження; помилка з `retry()` і Close |
+| `Tips` | поради, `start()` |
+| `Scanning(step, hint, …)` | сканування, див. кроки |
+| `Interrupted` | `restart()` і Close; кутів уже немає |
+| `Finished(model)` | обробка й «Scan preview»; `restart()` |
+| `ProcessingFailed` | помилка обробки, `restart()` |
+
+| `ScanStep` | Команди |
+| --- | --- |
+| `Corners(reticle)` | `mark()` ставить кут або замикає контур, `undo()` |
+| `Outline` | контур замкнено: `setWallHeight()`, `addOpening()`, `editOpening()`, `deleteOpening()`, `finish()`, `undo()` |
+| `MarkingOpening` | `mark()` двічі: протилежні кути отвору на стіні; `undo()`, `cancelOpening()` |
+| `EditingOpening(opening, isNew)` | шторка з розмірами: `saveOpening()`, `deleteOpening()`, `cancelOpening()` |
+
+- Команди повертають причину відмови (`MarkProblem`, `OpeningProblem`) або `null`; `undo()` — скільки отворів зникло разом зі стіною. Команда, що не підходить до кроку, нічого не робить.
+- Усі довжини в метрах. Висоту й розміри отворів округлено до 1 см або 1 дюйма: показане значення дорівнює збереженому.
+- Усі пороги — в `RoomScanSpec`, до уточнення на телефоні. Обробка миттєва, тривалість стану обробки вирішує екран.
+- Підлога — найнижча з великих горизонтальних площин, щонайменше на 0,7 м нижче телефона. Приціл рахується на нескінченній площині підлоги: біля стін ARCore її не домальовує.
+- **Критерій остаточної втрати трекінгу:** стан камери ARCore не `TRACKING` 15 с поспіль (за часом кадрів), поки користувач ставить кути чи позначає отвір, після того як трекінг уже встановився в цьому скані. Тоді `Interrupted`. У кроках `Outline` і `EditingOpening` камера не потрібна, тому втрата трекінгу нічого не скидає. Збій сесії (10 с без зображення), фон, дзвінок і перестворена активність переривають сканування одразу на будь-якому кроці.
+
+Для тестів екрана — `FakeRoomScan`: команди рухають кроки без перевірок, решту задають `emit`, `markProblem`, `openingProblem`, `removedOpenings` і `result`.
 
 ## Модель кімнати (`RoomModel`)
 
