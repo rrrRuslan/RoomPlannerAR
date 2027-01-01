@@ -268,6 +268,44 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'privacyOffNote',
     'privacySaveFailedOn',
     'privacySaveFailedOff',
+    'lengthMeters',
+    'lengthFeetInches',
+    'scanTipsTitle',
+    'scanTipLight',
+    'scanTipCloseDoors',
+    'scanTipCenter',
+    'scanStart',
+    'scanCancel',
+    'scanGetScan',
+    'scanFirstWall',
+    'scanTooClose',
+    'scanTooFar',
+    'scanStartFailedTitle',
+    'scanStartFailedMessage',
+    'scanInterruptedTitle',
+    'scanInterruptedMessage',
+    'scanProcessing',
+    'scanProcessingFailedTitle',
+    'scanProcessingFailedMessage',
+    'scanRestart',
+    'scanClose',
+    'scanPreviewTitle',
+    'scanDone',
+    'scanWallHeight',
+    'scanPlanLabel',
+    'scanPlanWalls',
+    'scanPlanDoors',
+    'scanPlanWindows',
+    'scanDiscardTitle',
+    'scanDiscardMessage',
+    'scanDiscard',
+    'scanNameTitle',
+    'scanNameMessage',
+    'scanNameClear',
+    'scanSave',
+    'scanNameLength',
+    'scanSaveNoSpace',
+    'scanSaveFailed',
   };
 
   @override
@@ -814,6 +852,89 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get editorTipNext => pseudo(super.editorTipNext);
   @override
   String get editorTipStart => pseudo(super.editorTipStart);
+  @override
+  String lengthMeters(String value) => pseudo(super.lengthMeters(value));
+  @override
+  String lengthFeetInches(String feet, String inches) =>
+      pseudo(super.lengthFeetInches(feet, inches));
+  @override
+  String get scanTipsTitle => pseudo(super.scanTipsTitle);
+  @override
+  String get scanTipLight => pseudo(super.scanTipLight);
+  @override
+  String get scanTipCloseDoors => pseudo(super.scanTipCloseDoors);
+  @override
+  String get scanTipCenter => pseudo(super.scanTipCenter);
+  @override
+  String get scanStart => pseudo(super.scanStart);
+  @override
+  String get scanCancel => pseudo(super.scanCancel);
+  @override
+  String get scanGetScan => pseudo(super.scanGetScan);
+  @override
+  String get scanFirstWall => pseudo(super.scanFirstWall);
+  @override
+  String get scanTooClose => pseudo(super.scanTooClose);
+  @override
+  String get scanTooFar => pseudo(super.scanTooFar);
+  @override
+  String get scanStartFailedTitle => pseudo(super.scanStartFailedTitle);
+  @override
+  String get scanStartFailedMessage => pseudo(super.scanStartFailedMessage);
+  @override
+  String get scanInterruptedTitle => pseudo(super.scanInterruptedTitle);
+  @override
+  String get scanInterruptedMessage => pseudo(super.scanInterruptedMessage);
+  @override
+  String get scanProcessing => pseudo(super.scanProcessing);
+  @override
+  String get scanProcessingFailedTitle =>
+      pseudo(super.scanProcessingFailedTitle);
+  @override
+  String get scanProcessingFailedMessage =>
+      pseudo(super.scanProcessingFailedMessage);
+  @override
+  String get scanRestart => pseudo(super.scanRestart);
+  @override
+  String get scanClose => pseudo(super.scanClose);
+  @override
+  String get scanPreviewTitle => pseudo(super.scanPreviewTitle);
+  @override
+  String get scanDone => pseudo(super.scanDone);
+  @override
+  String scanWallHeight(String height) => pseudo(super.scanWallHeight(height));
+  @override
+  String scanPlanLabel(String walls, String doors, String windows) =>
+      pseudo(super.scanPlanLabel(walls, doors, windows));
+  @override
+  String scanPlanWalls(int count, String number) =>
+      pseudo(super.scanPlanWalls(count, number));
+  @override
+  String scanPlanDoors(int count, String number) =>
+      pseudo(super.scanPlanDoors(count, number));
+  @override
+  String scanPlanWindows(int count, String number) =>
+      pseudo(super.scanPlanWindows(count, number));
+  @override
+  String get scanDiscardTitle => pseudo(super.scanDiscardTitle);
+  @override
+  String get scanDiscardMessage => pseudo(super.scanDiscardMessage);
+  @override
+  String get scanDiscard => pseudo(super.scanDiscard);
+  @override
+  String get scanNameTitle => pseudo(super.scanNameTitle);
+  @override
+  String get scanNameMessage => pseudo(super.scanNameMessage);
+  @override
+  String get scanNameClear => pseudo(super.scanNameClear);
+  @override
+  String get scanSave => pseudo(super.scanSave);
+  @override
+  String get scanNameLength => pseudo(super.scanNameLength);
+  @override
+  String get scanSaveNoSpace => pseudo(super.scanSaveNoSpace);
+  @override
+  String get scanSaveFailed => pseudo(super.scanSaveFailed);
 }
 
 class PseudoLocalizationsDelegate

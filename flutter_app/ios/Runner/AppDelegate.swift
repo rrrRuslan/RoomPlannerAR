@@ -68,6 +68,9 @@ import UIKit
         "region": Locale.current.region?.identifier ?? "",
         // The hour cycles of 0-23 and 1-24 are `H` and `k`.
         "use24HourFormat": hour.contains("H") || hour.contains("k"),
+        // The region's system unless the user chose another one.
+        "measurementSystem": Locale.current.measurementSystem == .us
+          ? "us" : (Locale.current.measurementSystem == .uk ? "uk" : "metric"),
       ])
     }
   }

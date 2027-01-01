@@ -10,8 +10,10 @@ class DeviceFormats {
     String? region,
     this.use24HourFormat = false,
     this.timeZone = '',
+    this.imperialSetting,
     DateTime Function(DateTime)? toLocal,
-  }) : localeName = cldrEnRegions.containsKey(region?.toUpperCase())
+  }) : region = region?.toUpperCase(),
+       localeName = cldrEnRegions.containsKey(region?.toUpperCase())
            ? 'en_${region!.toUpperCase()}'
            : 'en_001',
        toLocal = toLocal ?? _deviceLocal;
@@ -19,6 +21,16 @@ class DeviceFormats {
   /// The CLDR locale in use, e.g. `en_DE`.
   final String localeName;
   final bool use24HourFormat;
+
+  final String? region;
+
+  /// The measurement system of the system settings, where there is one.
+  final bool? imperialSetting;
+
+  /// Feet and inches instead of meters (`localization`, "Measurement system
+  /// follows the device region").
+  bool get imperial =>
+      imperialSetting ?? const {'US', 'LR', 'MM'}.contains(region);
 
   /// Only tells one device time zone from another, so that screens rebuild
   /// after a change; the conversion itself is done by [toLocal].
@@ -78,8 +90,10 @@ class DeviceFormats {
       other is DeviceFormats &&
       other.localeName == localeName &&
       other.use24HourFormat == use24HourFormat &&
+      other.imperial == imperial &&
       other.timeZone == timeZone;
 
   @override
-  int get hashCode => Object.hash(localeName, use24HourFormat, timeZone);
+  int get hashCode =>
+      Object.hash(localeName, use24HourFormat, imperial, timeZone);
 }

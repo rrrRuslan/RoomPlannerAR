@@ -7,7 +7,14 @@ import 'package:room_planner_ar/core/platform/app_lifecycle.dart';
 part 'device_settings.g.dart';
 
 /// Region and 12/24h setting of the device (not of the app's resources).
-typedef DeviceSettings = ({String? region, bool use24HourFormat});
+typedef DeviceSettings = ({
+  String? region,
+  bool use24HourFormat,
+
+  /// The measurement system chosen in the system settings; null where the
+  /// platform has no such setting and the region decides.
+  bool? imperial,
+});
 
 /// Asks the native side: iOS `Locale.current` holds the Region setting, which
 /// Flutter's locale list may lose (language `en-GB`, region Germany), and on
@@ -25,6 +32,7 @@ class DeviceSettingsSource {
     return (
       region: dispatcher.locales.firstOrNull?.countryCode,
       use24HourFormat: dispatcher.alwaysUse24HourFormat,
+      imperial: null,
     );
   }
 
@@ -38,6 +46,11 @@ class DeviceSettingsSource {
             _ => null,
           },
           use24HourFormat: map['use24HourFormat'] == true,
+          imperial: switch (map['measurementSystem']) {
+            'us' => true,
+            'metric' || 'uk' => false,
+            _ => null,
+          },
         );
       }
     } on MissingPluginException {
@@ -85,6 +98,7 @@ class DeviceFormatting extends _$DeviceFormatting {
     return DeviceFormats(
       region: settings.region,
       use24HourFormat: settings.use24HourFormat,
+      imperialSetting: settings.imperial,
       timeZone: '${now.timeZoneName} ${now.timeZoneOffset.inMinutes}',
     );
   }
