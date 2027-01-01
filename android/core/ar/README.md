@@ -2,7 +2,7 @@
 
 AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Власник — `ar-dev`. Його ж використовує Android-частина плагіна `flutter_app/packages/ar_bridge`.
 
-Стан: можливості пристрою (KAN-63), сервіси ARCore, підготовка сцени й AR-сесія з переглядом на SceneView 4.82.1 (KAN-85), перевірка файлу моделі (KAN-72) готові. Розміщення моделей (KAN-107) перевірено unit-тестами й на емуляторі зі штучною кімнатою; з ARCore на телефоні ще ні. Що перевірено на телефоні — у README плагіна `ar_bridge`.
+Стан: можливості пристрою (KAN-63), сервіси ARCore, підготовка сцени й AR-сесія з переглядом на SceneView 4.82.1 (KAN-85), перевірка файлу моделі (KAN-72) готові. Розміщення моделей (KAN-107) перевірено unit-тестами й на емуляторі зі штучною кімнатою; з ARCore на телефоні ще ні. Сканування кімнати за кутами (KAN-113) перевірено лише unit-тестами. Що перевірено на телефоні — у README плагіна `ar_bridge`.
 
 | Пакет | Вміст |
 | --- | --- |
@@ -12,8 +12,9 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 | `session` | `ArSessionFactory.open()` → `ArSession`: стан як `StateFlow`, команди, знімок стартового виду |
 | `placement` | `ArPlacement` (`ArSession.placement`): модель на прицілі, вставка, вибір, переміщення, обертання, видалення (`ar-placement`); чистий Kotlin |
 | `view` | `ArSessionView`: камера, сітка сканування, моделі й жести для Compose; типи ARCore й SceneView з модуля не виходять |
+| `scan` | `RoomScanFactory.open(units)` → `RoomScan`: кероване сканування кімнати за кутами, результат — `RoomModel` |
 | `modelfile` | `ModelFileChecker.check(file)` → `ModelFileCheck`: чи відкривається завантажений GLB як 3D-модель (`model-catalog`) |
-| `model` | `RoomModel`: тимчасова модель плану, метри, координати відносно площини підлоги |
+| `model` | `RoomModel` за `contracts/room-model.schema.json` v1; `RoomModelJson` читає й пише файл |
 | `di` | Hilt-привʼязки |
 
 ## Профіль можливостей
@@ -152,9 +153,57 @@ placement.events   // SharedFlow<ArPlacementEvent>: Placed, Moved, Rotated, Canc
 
 Для тестів екрана — `FakeArSession().placement`: `finishLoading()`, `failLoading()`, `aim(ReticleState.READY)`, `select(id)`.
 
+## Сканування кімнати за кутами (`RoomScan`)
+
+```kotlin
+private val scan = scans.open(LengthUnits.METRIC)   // RoomScanFactory; одиниці — за регіоном
+scan.state: StateFlow<RoomScanState>
+scan.close()                                        // на кожному виході, до навігації
+```
+
+| `RoomScanState` | Що показувати |
+| --- | --- |
+| `Starting`, `Failed(error)` | завантаження; помилка з `retry()` і Close |
+| `Tips` | поради, `start()` |
+| `Scanning(step, hint, …)` | сканування, див. кроки |
+| `Interrupted` | `restart()` і Close; кутів уже немає |
+| `Finished(model)` | обробка й «Scan preview»; `restart()` |
+| `ProcessingFailed` | помилка обробки, `restart()` |
+
+| `ScanStep` | Команди |
+| --- | --- |
+| `Corners(reticle)` | `mark()` ставить кут або замикає контур, `undo()` |
+| `Outline` | контур замкнено: `setWallHeight()`, `addOpening()`, `editOpening()`, `deleteOpening()`, `finish()`, `undo()` |
+| `MarkingOpening` | `mark()` двічі: протилежні кути отвору на стіні; `undo()`, `cancelOpening()` |
+| `EditingOpening(opening, isNew)` | шторка з розмірами: `saveOpening()`, `deleteOpening()`, `cancelOpening()` |
+
+- Команди повертають причину відмови (`MarkProblem`, `OpeningProblem`) або `null`; `undo()` — скільки отворів зникло разом зі стіною. Команда, що не підходить до кроку, нічого не робить.
+- Усі довжини в метрах. Висоту й розміри отворів округлено до 1 см або 1 дюйма: показане значення дорівнює збереженому.
+- Усі пороги — в `RoomScanSpec`, до уточнення на телефоні. Обробка миттєва, тривалість стану обробки вирішує екран.
+- Підлога — найнижча з великих горизонтальних площин, щонайменше на 0,7 м нижче телефона. Приціл рахується на нескінченній площині підлоги: біля стін ARCore її не домальовує.
+- **Критерій остаточної втрати трекінгу:** стан камери ARCore не `TRACKING` 15 с поспіль (за часом кадрів), поки користувач ставить кути чи позначає отвір, після того як трекінг уже встановився в цьому скані. Тоді `Interrupted`. У кроках `Outline` і `EditingOpening` камера не потрібна, тому втрата трекінгу нічого не скидає. Збій сесії (10 с без зображення), фон, дзвінок і перестворена активність переривають сканування одразу на будь-якому кроці.
+
+На екрані — перегляд, а поверх нього панелі:
+
+```kotlin
+RoomScanView(scan, ScanLabels(format, textStyle, background), Modifier.fillMaxSize())
+```
+
+- Малює камеру, приціл, кути, стіни, довжини й отвори. Тримай його в композиції до `Finished`, також під помилкою і перериванням, а в перегляді результату прибери: камера зупиниться. Після `restart()` поверни: буде `Starting`, потім сканування без порад. З `FakeRoomScan` він чорний.
+- Лінії малює Compose поверх камери за проєкцією ARCore, не SceneView: однакова товщина на будь-якій відстані, знімки в `src/test/snapshots/`.
+- Кути тримають якорі ARCore: поки контур відкритий і отворів немає, вони йдуть за уточненнями карти. Після замикання розміри не змінюються.
+- На телефоні сканування ще не перевірено.
+
+Для тестів екрана — `FakeRoomScan`: команди рухають кроки без перевірок, решту задають `emit`, `markProblem`, `openingProblem`, `removedOpenings` і `result`.
+
+## Модель кімнати (`RoomModel`)
+
+- Конструктори перевіряють схему й правила з `contracts/room-model/README.md`, інакше `IllegalArgumentException`. Тож кожен екземпляр можна зберегти.
+- `RoomModelJson.write(model)` дає байти файлу, `read(input)` читає не більше 1 МіБ і до розбору. `RoomModelException` — файл пошкоджено, завеликий або новішої версії: скан не відкривай, файл не чіпай. Інший `IOException` — файл не читається.
+- Назви, дати й мініатюри скану тут немає: їх тримає сховище. Виклики — не на головному потоці.
+
 ## Решта
 
-- `RoomModel` тимчасова: її замінить модель за `contracts/room-model.schema.json` (KAN-51, `TODO(KAN-51)` у коді). Модель нейтральна до ADR-006.
 - Вібрацію SceneView (`SceneViewHaptic`, `ARHapticFeedback`) не використовуй: дозвіл `VIBRATE` прибрано.
 - Відповідність причин трекінгу й винятків ARCore нашим значенням уже є в `session/ArCoreMapping.kt`.
 - `DeviceCapabilityChecker` — `fun interface`, у тестах вистачає лямбди.

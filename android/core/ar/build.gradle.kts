@@ -28,3 +28,10 @@ dependencies {
     testFixturesImplementation(platform(libs.androidx.compose.bom))
     testFixturesImplementation(libs.androidx.compose.ui)
 }
+
+// RoomModelJsonTest reads the examples of the contract.
+tasks.withType<Test>().configureEach {
+    inputs
+        .dir(rootProject.file("../contracts/examples/room-model"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
