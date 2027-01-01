@@ -8,10 +8,12 @@ import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/features/ar_placement/domain/editor_state.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_cards.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_panel.dart';
+import 'package:room_planner_ar/features/ar_placement/presentation/editor_tip_bubble.dart';
 import 'package:room_planner_ar/features/ar_session/domain/ar_screen_state.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_announce.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_controls.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_hint_card.dart';
+import 'package:room_planner_ar/features/onboarding/domain/editor_tip.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 const kSurfaceAnnouncementGap = Duration(seconds: 2);
@@ -29,6 +31,8 @@ class EditorView extends StatefulWidget {
     required this.onDelete,
     required this.onDone,
     this.bannerBottom = 0,
+    this.tip,
+    this.onTipAction,
     super.key,
   });
 
@@ -40,6 +44,10 @@ class EditorView extends StatefulWidget {
   final VoidCallback onConfirm;
   final VoidCallback onDelete;
   final VoidCallback onDone;
+
+  /// The onboarding tip above the panel, and its "Next" or "Start".
+  final EditorTip? tip;
+  final VoidCallback? onTipAction;
 
   /// Bottom edge of the connection banner from the top of the screen.
   final double bannerBottom;
@@ -219,7 +227,7 @@ class _EditorViewState extends State<EditorView> {
                       ? const Center(child: ArHintCard(card: ArCard.sceneReady))
                       : const SizedBox.shrink(),
                 ),
-                if (!limited && message != null)
+                if (!limited)
                   Padding(
                     padding: EdgeInsets.only(
                       top: max(
@@ -228,9 +236,22 @@ class _EditorViewState extends State<EditorView> {
                       ),
                       bottom: AppSpacing.sm,
                     ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: message,
+                    // Both fit between the top and the panel, and scroll.
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (message != null)
+                          Flexible(child: message)
+                        else
+                          const SizedBox.shrink(),
+                        if (widget.tip case final tip?)
+                          Flexible(
+                            child: EditorTipBubble(
+                              tip: tip,
+                              onAction: widget.onTipAction!,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],

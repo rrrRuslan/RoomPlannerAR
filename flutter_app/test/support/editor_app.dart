@@ -8,6 +8,7 @@ import 'package:room_planner_ar/features/ar_placement/domain/editor_state.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_view.dart';
 import 'package:room_planner_ar/features/ar_session/domain/ar_screen_state.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_view.dart';
+import 'package:room_planner_ar/features/onboarding/domain/editor_tip.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
 
 /// Stands for the camera: a dim room.
@@ -28,6 +29,7 @@ Future<void> pumpEditor(
   EditorState? editor,
   ArTracking? hint,
   bool readyNotice = false,
+  EditorTip? tip,
   Widget camera = editorCamera,
   bool dark = false,
   double textScale = 1,
@@ -57,6 +59,8 @@ Future<void> pumpEditor(
             scene: ArEditorState(mode: mode),
             names: const {'m': 'Oslo chair'},
           ),
+      tip: tip,
+      onTipAction: () {},
       onCancel: () {},
       onAdd: () {},
       onRemove: () {},

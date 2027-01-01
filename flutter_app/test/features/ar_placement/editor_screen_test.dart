@@ -1,18 +1,11 @@
-import 'dart:ui' show Tristate;
-
 import 'package:ar_bridge/ar_bridge.dart';
-import 'package:ar_bridge/testing.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:room_planner_ar/core/platform/scan_support.dart';
-import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
-import 'package:room_planner_ar/features/catalog/domain/model_download.dart';
 
 import '../../support/catalog_fixtures.dart';
 import '../../support/catalog_screens.dart';
-import '../../support/fake_ar_bridge.dart';
+import '../../support/editor_screen.dart';
 import '../../support/icon_font.dart';
 
 const _placeHint = 'Choose a spot, then tap the check mark';
@@ -20,93 +13,6 @@ const _floorHint =
     'Point the camera at a flat surface, such as the floor or a table';
 const _addFailed = "Couldn't add this item. Please try again.";
 const _returnHint = 'Return to your starting position';
-
-/// The AR screen at "Ready for placement", over a catalog where "Model 201" of
-/// "Sofas" is on the device.
-class _Editor {
-  _Editor(
-    this.tester, {
-    this.platform = TargetPlatform.android,
-    FakeArSession? session,
-  }) : bridge = FakeArSessionBridge(session) {
-    screens = CatalogScreens(
-      platform: platform,
-      downloads: ModelDownloadsState(onDevice: {id(201), id(202)}),
-      overrides: [arBridgeProvider.overrideWithValue(bridge)],
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (context) =>
-                    ArSessionScreen(onExit: () => Navigator.of(context).pop()),
-              ),
-            ),
-            child: const Text('main'),
-          ),
-        ),
-      ),
-    );
-  }
-
-  final WidgetTester tester;
-  final TargetPlatform platform;
-  final FakeArSessionBridge bridge;
-  late final CatalogScreens screens;
-
-  FakeArSession get session => bridge.sessions.single;
-  FakeArEditor get editor => session.editor;
-
-  Future<void> open({double textScale = 1, double width = 390}) async {
-    await screens.pump(tester, textScale: textScale, width: width);
-    await tester.tap(find.text('main'));
-    await settleScreens(tester);
-    await ready();
-  }
-
-  Future<void> ready([ArTracking tracking = ArTracking.normal]) async {
-    session.emitSetup(const SetupReadyForPlacement(), tracking: tracking);
-    await settleScreens(tester);
-  }
-
-  Future<void> tap(String label) async {
-    await tester.tap(find.bySemanticsLabel(label).last);
-    await settleScreens(tester);
-  }
-
-  Future<void> addFromCatalog([String name = 'Model 201']) async {
-    await tap('Add item');
-    await screens.open(tester, 'Sofas');
-    await tester.tap(find.text(name));
-    await settleScreens(tester);
-  }
-
-  Future<void> place() async {
-    await addFromCatalog();
-    editor.aim(surfaceFits: true);
-    await settleScreens(tester);
-    await tap('Place item');
-  }
-
-  Future<void> select() async {
-    editor.longPress(editor.state.placed.first.itemId);
-    await settleScreens(tester);
-  }
-
-  Future<void> back() async {
-    await tester.binding.handlePopRoute();
-    await settleScreens(tester);
-  }
-
-  bool enabled(String label) =>
-      tester
-          .getSemantics(find.bySemanticsLabel(label).last)
-          .flagsCollection
-          .isEnabled ==
-      Tristate.isTrue;
-
-  bool get left => find.text('main').hitTestable().evaluate().isNotEmpty;
-}
 
 void main() {
   // Whether the panel is one row depends on the width of its words.
@@ -116,7 +22,7 @@ void main() {
     'arPlacement_editorActionPanel_panelWithoutAPendingOrSelectedModel',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       expect(app.enabled('Cancel'), isTrue);
       expect(app.enabled('Add item'), isTrue);
@@ -133,7 +39,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.addFromCatalog();
     expect(app.enabled('Remove item'), isTrue);
@@ -153,7 +59,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     await app.select();
@@ -169,7 +75,7 @@ void main() {
   testWidgets(
     'arPlacement_addAModelFromTheCatalog_modelHandedOverFromTheCatalog',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.addFromCatalog();
       final model = app.editor.addedModels.single;
@@ -188,7 +94,7 @@ void main() {
   testWidgets(
     'modelCatalog_catalogEntryAndExit_leaveTheCatalogWithoutSelection',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.place();
       final before = app.editor.state;
@@ -207,7 +113,7 @@ void main() {
     testWidgets(
       'arPlacement_addAModelFromTheCatalog_modelCannotBeShown_${error.name}',
       (tester) async {
-        final app = _Editor(tester);
+        final app = EditorScreen(tester);
         await app.open();
         app.editor.loadError = error;
         await app.addFromCatalog();
@@ -224,7 +130,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     app.editor.holdLoading = true;
     await app.addFromCatalog();
@@ -239,7 +145,7 @@ void main() {
   });
 
   testWidgets('arPlacement_confirmPlacement_modelPlaced', (tester) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     expect(app.editor.state.placed, hasLength(1));
@@ -250,7 +156,7 @@ void main() {
   testWidgets('arPlacement_confirmPlacement_unavailableConfirmationTapped', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.addFromCatalog();
     await app.tap('Place item');
@@ -266,7 +172,7 @@ void main() {
   testWidgets('arPlacement_cancelAPendingModel_buttonAndAndroidBack', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     await app.addFromCatalog();
@@ -283,7 +189,7 @@ void main() {
   testWidgets('arPlacement_selectAPlacedModel_modelSelectedAndReleased', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     await app.select();
@@ -298,7 +204,7 @@ void main() {
   testWidgets('arPlacement_deleteASelectedModel_withoutConfirmation', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     await app.select();
@@ -309,7 +215,7 @@ void main() {
   });
 
   testWidgets('arPlacement_leaveTheEditor_changesDiscarded', (tester) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     await app.tap('Cancel');
@@ -321,7 +227,7 @@ void main() {
   });
 
   testWidgets('arPlacement_leaveTheEditor_editingContinued', (tester) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.place();
     await app.back();
@@ -344,7 +250,7 @@ void main() {
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final app = _Editor(tester, platform: TargetPlatform.iOS);
+    final app = EditorScreen(tester, platform: TargetPlatform.iOS);
     await app.open();
     await app.place();
     await app.tap('Cancel');
@@ -357,7 +263,7 @@ void main() {
   testWidgets('arPlacement_leaveTheEditor_exitWithoutPlacedModels', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.back();
     expect(find.text('Discard Changes'), findsNothing);
@@ -367,7 +273,7 @@ void main() {
   testWidgets('arPlacement_leaveTheEditor_androidBackWhileTheFileIsRead', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     app.editor.holdLoading = true;
     await app.addFromCatalog();
@@ -378,7 +284,7 @@ void main() {
 
   testWidgets('arPlacement_leaveTheEditor_iosBackSwipe', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final app = _Editor(tester, platform: TargetPlatform.iOS);
+    final app = EditorScreen(tester, platform: TargetPlatform.iOS);
     await app.open();
     await app.place();
     await tester.dragFrom(const Offset(2, 300), const Offset(350, 0));
@@ -392,7 +298,7 @@ void main() {
   testWidgets(
     'arPlacement_editorStateSurvivesInterruptions_pendingModelAfterLimitedTracking',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.addFromCatalog();
       await app.ready(ArTracking.excessiveMotion);
@@ -409,7 +315,7 @@ void main() {
   testWidgets(
     'arPlacement_editorStateSurvivesInterruptions_selectedModelAfterBackgrounding',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.place();
       await app.select();
@@ -436,7 +342,7 @@ void main() {
   testWidgets(
     'arPlacement_editorStateSurvivesInterruptions_exitWhileTrackingIsLost',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.place();
       await app.select();
@@ -449,7 +355,7 @@ void main() {
   testWidgets(
     'arPlacement_editorStateSurvivesInterruptions_sessionFailureWithAPendingModel',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.place();
       await app.addFromCatalog();
@@ -471,7 +377,7 @@ void main() {
   testWidgets(
     'arSessionSetup_limitedTrackingInTheEditor_restoreHintAfter10Seconds',
     (tester) async {
-      final app = _Editor(tester);
+      final app = EditorScreen(tester);
       await app.open();
       await app.place();
       app.session.snapshot = Uint8List.fromList([1, 2, 3]);
@@ -498,7 +404,7 @@ void main() {
   testWidgets('arSessionSetup_limitedTrackingInTheEditor_cancelWithoutModels', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.ready(ArTracking.excessiveMotion);
     await tester.tap(find.text('Cancel'));
@@ -510,7 +416,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await tester.pump(const Duration(seconds: 3));
     await settleScreens(tester);
@@ -545,7 +451,7 @@ void main() {
     List<String> said() => [
       for (final a in tester.takeAnnouncements()) a.message,
     ];
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open();
     await app.addFromCatalog();
     said();
@@ -579,7 +485,7 @@ void main() {
   testWidgets('arPlacement_editorControlsAreAccessible_largestFont', (
     tester,
   ) async {
-    final app = _Editor(tester);
+    final app = EditorScreen(tester);
     await app.open(textScale: 2, width: 320);
     Rect rect(String label) =>
         tester.getRect(find.bySemanticsLabel(label).last);

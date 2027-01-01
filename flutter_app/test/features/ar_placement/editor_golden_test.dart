@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/features/ar_placement/domain/editor_state.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_dialogs.dart';
 
+import 'package:room_planner_ar/features/onboarding/domain/editor_tip.dart';
+
 import '../../support/editor_app.dart';
 import '../../support/icon_font.dart';
 
@@ -61,6 +63,26 @@ void main() {
       await pumpEditor(tester, dark: dark, readyNotice: true);
       await _match(tester, 'sceneReady$theme');
     });
+
+    for (final (name, mode, tip) in [
+      (
+        'editorBasicsTipsAreShownOnce',
+        const EditorIdle() as EditorMode,
+        (set: EditorTipSet.basics, step: 2),
+      ),
+      (
+        'modelEditingTipsAreShownOnce',
+        _pending(),
+        (set: EditorTipSet.editing, step: 0),
+      ),
+    ]) {
+      testWidgets('onboarding_${name}_tipGolden$theme', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        await pumpEditor(tester, mode: mode, tip: tip, dark: dark);
+        await _match(tester, '${tip.set.name}Tip$theme');
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
 
     golden('editorControlsAreAccessible_twoRows', (tester) async {
       await pumpEditor(tester, mode: _pending(), dark: dark, textScale: 2);

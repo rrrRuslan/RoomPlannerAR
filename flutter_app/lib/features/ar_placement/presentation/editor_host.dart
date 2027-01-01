@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:ar_bridge/ar_bridge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/features/ar_placement/domain/editor_state.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_controller.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_dialogs.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_view.dart';
 import 'package:room_planner_ar/features/ar_session/domain/ar_screen_state.dart';
 import 'package:room_planner_ar/features/catalog/presentation/catalog_flow.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/banner_inset.dart';
+import 'package:room_planner_ar/features/onboarding/data/editor_tip_marks.dart';
+import 'package:room_planner_ar/features/onboarding/domain/editor_tip.dart';
 
 /// The editor of the AR screen: its way to the catalog and back, leaving it and
 /// the system "back".
@@ -26,8 +29,48 @@ class _EditorHostState extends ConsumerState<EditorHost> {
   bool _inCatalog = false;
   bool _asking = false;
 
+  /// The state of the panel the tips are shown for; null hides them.
+  Type? _tipPanel;
+  int _tipStep = 0;
+  bool _tipDismissed = false;
+
   ArEditorController get _controller =>
       ref.read(arEditorControllerProvider.notifier);
+
+  /// A set that was not finished starts again with every new state.
+  EditorTip? _tip(EditorState editor) {
+    final mode = editor.scene.mode;
+    final hidden =
+        _inCatalog ||
+        _asking ||
+        widget.screen.readyNotice ||
+        EditorView.limited(widget.screen, editor) ||
+        mode is EditorLoading;
+    final panel = hidden ? null : mode.runtimeType;
+    if (panel != _tipPanel) {
+      _tipPanel = panel;
+      _tipStep = 0;
+      _tipDismissed = false;
+    }
+    final completed = ref.watch(completedEditorTipsProvider).value;
+    if (panel == null || completed == null || _tipDismissed) return null;
+    final set = mode is EditorIdle ? EditorTipSet.basics : EditorTipSet.editing;
+    return completed.contains(set) ? null : (set: set, step: _tipStep);
+  }
+
+  void _nextTip(EditorTipSet set) {
+    if (_tipStep < kEditorTipSteps - 1) {
+      setState(() => _tipStep++);
+    } else {
+      ref.read(completedEditorTipsProvider.notifier).complete(set);
+    }
+  }
+
+  /// A tap on a button of the panel hides the tip.
+  void _onPanel(VoidCallback action) {
+    setState(() => _tipDismissed = true);
+    action();
+  }
 
   Future<void> _add() async {
     if (_inCatalog) return;
@@ -72,6 +115,7 @@ class _EditorHostState extends ConsumerState<EditorHost> {
   @override
   Widget build(BuildContext context) {
     final editor = ref.watch(arEditorControllerProvider);
+    final tip = _tip(editor);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -82,12 +126,14 @@ class _EditorHostState extends ConsumerState<EditorHost> {
         screen: widget.screen,
         editor: editor,
         bannerBottom: ref.watch(bannerBottomProvider),
-        onCancel: () => unawaited(_leave()),
-        onAdd: () => unawaited(_add()),
-        onRemove: () => unawaited(_controller.remove()),
-        onConfirm: () => unawaited(_controller.confirm()),
-        onDelete: () => unawaited(_controller.delete()),
-        onDone: () => unawaited(_controller.done()),
+        tip: tip,
+        onTipAction: tip == null ? null : () => _nextTip(tip.set),
+        onCancel: () => _onPanel(() => unawaited(_leave())),
+        onAdd: () => _onPanel(() => unawaited(_add())),
+        onRemove: () => _onPanel(() => unawaited(_controller.remove())),
+        onConfirm: () => _onPanel(() => unawaited(_controller.confirm())),
+        onDelete: () => _onPanel(() => unawaited(_controller.delete())),
+        onDone: () => _onPanel(() => unawaited(_controller.done())),
       ),
     );
   }

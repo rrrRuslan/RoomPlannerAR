@@ -235,6 +235,14 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'editorA11ySelected',
     'editorA11yCleared',
     'editorA11yRemoved',
+    'editorTipAdd',
+    'editorTipSave',
+    'editorTipCapture',
+    'editorTipRemove',
+    'editorTipConfirm',
+    'editorTipReplace',
+    'editorTipNext',
+    'editorTipStart',
     'consentTitle',
     'consentCollected',
     'consentNotCollected',
@@ -790,6 +798,22 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String editorA11yRemoved(String name) =>
       pseudo(super.editorA11yRemoved(name));
+  @override
+  String get editorTipAdd => pseudo(super.editorTipAdd);
+  @override
+  String get editorTipSave => pseudo(super.editorTipSave);
+  @override
+  String get editorTipCapture => pseudo(super.editorTipCapture);
+  @override
+  String get editorTipRemove => pseudo(super.editorTipRemove);
+  @override
+  String get editorTipConfirm => pseudo(super.editorTipConfirm);
+  @override
+  String get editorTipReplace => pseudo(super.editorTipReplace);
+  @override
+  String get editorTipNext => pseudo(super.editorTipNext);
+  @override
+  String get editorTipStart => pseudo(super.editorTipStart);
 }
 
 class PseudoLocalizationsDelegate
