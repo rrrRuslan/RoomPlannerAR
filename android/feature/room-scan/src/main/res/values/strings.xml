@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="room_scan_starting">Starting</string>
+  <string name="room_scan_cancel">Cancel</string>
+  <string name="room_scan_close">Close</string>
+  <string name="room_scan_restart">Restart</string>
+  <string name="room_scan_undo">Undo</string>
+  <string name="room_scan_save">Save</string>
+
+  <string name="room_scan_start_failed_title">Could not start scanning</string>
+  <string name="room_scan_start_failed_message">Close other apps that may be using the camera, then try again.</string>
+
+  <string name="room_scan_tips_title">For the best results…</string>
+  <string name="room_scan_tip_light">Turn on the lights in your room.</string>
+  <string name="room_scan_tip_walk">Walk to each corner of the room.</string>
+  <string name="room_scan_tip_aim">Aim where the floor meets the walls.</string>
+  <string name="room_scan_start">Start</string>
+
+  <string name="room_scan_cancel_scan">Cancel scan</string>
+  <string name="room_scan_cancel_opening">Cancel opening</string>
+  <string name="room_scan_mark_corner">Mark corner</string>
+  <string name="room_scan_close_room">Close room</string>
+  <string name="room_scan_undo_corner">Undo last corner</string>
+
+  <string name="room_scan_step_find_floor">Move your phone slowly over the floor</string>
+  <string name="room_scan_step_corner">Aim at a corner on the floor, then tap +</string>
+  <string name="room_scan_step_close">Tap to close the room</string>
+  <string name="room_scan_step_door_first">Aim at one corner of the door, then tap +</string>
+  <string name="room_scan_step_window_first">Aim at one corner of the window, then tap +</string>
+  <string name="room_scan_step_opening_first">Aim at one corner of the opening, then tap +</string>
+  <string name="room_scan_step_opposite">Aim at the opposite corner, then tap +</string>
+
+  <string name="room_scan_hint_low_light">Turn on the lights</string>
+  <string name="room_scan_hint_fast">Slow down</string>
+  <string name="room_scan_hint_details">Point the camera at a surface with more detail</string>
+  <string name="room_scan_hint_close">Move farther away</string>
+  <string name="room_scan_hint_slowly">Move your phone slowly</string>
+
+  <string name="room_scan_error_three_corners">You need at least 3 corners</string>
+  <string name="room_scan_error_walls">Walls can\'t cross or be too short</string>
+  <string name="room_scan_error_not_on_wall">Aim at a wall of the room, then tap +</string>
+  <string name="room_scan_error_opening_too_small">Aim farther from the first corner, then tap +</string>
+  <string name="room_scan_openings_removed">Openings on that wall were removed</string>
+
+  <string name="room_scan_floor_found">Floor found</string>
+  <string name="room_scan_corner_marked">Corner %1$s marked</string>
+  <string name="room_scan_wall_length">Wall length %1$s</string>
+  <string name="room_scan_ready_to_close">Ready to close the room</string>
+
+  <string name="room_scan_outline_ready">Room outline ready</string>
+  <string name="room_scan_wall_height">Wall height</string>
+  <string name="room_scan_height_range">Enter a height from %1$s to %2$s</string>
+  <string name="room_scan_height_lower_than_openings">The walls must be at least as high as the openings</string>
+  <string name="room_scan_add_opening">Add opening</string>
+  <string name="room_scan_finish">Finish</string>
+
+  <string name="room_scan_door">Door</string>
+  <string name="room_scan_window">Window</string>
+  <string name="room_scan_opening">Opening</string>
+  <string name="room_scan_opening_row">%1$s · %2$s</string>
+  <string name="room_scan_width">Width</string>
+  <string name="room_scan_height">Height</string>
+  <string name="room_scan_sill_height">Sill height</string>
+  <string name="room_scan_delete">Delete</string>
+  <string name="room_scan_opening_wrong_size">Enter sizes greater than zero</string>
+  <string name="room_scan_opening_does_not_fit">The opening must fit on the wall</string>
+  <string name="room_scan_opening_overlaps">Openings can\'t overlap</string>
+  <string name="room_scan_opening_too_tall">The opening can\'t be taller than the walls</string>
+
+  <string name="room_scan_discard_title">Discard scan?</string>
+  <string name="room_scan_discard_corners">The corners you marked will be lost.</string>
+  <string name="room_scan_discard_result">This scan will be lost.</string>
+  <string name="room_scan_keep_scanning">Keep scanning</string>
+  <string name="room_scan_discard">Discard</string>
+
+  <string name="room_scan_interrupted_title">Scan interrupted</string>
+  <string name="room_scan_interrupted_message">Your scan was not saved. Start again.</string>
+
+  <string name="room_scan_processing">Processing scan</string>
+  <string name="room_scan_processing_failed_title">Could not process the scan</string>
+  <string name="room_scan_processing_failed_message">Scan the room again slowly, with the lights on.</string>
+
+  <string name="room_scan_preview_title">Scan preview</string>
+  <string name="room_scan_preview_height">Wall height: %1$s</string>
+  <string name="room_scan_done">Done</string>
+  <string name="room_scan_plan_description">Room plan, %1$s, %2$s, %3$s</string>
+  <plurals name="room_scan_plan_walls">
+    <item quantity="one">%1$s wall</item>
+    <item quantity="other">%1$s walls</item>
+  </plurals>
+  <plurals name="room_scan_plan_doors">
+    <item quantity="one">%1$s door</item>
+    <item quantity="other">%1$s doors</item>
+  </plurals>
+  <plurals name="room_scan_plan_windows">
+    <item quantity="one">%1$s window</item>
+    <item quantity="other">%1$s windows</item>
+  </plurals>
+
+  <string name="room_scan_name_title">Name of scan</string>
+  <string name="room_scan_name_message">Your scan will be saved in the scan list.</string>
+  <string name="room_scan_name_clear">Clear name</string>
+  <string name="room_scan_name_length">The field must contain from 3 to 30 characters</string>
+  <string name="room_scan_not_enough_storage">Not enough storage space. Free up space and try again.</string>
+  <string name="room_scan_save_failed">Could not save the scan. Please try again.</string>
+  <string name="room_scan_saving">Saving</string>
+
+  <!-- Units of lengths (localization, "Measurement display formats"). -->
+  <string name="room_scan_meters">%1$s m</string>
+  <string name="room_scan_feet_inches">%1$s ft %2$s in</string>
+  <string name="room_scan_inches">%1$s in</string>
+  <string name="room_scan_size_metric">%1$s × %2$s m</string>
+  <string name="room_scan_size_imperial">%1$s × %2$s</string>
+  <string name="room_scan_no_value">—</string>
+  <string name="room_scan_unit_m">m</string>
+  <string name="room_scan_unit_ft">ft</string>
+  <string name="room_scan_unit_in">in</string>
+  <string name="room_scan_field_feet">%1$s, feet</string>
+  <string name="room_scan_field_inches">%1$s, inches</string>
+  <string name="room_scan_field_meters">%1$s, meters</string>
+</resources>

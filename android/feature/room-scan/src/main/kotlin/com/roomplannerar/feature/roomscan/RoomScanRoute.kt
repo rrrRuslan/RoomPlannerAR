@@ -29,8 +29,14 @@ fun RoomScanRoute(
     LaunchedEffect(exit) {
         when (val reason = exit) {
             null -> {}
-            ScanExit.Discarded -> currentOnExit()
-            is ScanExit.Saved -> currentOnSaved(reason.scanId)
+
+            ScanExit.Discarded -> {
+                currentOnExit()
+            }
+
+            is ScanExit.Saved -> {
+                currentOnSaved(reason.scanId)
+            }
         }
     }
 }
