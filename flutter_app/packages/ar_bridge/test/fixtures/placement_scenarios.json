@@ -1,6 +1,6 @@
 {
   "about": [
-    "Placing models: the same planes and gestures have to give the same positions on every platform (ar-placement). Checked by the iOS part of ar_bridge; meant for android/core/ar too.",
+    "Placing models: the same planes and gestures have to give the same positions on every platform (ar-placement). Checked by the iOS and the Android tests of ar_bridge.",
     "World coordinates in meters, Y up. planes: rectangles, size = [along right, along normal x right].",
     "look: seconds * 10 frames, one every 100 ms, with the center of the screen on target and the top of the screen up. Only the direction matters, not the angle of view. loseTracking: frames without tracking.",
     "add: a model with the bounds box = [min, max] in its own axes, loaded at once; its position is known from the next frame. confirm, cancel, done, delete: commands.",
