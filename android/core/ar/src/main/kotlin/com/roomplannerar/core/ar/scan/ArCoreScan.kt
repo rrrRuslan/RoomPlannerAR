@@ -48,9 +48,9 @@ internal class CornerAnchors {
         session: Session,
         model: RoomScanModel,
     ) {
-        val floor = model.floorHeight ?: return
         val corners = model.plan.corners
         (anchors.keys - corners.toSet()).forEach { anchors.remove(it)?.detach() }
+        val floor = model.floorHeight ?: return
         corners.forEach { corner ->
             val anchor =
                 anchors.getOrPut(corner) {
@@ -63,6 +63,12 @@ internal class CornerAnchors {
                 if (point.distanceTo(corner.point) > MIN_CORRECTION) model.plan.move(corner, point)
             }
         }
+    }
+
+    /** While the session is still open: every anchor costs ARCore work on each frame. */
+    fun detach() {
+        anchors.values.forEach { it.detach() }
+        anchors.clear()
     }
 }
 

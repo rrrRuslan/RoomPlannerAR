@@ -63,9 +63,7 @@ internal class ScanPlan(
             when {
                 wall == null -> null
                 corners.size == RoomScanSpec.MIN_CORNERS - 1 && isAtFirst(point) -> MarkProblem.TOO_FEW_CORNERS
-                wall.length < RoomScanSpec.MIN_WALL_LENGTH - RoomScanSpec.EPSILON -> MarkProblem.WALL_TOO_SHORT
-                crosses(wall, closes) -> MarkProblem.WALLS_CROSS
-                else -> null
+                else -> outlineProblem(walls + wall, closes)
             }
         when {
             problem != null -> {}
@@ -100,22 +98,43 @@ internal class ScanPlan(
     private fun isAtFirst(point: FloorPoint) =
         corners.first().point.distanceTo(point) <= RoomScanSpec.SNAP_TO_FIRST_CORNER
 
-    private fun crosses(
-        wall: FloorSegment,
+    /**
+     * Of the last wall, or of every wall when the outline [closes]: until then the corrections of the AR engine may
+     * have made an older wall too short or moved it over another one.
+     */
+    private fun outlineProblem(
+        walls: List<FloorSegment>,
         closes: Boolean,
-    ): Boolean {
-        val walls = walls
-        return walls.withIndex().any { (index, other) ->
-            when {
-                // Neighbours share a corner, so they only cross when one goes back along the other.
-                index == walls.lastIndex -> wall.touches(other.start) || other.touches(wall.end)
+    ): MarkProblem? {
+        val checked = if (closes) walls.indices else walls.lastIndex..walls.lastIndex
+        return when {
+            checked.any { walls[it].length < RoomScanSpec.MIN_WALL_LENGTH - RoomScanSpec.EPSILON } -> {
+                MarkProblem.WALL_TOO_SHORT
+            }
 
-                index == 0 && closes -> wall.touches(other.end) || other.touches(wall.start)
+            checked.any { last -> (0 until last).any { walls.cross(it, last, closes) } } -> {
+                MarkProblem.WALLS_CROSS
+            }
 
-                else -> wall.meets(other)
+            else -> {
+                null
             }
         }
     }
+
+    private fun List<FloorSegment>.cross(
+        first: Int,
+        second: Int,
+        closes: Boolean,
+    ): Boolean =
+        when {
+            second == first + 1 -> this[first].goesBackAlong(this[second])
+            closes && first == 0 && second == lastIndex -> this[second].goesBackAlong(this[first])
+            else -> this[first].meets(this[second])
+        }
+
+    /** Neighbours share a corner, so they only cross when one goes back along the other. */
+    private fun FloorSegment.goesBackAlong(next: FloorSegment) = next.touches(start) || touches(next.end)
 
     // Height.
 
