@@ -10,10 +10,14 @@ class CameraDialogView extends StatelessWidget {
     required this.dialog,
     required this.onDismiss,
     required this.onOpenSettings,
+    this.scan = false,
     super.key,
   });
 
   final CameraDialog dialog;
+
+  /// On the way to a room scan, not to a design.
+  final bool scan;
 
   /// "Cancel" or "OK".
   final VoidCallback onDismiss;
@@ -26,7 +30,7 @@ class CameraDialogView extends StatelessWidget {
     final (title, message) = switch (dialog) {
       CameraDialog.settings => (
         l10n.cameraSettingsTitle,
-        l10n.cameraSettingsMessage,
+        scan ? l10n.cameraSettingsMessageScan : l10n.cameraSettingsMessage,
       ),
       CameraDialog.settingsNotOpened => (
         l10n.cameraSettingsFailedTitle,

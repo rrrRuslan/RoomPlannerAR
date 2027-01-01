@@ -140,6 +140,13 @@ void main() {
     await addScan(tester);
     await tap(tester, 'Continue');
 
+    // On iOS the dialog comes with the next attempt, not at once.
+    camera.now = const CameraFacts(denied: true);
+    await addScan(tester);
+    expect(
+      find.text('To scan a room, allow camera access in Settings.'),
+      findsOneWidget,
+    );
     expect(bridge.scans, isEmpty);
     debugDefaultTargetPlatformOverride = null;
   });

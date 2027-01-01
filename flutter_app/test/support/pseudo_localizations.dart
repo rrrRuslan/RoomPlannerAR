@@ -112,6 +112,7 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'cameraContinue',
     'cameraSettingsTitle',
     'cameraSettingsMessage',
+    'cameraSettingsMessageScan',
     'cameraCancel',
     'cameraOpenSettings',
     'cameraSettingsFailedTitle',
@@ -541,6 +542,9 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get cameraSettingsTitle => pseudo(super.cameraSettingsTitle);
   @override
   String get cameraSettingsMessage => pseudo(super.cameraSettingsMessage);
+  @override
+  String get cameraSettingsMessageScan =>
+      pseudo(super.cameraSettingsMessageScan);
   @override
   String get cameraCancel => pseudo(super.cameraCancel);
   @override

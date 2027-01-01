@@ -111,6 +111,7 @@
   "cameraContinue": "Continue",
   "cameraSettingsTitle": "Camera access is off",
   "cameraSettingsMessage": "To create a design, allow camera access in Settings.",
+  "cameraSettingsMessageScan": "To scan a room, allow camera access in Settings.",
   "cameraCancel": "Cancel",
   "cameraOpenSettings": "Open Settings",
   "cameraSettingsFailedTitle": "Turn on the camera",

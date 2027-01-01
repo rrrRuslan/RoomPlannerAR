@@ -221,6 +221,24 @@ void main() {
     done();
   });
 
+  testWidgets('roomScan_startANewScan_cameraDeniedOffersSettings', (
+    tester,
+  ) async {
+    camera
+      ..now = const CameraFacts()
+      ..after = const CameraFacts(denied: true);
+    await pump(tester);
+    await addScan(tester);
+    await tap(tester, 'Continue');
+
+    expect(
+      find.text('To scan a room, allow camera access in Settings.'),
+      findsOneWidget,
+    );
+    expect(bridge.scans, isEmpty);
+    done();
+  });
+
   testWidgets('roomScan_guidedCornerCapture_closedOutline', (tester) async {
     final haptics = <Object?>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(

@@ -97,7 +97,11 @@ class ArEntry extends _$ArEntry {
 
   /// The action does not continue after Settings.
   Future<void> openSettings() async {
-    if (state != const ArEntryState.cameraDialog(CameraDialog.settings)) return;
+    final asked = switch (state) {
+      ArEntryCameraDialog(dialog: CameraDialog.settings) => true,
+      _ => false,
+    };
+    if (!asked) return;
     final run = _run;
     state = const ArEntryState.busy();
     var opened = false;
@@ -251,8 +255,10 @@ class ArEntry extends _$ArEntry {
     }
   }
 
-  void _cameraDialog(CameraDialog dialog) =>
-      state = ArEntryState.cameraDialog(dialog);
+  void _cameraDialog(CameraDialog dialog) => state = ArEntryState.cameraDialog(
+    dialog,
+    scan: _kind == GalleryItemKind.scan,
+  );
 
   /// On Android the depth support is known only now.
   Future<void> _afterCamera(int run) async {
