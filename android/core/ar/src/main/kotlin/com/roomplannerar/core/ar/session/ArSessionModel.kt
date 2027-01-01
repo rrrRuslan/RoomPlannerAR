@@ -1,5 +1,6 @@
 package com.roomplannerar.core.ar.session
 
+import com.roomplannerar.core.ar.placement.ArPlacementModel
 import com.roomplannerar.core.ar.setup.CameraPose
 import com.roomplannerar.core.ar.setup.ScanGrid
 import com.roomplannerar.core.ar.setup.SceneSetup
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class ArSessionModel : ArSession {
     private val _state = MutableStateFlow<ArSessionState>(ArSessionState.Starting)
     override val state: StateFlow<ArSessionState> = _state.asStateFlow()
+
+    override val placement = ArPlacementModel()
 
     /** The start position has just been left: give the next camera image to [onSnapshot]. */
     var needsSnapshot = false
@@ -78,6 +81,7 @@ internal class ArSessionModel : ArSession {
         lastFrameMillis = 0
         if (_state.value !is ArSessionState.Running) return
         clear()
+        placement.clear()
         publish(ArTracking.INITIALIZING)
     }
 
@@ -101,6 +105,8 @@ internal class ArSessionModel : ArSession {
     fun onFailed(error: ArSessionError) {
         if (isStopped) return
         clear()
+        // The items stay until the retry: the error screen warns that it removes them.
+        placement.onSession(isReady = false, isTracking = false)
         _state.value = ArSessionState.Failed(error)
     }
 
@@ -119,6 +125,7 @@ internal class ArSessionModel : ArSession {
     override fun retry() {
         if (isClosed || _state.value !is ArSessionState.Failed) return
         lastFrameMillis = 0
+        placement.clear()
         _state.value = ArSessionState.Starting
     }
 
@@ -127,6 +134,8 @@ internal class ArSessionModel : ArSession {
     override fun close() {
         isClosed = true
         clear()
+        placement.onSession(isReady = false, isTracking = false)
+        placement.clear()
     }
 
     private fun clear() {
@@ -150,6 +159,8 @@ internal class ArSessionModel : ArSession {
     }
 
     private fun publish(tracking: ArTracking) {
+        val isReady = setup.state.value == SceneSetupState.ReadyForPlacement
+        placement.onSession(isReady, isTracking = tracking == ArTracking.NORMAL)
         _state.value = ArSessionState.Running(tracking, setup.state.value)
     }
 

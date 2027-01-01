@@ -6,12 +6,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.tooling.CompositionData
+import androidx.compose.runtime.tooling.CompositionGroup
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.compose.LottieCompositionResult
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.ar.session.ArSessionError
@@ -27,6 +32,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -35,30 +41,64 @@ class ArCardsTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    /** The slot tables of the composition: they hold the loading result of each animation. */
+    private val compositions = mutableSetOf<CompositionData>()
+
     private fun show(
         dark: Boolean = false,
         fontScale: Float = 1f,
+        animations: Int = 0,
         content: @Composable () -> Unit,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.mainClock.autoAdvance = false // the spinner and the animation never stop
-        composeRule.setContent { RoomPlannerTheme(darkTheme = dark) { Surface { content() } } }
+        composeRule.setContent {
+            compositions += currentComposer.compositionData
+            RoomPlannerTheme(darkTheme = dark) { Surface { content() } }
+        }
         composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
-        // The animation is parsed on a background thread.
-        repeat(LOADING_STEPS) {
-            Thread.sleep(LOADING_STEP_MILLIS)
+        awaitAnimations(animations)
+        repeat(SETTLE_FRAMES) {
             shadowOf(Looper.getMainLooper()).idle()
             composeRule.mainClock.advanceTimeByFrame()
         }
     }
 
+    /**
+     * An animation file is parsed on a background thread, however long that takes on a busy machine: a snapshot taken
+     * before has no picture.
+     */
+    private fun awaitAnimations(count: Int) {
+        if (count == 0) return
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LOADING_TIMEOUT_SECONDS)
+        while (loadedAnimations() < count) {
+            check(System.nanoTime() < deadline) {
+                "${loadedAnimations()} of $count animations loaded in $LOADING_TIMEOUT_SECONDS s"
+            }
+            Thread.sleep(LOADING_POLL_MILLIS)
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+    }
+
+    private fun loadedAnimations(): Int =
+        composeRule.runOnIdle {
+            compositions
+                .flatMap { it.compositionGroups }
+                .flatMap { it.data() }
+                .count { ((it as? State<*>)?.value as? LottieCompositionResult)?.isSuccess == true }
+        }
+
+    private fun CompositionGroup.data(): List<Any?> = data.toList() + compositionGroups.flatMap { it.data() }
+
     private fun snapshot(
         name: String,
         dark: Boolean = false,
         fontScale: Float = 1f,
+        animations: Int = 0,
         content: @Composable () -> Unit,
     ) {
-        show(dark, fontScale, content)
+        show(dark, fontScale, animations, content)
         composeRule.onRoot().captureRoboImage("src/test/snapshots/$name.png")
     }
 
@@ -67,7 +107,7 @@ class ArCardsTest {
         name: String,
         dark: Boolean = false,
         fontScale: Float = 1f,
-    ) = snapshot(name, dark, fontScale) {
+    ) = snapshot(name, dark, fontScale, animations = if (card.image == null && card.picture != Picture.None) 1 else 0) {
         Box(Modifier.padding(Spacing.lg)) { ArHintCard(card, reduceMotion = true) }
     }
 
@@ -181,7 +221,8 @@ class ArCardsTest {
     private companion object {
         const val SETTLE_MILLIS = 1_000L
         const val SHORT = 200
-        const val LOADING_STEPS = 10
-        const val LOADING_STEP_MILLIS = 30L
+        const val SETTLE_FRAMES = 10
+        const val LOADING_TIMEOUT_SECONDS = 30L
+        const val LOADING_POLL_MILLIS = 10L
     }
 }

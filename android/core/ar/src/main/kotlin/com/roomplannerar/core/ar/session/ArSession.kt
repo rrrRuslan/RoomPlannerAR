@@ -1,5 +1,6 @@
 package com.roomplannerar.core.ar.session
 
+import com.roomplannerar.core.ar.placement.ArPlacement
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import kotlinx.coroutines.flow.StateFlow
 
@@ -24,6 +25,9 @@ interface ArSession {
     /** Starts as [ArSessionState.Starting]. */
     val state: StateFlow<ArSessionState>
 
+    /** The models of the design; works from [SceneSetupState.ReadyForPlacement]. */
+    val placement: ArPlacement
+
     /** The instruction for 5 seconds of normal tracking, then the grid. */
     fun scan()
 
@@ -36,7 +40,7 @@ interface ArSession {
     /** From the instruction or the scan back to the start position with 0 %. The editor has no restart. */
     fun restart()
 
-    /** After [ArSessionState.Failed]: a new session from the start position. */
+    /** After [ArSessionState.Failed]: a new session from the start position, without the placed models. */
     fun retry()
 
     /**

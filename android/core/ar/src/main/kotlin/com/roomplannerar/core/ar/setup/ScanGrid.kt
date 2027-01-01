@@ -94,12 +94,11 @@ class ScanGrid private constructor(
 
     internal companion object {
         private const val PARALLEL = 1e-6
-        private const val ALMOST_VERTICAL = 0.1
         private const val HALF = 0.5
 
         /** Places the grid by where the phone is and looks now, not by where the session started. */
         fun inFrontOf(camera: CameraPose): ScanGrid {
-            val heading = horizontalHeading(camera)
+            val heading = camera.heading()
             return ScanGrid(
                 center =
                     camera.position + heading * ScanGridSpec.DISTANCE -
@@ -108,19 +107,20 @@ class ScanGrid private constructor(
                 normal = heading * -1.0,
             )
         }
-
-        /**
-         * The horizontal direction from the user into the room. When the phone looks almost straight down or up,
-         * the forward direction says little, so the top edge of the screen decides.
-         */
-        private fun horizontalHeading(camera: CameraPose): Vector3 {
-            val forward = camera.forward
-            val direction = if (hypot(forward.x, forward.z) > ALMOST_VERTICAL) forward else camera.up * -forward.y
-            val length = hypot(direction.x, direction.z)
-            return Vector3(direction.x / length, 0.0, direction.z / length)
-        }
     }
 }
+
+/**
+ * The horizontal direction from the user into the room. When the phone looks almost straight down or up, the forward
+ * direction says little, so the top edge of the screen decides.
+ */
+internal fun CameraPose.heading(): Vector3 {
+    val direction = if (hypot(forward.x, forward.z) > ALMOST_VERTICAL) forward else up * -forward.y
+    val length = hypot(direction.x, direction.z)
+    return Vector3(direction.x / length, 0.0, direction.z / length)
+}
+
+private const val ALMOST_VERTICAL = 0.1
 
 /** A point on the grid in meters from its centre: [x] to the right, [y] up. */
 internal data class GridPoint(

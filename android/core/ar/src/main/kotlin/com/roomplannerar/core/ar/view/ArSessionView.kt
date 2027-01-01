@@ -41,8 +41,8 @@ import kotlinx.coroutines.delay
 import java.util.EnumSet
 
 /**
- * The camera and the scan grid of [session], from `ArSessionFactory`; black without a camera, also with a fake
- * session. Everything else on the screen, and every touch, belongs to the caller.
+ * The camera, the scan grid and the placed models of [session], from `ArSessionFactory`; black without a camera, also
+ * with a fake session. Everything else on the screen, and every touch outside the models, belongs to the caller.
  *
  * Keep it in the composition as long as the AR screen is open, also under "Starting" and the error: it runs the
  * session, pauses it in the background and keeps the screen on.
@@ -61,10 +61,13 @@ fun ArSessionView(
     }
     Box(modifier.background(Color.Black)) {
         if (session is ArSessionModel && isCameraAllowed(session)) Camera(session)
-        // On top of the camera, so that SceneView gets no touches; they go on to the parents.
-        Box(Modifier.fillMaxSize().pointerInput(Unit) {})
+        // On top of the camera, so that SceneView gets no touches; those outside the models go on to the parents.
+        val touches = if (session is ArSessionModel) Modifier.itemGestures(session.placement) else Modifier.noGestures()
+        Box(Modifier.fillMaxSize().then(touches))
     }
 }
+
+private fun Modifier.noGestures() = pointerInput(Unit) {}
 
 /** Follows the lifecycle of the screen; false after a failure, until the retry. */
 @Composable
@@ -95,6 +98,7 @@ private fun Camera(model: ArSessionModel) {
     val view = LocalView.current
     var grid by remember(model) { mutableStateOf(model.grid) }
     var coveredCount by remember(model) { mutableIntStateOf(0) }
+    var anchors by remember(model) { mutableStateOf(ItemAnchors()) }
     ARSceneView(
         modifier = Modifier.fillMaxSize(),
         sessionCameraConfig = ::cameraConfig,
@@ -102,7 +106,10 @@ private fun Camera(model: ArSessionModel) {
         depthMode = Config.DepthMode.DISABLED,
         planeDepthOcclusion = false,
         planeRenderer = false,
-        onSessionCreated = { model.onWorldCreated() },
+        onSessionCreated = {
+            anchors = ItemAnchors()
+            model.onWorldCreated()
+        },
         onSessionFailed = { exception ->
             model.onFailed(exception.toArSessionError(wasRunning = model.state.value is ArSessionState.Running))
         },
@@ -113,6 +120,10 @@ private fun Camera(model: ArSessionModel) {
                 camera = camera.displayOrientedPose.toCameraPose(),
                 tracking = arTracking(camera.trackingState, camera.trackingFailureReason),
             )
+            if (model.placement.isWorking) {
+                anchors.update(session, model.placement)
+                model.placement.onFrame(frame.timestamp / NANOS_PER_MILLI, camera.toCameraView(), session::surfaces)
+            }
             grid = model.grid
             coveredCount = model.grid?.coveredCount ?: 0
             if (model.needsSnapshot) {
@@ -128,6 +139,7 @@ private fun Camera(model: ArSessionModel) {
         arCoreAvailabilityOverlay = null,
     ) {
         grid?.let { ScanGridNode(it, coveredCount) }
+        PlacementNode(model.placement)
     }
 }
 
@@ -152,7 +164,7 @@ internal fun Pose.toCameraPose() =
         up = yAxis.toVector(),
     )
 
-private fun FloatArray.toVector() = Vector3(this[0].toDouble(), this[1].toDouble(), this[2].toDouble())
+internal fun FloatArray.toVector() = Vector3(this[0].toDouble(), this[1].toDouble(), this[2].toDouble())
 
 private const val SECOND_MILLIS = 1_000L
 private const val NANOS_PER_MILLI = 1_000_000L

@@ -1,5 +1,11 @@
 package com.roomplannerar.core.ar.session
 
+import com.roomplannerar.core.ar.placement.ArModel
+import com.roomplannerar.core.ar.placement.ArPlacementState
+import com.roomplannerar.core.ar.placement.CameraView
+import com.roomplannerar.core.ar.placement.ItemBox
+import com.roomplannerar.core.ar.placement.PlacementSurface
+import com.roomplannerar.core.ar.placement.SurfacePlane
 import com.roomplannerar.core.ar.session.ArSessionState.Failed
 import com.roomplannerar.core.ar.session.ArSessionState.Running
 import com.roomplannerar.core.ar.session.ArSessionState.Starting
@@ -13,6 +19,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** ARCore does not run on the JVM or the emulator: these tests cover the rules around it. */
 class ArSessionModelTest {
@@ -289,6 +296,87 @@ class ArSessionModelTest {
         assertFalse(model.onCameraStarting(hasPermission = true))
     }
 
+    @Test
+    fun arPlacement_editorStateSurvivesInterruptions_sessionFailureWithAPendingModel() {
+        openEditorWithAMirrorAndAPendingOne()
+        val scene = model.placement.state.value
+
+        model.onFailed(ArSessionError.RUNTIME_FAILED)
+        // The error screen has to know that the retry removes something.
+        assertEquals(scene, model.placement.state.value)
+        assertFalse(model.placement.isWorking)
+
+        model.retry()
+        assertEquals(ArPlacementState(), model.placement.state.value)
+        assertNull(model.placement.pending)
+        assertTrue(model.placement.items.isEmpty())
+    }
+
+    @Test
+    fun arPlacement_editorStateSurvivesInterruptions_pendingModelAfterBackgrounding() {
+        openEditorWithAMirrorAndAPendingOne()
+        val scene = model.placement.state.value
+
+        model.onPaused()
+        assertFalse(model.placement.isWorking)
+        frame()
+
+        assertTrue(model.placement.isWorking)
+        assertEquals(scene, model.placement.state.value)
+    }
+
+    @Test
+    fun arPlacement_editorStateSurvivesInterruptions_newWorldHasNoModels() {
+        openEditorWithAMirrorAndAPendingOne()
+
+        model.onWorldCreated()
+
+        assertEquals(ArPlacementState(), model.placement.state.value)
+        assertFalse(model.placement.isWorking)
+    }
+
+    @Test
+    fun arPlacement_addAModelFromTheCatalog_nothingIsAddedBeforeReadyForPlacementAndAfterClose() {
+        frame()
+        model.placement.add(MIRROR)
+        completeScan()
+        model.placement.add(MIRROR)
+        assertEquals(ArPlacementState(), model.placement.state.value)
+
+        model.confirm()
+        model.close()
+        model.placement.add(MIRROR)
+        assertEquals(ArPlacementState(), model.placement.state.value)
+    }
+
+    private fun openEditorWithAMirrorAndAPendingOne() {
+        completeScan()
+        model.confirm()
+        repeat(2) { index ->
+            model.placement.add(MIRROR)
+            model.placement.onLoaded(
+                model.placement.loading.value!!,
+                ItemBox(Vector3(0.0, 0.4, 0.0), Vector3(0.3, 0.4, 0.3)),
+            )
+            if (index == 1) return
+            listOf(0L, 800L).forEach { at -> model.placement.onFrame(at, CameraView(AHEAD, 3.2, 1.6), ::wall) }
+            assertTrue(model.placement.confirm())
+        }
+    }
+
+    private fun wall() =
+        listOf(
+            SurfacePlane(
+                PlacementSurface.WALL,
+                Vector3(0.0, 1.5, -4.0),
+                xAxis = Vector3(1.0, 0.0, 0.0),
+                zAxis = Vector3(0.0, -1.0, 0.0),
+                width = 2.0,
+                length = 2.0,
+                outline = listOf(-1.0 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.0 to 1.0),
+            ),
+        )
+
     private fun frame(tracking: ArTracking = ArTracking.NORMAL) {
         time += 100
         model.onFrame(time, AHEAD, tracking)
@@ -319,6 +407,7 @@ class ArSessionModelTest {
 
     private companion object {
         val SNAPSHOT = byteArrayOf(1)
+        val MIRROR = ArModel("mirror", File("mirror.glb"), PlacementSurface.WALL)
         val AHEAD = CameraPose(Vector3(0.0, 1.5, 0.0), Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0))
     }
 }
