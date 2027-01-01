@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:ar_bridge/ar_bridge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:room_planner_ar/core/formats/device_formats.dart';
 import 'package:room_planner_ar/core/platform/device_settings.dart';
 import 'package:room_planner_ar/core/ui/app_alert_dialog.dart';
+import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/features/connectivity/presentation/connectivity_banner_controller.dart';
+import 'package:room_planner_ar/features/room_scan/data/room_scan_provider.dart';
 import 'package:room_planner_ar/features/room_scan/domain/name_state.dart';
+import 'package:room_planner_ar/features/room_scan/presentation/guided_controller.dart';
 import 'package:room_planner_ar/features/room_scan/presentation/room_scan_view.dart';
 import 'package:room_planner_ar/features/room_scan/presentation/scan_controller.dart';
 import 'package:room_planner_ar/features/room_scan/presentation/scan_name_dialog.dart';
@@ -29,6 +33,12 @@ class _RoomScanScreenState extends ConsumerState<RoomScanScreen> {
   /// A dialog is on the way or open.
   bool _asking = false;
 
+  /// "Discard scan?" of a scan going on, which a lost scan closes.
+  Route<bool>? _discardCorners;
+
+  /// What the native side draws the lengths with.
+  ScanLabels? _labels;
+
   @override
   void initState() {
     super.initState();
@@ -43,9 +53,24 @@ class _RoomScanScreenState extends ConsumerState<RoomScanScreen> {
     super.dispose();
   }
 
-  /// "Back" of Android; iOS has no swipe back here.
+  /// "Back" of Android and the close button of the guided scan; iOS has no
+  /// swipe back here.
   void _back() {
     switch (ref.read(scanScreenControllerProvider)) {
+      case RoomScanRunning(
+        capture: GuidedCapture(:final step, :final cornerCount),
+      ):
+        final form = ref.read(guidedScanFormProvider);
+        final actions = ref.read(guidedScanFormProvider.notifier);
+        if (form.choosingOpening) {
+          actions.closeChooser();
+        } else if (step is MarkingOpeningStep || step is EditingOpeningStep) {
+          unawaited(actions.cancelOpening());
+        } else if (cornerCount > 0) {
+          unawaited(_confirmDiscardCorners());
+        } else {
+          widget.onExit();
+        }
       case RoomScanProcessing():
         break;
       case RoomScanCompleted():
@@ -89,6 +114,66 @@ class _RoomScanScreenState extends ConsumerState<RoomScanScreen> {
     if (mounted && discard == true) widget.onExit();
   }
 
+  Future<void> _confirmDiscardCorners() async {
+    if (_asking) return;
+    _asking = true;
+    final route = DialogRoute<bool>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        return AppAlertDialog(
+          title: l10n.scanDiscardTitle,
+          message: l10n.scanDiscardCorners,
+          actions: [
+            AppDialogAction(
+              l10n.scanKeepScanning,
+              () => Navigator.of(context).pop(false),
+            ),
+            AppDialogAction(
+              l10n.scanDiscard,
+              () => Navigator.of(context).pop(true),
+              isDestructive: true,
+            ),
+          ],
+        );
+      },
+    );
+    _discardCorners = route;
+    final discard = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(route);
+    _discardCorners = null;
+    _asking = false;
+    if (mounted && discard == true) widget.onExit();
+  }
+
+  /// The texts and colors of the lengths over the camera (Android).
+  void _setLabels(DeviceFormats formats) {
+    final theme = Theme.of(context);
+    if (theme.platform != TargetPlatform.android) return;
+    final l10n = AppLocalizations.of(context);
+    final labels = ScanLabels(
+      textStyle: theme.textTheme.labelLarge!.copyWith(
+        color: theme.colorScheme.onSurface,
+      ),
+      background: context.extraColors.surfaceElevated,
+      decimalSeparator: formats.decimalSeparator,
+      meters: l10n.lengthMeters('{value}'),
+      feetAndInches: l10n.lengthFeetInches('{feet}', '{inches}'),
+      inches: l10n.lengthInches('{inches}'),
+    );
+    final last = _labels;
+    if (last != null &&
+        last.textStyle == labels.textStyle &&
+        last.background == labels.background &&
+        last.decimalSeparator == labels.decimalSeparator) {
+      return;
+    }
+    _labels = labels;
+    unawaited(ref.read(roomScanProvider).guided.setLabels(labels));
+  }
+
   Future<void> _name(RoomModel model) async {
     if (_asking) return;
     _asking = true;
@@ -107,6 +192,17 @@ class _RoomScanScreenState extends ConsumerState<RoomScanScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(scanScreenControllerProvider);
     final scan = ref.read(scanScreenControllerProvider.notifier);
+    final formats = ref.watch(deviceFormattingProvider);
+    final guided = ref.watch(guidedScanFormProvider);
+    ref.listen(scanScreenControllerProvider, (_, next) {
+      // The scan is lost: its dialog goes with it.
+      if (next is! RoomScanRunning) {
+        if (_discardCorners case final route? when route.isActive) {
+          Navigator.of(context, rootNavigator: true).removeRoute(route);
+        }
+      }
+    });
+    _setLabels(formats);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -115,7 +211,10 @@ class _RoomScanScreenState extends ConsumerState<RoomScanScreen> {
       child: RoomScanView(
         state: state,
         camera: const ArView(),
-        formats: ref.watch(deviceFormattingProvider),
+        formats: formats,
+        guided: guided,
+        actions: ref.read(guidedScanFormProvider.notifier),
+        onClose: _back,
         onExit: widget.onExit,
         onStart: () => unawaited(scan.start()),
         onFinish: () => unawaited(scan.finish()),

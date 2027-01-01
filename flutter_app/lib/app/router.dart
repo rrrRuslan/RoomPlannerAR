@@ -3,7 +3,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
 import 'package:room_planner_ar/app/crossfade_page.dart';
-import 'package:room_planner_ar/core/platform/platform_info.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
 import 'package:room_planner_ar/features/room_scan/presentation/room_scan_screen.dart';
 import 'package:room_planner_ar/features/consent/presentation/consent_screen.dart';
@@ -68,11 +67,6 @@ GoRouter appRouter(Ref ref) {
             onOpenAr: (kind) async {
               if (kind == GalleryItemKind.design) {
                 return context.push<void>(AppRoutes.arDesign);
-              }
-              // The guided scan of Android comes later, its action still
-              // opens the stub.
-              if (ref.read(appPlatformProvider) == AppPlatform.android) {
-                return context.push<void>(AppRoutes.comingSoon);
               }
               final tab = ref.read(galleryTabProvider.notifier);
               // Every way out of a scan ends on Scans.

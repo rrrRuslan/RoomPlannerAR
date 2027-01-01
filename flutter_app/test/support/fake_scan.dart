@@ -13,6 +13,9 @@ class FakeScanBridge extends FakeArBridge {
   FakeScanBridge([List<DeviceCapabilityProfile?>? profiles])
     : super(profiles ?? [lidarProfile]);
 
+  /// Scans by corners, as on Android.
+  bool guided = false;
+
   static const lidarProfile = DeviceCapabilityProfile(
     arSupport: ArSupport.supported,
     arServices: ArServicesState.notRequired,
@@ -24,11 +27,19 @@ class FakeScanBridge extends FakeArBridge {
 
   final List<FakeRoomScan> scans = [];
 
+  /// The units of the last opened scan.
+  ScanUnits? units;
+
   FakeRoomScan get scan => scans.last;
 
   @override
-  RoomScan openRoomScan() {
-    final scan = FakeRoomScan();
+  RoomScan openRoomScan({ScanUnits units = ScanUnits.metric}) {
+    this.units = units;
+    final scan = FakeRoomScan(
+      firstCapture: guided
+          ? const GuidedCapture()
+          : const AutomaticCapture(hasWall: false),
+    );
     scans.add(scan);
     return scan;
   }

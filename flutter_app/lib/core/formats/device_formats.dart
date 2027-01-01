@@ -43,6 +43,9 @@ class DeviceFormats {
 
   late final _data = cldrEnProfiles[cldrEnRegions[localeName.substring(3)]!];
 
+  /// Of the region: a point or a comma.
+  String get decimalSeparator => _data.$6;
+
   String formatNumber(
     num value, {
     int minFractionDigits = 0,

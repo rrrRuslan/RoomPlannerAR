@@ -6,6 +6,9 @@ import 'package:room_planner_ar/core/ui/app_tokens.dart';
 import 'package:room_planner_ar/core/ui/state_view.dart';
 import 'package:room_planner_ar/features/ar_placement/presentation/editor_cards.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_announce.dart';
+import 'package:room_planner_ar/features/room_scan/domain/guided_form.dart';
+import 'package:room_planner_ar/features/room_scan/presentation/guided_actions.dart';
+import 'package:room_planner_ar/features/room_scan/presentation/guided_layer.dart';
 import 'package:room_planner_ar/features/room_scan/presentation/scan_parts.dart';
 import 'package:room_planner_ar/features/room_scan/presentation/scan_preview.dart';
 import 'package:room_planner_ar/l10n/generated/app_localizations.dart';
@@ -23,8 +26,18 @@ class RoomScanView extends StatelessWidget {
     required this.onRestart,
     required this.onClosePreview,
     required this.onDone,
+    this.guided,
+    this.actions,
+    this.onClose,
     super.key,
   });
+
+  /// The forms of the guided scan (Android).
+  final GuidedForm? guided;
+  final GuidedActions? actions;
+
+  /// The close button of the guided scan.
+  final VoidCallback? onClose;
 
   final RoomScanState state;
   final Widget camera;
@@ -101,9 +114,20 @@ class RoomScanView extends StatelessWidget {
                 primary: l10n.stateRetry,
               ),
               RoomScanReady() => SafeArea(child: _tips(context)),
-              RoomScanRunning(:final capture, :final hint) => SafeArea(
-                child: _running(context, capture, hint, still: still),
-              ),
+              RoomScanRunning(:final capture, :final hint) => switch (capture) {
+                GuidedCapture() => GuidedLayer(
+                  capture: capture,
+                  hint: hint,
+                  form: guided!,
+                  formats: formats,
+                  actions: actions!,
+                  onClose: onClose!,
+                  onFinish: onFinish,
+                ),
+                AutomaticCapture() => SafeArea(
+                  child: _running(context, capture, hint, still: still),
+                ),
+              },
               RoomScanProcessing() => _opaque(
                 context,
                 ScanBusy(text: l10n.scanProcessing),
@@ -174,6 +198,18 @@ class RoomScanView extends StatelessWidget {
   Widget _tips(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    // The two kinds of scanning ask for different things.
+    final tips = theme.platform == TargetPlatform.android
+        ? [
+            (Icons.lightbulb, l10n.scanTipLight),
+            (Icons.directions_walk, l10n.scanTipWalk),
+            (Icons.pin_drop, l10n.scanTipAim),
+          ]
+        : [
+            (Icons.lightbulb, l10n.scanTipLight),
+            (Icons.door_front_door, l10n.scanTipCloseDoors),
+            (Icons.pin_drop, l10n.scanTipCenter),
+          ];
     return Column(
       children: [
         Expanded(
@@ -196,11 +232,7 @@ class RoomScanView extends StatelessWidget {
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
-                    for (final (icon, text) in [
-                      (Icons.lightbulb, l10n.scanTipLight),
-                      (Icons.door_front_door, l10n.scanTipCloseDoors),
-                      (Icons.pin_drop, l10n.scanTipCenter),
-                    ])
+                    for (final (icon, text) in tips)
                       Row(
                         spacing: AppSpacing.md,
                         children: [

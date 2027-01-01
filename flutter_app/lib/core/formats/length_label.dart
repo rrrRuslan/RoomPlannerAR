@@ -8,15 +8,17 @@ const _metersPerInch = 0.0254;
 String lengthLabel(
   AppLocalizations l10n,
   DeviceFormats formats,
-  double meters,
-) {
-  if (!formats.imperial) {
+  double meters, {
+  bool? imperial,
+}) {
+  if (!(imperial ?? formats.imperial)) {
     return l10n.lengthMeters(
       formats.formatNumber(meters, minFractionDigits: 2, maxFractionDigits: 2),
     );
   }
   // Rounded as a whole, so 12 inches become a foot.
   final inches = (meters / _metersPerInch).round();
+  if (inches < 12) return l10n.lengthInches(formats.formatNumber(inches));
   return l10n.lengthFeetInches(
     formats.formatNumber(inches ~/ 12),
     formats.formatNumber(inches % 12),
