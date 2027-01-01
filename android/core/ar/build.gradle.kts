@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestLogEvent
+
 plugins {
     alias(libs.plugins.roomplanner.android.library.compose)
     alias(libs.plugins.roomplanner.android.hilt)
@@ -34,4 +36,6 @@ tasks.withType<Test>().configureEach {
     inputs
         .dir(rootProject.file("../contracts/examples/room-model"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // RoomScanViewTest prints how much its snapshots differ on CI.
+    testLogging.events(TestLogEvent.STANDARD_OUT, TestLogEvent.FAILED)
 }

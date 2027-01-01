@@ -167,6 +167,31 @@ class GuidedCornersTest {
     }
 
     @Test
+    fun roomScan_guidedCornerCapture_wallMadeTooShortByACorrectionDoesNotClose() {
+        phone.markAll(0.0 to 0.0, 4.0 to 0.0, 4.0 to 0.12, 4.0 to 3.0)
+        scan.plan.move(scan.plan.corners[1], FloorPoint(4.0, 0.05))
+
+        assertEquals(MarkProblem.WALL_TOO_SHORT, phone.mark(0.0, 0.0))
+
+        assertTrue(scanning.step is ScanStep.Corners)
+        // The user goes back to the wrong corner, and the outline closes.
+        repeat(2) { scan.undo() }
+        phone.markAll(4.0 to 3.0, 0.0 to 0.0)
+        assertEquals(ScanStep.Outline, scanning.step)
+    }
+
+    @Test
+    fun roomScan_guidedCornerCapture_wallsCrossedByACorrectionDoNotClose() {
+        phone.markAll(0.0 to 0.0, 4.0 to 0.0, 4.0 to 3.0, 2.0 to 0.2, 0.0 to 3.0)
+        scan.plan.move(scan.plan.corners[3], FloorPoint(2.0, -0.1))
+
+        assertEquals(MarkProblem.WALLS_CROSS, phone.mark(0.0, 0.0))
+
+        assertTrue(scanning.step is ScanStep.Corners)
+        assertEquals(5, scanning.cornerCount)
+    }
+
+    @Test
     fun roomScan_guidedCornerCapture_finishUnavailableBeforeOutlineIsClosed() {
         phone.markAll(0.0 to 0.0, 4.0 to 0.0, 4.0 to 3.0)
         assertFalse(scanning.canFinish)

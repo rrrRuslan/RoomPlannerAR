@@ -2,6 +2,7 @@ package com.roomplannerar.core.ar.scan
 
 import android.Manifest
 import android.app.Application
+import android.net.ConnectivityManager
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ApplicationProvider
+import com.dropbox.differ.ImageComparator
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.roomplannerar.core.ar.model.OpeningType
 import com.roomplannerar.core.ar.session.ArSessionError
@@ -24,6 +28,7 @@ import com.roomplannerar.core.ar.setup.CameraPose
 import com.roomplannerar.core.ar.setup.Vector3
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -96,7 +101,22 @@ class RoomScanViewTest {
         snapshot("opening", phone)
     }
 
+    @Test
+    fun roomScan_guidedCornerCapture_guidedCaptureOffline() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val network = app.getSystemService(ConnectivityManager::class.java)
+        shadowOf(network).clearAllNetworks()
+        shadowOf(network).setActiveNetworkInfo(null)
+        assertNull(network.activeNetwork)
+
+        val scan = ScanPhone().start().closeRoom().scan
+        scan.finish()
+
+        assertTrue(scan.state.value is RoomScanState.Finished)
+    }
+
     /** From behind the user, to see the whole room. */
+    @OptIn(ExperimentalRoborazziApi::class)
     private fun snapshot(
         name: String,
         phone: ScanPhone,
@@ -110,8 +130,31 @@ class RoomScanViewTest {
                 ScanOverlay(drawing, labels, Modifier.fillMaxSize())
             }
         }
-        compose.onRoot().captureRoboImage("src/test/snapshots/room_scan_overlay_$name.png")
+        compose.onRoot().captureRoboImage(
+            "src/test/snapshots/room_scan_overlay_$name.png",
+            roborazziOptions =
+                RoborazziOptions(
+                    compareOptions = RoborazziOptions.CompareOptions(resultValidator = { isNearlySame(name, it) }),
+                ),
+        )
+    }
+
+    /**
+     * macOS and Linux (CI) smooth the slanted lines of the overlay differently. The smallest thing that may go missing,
+     * a corner, changes 0.052 % of the pixels; what the lines and the labels say is checked by [ScanDrawingTest].
+     */
+    private fun isNearlySame(
+        name: String,
+        result: ImageComparator.ComparisonResult,
+    ): Boolean {
+        val percent = result.pixelDifferences * 100.0 / result.pixelCount
+        println("room_scan_overlay_$name: ${result.pixelDifferences} pixels differ, %.4f %%".format(percent))
+        return percent <= MAX_DIFFERENCE_PERCENT
     }
 
     private fun Vector3.unit() = this * (1 / sqrt(dot(this)))
+
+    private companion object {
+        const val MAX_DIFFERENCE_PERCENT = 0.04
+    }
 }
