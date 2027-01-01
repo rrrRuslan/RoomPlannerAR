@@ -375,6 +375,23 @@ void main() {
   );
 
   testWidgets(
+    'arPlacement_editorStateSurvivesInterruptions_sessionFailureClosesDiscard',
+    (tester) async {
+      final app = EditorScreen(tester);
+      await app.open();
+      await app.place();
+      await app.back();
+      expect(find.text('Discard Changes'), findsOneWidget);
+
+      app.session.emit(const ArSessionFailed(ArSessionError.runtimeFailed));
+      await settleScreens(tester);
+
+      expect(find.text('Discard Changes'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'arSessionSetup_limitedTrackingInTheEditor_restoreHintAfter10Seconds',
     (tester) async {
       final app = EditorScreen(tester);

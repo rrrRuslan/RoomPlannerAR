@@ -49,12 +49,14 @@ class DeleteBaseDialog extends StatelessWidget {
   }
 }
 
-/// A tap beside the dialog closes it on Android only.
-Future<bool> confirmDiscardChanges(BuildContext context) async {
-  final discard = await showDialog<bool>(
-    context: context,
-    barrierDismissible: Theme.of(context).platform != TargetPlatform.iOS,
-    builder: (_) => const DiscardChangesDialog(),
-  );
-  return discard ?? false;
-}
+/// [DiscardChangesDialog] as a route the editor can take away. A tap beside it
+/// closes it on Android only.
+Route<bool> discardChangesRoute(BuildContext context) => DialogRoute<bool>(
+  context: context,
+  barrierDismissible: Theme.of(context).platform != TargetPlatform.iOS,
+  themes: InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context, rootNavigator: true).context,
+  ),
+  builder: (_) => const DiscardChangesDialog(),
+);
