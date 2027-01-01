@@ -21,6 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -71,9 +73,9 @@ class RoomScanRouteTest {
         emit(SampleScans.outline)
         act(RoomScanAction.Finish)
         compose.waitUntil(timeoutMillis = 5_000) {
-            org.robolectric.shadows.ShadowLooper.idleMainLooper(
+            ShadowLooper.idleMainLooper(
                 SETTLE_MILLIS,
-                java.util.concurrent.TimeUnit.MILLISECONDS,
+                TimeUnit.MILLISECONDS,
             )
             model.uiState.value is RoomScanUiState.Preview
         }

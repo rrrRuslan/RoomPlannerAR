@@ -178,11 +178,11 @@ private fun DrawScope.lengths(
     }
 }
 
-/** Never upside down; on a vertical wall from the bottom to the top. */
+/** Never upside down; on a vertical wall, also on one that is not quite so, from the bottom to the top. */
 private fun upright(degrees: Float) =
     when {
-        degrees >= QUARTER -> degrees - HALF
-        degrees < -QUARTER -> degrees + HALF
+        degrees > QUARTER - VERTICAL -> degrees - HALF
+        degrees <= -QUARTER - VERTICAL -> degrees + HALF
         else -> degrees
     }
 
@@ -194,3 +194,4 @@ private val WINDOW_GAP = 4.dp
 private val LENGTH_GAP = 6.dp
 private const val QUARTER = 90f
 private const val HALF = 180f
+private const val VERTICAL = 1f

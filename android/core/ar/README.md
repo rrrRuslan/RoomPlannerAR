@@ -13,6 +13,7 @@ AR-модуль нативного Android (docs/PROJECT.md, 10 і 11.1). Вла
 | `placement` | `ArPlacement` (`ArSession.placement`): модель на прицілі, вставка, вибір, переміщення, обертання, видалення (`ar-placement`); чистий Kotlin |
 | `view` | `ArSessionView`: камера, сітка сканування, моделі й жести для Compose; типи ARCore й SceneView з модуля не виходять |
 | `scan` | `RoomScanFactory.open(units)` → `RoomScan`: кероване сканування кімнати за кутами, результат — `RoomModel` |
+| `plan` | `RoomPlan`, `drawRoomPlan`: план кімнати згори за `RoomModel`, без ARCore |
 | `modelfile` | `ModelFileChecker.check(file)` → `ModelFileCheck`: чи відкривається завантажений GLB як 3D-модель (`model-catalog`) |
 | `model` | `RoomModel` за `contracts/room-model.schema.json` v1; `RoomModelJson` читає й пише файл |
 | `di` | Hilt-привʼязки |
@@ -199,6 +200,12 @@ RoomScanView(scan, ScanLabels(format, textStyle, background), Modifier.fillMaxSi
 - Конструктори перевіряють схему й правила з `contracts/room-model/README.md`, інакше `IllegalArgumentException`. Тож кожен екземпляр можна зберегти.
 - `RoomModelJson.write(model)` дає байти файлу, `read(input)` читає не більше 1 МіБ і до розбору. `RoomModelException` — файл пошкоджено, завеликий або новішої версії: скан не відкривай, файл не чіпай. Інший `IOException` — файл не читається.
 - Назви, дати й мініатюри скану тут немає: їх тримає сховище. Виклики — не на головному потоці.
+
+## План кімнати (`RoomPlan`)
+
+`RoomPlan(model, style, formatLength)` — елемент Compose; `DrawScope.drawRoomPlan(model, style, lengths)` малює те саме на будь-якому полотні, зокрема для мініатюри. План вписано в доступне місце без повороту. Довжини стоять зовні вздовж стін; підпис, що наклався б на підпис довшої стіни, пропущено. Екрани беруть його звідси, свого не малюють.
+
+Межі висоти стін для підказки в полі — `LengthUnits.wallHeightLimits`.
 
 ## Решта
 
