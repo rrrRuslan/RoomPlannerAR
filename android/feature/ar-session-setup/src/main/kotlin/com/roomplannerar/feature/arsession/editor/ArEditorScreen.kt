@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.roomplannerar.core.ar.placement.PlacementSurface
 import com.roomplannerar.core.designsystem.theme.AppTheme
@@ -67,7 +68,7 @@ fun ArEditorScreen(
             // Everything above the panel shares what it leaves, so the panel stays at the bottom.
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Box(Modifier.fillMaxSize().padding(Spacing.lg), Alignment.Center) { card() }
-                EditorMessageBox(uiState, Modifier.padding(top = top))
+                MessageAndTip(uiState, onAction, top)
             }
             ArEditorPanel(
                 panel = uiState.panel,
@@ -75,6 +76,24 @@ fun ArEditorScreen(
                 onAction = onAction,
                 modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm),
             )
+        }
+    }
+}
+
+/** The message at the top, the tip at the bottom; with both, each has half of the height at most. */
+@Composable
+private fun MessageAndTip(
+    uiState: ArEditorUiState,
+    onAction: (ArEditorAction) -> Unit,
+    top: Dp,
+) {
+    val hasMessage = uiState.notice != null || uiState.adding || uiState.panel is EditorPanel.Pending
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+        Box(if (hasMessage) Modifier.weight(1f, fill = false).padding(top = top) else Modifier) {
+            EditorMessageBox(uiState)
+        }
+        Box(if (uiState.tip != null) Modifier.weight(1f, fill = false).padding(bottom = Spacing.xs) else Modifier) {
+            uiState.tip?.let { ArEditorTipBubble(it, onNext = { onAction(ArEditorAction.NextTip) }) }
         }
     }
 }

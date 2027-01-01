@@ -309,14 +309,65 @@ class ArEditorScreenTest {
         snapshot("editor_idle_dark")
     }
 
+    private fun tip(
+        set: EditorTipSet,
+        step: Int,
+    ) = ArEditorUiState(
+        panel = if (set == EditorTipSet.BASICS) EditorPanel.Idle else EditorPanel.Selected,
+        tip = EditorTip(set, step),
+    )
+
     @Test
-    fun arPlacement_editorActionPanel_messageLeavesThePanelAtTheBottom() {
+    fun onboarding_editorBasicsTipsAreShownOnce_tipAtTheAddButton() {
+        show(tip(EditorTipSet.BASICS, 0))
+
+        text("Tap + to add a new furniture item").assertIsDisplayed()
+        snapshot("editor_tip_add")
+        text("Next").assertHeightIsAtLeast(48.dp).performClick()
+        button("Add item").performClick()
+
+        assertEquals(listOf(ArEditorAction.NextTip, ArEditorAction.AddItem), actions)
+    }
+
+    @Test
+    fun onboarding_editorBasicsTipsAreShownOnce_lastTipHasStart() {
+        show(tip(EditorTipSet.BASICS, 2), dark = true)
+
+        text("Start").assertIsDisplayed()
+        snapshot("editor_tip_media_dark")
+    }
+
+    @Test
+    fun onboarding_modelEditingTipsAreShownOnce_tipAtTheTrashButton() {
+        show(tip(EditorTipSet.EDITING, 0))
+
+        text("Tap the trash icon to delete the item").assertIsDisplayed()
+        snapshot("editor_tip_trash")
+    }
+
+    @Test
+    fun onboarding_oneTimeScreensSupportLargeText_largestFontOnAnEditorTip() {
+        show(tip(EditorTipSet.BASICS, 2), fontScale = 2f)
+
+        text("Start").assertIsDisplayed()
+        button("Add item").assertIsDisplayed()
+        snapshot("editor_tip_font")
+    }
+
+    @Test
+    fun arPlacement_editorActionPanel_messageAndTipLeaveThePanelAtTheBottom() {
         show()
         val alone = button("Add item").getUnclippedBoundsInRoot().top
 
         change(ArEditorUiState(adding = true))
-
         assertEquals(alone, button("Add item").getUnclippedBoundsInRoot().top)
+        change(tip(EditorTipSet.BASICS, 0))
+        assertEquals(alone, button("Add item").getUnclippedBoundsInRoot().top)
+        change(pending.copy(tip = EditorTip(EditorTipSet.EDITING, 0)))
+
+        assertEquals(alone, button("Place item").getUnclippedBoundsInRoot().top)
+        text("Choose a spot, then tap the check mark").assertIsDisplayed()
+        text("Next").assertIsDisplayed()
     }
 
     private fun picture(): ByteArray {

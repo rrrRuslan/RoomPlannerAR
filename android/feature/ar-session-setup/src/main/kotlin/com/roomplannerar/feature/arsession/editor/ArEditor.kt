@@ -42,6 +42,7 @@ class ArEditor(
     session: ArSession,
     private val scope: CoroutineScope,
     private val diagnostics: CatalogDiagnostics,
+    private val tips: EditorTipsStore,
 ) {
     private val placement = session.placement
     private val _uiState = MutableStateFlow(ArEditorUiState())
@@ -53,6 +54,16 @@ class ArEditor(
     private var slowLoading: Job? = null
     private var notices = 0
 
+    private var lost = false
+
+    /** Null until the marks are read: no tips before that. */
+    private var tipsDone: Set<EditorTipSet>? = null
+
+    /** The set and the state of the panel that the current tip belongs to. */
+    private var tipPlace: Pair<EditorTipSet?, Any>? = null
+    private var tipStep = 0
+    private var tipHidden = false
+
     init {
         // Events are not kept for a late collector, so it starts before anything can be sent.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { placement.events.collect(::onEvent) }
@@ -61,6 +72,11 @@ class ArEditor(
         }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { announceReticle() }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { session.state.collect(::onSession) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            tipsDone = tips.done()
+            // The tip follows everything else in the state.
+            _uiState.collect { refreshTip() }
+        }
     }
 
     /** A model that the catalog hands over. */
@@ -72,6 +88,11 @@ class ArEditor(
     }
 
     fun onAction(action: ArEditorAction) {
+        // A tip goes away when a button of the panel is pressed.
+        if (action in panelActions) {
+            tipHidden = true
+            refreshTip()
+        }
         when (action) {
             ArEditorAction.Cancel -> cancel()
             ArEditorAction.AddItem -> openCatalog()
@@ -83,8 +104,41 @@ class ArEditor(
             ArEditorAction.DismissDialog -> _uiState.update { it.copy(discardDialog = false) }
             ArEditorAction.Discard -> _uiState.update { it.copy(discardDialog = false, leave = true) }
             ArEditorAction.CatalogClosed -> _uiState.update { it.copy(catalogOpen = false) }
+            ArEditorAction.NextTip -> nextTip()
             is ArEditorAction.NoticeShown -> _uiState.update { it.withoutNotice(action.id) }
         }
+    }
+
+    private fun nextTip() {
+        val tip = _uiState.value.tip ?: return
+        if (tip.isLast) {
+            tipsDone = tipsDone.orEmpty() + tip.set
+            scope.launch { tips.complete(tip.set) }
+        } else {
+            tipStep++
+        }
+        refreshTip()
+    }
+
+    /** An unfinished set starts from its first tip whenever the editor comes to its state again. */
+    private fun refreshTip() {
+        val done = tipsDone ?: return
+        val state = _uiState.value
+        val set =
+            when {
+                lost || state.discardDialog || state.catalogOpen || state.leave -> null
+                state.panel != EditorPanel.Idle -> EditorTipSet.EDITING
+                state.addEnabled -> EditorTipSet.BASICS
+                else -> null
+            }
+        val place = set to state.panel::class
+        if (place != tipPlace) {
+            tipPlace = place
+            tipStep = 0
+            tipHidden = false
+        }
+        val tip = set?.takeUnless { tipHidden || it in done }?.let { EditorTip(it, tipStep) }
+        _uiState.update { it.copy(tip = tip) }
     }
 
     private fun ArEditorUiState.withoutNotice(id: Int) = if (notice?.id == id) copy(notice = null) else this
@@ -226,13 +280,24 @@ class ArEditor(
     }
 
     private fun onSession(state: ArSessionState) {
-        val lost = (state as? ArSessionState.Running)?.tracking != ArTracking.NORMAL
+        lost = (state as? ArSessionState.Running)?.tracking != ArTracking.NORMAL
         // What was said before must not be read again when the editor comes back.
         if (lost) _uiState.update { it.copy(announcement = null) }
+        refreshTip()
         // A failed session has its own screen; "Retry" empties the scene.
         if (state is ArSessionState.Failed) _uiState.update { it.copy(discardDialog = false, notice = null) }
     }
 }
+
+private val panelActions =
+    setOf(
+        ArEditorAction.Cancel,
+        ArEditorAction.AddItem,
+        ArEditorAction.Remove,
+        ArEditorAction.Confirm,
+        ArEditorAction.Done,
+        ArEditorAction.Delete,
+    )
 
 private fun ArPlacementMode.panel(): EditorPanel =
     when (this) {

@@ -22,6 +22,7 @@ import com.roomplannerar.core.ar.session.FakeArSession
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.data.launch.BusyRegistry
 import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
+import com.roomplannerar.feature.arsession.editor.tipsStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,7 +49,7 @@ class ArSessionRouteTest {
     private val session get() = model.session as FakeArSession
 
     private fun show(savedState: SavedStateHandle = SavedStateHandle()) {
-        model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState) {}
+        model = ArSessionViewModel(ArSessionFactory { FakeArSession() }, BusyRegistry(), savedState, tipsStore()) {}
         composeRule.mainClock.autoAdvance = false // the spinner never stops
         composeRule.setContent {
             view = LocalView.current

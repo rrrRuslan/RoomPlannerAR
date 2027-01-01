@@ -166,7 +166,8 @@ private fun EditorOverlay(
     Box(Modifier.fillMaxSize()) {
         StatusBarShade()
         if (hint == null) {
-            ArEditorScreen(editor, onAction) {
+            // The tips come after "Your scene is ready" is gone.
+            ArEditorScreen(if (readyMessage) editor.copy(tip = null) else editor, onAction) {
                 CardChange(ArCard.SceneReady.takeIf { readyMessage }, reduceMotion)
             }
         } else {

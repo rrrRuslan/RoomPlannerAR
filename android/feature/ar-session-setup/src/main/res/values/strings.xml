@@ -50,4 +50,12 @@
   <string name="ar_editor_a11y_selected">%1$s selected</string>
   <string name="ar_editor_a11y_selection_cleared">Selection cleared</string>
   <string name="ar_editor_a11y_removed">%1$s removed</string>
+  <string name="ar_editor_tip_add">Tap + to add a new furniture item</string>
+  <string name="ar_editor_tip_save">Tap Save when your design is ready</string>
+  <string name="ar_editor_tip_media">You can also capture photos and videos of your design. They are saved to your device\'s gallery.</string>
+  <string name="ar_editor_tip_trash">Tap the trash icon to delete the item</string>
+  <string name="ar_editor_tip_check">Tap the check mark to confirm the item</string>
+  <string name="ar_editor_tip_swap">Tap the arrows icon to replace the item with another one</string>
+  <string name="ar_editor_tip_next">Next</string>
+  <string name="ar_editor_tip_start">Start</string>
 </resources>

@@ -36,7 +36,9 @@ import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.feature.arentry.ArEntryViewModel
 import com.roomplannerar.feature.arentry.CameraPermission
 import com.roomplannerar.feature.arsession.ArSessionViewModel
+import com.roomplannerar.feature.arsession.editor.EditorTipsStore
 import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -82,6 +84,7 @@ class ArNavigationTest {
             ArSessionFactory { FakeArSession().also { sessions += it } },
             busy,
             SavedStateHandle(),
+            EditorTipsStore(Flag(), Flag(), Dispatchers.Unconfined),
         ) {}
 
     @Before

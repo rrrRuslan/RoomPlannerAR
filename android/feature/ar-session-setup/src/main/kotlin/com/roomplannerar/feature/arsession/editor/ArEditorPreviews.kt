@@ -22,6 +22,8 @@ private class EditorStates : PreviewParameterProvider<ArEditorUiState> {
             ),
             ArEditorUiState(notice = EditorNotice(1, EditorMessage.AddFailed)),
             ArEditorUiState(panel = EditorPanel.Selected),
+            ArEditorUiState(tip = EditorTip(EditorTipSet.BASICS, step = 2)),
+            ArEditorUiState(panel = EditorPanel.Selected, tip = EditorTip(EditorTipSet.EDITING, step = 0)),
         )
 }
 

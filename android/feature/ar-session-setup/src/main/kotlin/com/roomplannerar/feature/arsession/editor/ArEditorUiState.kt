@@ -12,6 +12,7 @@ data class ArEditorUiState(
     /** A message for a few seconds, in place of the permanent one. */
     val notice: EditorNotice? = null,
     val discardDialog: Boolean = false,
+    val tip: EditorTip? = null,
     /** The catalog lies over the editor. */
     val catalogOpen: Boolean = false,
     /** What the screen reader is told; nothing on the screen shows it. */
@@ -97,6 +98,9 @@ sealed interface ArEditorAction {
     data object Discard : ArEditorAction
 
     data object CatalogClosed : ArEditorAction
+
+    /** "Next", and "Start" on the last tip of a set. */
+    data object NextTip : ArEditorAction
 
     data class NoticeShown(
         val id: Int,

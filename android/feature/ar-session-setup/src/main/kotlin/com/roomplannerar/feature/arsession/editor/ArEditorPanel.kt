@@ -48,11 +48,11 @@ import com.roomplannerar.feature.arsession.R
 import com.roomplannerar.feature.arsession.cameraOverlay
 
 private const val CROSSFADE_MILLIS = 150
-private const val SLOTS = 5
+internal const val SLOTS = 5
 private val CircleSize = 56.dp
 private val IconSize = 24.dp
 private val PanelHeight = 68.dp
-private val PanelInsetHorizontal = 8.dp
+internal val PanelInsetHorizontal = 8.dp
 private val PanelInsetVertical = 6.dp
 
 /** A screen of 360dp without the margins of the panel; a narrower one has two rows. */
@@ -88,7 +88,7 @@ fun ArEditorPanel(
 }
 
 @Composable
-private fun needsTwoRows(width: Dp): Boolean {
+internal fun needsTwoRows(width: Dp): Boolean {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleSmall
     val words = listOf(stringResource(R.string.ar_editor_cancel), stringResource(R.string.ar_editor_save))

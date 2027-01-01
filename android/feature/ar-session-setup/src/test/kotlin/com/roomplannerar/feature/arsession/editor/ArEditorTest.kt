@@ -32,6 +32,8 @@ class ArEditorTest {
     private val placement = session.placement
     private val logs = mutableListOf<String>()
     private lateinit var editor: ArEditor
+    private val basicsDone = MemoryFlag()
+    private val editingDone = MemoryFlag(writable = false)
     private val state get() = editor.uiState.value
 
     private fun chair(surface: Surface = Surface.Floor) =
@@ -53,9 +55,18 @@ class ArEditorTest {
     private fun editorTest(body: suspend TestScope.() -> Unit) =
         runTest(UnconfinedTestDispatcher()) {
             session.emit(SceneSetupState.ReadyForPlacement)
-            editor = ArEditor(session, backgroundScope) { logs += it }
+            editor = editor()
             body()
         }
+
+    private fun TestScope.editor() =
+        ArEditor(session, backgroundScope, { logs += it }, tipsStore(basicsDone, editingDone))
+
+    private fun basics(step: Int) = EditorTip(EditorTipSet.BASICS, step)
+
+    private fun editing(step: Int) = EditorTip(EditorTipSet.EDITING, step)
+
+    private fun next() = editor.onAction(ArEditorAction.NextTip)
 
     private fun pending(reticle: ReticleState = ReticleState.UNSUITABLE) {
         editor.insert(chair())
@@ -263,5 +274,79 @@ class ArEditorTest {
             runCurrent()
 
             assertEquals(EditorAnnouncement.DoesNotFit(PlacementSurface.FLOOR), state.announcement)
+        }
+
+    @Test
+    fun onboarding_editorBasicsTipsAreShownOnce_basicsTipsAreCompleted() =
+        editorTest {
+            (0..2).forEach { step ->
+                assertEquals(basics(step), state.tip)
+                next()
+            }
+
+            assertNull(state.tip)
+            assertTrue(basicsDone.isSet())
+            editor = editor()
+            assertNull(state.tip)
+        }
+
+    @Test
+    fun onboarding_editorBasicsTipsAreShownOnce_interruptedSetRestarts() =
+        editorTest {
+            next()
+            editor.onAction(ArEditorAction.AddItem)
+            assertNull(state.tip)
+
+            editor.onAction(ArEditorAction.CatalogClosed)
+
+            assertEquals(basics(0), state.tip)
+            next()
+            session.emit(SceneSetupState.ReadyForPlacement, ArTracking.INITIALIZING)
+            assertNull(state.tip)
+            session.emit(SceneSetupState.ReadyForPlacement)
+            assertEquals(basics(0), state.tip)
+            assertFalse(basicsDone.isSet())
+        }
+
+    @Test
+    fun onboarding_modelEditingTipsAreShownOnce_interruptedSetRestartsWithTheSelectedModel() =
+        editorTest {
+            editor.insert(chair())
+            assertNull("no tip while the file is read", state.tip)
+            placement.finishLoading()
+            assertEquals(editing(0), state.tip)
+            next()
+            placement.aim(ReticleState.READY)
+            assertEquals("the same state of the panel", editing(1), state.tip)
+
+            editor.onAction(ArEditorAction.Confirm)
+            assertEquals(basics(0), state.tip)
+            placement.select(itemId = 1)
+
+            assertEquals(editing(0), state.tip)
+        }
+
+    @Test
+    fun onboarding_editorTipsDoNotBlockTheEditor_tipCompletionCannotBeSaved() =
+        editorTest {
+            pending()
+            repeat(3) { next() }
+            assertNull(state.tip)
+
+            editor = editor()
+
+            assertEquals(editing(0), state.tip)
+            assertFalse(basicsDone.isSet())
+        }
+
+    @Test
+    fun onboarding_editorTipsDoNotBlockTheEditor_buttonOfThePanelHidesTheTip() =
+        editorTest {
+            pending()
+
+            editor.onAction(ArEditorAction.Confirm)
+
+            assertNull(state.tip)
+            assertTrue(state.notice != null)
         }
 }
