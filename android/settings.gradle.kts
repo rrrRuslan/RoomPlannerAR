@@ -47,7 +47,4 @@ include(":feature:ar-entry")
 include(":feature:ar-session-setup")
 
 include(":core:ar")
-// ar-dev: add :feature:room-scan in its own PR (alias(libs.plugins.roomplanner.android.feature)),
-// then `implementation(projects.feature.roomScan)` in :app and the ARCore/SceneView entries
-// in gradle/libs.versions.toml (with the first ARCore implementation).
-// include(":feature:room-scan")
+include(":feature:room-scan")
