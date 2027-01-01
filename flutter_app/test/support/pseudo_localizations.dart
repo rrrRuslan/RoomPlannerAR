@@ -205,15 +205,6 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'catalogA11yRemoveFilter',
     'catalogA11yTagCount',
     'catalogA11yResults',
-    'catalogDebugTitle',
-    'catalogDebugNothing',
-    'catalogDebugLeft',
-    'catalogDebugSelected',
-    'catalogDebugAdd',
-    'catalogDebugReplace',
-    'catalogDebugHolds',
-    'catalogDebugStands',
-    'catalogDebugMissing',
     'consentTitle',
     'consentCollected',
     'consentNotCollected',
@@ -653,25 +644,6 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   @override
   String catalogA11yResults(int count, String number) =>
       pseudo(super.catalogA11yResults(count, number));
-  @override
-  String get catalogDebugTitle => pseudo(super.catalogDebugTitle);
-  @override
-  String get catalogDebugNothing => pseudo(super.catalogDebugNothing);
-  @override
-  String get catalogDebugLeft => pseudo(super.catalogDebugLeft);
-  @override
-  String catalogDebugSelected(String name, String version, String format) =>
-      pseudo(super.catalogDebugSelected(name, version, format));
-  @override
-  String get catalogDebugAdd => pseudo(super.catalogDebugAdd);
-  @override
-  String get catalogDebugReplace => pseudo(super.catalogDebugReplace);
-  @override
-  String get catalogDebugHolds => pseudo(super.catalogDebugHolds);
-  @override
-  String get catalogDebugStands => pseudo(super.catalogDebugStands);
-  @override
-  String get catalogDebugMissing => pseudo(super.catalogDebugMissing);
   @override
   String get consentTitle => pseudo(super.consentTitle);
   @override
