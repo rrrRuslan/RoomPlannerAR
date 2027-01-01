@@ -119,7 +119,11 @@ void main() {
     addTearDown(container.dispose);
     expect(
       container.read(galleryRepositoryProvider),
-      isA<DemoGalleryRepository>(),
+      isA<SavedScansGalleryRepository>().having(
+        (repository) => repository.others,
+        'others',
+        isA<DemoGalleryRepository>(),
+      ),
     );
   });
 
