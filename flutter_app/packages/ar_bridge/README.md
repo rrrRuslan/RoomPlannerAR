@@ -171,7 +171,7 @@ Plain method/event channels are used instead of the Pigeon setup from the Flutte
 
 ### Android and core:ar
 
-`android/build.gradle.kts` compiles the directories `capability`, `modelfile`, `session`, `setup` and `view` of `android/core/ar` as extra source directories, and its test fixtures (`FakeArSession`) in the tests: one implementation, no copy. `di` (Hilt) and `model` are left out. The alternatives cost more:
+`android/build.gradle.kts` compiles the directories `capability`, `modelfile`, `placement`, `session`, `setup` and `view` of `android/core/ar` as extra source directories, and its test fixtures (`FakeArSession`) in the tests: one implementation, no copy. `di` (Hilt) and `model` are left out. The alternatives cost more:
 
 - The Gradle module cannot be included as is: it needs the convention plugins, the version catalog and the AGP / Kotlin versions of the `android/` build, which differ from the Flutter host.
 - An AAR has to be built and published before every Flutter build, and its version kept in sync.

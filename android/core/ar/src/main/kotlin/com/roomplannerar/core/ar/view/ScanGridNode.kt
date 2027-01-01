@@ -137,5 +137,5 @@ private const val CELL_PIXELS = 64
 private const val FRAME_PIXELS = 6f
 
 // The tokens scrim and onImage, the same in both themes.
-private const val SCRIM = 0x80020203.toInt()
-private const val ON_IMAGE = 0xFFFFFFFF.toInt()
+internal const val SCRIM = 0x80020203.toInt()
+internal const val ON_IMAGE = 0xFFFFFFFF.toInt()
