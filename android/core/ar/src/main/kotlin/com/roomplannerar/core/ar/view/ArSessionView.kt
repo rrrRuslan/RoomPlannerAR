@@ -68,7 +68,7 @@ fun ArSessionView(
 
 /** Follows the lifecycle of the screen; false after a failure, until the retry. */
 @Composable
-private fun isCameraAllowed(model: ArSessionModel): Boolean {
+internal fun isCameraAllowed(model: ArSessionModel): Boolean {
     val state by model.state.collectAsState()
     val hasFailed = state is ArSessionState.Failed
     val context = LocalContext.current
@@ -132,7 +132,7 @@ private fun Camera(model: ArSessionModel) {
 }
 
 /** The sharpest picture on the screen. The other image, for ARCore and the start view snapshot, may be small. */
-private fun cameraConfig(session: Session): CameraConfig {
+internal fun cameraConfig(session: Session): CameraConfig {
     val filter =
         CameraConfigFilter(session)
             .setFacingDirection(CameraConfig.FacingDirection.BACK)

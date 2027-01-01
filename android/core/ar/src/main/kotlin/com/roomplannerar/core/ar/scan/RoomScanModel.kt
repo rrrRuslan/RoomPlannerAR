@@ -54,6 +54,7 @@ internal class RoomScanModel(
     private var hints = ScanHints()
 
     private var tracking = ArTracking.INITIALIZING
+    val isTracking get() = tracking == ArTracking.NORMAL
     private var now = 0L
 
     /** The camera gives images. */
@@ -90,7 +91,7 @@ internal class RoomScanModel(
         aim = null
         wallAim = null
         if (step is ScanStep.Corners || step is ScanStep.MarkingOpening) {
-            val distance = if (tracking == ArTracking.NORMAL) aim(camera, surfaces) else null
+            val distance = if (isTracking) aim(camera, surfaces) else null
             hints.onFrame(timeMillis, tracking, distance)
         } else {
             hints.pause()
@@ -227,7 +228,7 @@ internal class RoomScanModel(
     private fun markCorner(): MarkProblem? {
         val point = aim
         return when {
-            tracking != ArTracking.NORMAL -> MarkProblem.TRACKING_LIMITED
+            !isTracking -> MarkProblem.TRACKING_LIMITED
             floor.height == null -> MarkProblem.FLOOR_NOT_FOUND
             point == null -> MarkProblem.NOT_ON_FLOOR
             else -> plan.mark(point).also { if (plan.isClosed) step = ScanStep.Outline }
@@ -238,7 +239,7 @@ internal class RoomScanModel(
         val start = openingStart
         val end = wallAim
         return when {
-            tracking != ArTracking.NORMAL -> {
+            !isTracking -> {
                 MarkProblem.TRACKING_LIMITED
             }
 
@@ -330,7 +331,7 @@ internal class RoomScanModel(
     private fun reticle(): CornerReticle {
         val point = aim
         return when {
-            tracking != ArTracking.NORMAL || floor.height == null -> CornerReticle.NO_FLOOR
+            !isTracking || floor.height == null -> CornerReticle.NO_FLOOR
             point == null -> CornerReticle.OFF_FLOOR
             plan.closesAt(point) -> CornerReticle.CLOSES_OUTLINE
             else -> CornerReticle.READY
