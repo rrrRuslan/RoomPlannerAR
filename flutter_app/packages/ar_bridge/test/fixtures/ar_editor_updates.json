@@ -1,0 +1,49 @@
+{
+  "idleAfterPlacing": {
+    "placed": [{"itemId": "a", "modelId": "chair", "version": 2}],
+    "mode": {"mode": "idle"},
+    "event": {"type": "placed", "model": {"itemId": "a", "modelId": "chair", "version": 2}}
+  },
+  "loading": {"placed": [], "mode": {"mode": "loading", "modelId": "chair"}},
+  "loadFailed": {
+    "placed": [],
+    "mode": {"mode": "idle"},
+    "event": {"type": "loadFailed", "modelId": "chair", "version": 2, "error": "damaged"}
+  },
+  "pendingOffASurface": {
+    "placed": [],
+    "mode": {
+      "mode": "pending", "modelId": "mirror", "surface": "wall",
+      "surfaceFits": false, "canConfirm": false
+    }
+  },
+  "pendingReady": {
+    "placed": [],
+    "mode": {
+      "mode": "pending", "modelId": "chair", "surface": "floor",
+      "surfaceFits": true, "canConfirm": true
+    }
+  },
+  "selected": {
+    "placed": [
+      {"itemId": "a", "modelId": "chair", "version": 2},
+      {"itemId": "b", "modelId": "chair", "version": 2}
+    ],
+    "mode": {"mode": "selected", "itemId": "b"}
+  },
+  "moved": {
+    "placed": [{"itemId": "a", "modelId": "chair", "version": 2}],
+    "mode": {"mode": "idle"},
+    "event": {"type": "moved", "model": {"itemId": "a", "modelId": "chair", "version": 2}}
+  },
+  "rotated": {
+    "placed": [{"itemId": "a", "modelId": "chair", "version": 2}],
+    "mode": {"mode": "idle"},
+    "event": {"type": "rotated", "model": {"itemId": "a", "modelId": "chair", "version": 2}}
+  },
+  "deleted": {
+    "placed": [],
+    "mode": {"mode": "idle"},
+    "event": {"type": "deleted", "model": {"itemId": "a", "modelId": "chair", "version": 2}}
+  }
+}

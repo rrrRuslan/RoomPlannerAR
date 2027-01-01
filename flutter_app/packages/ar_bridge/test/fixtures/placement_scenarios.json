@@ -1,0 +1,555 @@
+{
+  "about": [
+    "Placing models: the same planes and gestures have to give the same positions on every platform (ar-placement). Checked by the iOS and the Android tests of ar_bridge.",
+    "World coordinates in meters, Y up. planes: rectangles, size = [along right, along normal x right].",
+    "look: seconds * 10 frames, one every 100 ms, with the center of the screen on target and the top of the screen up. Only the direction matters, not the angle of view. loseTracking: frames without tracking.",
+    "add: a model with the bounds box = [min, max] in its own axes, loaded at once; its position is known from the next frame. confirm, cancel, done, delete: commands.",
+    "longPress, drag, rotate: points of the screen where the camera of the last look sees these world points. clockwise: degrees on the screen, 0 is a pinch.",
+    "expect: only the listed values. yaw: degrees around Y, 0 = front (+Z of the file) along +Z, 90 = along +X. selected: index in items. events: all since the start. Accuracy 1 mm and 0.01 degrees."
+  ],
+  "scenarios": [
+    {
+      "name": "arPlacement_placementReticle_suitableSurface",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 0.1, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"mode": "pending", "surfaceFits": true, "canConfirm": false, "pending": {"position": [0, 0, -2], "yaw": 0}}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementReticle_surfaceTooSmall",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [0.3, 0.5]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"mode": "pending", "surfaceFits": false, "canConfirm": false, "pending": {"position": [0, 0, -2], "yaw": 0}}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementReticle_smallestSurface",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [0.4, 0.4]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"surfaceFits": true, "canConfirm": true}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementReticle_surfaceNotFound",
+      "planes": [],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"mode": "pending", "surfaceFits": false, "canConfirm": false, "pending": {"position": [0, 0.6, -1.2], "yaw": 0}}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementReticle_noReticleWithoutAPendingModel",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"mode": "idle", "items": []}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementSurfaceByModelType_floorModelOnRealFurniture",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 1, 0], "center": [0, 0.75, -2], "right": [1, 0, 0], "size": [1.2, 0.8]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0.2, 0.75, -2]},
+        {"do": "confirm"},
+        {"expect": {"mode": "idle", "items": [{"position": [0.2, 0.75, -2], "yaw": -5.710593}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementSurfaceByModelType_floorModelOnAWall",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 0, 1], "center": [0, 1.3, -1.5], "right": [1, 0, 0], "size": [6, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 1, -1.5]},
+        {"expect": {"mode": "pending", "surfaceFits": false}},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"surfaceFits": false, "canConfirm": false}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementSurfaceByModelType_wallModelsHangWithTheBackToTheWall",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 0, 1], "center": [0, 1.3, -4], "right": [1, 0, 0], "size": [6, 2.6]},
+        {"normal": [-1, 0, 0], "center": [2.5, 1.3, -2], "right": [0, 0, 1], "size": [4, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "wall", "box": [[-0.3, -0.5, 0], [0.3, 0.5, 0.04]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 1.5, -4]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "wall", "box": [[-0.3, -0.5, 0], [0.3, 0.5, 0.04]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [2.5, 1.5, -2]},
+        {"do": "confirm"},
+        {"expect": {"items": [{"position": [1, 1.5, -4], "yaw": 0}, {"position": [2.5, 1.5, -2], "yaw": -90}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementSurfaceByModelType_wallSeenFromBehind",
+      "planes": [
+        {"normal": [0, 0, -1], "center": [0, 1.3, -4], "right": [1, 0, 0], "size": [6, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "wall", "box": [[-0.3, -0.5, 0], [0.3, 0.5, 0.04]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 1.5, -4]},
+        {"do": "confirm"},
+        {"expect": {"items": [{"position": [1, 1.5, -4], "yaw": 0}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementSurfaceByModelType_ceilingModel",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, -1, 0], "center": [0, 2.6, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "ceiling", "box": [[-0.2, -0.6, -0.2], [0.2, 0, 0.2]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"surfaceFits": false}},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 2.6, -1]},
+        {"do": "confirm"},
+        {"expect": {"items": [{"position": [0, 2.6, -1], "yaw": 0}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_placementSurfaceByModelType_frontLooksAtTheUser",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1, "position": [-3, 1.5, 0], "target": [-1, 0, 0]},
+        {"expect": {"pending": {"position": [-1, 0, 0], "yaw": -90}}}
+      ]
+    },
+    {
+      "name": "arPlacement_confirmPlacement_confirmationRightAfterReachingASurface",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 0, 1], "center": [0, 1.3, -4], "right": [1, 0, 0], "size": [6, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 1.5, -4]},
+        {"expect": {"surfaceFits": false}},
+        {"do": "look", "seconds": 0.8, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"surfaceFits": true, "canConfirm": false}},
+        {"do": "confirm"},
+        {"expect": {"mode": "pending", "items": [], "events": []}},
+        {"do": "look", "seconds": 0.1, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"canConfirm": true}},
+        {"do": "confirm"},
+        {"expect": {"mode": "idle", "items": [{"position": [0, 0, -2], "yaw": 0}], "events": ["placed"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_confirmPlacement_anotherSurfaceStartsTheTimeAgain",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 1, 0], "center": [0, 0.75, -2], "right": [1, 0, 0], "size": [1.2, 0.8]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1.5, 0, -2]},
+        {"expect": {"canConfirm": true}},
+        {"do": "look", "seconds": 0.8, "position": [0, 1.5, 0], "target": [0, 0.75, -2]},
+        {"expect": {"surfaceFits": true, "canConfirm": false}},
+        {"do": "look", "seconds": 0.1, "position": [0, 1.5, 0], "target": [0, 0.75, -2]},
+        {"expect": {"canConfirm": true}}
+      ]
+    },
+    {
+      "name": "arPlacement_confirmPlacement_partsOfOneFloorAreOneSurface",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [-1.5, 0, -2], "right": [1, 0, 0], "size": [3, 6]},
+        {"normal": [0, 1, 0], "center": [1.5, 0.03, -2], "right": [1, 0, 0], "size": [3, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 0.5, "position": [0, 1.5, 0], "target": [-0.5, 0, -2]},
+        {"do": "look", "seconds": 0.4, "position": [0, 1.5, 0], "target": [0.5, 0, -2]},
+        {"expect": {"surfaceFits": true, "canConfirm": true}}
+      ]
+    },
+    {
+      "name": "arPlacement_confirmPlacement_unavailableConfirmationTapped",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "wall", "box": [[-0.3, -0.5, 0], [0.3, 0.5, 0.04]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"expect": {"mode": "pending", "surfaceFits": false, "items": [], "events": []}}
+      ]
+    },
+    {
+      "name": "arPlacement_cancelAPendingModel_pendingModelRemoved",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [-1, 0, -2]},
+        {"do": "cancel"},
+        {"expect": {"mode": "idle", "items": [{"position": [0, 0, -2], "yaw": 0}, {"position": [1, 0, -2], "yaw": -26.565051}], "events": ["placed", "placed"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_selectAPlacedModel_modelSelectedAndReleased",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 0, -2]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "longPress", "at": [1, 0.4, -2]},
+        {"expect": {"mode": "selected", "selected": 1}},
+        {"do": "done"},
+        {"expect": {"mode": "idle"}}
+      ]
+    },
+    {
+      "name": "arPlacement_selectAPlacedModel_longPressOutsideModels",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 0, -2]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "longPress", "at": [-1, 0, -2]},
+        {"expect": {"mode": "idle"}}
+      ]
+    },
+    {
+      "name": "arPlacement_selectAPlacedModel_nearestModelIsSelected",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -3]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "longPress", "at": [0, 0.1, -3]},
+        {"expect": {"mode": "selected", "selected": 1}}
+      ]
+    },
+    {
+      "name": "arPlacement_selectAPlacedModel_gesturesWhileAModelIsSelected",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 0, -2]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "longPress", "at": [0, 0, -2]},
+        {"do": "drag", "points": [[1, 0, -2], [1, 0, -3]]},
+        {"do": "rotate", "at": [1, 0, -2], "clockwise": 30},
+        {"do": "longPress", "at": [1, 0, -2]},
+        {"expect": {"mode": "selected", "selected": 0, "items": [{"position": [0, 0, -2], "yaw": 0}, {"position": [1, 0, -2], "yaw": -26.565051}], "events": ["placed", "placed"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_selectAPlacedModel_longPressWhileAModelIsPending",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "longPress", "at": [0, 0, -2]},
+        {"expect": {"mode": "pending"}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_floorModelDraggedAlongTheFloor",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "drag", "points": [[0, 0, -2], [0.5, 0, -2], [1, 0, -2]]},
+        {"expect": {"mode": "idle", "items": [{"position": [1, 0, -2], "yaw": 0}], "events": ["placed", "moved"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_modelHeldAtTheTopDoesNotJump",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "drag", "points": [[0, 0.8, -2], [0, 0.8, -2]]},
+        {"expect": {"items": [{"position": [0, 0, -2], "yaw": 0}]}},
+        {"do": "drag", "points": [[0, 0.8, -2], [0.5, 0.9, -2.5]]},
+        {"expect": {"items": [{"position": [0.62595, 0.0, -2.568107], "yaw": 0}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_floorModelDraggedOntoATable",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 1, 0], "center": [1.2, 0.75, -2], "right": [1, 0, 0], "size": [1.2, 0.8]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "drag", "points": [[0, 0, -2], [1.2, 0.75, -2]]},
+        {"expect": {"items": [{"position": [1.2, 0.75, -2], "yaw": 0}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_wallModelDraggedToAnotherWall",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 0, 1], "center": [0, 1.3, -4], "right": [1, 0, 0], "size": [6, 2.6]},
+        {"normal": [-1, 0, 0], "center": [2.5, 1.3, -2], "right": [0, 0, 1], "size": [4, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "wall", "box": [[-0.3, -0.5, 0], [0.3, 0.5, 0.04]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 1.5, -4]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [2, 1.5, -3]},
+        {"do": "drag", "points": [[1, 1.5, -4], [2, 1.5, -4], [2.5, 1.4, -3]]},
+        {"expect": {"items": [{"position": [2.5, 1.4, -3], "yaw": -90}], "events": ["placed", "moved"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_smallSurfaceOfTheSameType",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [1, 1]},
+        {"normal": [0, 1, 0], "center": [1.2, 0.5, -2], "right": [1, 0, 0], "size": [0.3, 0.3]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "drag", "points": [[0, 0, -2], [1.2, 0.5, -2]]},
+        {"expect": {"items": [{"position": [1.2, 0.5, -2], "yaw": 0}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_fingerLeavesSuitableSurfaces",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]},
+        {"normal": [0, 0, 1], "center": [0, 1.3, -4], "right": [1, 0, 0], "size": [6, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "drag", "points": [[0, 0, -2], [0, 0, -3], [0, 1, -4]]},
+        {"expect": {"items": [{"position": [0, 0, -3], "yaw": 0}], "events": ["placed", "moved"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_modelsOverlapWithoutPhysics",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-1, 0, -0.45], [1, 0.8, 0.45]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -3]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1.5, 0, -2]},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1.5, 0, -2]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "drag", "points": [[1.5, 0, -2], [0.2, 0, -3]]},
+        {"expect": {"items": [{"position": [0, 0, -3], "yaw": 0}, {"position": [0.2, 0, -3], "yaw": -36.869898}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_moveAPlacedModel_dragOutsideAnyModel",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "drag", "points": [[-1, 0, -2], [0, 0, -2], [1, 0, -2]]},
+        {"expect": {"items": [{"position": [0, 0, -2], "yaw": 0}], "events": ["placed"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_rotateAPlacedModel_floorModelRotated",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-1, 0, -0.45], [1, 0.8, 0.45]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "rotate", "at": [0, 0, -2], "clockwise": 90},
+        {"expect": {"items": [{"position": [0, 0, -2], "yaw": -90}], "events": ["placed", "rotated"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_rotateAPlacedModel_wallModelIsNotRotated",
+      "planes": [
+        {"normal": [0, 0, 1], "center": [0, 1.3, -4], "right": [1, 0, 0], "size": [6, 2.6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "wall", "box": [[-0.3, -0.5, 0], [0.3, 0.5, 0.04]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 1.5, -4]},
+        {"do": "confirm"},
+        {"do": "rotate", "at": [0, 1.5, -4], "clockwise": 90},
+        {"expect": {"items": [{"position": [0, 1.5, -4], "yaw": 0}], "events": ["placed"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_rotateAPlacedModel_pinchDoesNotScale",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-1, 0, -0.45], [1, 0.8, 0.45]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "rotate", "at": [0, 0, -2], "clockwise": 0},
+        {"expect": {"items": [{"position": [0, 0, -2], "yaw": 0}], "events": ["placed"]}},
+        {"do": "longPress", "at": [1.5, 0, -2]},
+        {"expect": {"mode": "idle"}},
+        {"do": "longPress", "at": [0.9, 0, -2]},
+        {"expect": {"mode": "selected", "selected": 0}}
+      ]
+    },
+    {
+      "name": "arPlacement_rotateAPlacedModel_ceilingModelRotatedWithTheFingers",
+      "planes": [
+        {"normal": [0, -1, 0], "center": [0, 2.6, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "ceiling", "box": [[-0.2, -0.6, -0.2], [0.2, 0, 0.2]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 2.6, -1]},
+        {"do": "confirm"},
+        {"do": "rotate", "at": [0, 2.6, -1], "clockwise": 30},
+        {"expect": {"items": [{"position": [0, 2.6, -1], "yaw": 30}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_deleteASelectedModel_modelDeleted",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [1, 0, -2]},
+        {"do": "confirm"},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "delete"},
+        {"expect": {"events": ["placed", "placed"]}},
+        {"do": "longPress", "at": [0, 0, -2]},
+        {"do": "delete"},
+        {"expect": {"mode": "idle", "items": [{"position": [1, 0, -2], "yaw": -26.565051}], "events": ["placed", "placed", "deleted"]}}
+      ]
+    },
+    {
+      "name": "arPlacement_editorStateSurvivesInterruptions_pendingModelAfterLimitedTracking",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "loseTracking", "seconds": 5},
+        {"expect": {"mode": "pending", "surfaceFits": false, "canConfirm": false}},
+        {"do": "confirm"},
+        {"expect": {"mode": "pending", "items": []}},
+        {"do": "look", "seconds": 0.8, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"surfaceFits": true, "canConfirm": false}},
+        {"do": "look", "seconds": 0.1, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"canConfirm": true}}
+      ]
+    },
+    {
+      "name": "arPlacement_editorStateSurvivesInterruptions_selectedModelAfterBackgrounding",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "longPress", "at": [0, 0, -2]},
+        {"do": "loseTracking", "seconds": 60},
+        {"expect": {"mode": "selected", "selected": 0}},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"expect": {"mode": "selected", "selected": 0, "items": [{"position": [0, 0, -2], "yaw": 0}]}}
+      ]
+    },
+    {
+      "name": "arPlacement_editorStateSurvivesInterruptions_noGesturesWithoutTracking",
+      "planes": [
+        {"normal": [0, 1, 0], "center": [0, 0, -2], "right": [1, 0, 0], "size": [6, 6]}
+      ],
+      "steps": [
+        {"do": "add", "surface": "floor", "box": [[-0.25, 0, -0.25], [0.25, 0.8, 0.25]]},
+        {"do": "look", "seconds": 1.0, "position": [0, 1.5, 0], "target": [0, 0, -2]},
+        {"do": "confirm"},
+        {"do": "loseTracking", "seconds": 1},
+        {"do": "longPress", "at": [0, 0, -2]},
+        {"do": "drag", "points": [[0, 0, -2], [1, 0, -2]]},
+        {"expect": {"mode": "idle", "items": [{"position": [0, 0, -2], "yaw": 0}], "events": ["placed"]}}
+      ]
+    }
+  ]
+}
