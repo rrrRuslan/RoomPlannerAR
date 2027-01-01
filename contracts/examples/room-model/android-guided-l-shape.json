@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "scanMode": "guided",
+  "walls": [
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0001",
+      "start": { "x": 0, "z": 0 },
+      "end": { "x": 6, "z": 0 },
+      "height": 2.5
+    },
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0002",
+      "start": { "x": 6, "z": 0 },
+      "end": { "x": 6, "z": 2 },
+      "height": 2.5
+    },
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0003",
+      "start": { "x": 6, "z": 2 },
+      "end": { "x": 3, "z": 2 },
+      "height": 2.5
+    },
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0004",
+      "start": { "x": 3, "z": 2 },
+      "end": { "x": 3, "z": 4 },
+      "height": 2.5
+    },
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0005",
+      "start": { "x": 3, "z": 4 },
+      "end": { "x": 0, "z": 4 },
+      "height": 2.5
+    },
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0006",
+      "start": { "x": 0, "z": 4 },
+      "end": { "x": 0, "z": 0 },
+      "height": 2.5
+    }
+  ],
+  "openings": [
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0101",
+      "wallId": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0001",
+      "type": "door",
+      "offset": 1.2,
+      "width": 0.9,
+      "height": 2.1
+    },
+    {
+      "id": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0102",
+      "wallId": "0c0a7f0e-5d0e-4a53-9d43-6a1f3f1b0006",
+      "type": "window",
+      "offset": 2,
+      "width": 1.2,
+      "height": 1.4,
+      "sillHeight": 0.9
+    }
+  ],
+  "objects": []
+}
