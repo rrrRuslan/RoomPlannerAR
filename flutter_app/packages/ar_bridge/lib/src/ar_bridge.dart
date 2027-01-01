@@ -6,19 +6,28 @@ import 'ar_session.dart';
 import 'ar_session_state.dart';
 import 'device_capability_profile.dart';
 import 'model_file_check.dart';
+import 'room_scan.dart';
+import 'room_scan_state.dart';
 
 /// Dart entry point of the native AR plugin.
 ///
 /// AR is not implemented in Dart (docs/PROJECT.md, section 11.1): this class
 /// only asks the platform what the device supports and opens the session.
 class ArBridge {
-  ArBridge({MethodChannel? methodChannel, EventChannel? eventChannel})
-    : _methods = methodChannel ?? const MethodChannel(ArBridgeChannels.methods),
-      _events =
-          eventChannel ?? const EventChannel(ArBridgeChannels.sessionEvents);
+  ArBridge({
+    MethodChannel? methodChannel,
+    EventChannel? eventChannel,
+    EventChannel? scanEventChannel,
+  }) : _methods =
+           methodChannel ?? const MethodChannel(ArBridgeChannels.methods),
+       _events =
+           eventChannel ?? const EventChannel(ArBridgeChannels.sessionEvents),
+       _scanEvents =
+           scanEventChannel ?? const EventChannel(ArBridgeChannels.scanEvents);
 
   final MethodChannel _methods;
   final EventChannel _events;
+  final EventChannel _scanEvents;
 
   /// Reads what the device can do in AR. Every call checks the device again:
   /// call it at launch, before every entry into AR and on "Retry".
@@ -85,4 +94,12 @@ class ArBridge {
   /// profile and the camera permission first: the plugin never asks for it. A
   /// session that cannot start is [ArSessionFailed], not an exception.
   ArSession openSession() => ChannelArSession(_methods, _events);
+
+  /// Opens the scan of a room; the camera starts at once and shows the room
+  /// under the tips. Check `scanMethods` of the profile and the camera
+  /// permission first: the plugin never asks for it. A scan that cannot start is
+  /// [RoomScanStartFailed], not an exception; on Android that is still every
+  /// scan ([RoomScanStartError.notSupported]). Close the `ArSession` first: the
+  /// camera is only one.
+  RoomScan openRoomScan() => ChannelRoomScan(_methods, _scanEvents);
 }

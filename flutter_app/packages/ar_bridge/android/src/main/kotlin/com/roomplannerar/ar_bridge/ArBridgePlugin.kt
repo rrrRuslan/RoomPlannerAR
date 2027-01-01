@@ -31,6 +31,8 @@ class ArBridgePlugin :
     private var arServices: ArServicesHandler? = null
     private var modelFiles: ModelFileHandler? = null
     private var arSession: ArSessionHandler? = null
+    private var scanEventChannel: EventChannel? = null
+    private val roomScan = RoomScanHandler()
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -48,12 +50,17 @@ class ArBridgePlugin :
             EventChannel(binding.binaryMessenger, EVENT_CHANNEL).also {
                 it.setStreamHandler(this)
             }
+        scanEventChannel =
+            EventChannel(binding.binaryMessenger, SCAN_EVENT_CHANNEL).also {
+                it.setStreamHandler(roomScan)
+            }
         binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory(session) { activity })
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel?.setMethodCallHandler(null)
         eventChannel?.setStreamHandler(null)
+        scanEventChannel?.setStreamHandler(null)
         capabilityProfile?.cancel()
         arServices?.cancel()
         modelFiles?.cancel()
@@ -64,6 +71,7 @@ class ArBridgePlugin :
         arSession = null
         methodChannel = null
         eventChannel = null
+        scanEventChannel = null
         eventSink = null
     }
 
@@ -84,6 +92,7 @@ class ArBridgePlugin :
         call: MethodCall,
         result: MethodChannel.Result,
     ) {
+        if (roomScan.handle(call.method, result)) return
         when (call.method) {
             "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             "installArServices" -> arServices?.handle(activity, result) ?: result.notImplemented()
@@ -106,6 +115,7 @@ class ArBridgePlugin :
     companion object {
         const val METHOD_CHANNEL = "com.roomplannerar.ar_bridge/methods"
         const val EVENT_CHANNEL = "com.roomplannerar.ar_bridge/session_events"
+        const val SCAN_EVENT_CHANNEL = "com.roomplannerar.ar_bridge/scan_events"
         const val AR_VIEW_TYPE = "com.roomplannerar.ar_bridge/ar_view"
     }
 }

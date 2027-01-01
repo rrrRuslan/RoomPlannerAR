@@ -11,6 +11,9 @@ abstract final class ArBridgeChannels {
   static const String sessionEvents =
       'com.roomplannerar.ar_bridge/session_events';
 
+  /// Event channel that streams the states of a room scan.
+  static const String scanEvents = 'com.roomplannerar.ar_bridge/scan_events';
+
   /// Platform view type of the native AR camera view.
   static const String arViewType = 'com.roomplannerar.ar_bridge/ar_view';
 }
@@ -39,4 +42,11 @@ abstract final class ArBridgeMethods {
   static const String cancelPlacement = 'cancelPlacement';
   static const String done = 'done';
   static const String deleteSelected = 'deleteSelected';
+
+  // The room scan. openScan takes a bool: true starts to scan without the tips.
+  // None returns a value.
+  static const String openScan = 'openScan';
+  static const String startScan = 'startScan';
+  static const String finishScan = 'finishScan';
+  static const String closeScan = 'closeScan';
 }

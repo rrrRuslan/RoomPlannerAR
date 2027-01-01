@@ -4,3 +4,4 @@ library;
 
 export 'src/fake_ar_editor.dart';
 export 'src/fake_ar_session.dart';
+export 'src/fake_room_scan.dart';
