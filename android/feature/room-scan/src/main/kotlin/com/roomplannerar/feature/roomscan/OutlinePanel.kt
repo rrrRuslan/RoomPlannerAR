@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -40,6 +42,11 @@ import com.roomplannerar.core.ui.text.safeStringResource
 private const val PANEL_SHARE = 0.55f
 private const val LARGE_PANEL_SHARE = 0.75f
 
+/** Of the panel and the sheets: round at the top only. */
+@Composable
+internal fun bottomPanelShape() =
+    MaterialTheme.shapes.large.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+
 /** The closed outline: the height, the openings and "Finish" (room-scan.md, 4.2). */
 @Composable
 internal fun OutlinePanel(
@@ -48,20 +55,20 @@ internal fun OutlinePanel(
     onAction: (RoomScanAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val corner = CornerSize(0.dp)
     val share = if (isLargeLayout()) LARGE_PANEL_SHARE else PANEL_SHARE
     BoxWithConstraints(modifier, Alignment.BottomCenter) {
         val limit = maxHeight * share
         Surface(
             Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large.copy(bottomStart = corner, bottomEnd = corner),
+            shape = bottomPanelShape(),
             color = AppTheme.extraColors.surfaceElevated,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Column(
                 Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .heightIn(max = limit)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ).heightIn(max = limit)
                     .padding(Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {

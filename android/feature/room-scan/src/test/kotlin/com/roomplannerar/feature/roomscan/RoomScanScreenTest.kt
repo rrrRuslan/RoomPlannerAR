@@ -330,6 +330,8 @@ class RoomScanScreenTest {
         press("Add opening")
         state = scanning(outline).copy(isChoosingOpening = true)
         settle()
+        // The sheet slides in only after its window has been laid out.
+        settle()
         snapshot("opening_types")
         press("Window")
 
@@ -514,7 +516,7 @@ class RoomScanScreenTest {
     fun roomScan_saveScanOnDevice_saving() {
         show(RoomScanUiState.Preview(room, naming = Naming("Kitchen", isSaving = true)))
 
-        field("Name of scan").assertIsNotEnabled()
+        button("Name of scan").assertIsNotEnabled()
         text("Cancel").assertIsNotEnabled()
         button("Saving").assertIsDisplayed()
         snapshot("name_saving")

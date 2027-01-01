@@ -40,6 +40,7 @@ private fun ScanSheet(
     ModalBottomSheet(
         onDismissRequest = { onAction(RoomScanAction.Back) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = bottomPanelShape(),
         containerColor = AppTheme.extraColors.surfaceElevated,
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = MaterialTheme.colorScheme.scrim,
