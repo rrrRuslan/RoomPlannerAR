@@ -17,17 +17,25 @@ class ArSessionView extends StatelessWidget {
   const ArSessionView({
     required this.state,
     required this.camera,
+    required this.editor,
     required this.onExit,
     required this.onScan,
     required this.onSkip,
     required this.onConfirm,
     required this.onRestart,
     required this.onRetry,
+    this.itemsAtRisk = false,
     super.key,
   });
 
   final ArScreenState state;
   final Widget camera;
+
+  /// From "Ready for placement" on, instead of the card and the controls.
+  final Widget editor;
+
+  /// Models are placed: "Retry" after a failure removes them.
+  final bool itemsAtRisk;
 
   /// "Cancel" and "Close".
   final VoidCallback onExit;
@@ -84,7 +92,10 @@ class ArSessionView extends StatelessWidget {
                       ? const _Starting()
                       : const SizedBox.shrink(),
                 ),
-                SafeArea(child: _overCamera(context, still: still)),
+                if (state.setup is SetupReadyForPlacement)
+                  editor
+                else
+                  SafeArea(child: _overCamera(context, still: still)),
               ],
             ],
           ),
@@ -97,7 +108,6 @@ class ArSessionView extends StatelessWidget {
   Widget _overCamera(BuildContext context, {required bool still}) {
     final card = arCardOf(state);
     final large = arLargeFont(context);
-    final ready = state.setup is SetupReadyForPlacement;
     final fade = Duration(milliseconds: still ? 100 : 200);
     return Column(
       children: [
@@ -128,10 +138,7 @@ class ArSessionView extends StatelessWidget {
             ),
           ),
         ),
-        AnimatedSwitcher(
-          duration: fade,
-          child: KeyedSubtree(key: ValueKey(ready), child: _controls(context)),
-        ),
+        _controls(context),
       ],
     );
   }
@@ -161,10 +168,8 @@ class ArSessionView extends StatelessWidget {
         left: cancel,
         center: ArCenterAction(l10n.arEntryOk, onConfirm),
       ),
-      // Until the editor is here, the only way out.
-      SetupReadyForPlacement() => ArControls(
-        left: (label: l10n.arEntryClose, onTap: onExit),
-      ),
+      // The editor has its own controls.
+      SetupReadyForPlacement() => const ArControls(),
     };
   }
 
@@ -181,9 +186,11 @@ class ArSessionView extends StatelessWidget {
             icon: Icons.warning,
             iconColor: Theme.of(context).colorScheme.error,
             title: stopped ? l10n.arStoppedTitle : l10n.arStartFailedTitle,
-            message: stopped
-                ? l10n.arStoppedMessage
-                : l10n.arStartFailedMessage,
+            message: !stopped
+                ? l10n.arStartFailedMessage
+                : itemsAtRisk
+                ? l10n.arStoppedWithItemsMessage
+                : l10n.arStoppedMessage,
             primaryLabel: l10n.stateRetry,
             onPrimary: onRetry,
             secondaryLabel: l10n.arEntryClose,
