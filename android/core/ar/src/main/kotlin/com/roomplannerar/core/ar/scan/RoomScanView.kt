@@ -97,6 +97,8 @@ private fun Camera(
         cameraPermissionOverlay = null,
         arCoreAvailabilityOverlay = null,
     ) {}
+    // After the camera, so that it leaves before it and finds the session open.
+    DisposableEffect(model) { onDispose { anchors.detach() } }
     drawing?.let { ScanOverlay(it, labels, Modifier.fillMaxSize()) }
 }
 
