@@ -8,7 +8,10 @@ import UniformTypeIdentifiers
 struct SyntheticUsdz {
   var files: [(name: String, data: Data)]
 
-  init(texture: Data = Self.picture(.png), size: SIMD3<Float> = [1, 2, 0.5]) throws {
+  init(
+    texture: Data = Self.picture(.png), size: SIMD3<Float> = [1, 2, 0.5],
+    center: SIMD3<Float> = .zero
+  ) throws {
     let material = MDLMaterial(name: "material", scatteringFunction: MDLPhysicallyPlausibleScatteringFunction())
     material.setProperty(
       MDLMaterialProperty(name: "baseColor", semantic: .baseColor, string: "color.png"))
@@ -18,6 +21,9 @@ struct SyntheticUsdz {
         boxWithExtent: size, segments: [1, 1, 1], inwardNormals: false, geometryType: .triangles,
         allocator: nil)
       for case let part as MDLSubmesh in mesh.submeshes ?? [] { part.material = material }
+      var place = matrix_identity_float4x4
+      place.columns.3 = SIMD4(center, 1)
+      if center != .zero { mesh.transform = MDLTransform(matrix: place) }
       asset.add(mesh)
     }
     let layer = FileManager.default.temporaryDirectory

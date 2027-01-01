@@ -1,5 +1,6 @@
 import 'package:ar_bridge/ar_bridge.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,18 @@ void main() {
 
     final view = tester.widget<UiKitView>(find.byType(UiKitView));
     expect(view.viewType, ArView.viewType);
+  });
+
+  testWidgets('arPlacement_moveAPlacedModel_touchesGoToTheNativeView', (
+    tester,
+  ) async {
+    await pumpArView(tester, TargetPlatform.iOS);
+
+    final view = tester.widget<UiKitView>(find.byType(UiKitView));
+    expect(
+      view.gestureRecognizers!.single.constructor(),
+      isA<EagerGestureRecognizer>(),
+    );
   });
 
   testWidgets('skeleton_arBridge_arViewIsEmptyOnOtherPlatforms', (

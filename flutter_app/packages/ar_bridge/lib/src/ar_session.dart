@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'ar_bridge_channels.dart';
+import 'ar_editor.dart';
 import 'ar_session_state.dart';
 
 /// The AR session of one design screen, opened by `ArBridge.openSession`. Show
@@ -19,6 +20,9 @@ abstract interface class ArSession {
 
   /// Changes of [state], without the current value. Ends with [close].
   Stream<ArSessionState> get states;
+
+  /// Placing models, from `SetupReadyForPlacement` on.
+  ArEditor get editor;
 
   /// Instruction for 5 seconds, then the grid.
   Future<void> scan();
@@ -54,6 +58,9 @@ class ChannelArSession implements ArSession {
     // The native side handles "listen" before "openSession", so no state is lost.
     _events = events.receiveBroadcastStream().listen(
       (event) {
+        if (event case {'editor': final update}) {
+          return _editor.onUpdate(update);
+        }
         final state = ArSessionState.fromWire(event);
         if (state != null) _update(state);
       },
@@ -67,6 +74,7 @@ class ChannelArSession implements ArSession {
 
   final MethodChannel _methods;
   final _states = StreamController<ArSessionState>.broadcast();
+  late final _editor = ChannelArEditor(_methods);
   late final StreamSubscription<Object?> _events;
   ArSessionState _state = const ArSessionStarting();
 
@@ -75,6 +83,9 @@ class ChannelArSession implements ArSession {
 
   @override
   Stream<ArSessionState> get states => _states.stream;
+
+  @override
+  ArEditor get editor => _editor;
 
   void _update(ArSessionState state) {
     if (_states.isClosed || state == _state) return;
@@ -106,6 +117,7 @@ class ChannelArSession implements ArSession {
   @override
   Future<void> retry() async {
     if (_states.isClosed || _state is! ArSessionFailed) return;
+    _editor.reset();
     _update(const ArSessionStarting());
     await _open();
   }
@@ -122,6 +134,7 @@ class ChannelArSession implements ArSession {
     // is opened right after this one.
     final done = [_events.cancel(), _send<void>(ArBridgeMethods.closeSession)];
     unawaited(_states.close());
+    _editor.close();
     await Future.wait(done);
   }
 
