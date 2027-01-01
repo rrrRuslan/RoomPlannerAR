@@ -162,10 +162,24 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   }
 
+  // The requirement of `room-scan` that each screen shows.
+  String requirement(String name) => switch (name.split('_').first) {
+    'starting' || 'startFailed' => 'scanSessionStartStates',
+    'tips' => 'preScanTips',
+    'firstWall' || 'scanning' => 'automaticRoomCaptureOnIPhoneWithLidar',
+    'hint' => 'scanningGuidanceHints',
+    'interrupted' => 'scanInterruption',
+    'name' =>
+      name == 'name' || name == 'name_tooShort'
+          ? 'scanName'
+          : 'saveScanOnDevice',
+    _ => 'scanResultPreview',
+  };
+
   for (final MapEntry(key: name, value: screen) in screens.entries) {
     for (final dark in [false, true]) {
       final file = dark ? '${name}_dark' : name;
-      testWidgets('golden_roomScan_$file', (tester) async {
+      testWidgets('roomScan_${requirement(name)}_golden_$file', (tester) async {
         await golden(tester, screen, file, dark: dark);
       });
     }
@@ -173,7 +187,9 @@ void main() {
 
   // Large font and a narrow screen: the buttons stand one under another.
   for (final name in ['tips', 'preview', 'interrupted', 'name_noSpace']) {
-    testWidgets('golden_roomScan_${name}_largeFont', (tester) async {
+    testWidgets('roomScan_${requirement(name)}_golden_${name}_largeFont', (
+      tester,
+    ) async {
       await golden(
         tester,
         screens[name]!,
