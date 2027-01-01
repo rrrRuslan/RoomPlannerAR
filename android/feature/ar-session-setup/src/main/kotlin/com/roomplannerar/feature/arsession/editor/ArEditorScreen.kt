@@ -64,8 +64,11 @@ fun ArEditorScreen(
             val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
             val banner = LocalTopBannerInset.current?.bannerBottom ?: 0.dp
             val top = (banner - safeTop).coerceAtLeast(0.dp) + Spacing.sm
-            EditorMessageBox(uiState, Modifier.weight(1f, fill = false).padding(top = top))
-            Box(Modifier.weight(1f).fillMaxWidth().padding(Spacing.lg), Alignment.Center) { card() }
+            // Everything above the panel shares what it leaves, so the panel stays at the bottom.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.fillMaxSize().padding(Spacing.lg), Alignment.Center) { card() }
+                EditorMessageBox(uiState, Modifier.padding(top = top))
+            }
             ArEditorPanel(
                 panel = uiState.panel,
                 addEnabled = uiState.addEnabled,

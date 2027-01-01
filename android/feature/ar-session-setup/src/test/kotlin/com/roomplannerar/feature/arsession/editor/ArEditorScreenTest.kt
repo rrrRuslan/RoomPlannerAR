@@ -309,6 +309,16 @@ class ArEditorScreenTest {
         snapshot("editor_idle_dark")
     }
 
+    @Test
+    fun arPlacement_editorActionPanel_messageLeavesThePanelAtTheBottom() {
+        show()
+        val alone = button("Add item").getUnclippedBoundsInRoot().top
+
+        change(ArEditorUiState(adding = true))
+
+        assertEquals(alone, button("Add item").getUnclippedBoundsInRoot().top)
+    }
+
     private fun picture(): ByteArray {
         val bitmap = Bitmap.createBitmap(PICTURE_WIDTH, PICTURE_HEIGHT, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply {
