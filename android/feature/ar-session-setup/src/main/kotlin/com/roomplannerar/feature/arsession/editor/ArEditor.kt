@@ -238,6 +238,9 @@ class ArEditor(
                 announce(EditorAnnouncement.Removed(nameOf(event.item.model)))
             }
 
+            // Nothing to show or to read out: they are for analytics.
+            is ArPlacementEvent.Moved, is ArPlacementEvent.Rotated -> {}
+
             is ArPlacementEvent.LoadFailed -> {
                 // The id, the version and the type only: no paths and no URLs.
                 diagnostics.log(
