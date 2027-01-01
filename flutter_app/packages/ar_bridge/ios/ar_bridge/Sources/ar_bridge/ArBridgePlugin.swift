@@ -1,9 +1,8 @@
 import Flutter
 import UIKit
 
-/// iOS side of `ar_bridge`: the capability profile and the ARKit session of a
-/// new design. TODO(ar-dev): RoomPlan and `CapturedRoom` -> `RoomModel` (axes per
-/// contracts/room-model.schema.json) with `add-room-scan`.
+/// iOS side of `ar_bridge`: the capability profile, the ARKit session of a new
+/// design and the room scan on RoomPlan.
 /// Channel names must match `lib/src/ar_bridge_channels.dart`.
 @MainActor
 public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
@@ -11,12 +10,15 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
 {
   static let methodChannelName = "com.roomplannerar.ar_bridge/methods"
   static let eventChannelName = "com.roomplannerar.ar_bridge/session_events"
+  static let scanEventChannelName = "com.roomplannerar.ar_bridge/scan_events"
   static let arViewType = "com.roomplannerar.ar_bridge/ar_view"
 
   private let modelFiles = ModelFileChecker(
     isInBackground: { UIApplication.shared.applicationState == .background })
   private var eventSink: FlutterEventSink?
   private var session: ArKitSession?
+  private let scanEvents = ScanEvents()
+  private var roomScan: RoomPlanScan?
   private weak var viewContainer: ArViewContainer?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
@@ -27,6 +29,9 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
     let events = FlutterEventChannel(
       name: eventChannelName, binaryMessenger: registrar.messenger())
     events.setStreamHandler(instance)
+    let scanEvents = FlutterEventChannel(
+      name: scanEventChannelName, binaryMessenger: registrar.messenger())
+    scanEvents.setStreamHandler(instance.scanEvents)
     registrar.register(ArViewFactory(plugin: instance), withId: arViewType)
     // Only a published plugin gets detachFromEngine.
     registrar.publish(instance)
@@ -65,6 +70,10 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
     case "cancelPlacement": session?.edit { $0.cancelPlacement() }
     case "done": session?.edit { $0.done() }
     case "deleteSelected": session?.edit { $0.deleteSelected() }
+    case "openScan": openScan(withTips: call.arguments as? Bool != true)
+    case "startScan": roomScan?.start()
+    case "finishScan": roomScan?.finish()
+    case "closeScan": closeScan()
     default:
       return result(FlutterMethodNotImplemented)
     }
@@ -74,6 +83,7 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
   /// Also the retry after a failure: every attempt is a new session.
   private func openSession() {
     closeSession()
+    closeScan()
     let session = ArKitSession(
       onChange: { [weak self] state in self?.eventSink?(state.wire) },
       onEdit: { [weak self] state, event in
@@ -94,10 +104,33 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
     UIApplication.shared.isIdleTimerDisabled = false
   }
 
+  /// Also a restart: every attempt is a new scan.
+  private func openScan(withTips: Bool) {
+    closeSession()
+    closeScan()
+    let scan = RoomPlanScan(startsAtOnce: !withTips) { [weak self] state in
+      // The screen stays on from the start to the preview or the exit.
+      if case .completed = state { UIApplication.shared.isIdleTimerDisabled = false }
+      self?.scanEvents.send(state)
+    }
+    roomScan = scan
+    scanEvents.send(.starting)
+    UIApplication.shared.isIdleTimerDisabled = true
+    scan.open()
+    viewContainer?.show(scan.view)
+  }
+
+  private func closeScan() {
+    guard let roomScan else { return }
+    roomScan.close()
+    self.roomScan = nil
+    UIApplication.shared.isIdleTimerDisabled = false
+  }
+
   /// The view and the session may come in any order.
   fileprivate func attach(_ container: ArViewContainer) {
     viewContainer = container
-    container.show(session?.view)
+    container.show(session?.view ?? roomScan?.view)
   }
 
   public func onListen(
@@ -109,6 +142,27 @@ public final class ArBridgePlugin: NSObject, @preconcurrency FlutterPlugin,
 
   public func onCancel(withArguments arguments: Any?) -> FlutterError? {
     eventSink = nil
+    return nil
+  }
+}
+
+@MainActor
+private final class ScanEvents: NSObject, @preconcurrency FlutterStreamHandler {
+  private var sink: FlutterEventSink?
+
+  func send(_ state: RoomScanState) {
+    sink?(state.wire.mapValues { ($0 as? Data).map(FlutterStandardTypedData.init(bytes:)) ?? $0 })
+  }
+
+  func onListen(
+    withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink
+  ) -> FlutterError? {
+    sink = events
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    sink = nil
     return nil
   }
 }

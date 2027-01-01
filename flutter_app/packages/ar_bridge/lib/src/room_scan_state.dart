@@ -100,8 +100,8 @@ final class RoomScanRunning extends RoomScanState {
 
   final RoomCapture capture;
 
-  /// What gets in the way right now, or null. The native side takes it back at
-  /// once; keep it on the screen for at least a second.
+  /// What gets in the way right now, or null. The native side keeps it for at
+  /// least a second.
   final RoomScanHint? hint;
 
   @override

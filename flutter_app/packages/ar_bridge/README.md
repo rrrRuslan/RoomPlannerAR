@@ -1,8 +1,8 @@
 # ar_bridge
 
-Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and, later, `RoomModel` values (`contracts/room-model.schema.json`, not in the repository yet). Owner: `ar-dev`.
+Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and `RoomModel` values (`contracts/room-model.schema.json`). Owner: `ar-dev`.
 
-Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the AR session of a new design with its view is ready on iOS (KAN-86) and Android (KAN-85). The main path (from the start position to "Your scene is ready") was passed by hand on an iPhone 16 Pro and a Pixel 6 with a trial build; background, calls, a phone without depth support and screen readers are not checked yet. Placing models is ready on iOS (KAN-108) and waits for a check on an iPhone; on Android it comes with task 6.4 of `add-ar-placement`. The rest of AR comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
+Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the AR session of a new design with its view is ready on iOS (KAN-86) and Android (KAN-85). The main path (from the start position to "Your scene is ready") was passed by hand on an iPhone 16 Pro and a Pixel 6 with a trial build; background, calls, a phone without depth support and screen readers are not checked yet. Placing models is ready on iOS (KAN-108) and waits for a check on an iPhone; on Android it comes with task 6.4 of `add-ar-placement`. The room scan is ready on iPhones with LiDAR (KAN-114) and waits for a check on one; on Android it comes with task 5.4 of `add-room-scan`. The rest of AR comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
 
 ## Dart API
 
@@ -12,8 +12,9 @@ Status: the device capability profile works on both platforms (KAN-63), Android 
 | `ArBridge().installArServices()` | `ArServicesInstallResult`: `ready`, `declined`, `failed`, `offline` | official ARCore flow on Google Play | not needed: the profile never asks for it |
 | `ArBridge().checkModelFile(path)` | `ModelFileCheck`: `ready`, `damaged`, `notChecked` | GLB, `android/core/ar` (Filament) | USDZ, RealityKit; also in the simulator |
 | `ArBridge().openSession()` | `ArSession`: states, commands, start view snapshot | `android/core/ar` (`ArSessionModel`) | ARKit; in the simulator `arNotAvailable` |
+| `ArBridge().openRoomScan()` | `RoomScan`: states, commands, the result as a `RoomModel` | not yet: `notSupported`, task 5.4 | RoomPlan; `notSupported` without LiDAR and in the simulator |
 | `ArSession.editor` | `ArEditor`: placing models, see below | not yet: `ModelLoadFailed(notSupported)`, task 6.4 | ARKit and RealityKit |
-| `ArView()` | Camera, scan grid and models of the open session (platform view) | `ArSessionView` of `android/core/ar` on SceneView | RealityKit `ARView` |
+| `ArView()` | Camera, scan grid and models of the open session, or the open room scan (platform view) | `ArSessionView` of `android/core/ar` on SceneView | RealityKit `ARView`, `RoomCaptureView` |
 
 The profile is one value and is not cached: read it at launch, before every entry into AR, after the camera permission is granted and on "Retry", and show a loading state meanwhile. If it cannot be read, the call throws `CapabilityProfileException`; do not treat that as "not supported".
 
@@ -149,6 +150,73 @@ The behaviour is the `ar-placement` spec. Android (`android/core/ar`, package `p
 
 Only looks, on iOS: opacity of the pending model 0.5, highlight of the selected one 0.3 plus a frame around it; the reticle is the frame of the model's own size with 5 cm around it: closed and green when the surface fits, only corners with a cross and red when not.
 
+### Room scan
+
+```dart
+final scan = ArBridge().openRoomScan();      // the camera starts; show ArView()
+scan.state;                                  // latest RoomScanState
+scan.states;                                 // changes, without the current value
+await scan.start();                          // "Start" on the tips
+await scan.finish();                         // "Get Scan"
+await scan.restart();                        // Retry and Restart
+await scan.close();                          // Cancel and every other exit
+```
+
+| `RoomScanState` | Show |
+| --- | --- |
+| `RoomScanStarting` | "Starting" |
+| `RoomScanStartFailed(error)` | Retry (`restart()`) and Close |
+| `RoomScanReady` | the tips over the camera; nothing is scanned yet |
+| `RoomScanRunning(capture, hint)` | the scan; "Get Scan" only with `capture.canFinish`, for `AutomaticCapture` from the first wall on |
+| `RoomScanProcessing` | "Processing scan" over the camera |
+| `RoomScanCompleted(model)` | "Scan preview": the 2D plan of `model` |
+| `RoomScanProcessingFailed` | the error, also for a scan without walls: Restart and Close |
+| `RoomScanInterrupted(trackingLost)` | "Scan interrupted": Restart and Close; `trackingLost` is only for the analytics |
+
+- Before opening: `scanMethods` of the profile is not empty, the camera permission is granted, the `ArSession` is closed.
+- `restart()` works from every state with a Restart or Retry button: a new scan from nothing. The tips come again only if `start()` was never used.
+- Hints stay for at least a second, no timer in Dart. At most one at a time.
+- The background during the scan is an interruption. On the tips, during the processing and in the preview nothing is lost; Dart holds the only copy of the model.
+- The native side keeps the screen on from `openRoomScan()` to `RoomScanCompleted` or `close()`: the app needs no package for it.
+- `RoomModel.decode(bytes)` / `encode()` read and write a file of the scan storage. Both, and the constructor, check the schema and the rules of `contracts/room-model/README.md`, so a model in memory can always be saved. `RoomModelException` while reading: show the error and keep the file, it may be of a newer version. Look at the file size (`RoomModel.maxBytes`) before reading.
+- A scan of a real room never goes into git, a log or a report.
+
+Without a phone use `FakeRoomScan` from `package:ar_bridge/testing.dart`; `sampleRoomModel` is an invented room for the preview.
+
+```dart
+final scan = FakeRoomScan()..emit(const RoomScanReady());
+await scan.start();                                            // RoomScanRunning
+scan.emitAutomatic(hasWall: true, hint: RoomScanHint.fastMotion);
+await scan.finish();                                           // RoomScanProcessing
+scan.emit(RoomScanCompleted(sampleRoomModel));
+```
+
+Task 5.4 adds the guided scan of `android/core/ar` (package `scan`) next to this: its states map to the same `RoomScanState`, the step with corners, lengths, height and openings becomes a `GuidedCapture` beside `AutomaticCapture`, its commands go into `RoomScan.guided`, like `ArSession.editor`.
+
+#### iOS: RoomPlan
+
+`RoomPlanScan.swift` feeds `RoomScanModel.swift` (the steps) and `ScannedRoom.swift` (`CapturedRoom` to `RoomModel`); the last two have no RoomPlan types. The 3D result of RoomPlan is switched off and its data goes through `RoomBuilder`, in the background once more after the return.
+
+| Rule | Number |
+| --- | --- |
+| No camera image at the start, while the app is active: `cameraUnavailable` | 10 s |
+| No camera image during the scan (a call or another app took it): interrupted | 3 s |
+| Tracking limited without a pause, as on Android, or `worldTrackingFailure` of RoomPlan: interrupted, `trackingLost` | 15 s |
+| Any other error of RoomPlan during the scan (too hot, too large): interrupted; after "Get Scan": processing error | |
+| No data from RoomPlan after "Get Scan": processing error | 10 s |
+| Hints: first a tracking that has to be found again, then the instruction of RoomPlan, then the reason of ARKit | 1 s at least |
+
+| `CapturedRoom` | `RoomModel` |
+| --- | --- |
+| Axes | as they are, without Y: both are right-handed with Y up |
+| Wall | the ends of its bottom edge; `height` is its height; no thickness |
+| Curved wall | straight between the ends of the arc. `center + radius * (cos, sin)` of the angles in the X and Z of the wall, as in the USDZ that RoomPlan exports |
+| Door, window, opening | on the wall of `parentIdentifier`, else on the nearest one; `offset` is kept within the wall |
+| `sillHeight` | bottom of the opening above the floor, not below 0; doors have none. Without a floor the lowest wall stands on it |
+| Object | the middle, the turn of its X axis, `dimensions` as width, height, depth; a category that the schema does not have is `other` |
+| `floorOutline` | the corners of the first floor; for a rectangle from its size; left out when broken |
+| Zero or broken size | the wall, opening or object is left out |
+
 ## Channels
 
 Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` and `ios/ar_bridge/Sources/ar_bridge/ArBridgePlugin.swift`; change them together.
@@ -158,8 +226,10 @@ Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` a
 | Method channel | `com.roomplannerar.ar_bridge/methods` | `getCapabilityProfile` -> map, examples in `test/fixtures/capability_profiles.json`; `installArServices` (Android) -> string, `test/fixtures/ar_services_install_results.json`; `checkModelFile` (path) -> string, `test/fixtures/model_file_checks.json` |
 | | | `openSession`, `closeSession`, `scan`, `skip`, `confirm`, `restart` -> null; `startViewSnapshot` -> bytes or null. `openSession` on a failed session is the retry |
 | | | `addModel` (`ArModel.toWire`), `cancelPlacement`, `done`, `deleteSelected` -> null; `confirmPlacement` -> bool. Android answers with the error `notSupported` |
+| | | `openScan` (bool: true starts without the tips), `startScan`, `finishScan`, `closeScan` -> null. Android answers `openScan` with the error `notSupported` |
 | Event channel | `com.roomplannerar.ar_bridge/session_events` | the whole state on every change, `test/fixtures/ar_session_states.json`; nothing is replayed on listen, `openSession` sends `starting` first |
 | | | `{"editor": ...}`: the whole state of the editor and at most one event, `test/fixtures/ar_editor_updates.json` |
+| | `com.roomplannerar.ar_bridge/scan_events` | the whole state of the room scan on every change, `test/fixtures/room_scan_states.json`; `completed` has the bytes of the model in `model` |
 | Platform view | `com.roomplannerar.ar_bridge/ar_view` | no creation params yet |
 
 Plain method/event channels are used instead of the Pigeon setup from the Flutter 3.50 plugin template: the surface is small and no generated code has to be kept in sync.
@@ -167,7 +237,7 @@ Plain method/event channels are used instead of the Pigeon setup from the Flutte
 ## Platforms
 
 - Android: Kotlin, `minSdk 29`, `compileSdk 37`, ARCore, SceneView and Compose; the code comes from `android/core/ar` (see below). A recreated activity starts the setup from 0 %, see `android/core/ar/README.md`.
-- iOS: Swift, iOS 17, Swift Package Manager (`ios/ar_bridge/Package.swift`) with a CocoaPods podspec as fallback; links ARKit. TODO: ARKit/RoomPlan session and `CapturedRoom` -> `RoomModel` conversion, adapted from `reference/ios-app`.
+- iOS: Swift, iOS 17, Swift Package Manager (`ios/ar_bridge/Package.swift`) with a CocoaPods podspec as fallback; links ARKit, RealityKit and RoomPlan.
 
 ### Android and core:ar
 
@@ -234,3 +304,4 @@ AR does not run in the Android emulator or the iOS simulator. To check on device
 - iOS editor: touches reach the models under the Flutter controls; long press, moving and rotating with real fingers; the reticle on a floor, a table, a wall and a ceiling, and how fast ARKit finds a wall and a ceiling; the size of a model against a tape measure; models hidden and back in place after limited tracking, the background and a call; whether a model still touches the floor after ARKit has refined the plane; frame rate with several models.
 - Android AR session: the camera and the grid are visible under the Flutter controls, buttons get the touches, the grid stays in place after the background, no crash after closing and opening again.
 - Android without the AR services, and with an old version: install, decline, interrupt the download, no network; the result of `installArServices()` and the return to the app.
+- iOS room scan, iPhone with LiDAR: the camera under the tips and no outlines before Start; outlines and the small model during the scan; "Get Scan" after the first wall; no texts of RoomPlan, and its hints (too close, too far) still come with the coaching off; the hints for a dark room, fast motion and a plain wall; the time of the processing; the plan is not mirrored and its walls, doors, windows and sills match a tape measure; a room with a curved wall; a scan stopped after one wall; the background during the scan, on the tips, during the processing and in the preview; a call answered on the full screen and a FaceTime call; Restart several times in a row (the camera comes back, the memory does not grow); the screen stays on for longer than its timeout and turns off again in the preview; another app with the camera; opening a new design right after a scan and the other way round.

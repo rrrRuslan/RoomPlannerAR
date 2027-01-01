@@ -9,7 +9,8 @@ import 'ar_bridge_channels.dart';
 /// Native AR camera view embedded as a platform view.
 ///
 /// Shows the camera, the scan grid and the models of the session opened with
-/// `ArBridge.openSession`; black without one. Everything else on the screen is
+/// `ArBridge.openSession`, or the scan opened with `ArBridge.openRoomScan`; black
+/// without one. Everything else on the screen is
 /// Flutter. On platforms other than Android and iOS it renders nothing.
 class ArView extends StatelessWidget {
   const ArView({super.key});
