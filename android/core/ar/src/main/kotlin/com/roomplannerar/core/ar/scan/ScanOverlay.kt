@@ -26,15 +26,14 @@ internal fun ScanOverlay(
 ) {
     val measurer = rememberTextMeasurer()
     Canvas(modifier) {
-        drawing.walls.forEach { line(it, WALL_WIDTH) }
-        drawing.openings.forEach { line(it, OPENING_WIDTH) }
-        drawing.nextWall?.let {
-            line(it, WALL_WIDTH, dashes = dashes())
-        }
+        lines(drawing.walls, WALL_WIDTH)
+        lines(drawing.openings, OPENING_WIDTH)
+        lines(listOfNotNull(drawing.nextWall), WALL_WIDTH, dashes())
         drawing.otherCorners.forEach { dot(it) }
         drawing.firstCorner?.let {
             dot(it)
-            ring(offset(it), FIRST_CORNER_RING)
+            // The snapped reticle has rings of its own there.
+            if (!drawing.isClosing) ring(offset(it), FIRST_CORNER_RING)
         }
         drawing.lengths.forEach { length(it, labels, measurer) }
         drawing.reticle?.let { reticle(it) }
@@ -50,21 +49,18 @@ private fun DrawScope.reticle(reticle: ScreenReticle) =
         }
 
         is ScreenReticle.OnSurface -> {
-            reticle.rings.flatten().forEach { line(it, RING_WIDTH) }
+            lines(reticle.rings.flatten(), RING_WIDTH)
             dot(reticle.center, RETICLE_DOT)
         }
     }
 
-/** White with a dark edge: visible on any room. */
-private fun DrawScope.line(
-    line: ScreenLine,
+/** White with a dark edge: visible on any room. All edges go first, so that they do not cut the joined lines. */
+private fun DrawScope.lines(
+    lines: List<ScreenLine>,
     width: Dp,
     dashes: PathEffect? = null,
-) {
-    val from = offset(line.from)
-    val to = offset(line.to)
-    drawLine(SCRIM, from, to, (width + EDGE * 2).toPx(), StrokeCap.Round, dashes)
-    drawLine(ON_IMAGE, from, to, width.toPx(), StrokeCap.Round, dashes)
+) = listOf(SCRIM to width + EDGE * 2, ON_IMAGE to width).forEach { (color, stroke) ->
+    lines.forEach { drawLine(color, offset(it.from), offset(it.to), stroke.toPx(), StrokeCap.Round, dashes) }
 }
 
 private fun DrawScope.dot(

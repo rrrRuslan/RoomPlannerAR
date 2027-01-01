@@ -22,8 +22,6 @@ internal class SteadyAim {
         val near = points.map { it.second }.filter { it.distanceTo(point) <= RoomScanSpec.AIM_STEADY_RADIUS }
         return FloorPoint(near.sumOf { it.x } / near.size, near.sumOf { it.z } / near.size)
     }
-
-    fun clear() = points.clear()
 }
 
 /** The nearest of [walls] at the centre of the screen. */

@@ -30,8 +30,4 @@ internal class FloorLevel {
         val largest = candidates.maxOfOrNull { it.area } ?: return
         height = candidates.filter { it.area >= largest * RoomScanSpec.FLOOR_AREA_SHARE }.minOf { it.height }
     }
-
-    fun clear() {
-        height = null
-    }
 }

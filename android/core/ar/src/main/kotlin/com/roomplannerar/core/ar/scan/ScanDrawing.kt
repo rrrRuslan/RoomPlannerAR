@@ -18,7 +18,10 @@ internal data class ScanDrawing(
     /** In the middle of the visible part of each wall. */
     val lengths: List<ScreenLength>,
     val reticle: ScreenReticle?,
-)
+) {
+    /** The reticle is at the first corner. */
+    val isClosing get() = (reticle as? ScreenReticle.OnSurface)?.rings.orEmpty().size > 1
+}
 
 internal data class ScreenLength(
     val at: ScreenPoint,
