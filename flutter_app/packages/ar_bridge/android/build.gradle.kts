@@ -29,10 +29,10 @@ plugins {
 apply(plugin = "org.jetbrains.kotlin.plugin.compose")
 
 // The AR code is compiled from the sources of the native app's module android/core/ar: one implementation, no
-// copy. Without di (Hilt) and model. Why not a module or an AAR dependency: README.md, "Android and core:ar".
+// copy. Without di (Hilt). Why not a module or an AAR dependency: README.md, "Android and core:ar".
 val coreAr = file("../../../../android/core/ar/src")
 val coreArSources =
-    listOf("capability", "modelfile", "placement", "session", "setup", "view")
+    listOf("capability", "model", "modelfile", "placement", "scan", "session", "setup", "view")
         .map { coreAr.resolve("main/kotlin/com/roomplannerar/core/ar/$it") }
 coreArSources.forEach { require(it.isDirectory) { "ar_bridge needs the sources of android/core/ar: $it" } }
 
@@ -51,7 +51,12 @@ android {
             java.srcDirs("src/main/kotlin", coreArSources)
         }
         getByName("test") {
-            java.srcDirs("src/test/kotlin", coreAr.resolve("testFixtures/kotlin"))
+            // The fakes, and the phone that plays a guided scan (ScanPhone).
+            java.srcDirs(
+                "src/test/kotlin",
+                coreAr.resolve("testFixtures/kotlin"),
+                coreAr.resolve("sharedTest/kotlin/com/roomplannerar/core/ar/scan"),
+            )
         }
     }
 

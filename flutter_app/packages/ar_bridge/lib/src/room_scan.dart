@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'ar_bridge_channels.dart';
+import 'guided_capture.dart';
+import 'guided_scan.dart';
 import 'room_scan_state.dart';
 
 /// One visit of the scan screen, opened by `ArBridge.openRoomScan`. Show an
@@ -12,8 +14,6 @@ import 'room_scan_state.dart';
 /// A command that does not fit the [state] does nothing, and none throws. In
 /// tests and without a phone use `FakeRoomScan`
 /// (`package:ar_bridge/testing.dart`).
-// TODO(KAN-29, task 5.4): the commands of the guided scan as `guided`, next to
-// this interface like `ArSession.editor`.
 abstract interface class RoomScan {
   /// The latest state; starts as [RoomScanStarting].
   RoomScanState get state;
@@ -21,10 +21,13 @@ abstract interface class RoomScan {
   /// Changes of [state], without the current value. Ends with [close].
   Stream<RoomScanState> get states;
 
+  /// The commands of the scan by corners; they do nothing in an automatic one.
+  GuidedScan get guided;
+
   /// "Start" on the tips.
   Future<void> start();
 
-  /// "Get Scan", while `RoomCapture.canFinish`. The result comes as a state.
+  /// "Get Scan" or "Finish", while `RoomCapture.canFinish`. The result comes as a state.
   Future<void> finish();
 
   /// Retry and Restart: after a failure, an interruption or from the preview,
@@ -39,7 +42,7 @@ abstract interface class RoomScan {
 /// [RoomScan] over the plugin channels. The native side has one scan, so
 /// opening another closes this one.
 class ChannelRoomScan implements RoomScan {
-  ChannelRoomScan(this._methods, EventChannel events) {
+  ChannelRoomScan(this._methods, EventChannel events, this._units) {
     unawaited(_current?.close());
     _current = this;
     // The native side handles "listen" before "openScan", so no state is lost.
@@ -57,10 +60,14 @@ class ChannelRoomScan implements RoomScan {
   static ChannelRoomScan? _current;
 
   final MethodChannel _methods;
+  final ScanUnits _units;
   final _states = StreamController<RoomScanState>.broadcast();
   late final StreamSubscription<Object?> _events;
   RoomScanState _state = const RoomScanStarting();
   bool _tipsDone = false;
+
+  @override
+  late final GuidedScan guided = ChannelGuidedScan(_send);
 
   @override
   RoomScanState get state => _state;
@@ -76,7 +83,10 @@ class ChannelRoomScan implements RoomScan {
 
   Future<void> _open() async {
     try {
-      await _methods.invokeMethod<void>(ArBridgeMethods.openScan, _tipsDone);
+      await _methods.invokeMethod<void>(ArBridgeMethods.openScan, {
+        'withTips': !_tipsDone,
+        'units': _units.name,
+      });
     } on MissingPluginException {
       _update(const RoomScanStartFailed(RoomScanStartError.notSupported));
     } on PlatformException catch (error) {
@@ -122,12 +132,13 @@ class ChannelRoomScan implements RoomScan {
     await Future.wait(done);
   }
 
-  Future<void> _send(String method) async {
-    if (_states.isClosed) return;
+  Future<Object?> _send(String method, [Object? arguments]) async {
+    if (_states.isClosed) return null;
     try {
-      await _methods.invokeMethod<void>(method);
+      return await _methods.invokeMethod<Object?>(method, arguments);
     } on Exception {
       // The state tells what is wrong; a command has nothing to add.
+      return null;
     }
   }
 }

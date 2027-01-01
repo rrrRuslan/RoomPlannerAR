@@ -13,6 +13,8 @@ export 'src/ar_session.dart' show ArSession;
 export 'src/ar_session_state.dart';
 export 'src/ar_view.dart';
 export 'src/device_capability_profile.dart';
+export 'src/guided_capture.dart';
+export 'src/guided_scan.dart' show GuidedScan, ScanLabels;
 export 'src/model_file_check.dart';
 export 'src/room_model.dart';
 export 'src/room_scan.dart' show RoomScan;
