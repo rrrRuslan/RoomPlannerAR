@@ -56,7 +56,8 @@ internal fun TipsScreen(
         ButtonPair(
             secondary = {
                 Box(it, Alignment.CenterStart) {
-                    Pill(stringResource(R.string.room_scan_cancel), { onAction(RoomScanAction.Back) }, Modifier.pillWidth())
+                    val cancel = stringResource(R.string.room_scan_cancel)
+                    Pill(cancel, { onAction(RoomScanAction.Back) }, Modifier.pillWidth())
                 }
             },
             primary = {
