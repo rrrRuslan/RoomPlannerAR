@@ -93,16 +93,11 @@ class RoomScanViewModel
             when (action) {
                 is OpeningAction -> onOpening(action)
                 is NameAction -> onName(action)
+                is RoomScanAction.Scanning -> onScanning(action)
                 RoomScanAction.Back -> back()
                 RoomScanAction.Discard -> if (forms.isDiscardAsked) leave(ScanExit.Discarded)
                 RoomScanAction.Retry -> scan.retry()
                 RoomScanAction.Restart -> restart()
-                RoomScanAction.Start -> scan.start()
-                RoomScanAction.Mark -> notify(scan.mark()?.notice())
-                RoomScanAction.Undo -> undo()
-                is RoomScanAction.NoticeShown -> if (forms.notice == action.notice) notify(null)
-                is RoomScanAction.ChangeHeight -> changeHeight(action.height)
-                RoomScanAction.Finish -> finish()
             }
             publish()
         }
@@ -202,6 +197,17 @@ class RoomScanViewModel
         }
 
         // The scan.
+
+        private fun onScanning(action: RoomScanAction.Scanning) {
+            when (action) {
+                RoomScanAction.Start -> scan.start()
+                RoomScanAction.Mark -> notify(scan.mark()?.notice())
+                RoomScanAction.Undo -> undo()
+                is RoomScanAction.NoticeShown -> if (forms.notice == action.notice) notify(null)
+                is RoomScanAction.ChangeHeight -> changeHeight(action.height)
+                RoomScanAction.Finish -> finish()
+            }
+        }
 
         private fun restart() {
             forms = Forms()

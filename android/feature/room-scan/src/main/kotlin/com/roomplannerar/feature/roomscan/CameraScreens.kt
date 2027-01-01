@@ -56,13 +56,13 @@ internal fun TipsScreen(
         ButtonPair(
             secondary = {
                 Box(it, Alignment.CenterStart) {
-                    Pill(stringResource(R.string.room_scan_cancel), { onAction(RoomScanAction.Back) }, pillWidth())
+                    Pill(stringResource(R.string.room_scan_cancel), { onAction(RoomScanAction.Back) }, Modifier.pillWidth())
                 }
             },
             primary = {
                 Box(it, Alignment.CenterEnd) {
                     val start = stringResource(R.string.room_scan_start)
-                    Pill(start, { onAction(RoomScanAction.Start) }, pillWidth(), isPrimary = true)
+                    Pill(start, { onAction(RoomScanAction.Start) }, Modifier.pillWidth(), isPrimary = true)
                 }
             },
             modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm),
@@ -71,7 +71,7 @@ internal fun TipsScreen(
 }
 
 @Composable
-private fun pillWidth() = if (isLargeLayout()) Modifier.fillMaxWidth() else Modifier
+private fun Modifier.pillWidth() = if (isLargeLayout()) fillMaxWidth() else this
 
 @Composable
 private fun TipsCard() {

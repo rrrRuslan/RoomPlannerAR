@@ -95,21 +95,24 @@ sealed interface RoomScanAction {
 
     data object Restart : RoomScanAction
 
-    data object Start : RoomScanAction
+    /** While the room is being scanned. */
+    sealed interface Scanning : RoomScanAction
 
-    data object Mark : RoomScanAction
+    data object Start : Scanning
 
-    data object Undo : RoomScanAction
+    data object Mark : Scanning
+
+    data object Undo : Scanning
 
     data class NoticeShown(
         val notice: ScanNotice,
-    ) : RoomScanAction
+    ) : Scanning
 
     data class ChangeHeight(
         val height: LengthInput,
-    ) : RoomScanAction
+    ) : Scanning
 
-    data object Finish : RoomScanAction
+    data object Finish : Scanning
 }
 
 sealed interface OpeningAction : RoomScanAction {
