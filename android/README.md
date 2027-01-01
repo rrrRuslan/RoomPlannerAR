@@ -20,6 +20,7 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 | `feature/launch` | запуск застосунку: splash, завантаження, помилка, офлайн, примусове й мʼяке оновлення, оверлей примусового оновлення в сеансі (поки він блокує, життєвий цикл вмісту під ним не вище `CREATED`); куди далі — через `PostLaunchRouter` |
 | `feature/consent` | запит згоди (`ConsentRoute`) і «Privacy» з меню гайду (`PrivacyRoute`) |
 | `feature/onboarding` | інтро, вступне відео, екран порад; вхід `OnboardingRoute` (відео передає `:app`) |
+| `feature/ar-session-setup` | AR-екран нового дизайну: підготовка сцени й редактор (панель, повідомлення, підказки) |
 | `feature/catalog` | каталог моделей: кімнати й категорії, сітка категорії, фільтр за тегами, режим заміни; вхід `CatalogRoute` |
 | `feature/guide` | гайд користувача: меню тем за розділами та відеоплеєр, вступне відео онбордингу; входи `GuideRoute` (екран «Privacy» передає `:app`), `IntroVideoRoute` |
 | `feature/gallery` | приклад екрана: Route + Screen + UiState + ViewModel |
@@ -42,8 +43,8 @@ Compose + Material 3, Hilt, Room, Retrofit (клієнт з OpenAPI), Coroutines
 ## Демо-дані галереї
 Debug-збірка показує демо-дизайни й скани з памʼяті (`core/data/src/debug`), частину з превʼю у `cacheDir/demo-previews`; release читає справжнє сховище. `assembleRelease` перевіряє за R8 mapping, що демо-даних у ньому немає (`verifyReleaseHasNoDemoData`).
 
-## Каталог у debug
-Поки редактора немає (зріз 7a), debug-збірка має другу іконку «Catalog debug»: додавання й заміна моделі, назва, версія та формат переданого файлу. У release її та `feature:catalog` немає.
+## Редактор і каталог
+Редактор (`feature:ar-session-setup`, пакет `editor`) відкриває `CatalogRoute` поверх себе, а не окремим екраном навігації: `ArSessionView` має лишатися в композиції, інакше ARCore почне нову сесію і моделі зникнуть. Іконки «Catalog debug» більше немає.
 
 ## Клієнт API
 `core:network` генерує клієнт (openapi-generator `kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) у `core/network/build/generated/`, коли існує `contracts/openapi.yaml`; інакше генерацію пропущено. Інший файл: `-PcontractSpec=<шлях>`. Згенерований код не редагується.

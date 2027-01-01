@@ -256,7 +256,7 @@ class ArEditorScreenTest {
     }
 
     @Test
-    fun arSessionSetup_limitedTrackingInTheEditor_dialogStaysOpen() {
+    fun arSessionSetup_limitedTrackingInTheEditor_dialogOpenWhenTrackingIsLost() {
         show(ArEditorUiState(discardDialog = true))
 
         tracking = ArTracking.INSUFFICIENT_LIGHT
