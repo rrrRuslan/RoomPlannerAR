@@ -78,6 +78,7 @@ class MainActivity : FlutterActivity() {
                         mapOf(
                             "region" to systemLocale().country,
                             "use24HourFormat" to DateFormat.is24HourFormat(systemLocaleContext()),
+                            "measurementSystem" to measurementSystem(),
                         ),
                     )
                 } else {
@@ -194,6 +195,16 @@ class MainActivity : FlutterActivity() {
         // An unknown region (en-001) is better than a crash on an empty list.
         return if (locales.isEmpty) Locale.ROOT else locales[0]
     }
+
+    // The measurement system of the regional preferences (Android 14+), which
+    // the system keeps in the locale. Null leaves it to the region.
+    private fun measurementSystem(): String? =
+        when (systemLocale().getUnicodeLocaleType("ms")) {
+            "ussystem" -> "us"
+            "metric" -> "metric"
+            "uksystem" -> "uk"
+            else -> null
+        }
 
     // Without a chosen 12/24h setting, is24HourFormat() decides by the locale
     // of its context, and the Activity has the per-app language.
