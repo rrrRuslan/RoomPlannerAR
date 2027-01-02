@@ -248,6 +248,7 @@
 | Save an opened design | design-persistence | KAN-35 | must | 11 | — | ❌ | ❌ | ❌ |
 | Unsaved changes of an opened design | design-persistence | KAN-35 | must | 11 | — | ❌ | ❌ | ❌ |
 | Saved design content | design-persistence | KAN-35 | must | 11 | — | ❌ | ❌ | ❌ |
+| Start place of a design | design-persistence | KAN-35 | must | 11 | — | ❌ | ❌ | ❌ |
 | Saving a design on a scan | design-persistence | KAN-35 | must | 13 | — | ❌ | ❌ | ❌ |
 | Design after its scan is deleted | design-persistence | KAN-35 | must | 13 | — | ❌ | ❌ | ❌ |
 | Design thumbnail | design-persistence | KAN-35 | must | 11 | — | ❌ | ❌ | ❌ |
