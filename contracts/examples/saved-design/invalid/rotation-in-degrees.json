@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "modelId": "55555555-5555-4555-8555-000000000001",
+      "modelVersion": 2,
+      "categoryId": "22222222-2222-4222-8222-000000000001",
+      "name": "Oslo chair",
+      "surface": "floor",
+      "size": {"width": 0.52, "height": 0.84, "depth": 0.55},
+      "position": {"x": 0.1, "y": 0, "z": -1.5},
+      "rotation": 90
+    }
+  ]
+}

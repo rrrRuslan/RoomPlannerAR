@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "modelId": "55555555-5555-4555-8555-000000000002",
+      "modelVersion": 1,
+      "categoryId": "22222222-2222-4222-8222-000000000006",
+      "name": "Oak table",
+      "surface": "floor",
+      "size": {"width": 1.6, "height": 0.75, "depth": 0.9},
+      "position": {"x": 0.4, "y": 0, "z": -2},
+      "rotation": 3
+    }
+  ],
+  "scan": {
+    "scanId": "f0000002-0000-4000-8000-000000000001",
+    "startPlace": {"x": 0.5, "z": 2.5, "rotation": -1.5707963}
+  }
+}

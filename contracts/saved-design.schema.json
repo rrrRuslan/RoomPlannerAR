@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SavedDesign",
+  "description": "Розставлені моделі одного збереженого дизайну, однаково для iOS і Android. Довжини — числа в метрах, кути — у радіанах, без округлення й тексту. Положення відносно місця відліку: точка підлоги під телефоном на стартовій позиції, Y угору, права система координат, камера дивилася вздовж -Z. Назва, дата, мініатюра і знімок стартового виду сюди не входять. Обчислення місця відліку, правила, яких схема не перевіряє, і читання версій — contracts/saved-design/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "models"],
+  "properties": {
+    "schemaVersion": {
+      "description": "Версія формату. Її читають першою; новішу за відому не відкривають.",
+      "const": 1
+    },
+    "models": {
+      "description": "Розставлені моделі, зокрема ті, що не показані через відсутній файл. Одна модель каталогу може стояти кілька разів. Верхня межа — захист під час читання, а не ліміт для користувача.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5000,
+      "items": { "$ref": "#/$defs/model" }
+    },
+    "scan": {
+      "description": "Привʼязка до скану. Немає, якщо дизайн без скану або скан видалено.",
+      "$ref": "#/$defs/scanLink"
+    },
+    "restore": {
+      "description": "Дані для автоматичного впізнання місця (ADR-006). Немає — місце підтверджує користувач. Застосунок, який не знає type чи version, блок не використовує.",
+      "$ref": "#/$defs/restoreData"
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "UUID малими літерами. Не шлях і не частина шляху до перевірки за цим шаблоном.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "horizontalCoordinate": {
+      "description": "Метри.",
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100
+    },
+    "rotation": {
+      "description": "Поворот навколо осі Y, радіани, від -π до π; додатний — проти годинникової стрілки, якщо дивитися згори.",
+      "type": "number",
+      "minimum": -3.1416,
+      "maximum": 3.1416
+    },
+    "size": {
+      "description": "Розмір, метри.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 21
+    },
+    "model": {
+      "description": "Одна розставлена модель. Полів каталогу досить, щоб показати її, навіть якщо в каталозі її вже немає.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modelId", "modelVersion", "categoryId", "name", "surface", "size", "position", "rotation"],
+      "properties": {
+        "modelId": {
+          "description": "id моделі каталогу.",
+          "$ref": "#/$defs/id"
+        },
+        "modelVersion": {
+          "description": "version моделі каталогу, файл якої розставлено.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "categoryId": {
+          "description": "categoryId моделі каталогу: потрібна для заміни.",
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "description": "Назва моделі на мить збереження.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "surface": {
+          "description": "Тип поверхні моделі, як placement.surface каталогу.",
+          "enum": ["floor", "wall", "ceiling"]
+        },
+        "size": {
+          "description": "Габарити файлу моделі за осями X, Y, Z: для сліду на плані, коли файлу немає.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height", "depth"],
+          "properties": {
+            "width": { "$ref": "#/$defs/size" },
+            "height": { "$ref": "#/$defs/size" },
+            "depth": { "$ref": "#/$defs/size" }
+          }
+        },
+        "position": {
+          "description": "Точка опори файлу моделі (ModelFiles в openapi.yaml) відносно місця відліку; y — висота над підлогою.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": { "$ref": "#/$defs/horizontalCoordinate" },
+            "y": {
+              "description": "Метри над підлогою; трохи нижче нуля — похибка площини чи сходинка вниз.",
+              "type": "number",
+              "minimum": -20,
+              "maximum": 20
+            },
+            "z": { "$ref": "#/$defs/horizontalCoordinate" }
+          }
+        },
+        "rotation": {
+          "description": "За 0 фронт моделі дивиться вздовж +Z, тобто на користувача, що стоїть на стартовій позиції.",
+          "$ref": "#/$defs/rotation"
+        }
+      }
+    },
+    "scanLink": {
+      "description": "Скан і місце відліку дизайну на його плані. Положення моделей на плані обчислюють, а не зберігають удруге. При видаленні скану прибирають увесь блок.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scanId", "startPlace"],
+      "properties": {
+        "scanId": {
+          "description": "Ідентифікатор скану в сховищі застосунку.",
+          "$ref": "#/$defs/id"
+        },
+        "startPlace": {
+          "description": "Місце відліку дизайну в координатах RoomModel цього скану; rotation повертає осі дизайну до осей плану.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "z", "rotation"],
+          "properties": {
+            "x": { "$ref": "#/$defs/horizontalCoordinate" },
+            "z": { "$ref": "#/$defs/horizontalCoordinate" },
+            "rotation": { "$ref": "#/$defs/rotation" }
+          }
+        }
+      }
+    },
+    "restoreData": {
+      "description": "Має власну версію, тож новий спосіб впізнання не змінює schemaVersion. У версії 1 жодного type не визначено, і блоку ніхто не пише.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "version"],
+      "properties": {
+        "type": {
+          "description": "Спосіб впізнання місця.",
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]{0,39}$"
+        },
+        "version": {
+          "description": "Версія даних цього способу.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "data": {
+          "description": "Дані способу; їх перевіряє лише той, хто знає type і version. Великі двійкові дані — окремим файлом поруч, не тут.",
+          "type": "object"
+        }
+      }
+    }
+  }
+}
