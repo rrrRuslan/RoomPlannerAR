@@ -5,11 +5,12 @@ import com.roomplannerar.core.ar.model.OpeningType
 import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.ar.setup.CameraPose
 import com.roomplannerar.core.ar.setup.Vector3
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import kotlin.math.sqrt
 
-/** A phone with a synthetic floor 1.4 m below the start of the AR session, as the AR view gives it to [scan]. */
+/**
+ * A phone with a synthetic floor 1.4 m below the start of the AR session, as the AR view gives it to [scan]. Also in the
+ * tests of `ar_bridge`; no JUnit here: the device tests have none.
+ */
 internal class ScanPhone(
     units: LengthUnits = LengthUnits.METRIC,
 ) {
@@ -50,13 +51,13 @@ internal class ScanPhone(
         return scan.mark()
     }
 
-    fun markAll(vararg corners: Pair<Double, Double>) = corners.forEach { (x, z) -> assertNull(mark(x, z)) }
+    fun markAll(vararg corners: Pair<Double, Double>) = corners.forEach { (x, z) -> expectMarked(x, z) }
 
     /** 4 x 3 m: the walls are z = 0, x = 4, z = 3 and x = 0. */
     fun closeRoom() =
         apply {
             markAll(0.0 to 0.0, 4.0 to 0.0, 4.0 to 3.0, 0.0 to 3.0, 0.1 to 0.05)
-            assertEquals(ScanStep.Outline, scanning.step)
+            check(scanning.step == ScanStep.Outline) { scanning }
         }
 
     /** On the wall z = 0, from [left] to [right]; stops at the sheet. */
@@ -68,9 +69,18 @@ internal class ScanPhone(
         top: Double,
     ): ScanOpening {
         scan.addOpening(type)
-        assertNull(mark(left, 0.0, bottom))
-        assertNull(mark(right, 0.0, top))
+        expectMarked(left, 0.0, bottom)
+        expectMarked(right, 0.0, top)
         return (scanning.step as ScanStep.EditingOpening).opening
+    }
+
+    private fun expectMarked(
+        x: Double,
+        z: Double,
+        height: Double = 0.0,
+    ) {
+        val problem = mark(x, z, height)
+        check(problem == null) { "$x, $z: $problem" }
     }
 
     fun save(opening: ScanOpening) =
