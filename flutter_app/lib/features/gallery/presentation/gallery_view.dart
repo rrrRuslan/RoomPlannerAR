@@ -25,7 +25,6 @@ class GalleryView extends StatefulWidget {
     this.scrollController,
     this.onOpen,
     this.onGuide,
-    this.onDebugCatalog,
     this.onTopExtent,
     this.grid = false,
     this.onToggleView,
@@ -59,9 +58,6 @@ class GalleryView extends StatefulWidget {
   final DeviceFormats formats;
 
   final VoidCallback? onGuide;
-
-  /// Debug builds only; without it there is no button.
-  final VoidCallback? onDebugCatalog;
 
   /// Told how tall the top part is now, below the safe area.
   final ValueChanged<double>? onTopExtent;
@@ -302,13 +298,6 @@ class _GalleryViewState extends State<GalleryView> {
                       if (selecting)
                         _done(context)
                       else ...[
-                        if (widget.onDebugCatalog != null)
-                          IconButton(
-                            onPressed: widget.onDebugCatalog,
-                            tooltip: l10n.catalogDebugTitle,
-                            icon: const Icon(Icons.bug_report, size: 24),
-                            color: context.extraColors.textAction,
-                          ),
                         IconButton(
                           onPressed: widget.onGuide,
                           tooltip: l10n.galleryGuide,

@@ -59,12 +59,11 @@ private const val MILESTONE = 25
 const val LARGE_FONT = 1.3f
 
 /**
- * "Cancel" (or the temporary "Close"), the middle button and "Skip". The sides have the same width, so the middle
+ * "Cancel", the middle button and "Skip". The sides have the same width, so the middle
  * stays in the middle; the screen reader goes left, middle, right at any font size.
  */
 @Composable
 fun ArControls(
-    leftAction: ArSessionAction,
     center: ArCenter?,
     skip: Boolean?,
     onAction: (ArSessionAction) -> Unit,
@@ -72,8 +71,8 @@ fun ArControls(
 ) {
     val large = LocalDensity.current.fontScale > LARGE_FONT
     val left: @Composable (Modifier) -> Unit = { place ->
-        val label = if (leftAction == ArSessionAction.Close) R.string.ar_session_close else R.string.ar_session_cancel
-        Pill(stringResource(label), enabled = true, place.order(1f)) { onAction(leftAction) }
+        val cancel = { onAction(ArSessionAction.Cancel) }
+        Pill(stringResource(R.string.ar_session_cancel), enabled = true, place.order(1f), cancel)
     }
     val right: @Composable (Modifier) -> Unit = { place ->
         if (skip == null) {

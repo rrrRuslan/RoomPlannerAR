@@ -36,6 +36,28 @@ final class PlacementTests: XCTestCase {
     }
   }
 
+  /// ARKit gives every horizontal plane an axis up until it has classified it.
+  func test_arPlacement_placementSurfaceByModelType_unclassifiedHorizontalPlane() throws {
+    func plane(at height: Double, isFacingKnown: Bool) -> DetectedPlane {
+      DetectedPlane(
+        normal: [0, 1, 0], extent: [2, 2],
+        boundary: [[-1, height, -1], [1, height, -1], [1, height, 1], [-1, height, 1]],
+        isFacingKnown: isFacingKnown)
+    }
+    let up = Ray(origin: [0, 1.5, 0], direction: [0, 1, 0])
+    let down = Ray(origin: [0, 1.5, 0], direction: [0, -1, 0])
+
+    let ceiling = try XCTUnwrap(plane(at: 2.6, isFacingKnown: false).hit(up))
+    XCTAssertEqual(ceiling.surface, .ceiling)
+    XCTAssertEqual(ceiling.normal, [0, -1, 0])
+    XCTAssertEqual(ceiling.position.y, 2.6, accuracy: 1e-9)
+    XCTAssertTrue(ceiling.isLargeEnough)
+    XCTAssertEqual(plane(at: 0, isFacingKnown: false).hit(down)?.surface, .floor)
+
+    // A classified table or floor is not seen from below.
+    XCTAssertNil(plane(at: 2.6, isFacingKnown: true).hit(up))
+  }
+
   private func play(_ step: [String: Any], _ name: String) throws {
     switch step["do"] as? String {
     case "look":

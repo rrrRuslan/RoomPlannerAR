@@ -1,0 +1,7 @@
+{
+  "scanMark": [
+    "floorNotFound", "notOnFloor", "trackingLimited", "tooFewCorners",
+    "wallsCross", "wallTooShort", "notOnWall", "openingTooSmall"
+  ],
+  "scanSaveOpening": ["wrongSize", "doesNotFitWall", "tallerThanWalls", "overlaps"]
+}

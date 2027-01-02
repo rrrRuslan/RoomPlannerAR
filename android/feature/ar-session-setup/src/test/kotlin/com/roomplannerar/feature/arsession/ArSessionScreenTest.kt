@@ -187,14 +187,13 @@ class ArSessionScreenTest {
     fun arSessionSetup_readyForPlacementState_messageForThreeSeconds() {
         show(running(SceneSetupState.ReadyForPlacement))
         text("Your scene is ready").assertIsDisplayed()
-        text("Cancel").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add item").assertIsDisplayed()
         snapshot("screen_ready")
 
         settle(READY_MILLIS)
 
         text("Your scene is ready").assertDoesNotExist()
-        press("Close")
-        assertEquals(listOf(ArSessionAction.Close), actions)
+        text("Close").assertDoesNotExist()
     }
 
     @Test
@@ -238,10 +237,7 @@ class ArSessionScreenTest {
         change(running(SceneSetupState.ReadyForPlacement))
         back()
 
-        assertEquals(
-            listOf(ArSessionAction.Cancel, ArSessionAction.Cancel, ArSessionAction.Close, ArSessionAction.Close),
-            actions,
-        )
+        assertEquals(listOf(ArSessionAction.Cancel, ArSessionAction.Cancel, ArSessionAction.Close), actions)
     }
 
     private fun back() {

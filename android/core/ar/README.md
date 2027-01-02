@@ -132,7 +132,7 @@ session.emit(SceneSetupState.Scanning(progressPercent = 25), ArTracking.INSUFFIC
 val placement = session.placement
 placement.add(ArModel(id = modelId, file = glb, surface = PlacementSurface.FLOOR))
 placement.state    // StateFlow<ArPlacementState>: mode + items
-placement.events   // SharedFlow<ArPlacementEvent>: Placed, Cancelled, Deleted, LoadFailed
+placement.events   // SharedFlow<ArPlacementEvent>: Placed, Moved, Rotated, Cancelled, Deleted, LoadFailed
 ```
 
 | `ArPlacementMode` | Панель і команди |
@@ -144,6 +144,8 @@ placement.events   // SharedFlow<ArPlacementEvent>: Placed, Cancelled, Deleted, 
 
 - `events` не повторюються для нових підписників: збирай їх у ViewModel від її створення, а не на екрані.
 - Тримай `ArSessionView` у композиції і під каталогом. Якщо його прибрати, ARCore почне нову сесію, і всі моделі зникнуть.
+- `Moved` і `Rotated` — один раз, коли палець відпущено, і лише якщо модель справді зрушила чи повернулася.
+- Правила й числа однакові з iOS: `flutter_app/packages/ar_bridge/README.md`, «Placement rules». Спільні сценарії програє `PlacementScenariosTest` плагіна, тож після зміни `placement` запусти і його тести.
 - Положення в `items` оновлюється після вставки й наприкінці жесту, тож «незбережені зміни» — це інший список `items`. Уточнення якорів ARCore сюди не потрапляють.
 - `ItemPose` — метри й кут навколо вертикалі в координатах поточної ARCore-сесії. Моделі показуються 1:1; початок координат файлу — точка кріплення (`contracts/openapi.yaml`).
 - Після збою сесії `items` лишаються до `retry()`, щоб екран міг попередити про втрату.
@@ -192,6 +194,7 @@ RoomScanView(scan, ScanLabels(format, textStyle, background), Modifier.fillMaxSi
 - Лінії малює Compose поверх камери за проєкцією ARCore, не SceneView: однакова товщина на будь-якій відстані, знімки в `src/test/snapshots/`.
 - Кути тримають якорі ARCore: поки контур відкритий і отворів немає, вони йдуть за уточненнями карти. Після замикання розміри не змінюються.
 - На телефоні сканування ще не перевірено.
+- Той самий код працює у Flutter через `ar_bridge`. `src/test/resources/guided_scan.json` — вигадана кімната, яку грають тести обох: ті самі точки дають той самий JSON.
 
 Для тестів екрана — `FakeRoomScan`: команди рухають кроки без перевірок, решту задають `emit`, `markProblem`, `openingProblem`, `removedOpenings` і `result`.
 

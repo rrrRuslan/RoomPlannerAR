@@ -1,0 +1,53 @@
+{
+  "lookingForTheFloor": {
+    "scan": "running", "capture": "guided", "hint": "recoveringTracking",
+    "step": {"name": "corners", "reticle": "noFloor"},
+    "cornerCount": 0, "wallLengths": [], "wallHeight": {"meters": 2.5}, "openings": []
+  },
+  "twoCorners": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "corners", "reticle": "ready"},
+    "cornerCount": 2, "wallLengths": [4.0], "wallHeight": {"meters": 2.5}, "openings": []
+  },
+  "aboveTheFloor": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "corners", "reticle": "offFloor"},
+    "cornerCount": 2, "wallLengths": [4.0], "wallHeight": {"meters": 2.5}, "openings": []
+  },
+  "atTheFirstCorner": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "corners", "reticle": "closesOutline"},
+    "cornerCount": 3, "wallLengths": [4.0, 3.0], "wallHeight": {"meters": 2.5}, "openings": []
+  },
+  "outline": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "outline"},
+    "cornerCount": 3, "wallLengths": [4.0, 3.0, 5.0], "wallHeight": {"meters": 2.5},
+    "openings": [
+      {"id": "door", "wallIndex": 0, "type": "door", "offset": 1.5, "width": 0.9, "height": 2.1, "sillHeight": 0.0}
+    ]
+  },
+  "emptyHeight": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "outline"},
+    "cornerCount": 3, "wallLengths": [4.0, 3.0, 5.0], "wallHeight": {"meters": null, "problem": "outOfRange"}, "openings": []
+  },
+  "heightUnderADoor": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "outline"},
+    "cornerCount": 3, "wallLengths": [4.0, 3.0, 5.0], "wallHeight": {"meters": 2.0, "problem": "lowerThanOpening"}, "openings": []
+  },
+  "markingAPassage": {
+    "scan": "running", "capture": "guided",
+    "step": {"name": "markingOpening", "type": "opening", "isFirstCornerMarked": true, "isOnWall": false},
+    "cornerCount": 3, "wallLengths": [4.0, 3.0, 5.0], "wallHeight": {"meters": 2.5}, "openings": []
+  },
+  "sheetOfAWindow": {
+    "scan": "running", "capture": "guided",
+    "step": {
+      "name": "editingOpening", "isNew": true,
+      "opening": {"id": "window", "wallIndex": 2, "type": "window", "offset": 2.0, "width": 1.2, "height": 1.4, "sillHeight": 0.9}
+    },
+    "cornerCount": 3, "wallLengths": [4.0, 3.0, 5.0], "wallHeight": {"meters": 2.5}, "openings": []
+  }
+}

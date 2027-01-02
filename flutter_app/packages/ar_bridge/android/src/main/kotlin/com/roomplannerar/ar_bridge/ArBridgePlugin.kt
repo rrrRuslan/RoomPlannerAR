@@ -4,6 +4,7 @@ import android.app.Activity
 import com.roomplannerar.core.ar.capability.ArCoreCapabilityChecker
 import com.roomplannerar.core.ar.capability.ArCoreServicesInstaller
 import com.roomplannerar.core.ar.modelfile.GlbFileChecker
+import com.roomplannerar.core.ar.scan.RoomScanModel
 import com.roomplannerar.core.ar.session.ArSessionModel
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -31,6 +32,9 @@ class ArBridgePlugin :
     private var arServices: ArServicesHandler? = null
     private var modelFiles: ModelFileHandler? = null
     private var arSession: ArSessionHandler? = null
+    private var arEditor: ArEditorHandler? = null
+    private var scanEventChannel: EventChannel? = null
+    private val roomScan = RoomScanHandler({ RoomScanModel(it) }, CoroutineScope(Dispatchers.Main.immediate))
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -40,6 +44,8 @@ class ArBridgePlugin :
         val session =
             ArSessionHandler(::ArSessionModel, CoroutineScope(Dispatchers.Main.immediate)) { eventSink?.success(it) }
         arSession = session
+        arEditor =
+            ArEditorHandler(session.session, CoroutineScope(Dispatchers.Main.immediate)) { eventSink?.success(it) }
         methodChannel =
             MethodChannel(binding.binaryMessenger, METHOD_CHANNEL).also {
                 it.setMethodCallHandler(this)
@@ -48,22 +54,31 @@ class ArBridgePlugin :
             EventChannel(binding.binaryMessenger, EVENT_CHANNEL).also {
                 it.setStreamHandler(this)
             }
-        binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory(session) { activity })
+        scanEventChannel =
+            EventChannel(binding.binaryMessenger, SCAN_EVENT_CHANNEL).also {
+                it.setStreamHandler(roomScan)
+            }
+        binding.platformViewRegistry.registerViewFactory(AR_VIEW_TYPE, ArViewFactory(session, roomScan) { activity })
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel?.setMethodCallHandler(null)
         eventChannel?.setStreamHandler(null)
+        scanEventChannel?.setStreamHandler(null)
         capabilityProfile?.cancel()
         arServices?.cancel()
         modelFiles?.cancel()
+        arEditor?.cancel()
         arSession?.close()
+        roomScan.close()
         capabilityProfile = null
         arServices = null
         modelFiles = null
         arSession = null
+        arEditor = null
         methodChannel = null
         eventChannel = null
+        scanEventChannel = null
         eventSink = null
     }
 
@@ -84,10 +99,14 @@ class ArBridgePlugin :
         call: MethodCall,
         result: MethodChannel.Result,
     ) {
+        if (roomScan.handle(call.method, call.arguments, result)) return
         when (call.method) {
             "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             "installArServices" -> arServices?.handle(activity, result) ?: result.notImplemented()
             "checkModelFile" -> modelFiles?.handle(call.arguments, result) ?: result.notImplemented()
+            in ArEditorHandler.METHODS ->
+                arEditor?.handle(call.method, call.arguments, result)
+                    ?: result.notImplemented()
             else -> arSession?.handle(call.method, result) ?: result.notImplemented()
         }
     }
@@ -106,6 +125,7 @@ class ArBridgePlugin :
     companion object {
         const val METHOD_CHANNEL = "com.roomplannerar.ar_bridge/methods"
         const val EVENT_CHANNEL = "com.roomplannerar.ar_bridge/session_events"
+        const val SCAN_EVENT_CHANNEL = "com.roomplannerar.ar_bridge/scan_events"
         const val AR_VIEW_TYPE = "com.roomplannerar.ar_bridge/ar_view"
     }
 }

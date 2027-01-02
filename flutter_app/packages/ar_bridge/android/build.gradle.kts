@@ -51,7 +51,12 @@ android {
             java.srcDirs("src/main/kotlin", coreArSources)
         }
         getByName("test") {
-            java.srcDirs("src/test/kotlin", coreAr.resolve("testFixtures/kotlin"))
+            // The fakes, and the phone that plays a guided scan (ScanPhone).
+            java.srcDirs(
+                "src/test/kotlin",
+                coreAr.resolve("testFixtures/kotlin"),
+                coreAr.resolve("sharedTest/kotlin/com/roomplannerar/core/ar/scan"),
+            )
         }
     }
 

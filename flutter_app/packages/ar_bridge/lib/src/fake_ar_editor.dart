@@ -12,7 +12,7 @@ class FakeArEditor implements ArEditor {
   /// Names of the called commands, in order.
   final List<String> commands = [];
 
-  /// The models of all [addModel] calls, in order.
+  /// The models of all [addModel] calls, in order, also of the ignored ones.
   final List<ArModel> addedModels = [];
 
   /// Every following [addModel] ends with it instead of a pending model.
@@ -24,6 +24,7 @@ class FakeArEditor implements ArEditor {
   final _states = StreamController<ArEditorState>.broadcast();
   final _events = StreamController<ArEditorEvent>.broadcast();
   ArEditorState _state;
+  ArModel? _model;
   int _lastItem = 0;
 
   @override
@@ -82,8 +83,8 @@ class FakeArEditor implements ArEditor {
   }
 
   void finishLoading() {
-    if (_state.mode is! EditorLoading) return;
-    final model = addedModels.last;
+    final model = _model;
+    if (_state.mode is! EditorLoading || model == null) return;
     final error = loadError;
     if (error == null) {
       return _mode(
@@ -118,6 +119,7 @@ class FakeArEditor implements ArEditor {
     commands.add('addModel');
     addedModels.add(model);
     if (_state.mode is! EditorIdle) return;
+    _model = model;
     _mode(EditorLoading(modelId: model.modelId));
     if (!holdLoading) finishLoading();
   }
@@ -126,11 +128,10 @@ class FakeArEditor implements ArEditor {
   Future<bool> confirmPlacement() async {
     commands.add('confirmPlacement');
     if (_state.mode case EditorPending(canConfirm: true)) {
-      final model = addedModels.lastOrNull;
       final placed = PlacedModel(
         itemId: 'item-${++_lastItem}',
         modelId: (_state.mode as EditorPending).modelId,
-        version: model?.version ?? 1,
+        version: _model?.version ?? 1,
       );
       emit(
         ArEditorState(placed: [..._state.placed, placed]),

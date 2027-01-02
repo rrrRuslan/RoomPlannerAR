@@ -375,6 +375,10 @@ class ArPlacementModelTest {
         // The item is anchored again only now.
         assertEquals(1, chair.placeVersion)
         assertNull(placement.held)
+        val moved =
+            placement.state.value.items
+                .single()
+        assertEquals(ArPlacementEvent.Moved(moved), events.last())
     }
 
     @Test
@@ -470,6 +474,25 @@ class ArPlacementModelTest {
         assertEquals(270.0, pose.yawDegrees, 1e-6)
         assertClose(Vector3(0.0, 0.0, -2.0), pose.position)
         assertEquals(1, sofa.placeVersion)
+        assertEquals(ArPlacementEvent.Rotated(sofa.toItem()), events.last())
+    }
+
+    @Test
+    fun arPlacement_moveAPlacedModel_gestureWithoutAChangeIsNotAMove() {
+        val chair = place(CHAIR)
+        val before = placement.state.value
+        val from = viewPoint(CHAIR_MIDDLE)
+
+        placement.onMoveStart(from, from)
+        placement.onMoveEnd()
+        placement.onTurnStart(listOf(from))
+        placement.onTurn(clockwiseDegrees = 0.0)
+        placement.onTurnEnd()
+
+        assertEquals(listOf(ArPlacementEvent.Placed(chair.toItem())), events)
+        assertEquals(before, placement.state.value)
+        assertEquals(0, chair.placeVersion)
+        assertNull(placement.held)
     }
 
     @Test

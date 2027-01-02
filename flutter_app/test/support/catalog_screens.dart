@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_planner_ar/core/platform/connectivity.dart';
@@ -119,6 +120,7 @@ class CatalogScreens {
     this.room,
     this.home,
     this.textScaler,
+    this.overrides = const [],
   }) : initial = state ?? CatalogState.content(testCatalog()),
        source = FakeConnectivitySource(online: online),
        isOnline = online,
@@ -141,6 +143,9 @@ class CatalogScreens {
 
   /// Instead of the linear one of the platform, as on Android 14.
   final TextScaler? textScaler;
+
+  /// On top of the fakes of the catalog.
+  final List<Override> overrides;
 
   late ProviderContainer container;
   final results = <ReadyModel?>[];
@@ -168,6 +173,7 @@ class CatalogScreens {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...overrides,
           connectivitySourceProvider.overrideWithValue(source),
           appPlatformProvider.overrideWithValue(
             platform == TargetPlatform.iOS

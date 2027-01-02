@@ -13,13 +13,19 @@ import com.roomplannerar.core.ar.session.ArTracking
 import com.roomplannerar.core.ar.session.FakeArSession
 import com.roomplannerar.core.ar.setup.SceneSetupState
 import com.roomplannerar.core.data.launch.BusyRegistry
+import com.roomplannerar.core.testing.MainDispatcherRule
+import com.roomplannerar.feature.arsession.editor.tipsStore
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class ArSessionViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
     private val session = FakeArSession()
     private var opened = 0
     private val busy = BusyRegistry()
@@ -33,7 +39,8 @@ class ArSessionViewModelTest {
                 opened++
                 session
             }
-        val factory = viewModelFactory { initializer { ArSessionViewModel(sessions, busy, savedState) } }
+        val create = { ArSessionViewModel(sessions, busy, savedState, tipsStore()) {} }
+        val factory = viewModelFactory { initializer { create() } }
         return ViewModelProvider.create(store, factory)[ArSessionViewModel::class]
     }
 

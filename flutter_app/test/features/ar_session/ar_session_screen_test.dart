@@ -117,8 +117,8 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(session().commands, ['confirm']);
-    expect(find.text('Cancel'), findsNothing);
-    await tester.tap(find.text('Close'));
+    expect(find.bySemanticsLabel('Add item'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('main'), findsOneWidget);
     expect(session().commands, ['confirm', 'close']);
@@ -256,7 +256,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await settle(tester);
     expect(find.text('Your scene is ready'), findsNothing);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add item'), findsOneWidget);
   });
 
   testWidgets('arSessionSetup_arSessionHintsAreAccessible_focusOrder', (
