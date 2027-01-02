@@ -1,8 +1,8 @@
 # ar_bridge
 
-Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and, later, `RoomModel` values (`contracts/room-model.schema.json`, not in the repository yet). Owner: `ar-dev`.
+Flutter plugin that embeds the native AR of RoomPlannerAR (docs/PROJECT.md, section 11.1). AR is not implemented in Dart: Dart gets the device capability profile, session events and, later, `RoomModel` values (`contracts/room-model.schema.json`). Owner: `ar-dev`.
 
-Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the AR session of a new design with its view is ready on iOS (KAN-86) and Android (KAN-85). The main path (from the start position to "Your scene is ready") was passed by hand on an iPhone 16 Pro and a Pixel 6 with a trial build; background, calls, a phone without depth support and screen readers are not checked yet. Placing models is ready on iOS (KAN-108) and waits for a check on an iPhone; on Android it comes with task 6.4 of `add-ar-placement`. The rest of AR comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
+Status: the device capability profile works on both platforms (KAN-63), Android installs the AR services (KAN-85); the AR session of a new design with its view is ready on iOS (KAN-86) and Android (KAN-85). The main path (from the start position to "Your scene is ready") was passed by hand on an iPhone 16 Pro and a Pixel 6 with a trial build; background, calls, a phone without depth support and screen readers are not checked yet. Placing models is ready on iOS (KAN-108) and Android (KAN-107) and waits for a check on phones. The rest of AR comes with the AR changes (`add-ar-spike` / ADR-006, `add-ar-session-setup`, `add-room-scan`, `add-ar-placement`).
 
 ## Dart API
 
@@ -131,13 +131,14 @@ editor.longPress(editor.state.placed.single.itemId);
 
 #### Placement rules
 
-The behaviour is the `ar-placement` spec. Android (`android/core/ar`, package `placement`) and iOS (`ArEditorModel.swift`, `PlacementGeometry.swift`) follow the same rules and numbers; what the spec leaves open is chosen here. `test/fixtures/placement_scenarios.json` has planes, gestures and the expected positions; the Swift tests play it, and Android should play it with task 6.4.
+The behaviour is the `ar-placement` spec. Android (`android/core/ar`, package `placement`) and iOS (`ArEditorModel.swift`, `PlacementGeometry.swift`) follow the same rules and numbers; what the spec leaves open is chosen here. `test/fixtures/placement_scenarios.json` has planes, gestures and the expected positions; the Swift tests and `PlacementScenariosTest.kt` play it.
 
 | Rule | Number |
 | --- | --- |
 | The reticle and a dragged model take the nearest found surface of any type on the ray through the screen, inside of its found outline: a wall hides the floor behind it | |
 | Floors count only from above, ceilings from below, walls from both sides | |
-| Type by the normal (iOS): up or down from 0.9, a wall up to 0.1 of its vertical part; any other plane fits nothing | 0.9 / 0.1 |
+| Type by the normal (iOS; ARCore tells the type itself): up or down from 0.9, a wall up to 0.1 of its vertical part; any other plane fits nothing | 0.9 / 0.1 |
+| A horizontal plane that ARKit has not classified yet (iOS): a floor seen from above, a ceiling seen from below | |
 | Smallest surface for the reticle, both sides of the found part. Moving does not ask for the size | 0.40 m |
 | Time on one surface before the confirmation. Parts of a surface with nearly the same normal (cosine) and level are one, any other surface starts the time again | 0.8 s; 0.95; 0.05 m |
 | Reticle and model without a surface: on the ray through the centre, in front of the camera | 1.5 m |
@@ -145,9 +146,11 @@ The behaviour is the `ar-placement` spec. Android (`android/core/ar`, package `p
 | Touching a model: the nearest bounding box of the file, turned with the model; for a rotation one finger on it is enough | |
 | Moving: the origin of the model keeps its distance to the finger on the screen, also when the phone moves; the turn stays, on a wall it follows the wall | |
 | Rotating: with the fingers as the user sees them, so clockwise is minus the angle around Y on a floor and plus on a ceiling | |
-| Long press (iOS, the system default) | 0.5 s |
+| Rotating starts past the system touch slop, so a pinch does not turn the model | |
+| A second finger during a move (Android): the move ends and the rotation starts | |
+| Long press, the system default | iOS 0.5 s, Android the setting of the phone |
 
-Only looks, on iOS: opacity of the pending model 0.5, highlight of the selected one 0.3 plus a frame around it; the reticle is the frame of the model's own size with 5 cm around it: closed and green when the surface fits, only corners with a cross and red when not.
+Only looks. Android: opacity 0.5, a yellow glow of the selected model; the reticle is a ring of 0.3 m with a dot when the surface fits, a broken ring with a cross when not. iOS: opacity of the pending model 0.5, highlight of the selected one 0.3 plus a frame around it; the reticle is the frame of the model's own size with 5 cm around it: closed and green when the surface fits, only corners with a cross and red when not.
 
 ## Channels
 
@@ -157,7 +160,7 @@ Declared in `lib/src/ar_bridge_channels.dart`, `android/.../ArBridgePlugin.kt` a
 | --- | --- | --- |
 | Method channel | `com.roomplannerar.ar_bridge/methods` | `getCapabilityProfile` -> map, examples in `test/fixtures/capability_profiles.json`; `installArServices` (Android) -> string, `test/fixtures/ar_services_install_results.json`; `checkModelFile` (path) -> string, `test/fixtures/model_file_checks.json` |
 | | | `openSession`, `closeSession`, `scan`, `skip`, `confirm`, `restart` -> null; `startViewSnapshot` -> bytes or null. `openSession` on a failed session is the retry |
-| | | `addModel` (`ArModel.toWire`), `cancelPlacement`, `done`, `deleteSelected` -> null; `confirmPlacement` -> bool. Android answers with the error `notSupported` |
+| | | `addModel` (`ArModel.toWire`), `cancelPlacement`, `done`, `deleteSelected` -> null; `confirmPlacement` -> bool; a wrong `addModel` is the error `unknown` |
 | Event channel | `com.roomplannerar.ar_bridge/session_events` | the whole state on every change, `test/fixtures/ar_session_states.json`; nothing is replayed on listen, `openSession` sends `starting` first |
 | | | `{"editor": ...}`: the whole state of the editor and at most one event, `test/fixtures/ar_editor_updates.json` |
 | Platform view | `com.roomplannerar.ar_bridge/ar_view` | no creation params yet |
@@ -232,5 +235,6 @@ AR does not run in the Android emulator or the iOS simulator. To check on device
 - iOS simulator: `unsupported` (expected).
 - `checkModelFile` on both phones: catalog files are `ready`; on iOS also when the app goes to the background during the check.
 - iOS editor: touches reach the models under the Flutter controls; long press, moving and rotating with real fingers; the reticle on a floor, a table, a wall and a ceiling, and how fast ARKit finds a wall and a ceiling; the size of a model against a tape measure; models hidden and back in place after limited tracking, the background and a call; whether a model still touches the floor after ARKit has refined the plane; frame rate with several models.
+- Android editor: the same list as for iOS, with ARCore; touches on a model under Hybrid Composition, two fingers included, and the controls over it.
 - Android AR session: the camera and the grid are visible under the Flutter controls, buttons get the touches, the grid stays in place after the background, no crash after closing and opening again.
 - Android without the AR services, and with an old version: install, decline, interrupt the download, no network; the result of `installArServices()` and the return to the app.

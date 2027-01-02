@@ -1,6 +1,7 @@
 package com.roomplannerar.core.ar.modelfile
 
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.nio.ByteBuffer
@@ -39,7 +40,10 @@ internal class PlaceableGlb private constructor(
                 .putInt(JSON_CHUNK)
                 .put(json)
         start.flip()
-        FileChannel.open(file.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+        // A copy of the same name may be left when the system has ended the app during the loading.
+        val options =
+            arrayOf(StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)
+        FileChannel.open(file.toPath(), *options).use { channel ->
             listOf(start, binaryChunk.duplicate()).forEach { part ->
                 while (part.hasRemaining()) channel.write(part)
             }
@@ -63,34 +67,52 @@ internal class PlaceableGlb private constructor(
             val text = ByteArray(glb.getInt(HEADER))
             glb.position(HEADER + CHUNK_HEADER)
             glb.get(text)
-            val json = JSONObject(text.decodeToString())
-            val materials = json.getJSONArray("materials")
-            val colors =
-                (0 until materials.length()).map { index ->
-                    val material = materials.getJSONObject(index).put("name", "$index").put("alphaMode", "BLEND")
-                    MaterialColors(
-                        base =
-                            material
-                                .optJSONObject("pbrMetallicRoughness")
-                                ?.optJSONArray("baseColorFactor")
-                                .toFloats() ?: WHITE,
-                        emissive = material.optJSONArray("emissiveFactor").toFloats() ?: BLACK,
-                    )
-                }
-            // The engine compares "image/png" with the text as it is written.
-            val changed = json.toString().replace("\\/", "/").encodeToByteArray()
-            val padded = changed + ByteArray(-changed.size and (Int.SIZE_BYTES - 1)) { ' '.code.toByte() }
-            return PlaceableGlb(padded, glb.slice(), colors)
+            return try {
+                val json = JSONObject(text.decodeToString())
+                val colors = json.makeTranslucent()
+                // The engine compares "image/png" with the text as it is written.
+                val changed = json.toString().replace("\\/", "/").encodeToByteArray()
+                val padded = changed + ByteArray(-changed.size and (Int.SIZE_BYTES - 1)) { ' '.code.toByte() }
+                PlaceableGlb(padded, glb.slice(), colors)
+            } catch (error: JSONException) {
+                throw DamagedModelException("material", error)
+            }
         }
 
-        private fun JSONArray?.toFloats() =
-            this?.let { list ->
-                (0 until list.length()).map {
-                    list
-                        .getDouble(
-                            it,
-                        ).toFloat()
-                }
+        private fun JSONObject.makeTranslucent(): List<MaterialColors> {
+            val materials = optJSONArray("materials") ?: JSONArray().also { put("materials", it) }
+            addDefaultMaterial(materials)
+            return materials.objects().mapIndexed { index, material ->
+                material.put("name", "$index").put("alphaMode", "BLEND")
+                MaterialColors(
+                    base = material.optJSONObject("pbrMetallicRoughness").color("baseColorFactor", WHITE),
+                    emissive = material.color("emissiveFactor", BLACK),
+                )
             }
+        }
+
+        /** The engine has its own opaque material for the primitives without one; an empty one looks the same. */
+        private fun JSONObject.addDefaultMaterial(materials: JSONArray) {
+            val bare =
+                getJSONArray("meshes")
+                    .objects()
+                    .flatMap { it.getJSONArray("primitives").objects() }
+                    .filter { !it.has("material") }
+            if (bare.isEmpty()) return
+            bare.forEach { it.put("material", materials.length()) }
+            materials.put(JSONObject())
+        }
+
+        private fun JSONObject?.color(
+            name: String,
+            byDefault: List<Float>,
+        ): List<Float> {
+            if (this == null || !has(name)) return byDefault
+            val list = getJSONArray(name)
+            need(list.length() == byDefault.size) { name }
+            return byDefault.indices.map { list.getDouble(it).toFloat() }
+        }
+
+        private fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
     }
 }

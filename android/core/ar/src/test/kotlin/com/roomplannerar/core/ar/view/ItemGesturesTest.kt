@@ -101,8 +101,8 @@ class ItemGesturesTest {
             down(0, percentOffset(0.2f, 0.5f))
             down(1, percentOffset(0.4f, 0.5f))
             // A quarter of a turn clockwise around the first finger, in steps.
-            listOf(30.0, 60.0, 90.0).forEach { degrees ->
-                val angle = Math.toRadians(degrees)
+            (1..90).forEach { degrees ->
+                val angle = Math.toRadians(degrees.toDouble())
                 val radius = width * 0.2f
                 moveTo(
                     1,
@@ -116,7 +116,8 @@ class ItemGesturesTest {
         }
 
         assertEquals(listOf("turn", "turned"), gestures.calls)
-        assertEquals(90.0, gestures.turn, 0.5)
+        // Without the first degrees, which could be a pinch: many here, where the fingers are close to each other.
+        assertTrue("${gestures.turn}", gestures.turn in 45.0..89.0)
     }
 
     @Test
@@ -124,12 +125,12 @@ class ItemGesturesTest {
         touch {
             down(0, percentOffset(0.2f, 0.5f))
             down(1, percentOffset(0.3f, 0.5f))
-            listOf(0.4f, 0.6f, 0.8f).forEach { moveTo(1, percentOffset(it, 0.5f)) }
+            listOf(0.4f, 0.6f, 0.8f).forEach { moveTo(1, percentOffset(it, 0.5f) + Offset(0f, it * 5)) }
             up(1)
             up(0)
         }
 
-        assertEquals(0.0, gestures.turn, 0.01)
+        assertEquals(0.0, gestures.turn, 0.0)
     }
 
     @Test

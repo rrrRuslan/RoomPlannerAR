@@ -84,6 +84,7 @@ internal class ArPlacementModel :
 
     private var moved: SceneItem? = null
     private var turned: SceneItem? = null
+    private var hasGestureChanged = false
 
     /** From the finger to the pivot of the moved item, so that the item does not jump under the finger. */
     private var grip = ViewPoint(0.0, 0.0)
@@ -111,6 +112,7 @@ internal class ArPlacementModel :
         placed.clear()
         moved = null
         turned = null
+        hasGestureChanged = false
         _state.value = ArPlacementState()
     }
 
@@ -227,7 +229,9 @@ internal class ArPlacementModel :
         val item = turned ?: return
         // The user sees a ceiling item from below.
         val turn = if (item.model.surface == PlacementSurface.CEILING) clockwiseDegrees else -clockwiseDegrees
+        if (turn == 0.0) return
         item.pose = item.pose.copy(yawDegrees = (item.pose.yawDegrees + turn).mod(FULL_TURN))
+        hasGestureChanged = true
     }
 
     override fun onTurnEnd() = endGestures()
@@ -246,18 +250,28 @@ internal class ArPlacementModel :
         val hit =
             camera
                 ?.let { surfaces().hit(it.ray(finger + grip)) }
-                ?.takeIf { it.plane.type == item.model.surface } ?: return
+                ?.takeIf { it.plane.type == item.model.surface && !it.point.isAt(item.pose.position) } ?: return
         val isWall = item.model.surface == PlacementSurface.WALL
         item.pose = ItemPose(hit.point, if (isWall) hit.normal.toYawDegrees() else item.pose.yawDegrees)
         item.surface = hit.plane.source
+        hasGestureChanged = true
     }
+
+    private fun Vector3.isAt(other: Vector3) = (this - other).let { it.dot(it) } < SAME_PLACE * SAME_PLACE
 
     private fun endGestures() {
         val item = held ?: return
-        item.placeVersion++
+        val isMove = item === moved
+        val hasChanged = hasGestureChanged
         moved = null
         turned = null
+        hasGestureChanged = false
+        if (!hasChanged) return
+        item.placeVersion++
         showItems()
+        _events.tryEmit(
+            if (isMove) ArPlacementEvent.Moved(item.toItem()) else ArPlacementEvent.Rotated(item.toItem()),
+        )
     }
 
     private fun aim(
@@ -311,6 +325,9 @@ internal class ArPlacementModel :
         const val MILLIS_TO_READY = 800L
         const val DISTANCE_WITHOUT_SURFACE = 1.5
         const val FULL_TURN = 360.0
+
+        /** Meters: less is only the inaccuracy of the calculation. */
+        const val SAME_PLACE = 1e-6
         const val EVENT_BUFFER = 16
     }
 }
