@@ -205,15 +205,44 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'catalogA11yRemoveFilter',
     'catalogA11yTagCount',
     'catalogA11yResults',
-    'catalogDebugTitle',
-    'catalogDebugNothing',
-    'catalogDebugLeft',
-    'catalogDebugSelected',
-    'catalogDebugAdd',
-    'catalogDebugReplace',
-    'catalogDebugHolds',
-    'catalogDebugStands',
-    'catalogDebugMissing',
+    'arStoppedWithItemsMessage',
+    'editorSave',
+    'editorTakePhoto',
+    'editorAddItem',
+    'editorRecordVideo',
+    'editorRemoveItem',
+    'editorPlaceItem',
+    'editorDeleteItem',
+    'editorDone',
+    'editorReplaceItem',
+    'editorPlaceHint',
+    'editorHintFloor',
+    'editorHintWall',
+    'editorHintCeiling',
+    'editorAdding',
+    'editorAddFailed',
+    'editorReturnToStart',
+    'editorDiscardTitle',
+    'editorDiscardMessage',
+    'editorDiscard',
+    'editorDeleteBaseTitle',
+    'editorDeleteBaseMessage',
+    'editorDelete',
+    'editorA11ySurfaceFits',
+    'editorA11ySurfaceDoesNotFit',
+    'editorA11yPending',
+    'editorA11yPlaced',
+    'editorA11ySelected',
+    'editorA11yCleared',
+    'editorA11yRemoved',
+    'editorTipAdd',
+    'editorTipSave',
+    'editorTipCapture',
+    'editorTipRemove',
+    'editorTipConfirm',
+    'editorTipReplace',
+    'editorTipNext',
+    'editorTipStart',
     'consentTitle',
     'consentCollected',
     'consentNotCollected',
@@ -654,25 +683,6 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String catalogA11yResults(int count, String number) =>
       pseudo(super.catalogA11yResults(count, number));
   @override
-  String get catalogDebugTitle => pseudo(super.catalogDebugTitle);
-  @override
-  String get catalogDebugNothing => pseudo(super.catalogDebugNothing);
-  @override
-  String get catalogDebugLeft => pseudo(super.catalogDebugLeft);
-  @override
-  String catalogDebugSelected(String name, String version, String format) =>
-      pseudo(super.catalogDebugSelected(name, version, format));
-  @override
-  String get catalogDebugAdd => pseudo(super.catalogDebugAdd);
-  @override
-  String get catalogDebugReplace => pseudo(super.catalogDebugReplace);
-  @override
-  String get catalogDebugHolds => pseudo(super.catalogDebugHolds);
-  @override
-  String get catalogDebugStands => pseudo(super.catalogDebugStands);
-  @override
-  String get catalogDebugMissing => pseudo(super.catalogDebugMissing);
-  @override
   String get consentTitle => pseudo(super.consentTitle);
   @override
   String get consentCollected => pseudo(super.consentCollected);
@@ -722,6 +732,88 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get privacySaveFailedOn => pseudo(super.privacySaveFailedOn);
   @override
   String get privacySaveFailedOff => pseudo(super.privacySaveFailedOff);
+  @override
+  String get arStoppedWithItemsMessage =>
+      pseudo(super.arStoppedWithItemsMessage);
+  @override
+  String get editorSave => pseudo(super.editorSave);
+  @override
+  String get editorTakePhoto => pseudo(super.editorTakePhoto);
+  @override
+  String get editorAddItem => pseudo(super.editorAddItem);
+  @override
+  String get editorRecordVideo => pseudo(super.editorRecordVideo);
+  @override
+  String get editorRemoveItem => pseudo(super.editorRemoveItem);
+  @override
+  String get editorPlaceItem => pseudo(super.editorPlaceItem);
+  @override
+  String get editorDeleteItem => pseudo(super.editorDeleteItem);
+  @override
+  String get editorDone => pseudo(super.editorDone);
+  @override
+  String get editorReplaceItem => pseudo(super.editorReplaceItem);
+  @override
+  String get editorPlaceHint => pseudo(super.editorPlaceHint);
+  @override
+  String get editorHintFloor => pseudo(super.editorHintFloor);
+  @override
+  String get editorHintWall => pseudo(super.editorHintWall);
+  @override
+  String get editorHintCeiling => pseudo(super.editorHintCeiling);
+  @override
+  String get editorAdding => pseudo(super.editorAdding);
+  @override
+  String get editorAddFailed => pseudo(super.editorAddFailed);
+  @override
+  String get editorReturnToStart => pseudo(super.editorReturnToStart);
+  @override
+  String get editorDiscardTitle => pseudo(super.editorDiscardTitle);
+  @override
+  String get editorDiscardMessage => pseudo(super.editorDiscardMessage);
+  @override
+  String get editorDiscard => pseudo(super.editorDiscard);
+  @override
+  String get editorDeleteBaseTitle => pseudo(super.editorDeleteBaseTitle);
+  @override
+  String editorDeleteBaseMessage(int count) =>
+      pseudo(super.editorDeleteBaseMessage(count));
+  @override
+  String get editorDelete => pseudo(super.editorDelete);
+  @override
+  String get editorA11ySurfaceFits => pseudo(super.editorA11ySurfaceFits);
+  @override
+  String editorA11ySurfaceDoesNotFit(String hint) =>
+      pseudo(super.editorA11ySurfaceDoesNotFit(hint));
+  @override
+  String editorA11yPending(String name, String message) =>
+      pseudo(super.editorA11yPending(name, message));
+  @override
+  String editorA11yPlaced(String name) => pseudo(super.editorA11yPlaced(name));
+  @override
+  String editorA11ySelected(String name) =>
+      pseudo(super.editorA11ySelected(name));
+  @override
+  String get editorA11yCleared => pseudo(super.editorA11yCleared);
+  @override
+  String editorA11yRemoved(String name) =>
+      pseudo(super.editorA11yRemoved(name));
+  @override
+  String get editorTipAdd => pseudo(super.editorTipAdd);
+  @override
+  String get editorTipSave => pseudo(super.editorTipSave);
+  @override
+  String get editorTipCapture => pseudo(super.editorTipCapture);
+  @override
+  String get editorTipRemove => pseudo(super.editorTipRemove);
+  @override
+  String get editorTipConfirm => pseudo(super.editorTipConfirm);
+  @override
+  String get editorTipReplace => pseudo(super.editorTipReplace);
+  @override
+  String get editorTipNext => pseudo(super.editorTipNext);
+  @override
+  String get editorTipStart => pseudo(super.editorTipStart);
 }
 
 class PseudoLocalizationsDelegate

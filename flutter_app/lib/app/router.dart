@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
@@ -8,7 +7,6 @@ import 'package:room_planner_ar/features/consent/presentation/consent_screen.dar
 import 'package:room_planner_ar/features/consent/presentation/privacy_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_flow.dart';
 import 'package:room_planner_ar/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:room_planner_ar/features/catalog/presentation/catalog_debug_screen.dart';
 import 'package:room_planner_ar/features/gallery/domain/gallery_item.dart';
 import 'package:room_planner_ar/features/gallery/presentation/coming_soon_screen.dart';
 import 'package:room_planner_ar/features/gallery/presentation/gallery_screen.dart';
@@ -28,20 +26,10 @@ abstract final class AppRoutes {
   static const guide = '/guide';
   static const guidePlayer = '/guide/player';
   static const privacy = '/guide/privacy';
-
-  /// Registered in debug builds only.
-  static const debugCatalog = '/debug/catalog';
 }
-
-/// Whether the entries that stand for later slices exist: debug builds only
-/// (`kDebugMode` is a constant, so a release build drops them).
-@Riverpod(keepAlive: true)
-bool debugEntries(Ref ref) => kDebugMode;
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
-  // The constant first: a release build drops the screens behind it.
-  final debug = kDebugMode && ref.watch(debugEntriesProvider);
   return GoRouter(
     initialLocation: AppRoutes.launch,
     routes: [
@@ -83,18 +71,10 @@ GoRouter appRouter(Ref ref) {
               onOpenGuide: () => context.push(AppRoutes.guide),
               onCreate: create,
               creating: creating,
-              onOpenDebugCatalog: debug
-                  ? () => context.push(AppRoutes.debugCatalog)
-                  : null,
             ),
           ),
         ),
       ),
-      if (debug)
-        GoRoute(
-          path: AppRoutes.debugCatalog,
-          builder: (context, state) => const CatalogDebugScreen(),
-        ),
       GoRoute(
         path: AppRoutes.arDesign,
         builder: (context, state) => ArSessionScreen(onExit: context.pop),

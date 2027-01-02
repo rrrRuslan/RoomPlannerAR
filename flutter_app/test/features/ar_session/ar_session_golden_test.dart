@@ -48,6 +48,8 @@ Future<void> _golden(
       home: ArSessionView(
         state: state,
         camera: _camera,
+        // Its goldens are in `ar_placement`.
+        editor: const SizedBox.shrink(),
         onExit: () {},
         onScan: () {},
         onSkip: () {},
@@ -224,27 +226,11 @@ void main() {
       false,
       2.0,
     ),
-    (
-      'sceneReady',
-      _at(const SetupReadyForPlacement()).copyWith(readyNotice: true),
-      TargetPlatform.android,
-      false,
-      1.0,
-    ),
-    (
-      'ready',
-      _at(const SetupReadyForPlacement()),
-      TargetPlatform.android,
-      false,
-      1.0,
-    ),
   ]) {
     final requirement = switch (state.session) {
       ArSessionStarting() => 'arSessionStartStates',
       ArSessionFailed() => 'arSessionFailure',
       ArSessionRunning(setup: SetupStartPosition()) => 'startPositionStep',
-      ArSessionRunning(setup: SetupReadyForPlacement()) =>
-        'readyForPlacementState',
       _ => 'surroundingsScanProgress',
     };
     testWidgets('arSessionSetup_${requirement}_${name}Golden', (tester) async {
