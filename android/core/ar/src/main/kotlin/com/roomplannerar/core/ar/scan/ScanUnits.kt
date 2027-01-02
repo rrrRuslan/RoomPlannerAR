@@ -31,6 +31,12 @@ internal fun LengthUnits.round(
     max: Double,
 ): Double = round(meters).takeIf { it <= max + RoomScanSpec.EPSILON } ?: toMeters(floor(count(max)).toLong())
 
+private val LengthUnits.wallHeights
+    get() = if (this == LengthUnits.METRIC) RoomScanSpec.METRIC_HEIGHTS else RoomScanSpec.IMPERIAL_HEIGHTS
+
+/** The allowed heights of the walls, for the message of [HeightProblem.OUT_OF_RANGE]. */
+val LengthUnits.wallHeightLimits: ClosedRange<Double>
+    get() = toMeters(wallHeights.first)..toMeters(wallHeights.last)
+
 internal fun LengthUnits.isWallHeight(meters: Double): Boolean =
-    count(meters).roundToLong() in
-        if (this == LengthUnits.METRIC) RoomScanSpec.METRIC_HEIGHTS else RoomScanSpec.IMPERIAL_HEIGHTS
+    count(meters).roundToLong() in wallHeights

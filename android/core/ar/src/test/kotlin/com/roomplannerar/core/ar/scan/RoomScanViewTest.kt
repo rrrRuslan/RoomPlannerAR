@@ -140,8 +140,8 @@ class RoomScanViewTest {
     }
 
     /**
-     * macOS and Linux (CI) smooth the slanted lines of the overlay differently. The smallest thing that may go missing,
-     * a corner, changes 0.052 % of the pixels; what the lines and the labels say is checked by [ScanDrawingTest].
+     * macOS and Linux (CI) smooth the slanted lines differently, by about 0.001 % of the pixels. The smallest thing
+     * that may go missing, a corner, changes 0.052 %; what the lines and the labels say is checked by [ScanDrawingTest].
      */
     private fun isNearlySame(
         name: String,
@@ -155,6 +155,6 @@ class RoomScanViewTest {
     private fun Vector3.unit() = this * (1 / sqrt(dot(this)))
 
     private companion object {
-        const val MAX_DIFFERENCE_PERCENT = 0.04
+        const val MAX_DIFFERENCE_PERCENT = 0.01
     }
 }
