@@ -3,6 +3,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:room_planner_ar/features/ar_entry/presentation/ar_entry_host.dart';
 import 'package:room_planner_ar/features/ar_session/presentation/ar_session_screen.dart';
 import 'package:room_planner_ar/app/crossfade_page.dart';
+import 'package:room_planner_ar/features/gallery/presentation/gallery_tab.dart';
+import 'package:room_planner_ar/features/room_scan/presentation/room_scan_screen.dart';
 import 'package:room_planner_ar/features/consent/presentation/consent_screen.dart';
 import 'package:room_planner_ar/features/consent/presentation/privacy_screen.dart';
 import 'package:room_planner_ar/features/launch/presentation/launch_flow.dart';
@@ -23,6 +25,7 @@ abstract final class AppRoutes {
   static const onboarding = '/onboarding';
   static const comingSoon = '/coming-soon';
   static const arDesign = '/ar/design';
+  static const roomScan = '/scan';
   static const guide = '/guide';
   static const guidePlayer = '/guide/player';
   static const privacy = '/guide/privacy';
@@ -61,11 +64,15 @@ GoRouter appRouter(Ref ref) {
         pageBuilder: (context, state) => CrossfadePage<void>(
           key: state.pageKey,
           child: ArEntryHost(
-            // Room scanning comes later, its action still opens the stub.
-            onOpenAr: (kind) => context.push<void>(switch (kind) {
-              GalleryItemKind.design => AppRoutes.arDesign,
-              GalleryItemKind.scan => AppRoutes.comingSoon,
-            }),
+            onOpenAr: (kind) async {
+              if (kind == GalleryItemKind.design) {
+                return context.push<void>(AppRoutes.arDesign);
+              }
+              final tab = ref.read(galleryTabProvider.notifier);
+              // Every way out of a scan ends on Scans.
+              tab.select(GalleryItemKind.scan);
+              await context.push<void>(AppRoutes.roomScan);
+            },
             builder: (context, creating, create) => GalleryScreen(
               onOpenComingSoon: () => context.push(AppRoutes.comingSoon),
               onOpenGuide: () => context.push(AppRoutes.guide),
@@ -78,6 +85,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.arDesign,
         builder: (context, state) => ArSessionScreen(onExit: context.pop),
+      ),
+      GoRoute(
+        path: AppRoutes.roomScan,
+        builder: (context, state) => RoomScanScreen(onExit: context.pop),
       ),
       GoRoute(
         path: AppRoutes.guide,

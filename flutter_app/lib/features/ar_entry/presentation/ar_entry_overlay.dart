@@ -53,9 +53,10 @@ class ArEntryOverlay extends StatelessWidget {
           actions: [AppDialogAction(l10n.arEntryOk, onCancel, isDefault: true)],
         ),
       ),
-      ArEntryCameraDialog(:final dialog) => _dialog(
+      ArEntryCameraDialog(:final dialog, :final scan) => _dialog(
         context,
         CameraDialogView(
+          scan: scan,
           dialog: dialog,
           onDismiss: onCancel,
           onOpenSettings: onOpenSettings,

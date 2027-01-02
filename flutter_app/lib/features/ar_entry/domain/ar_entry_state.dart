@@ -41,8 +41,11 @@ sealed class ArEntryState with _$ArEntryState {
   const factory ArEntryState.cameraExplanation({required bool scans}) =
       ArEntryExplanation;
 
-  const factory ArEntryState.cameraDialog(CameraDialog dialog) =
-      ArEntryCameraDialog;
+  /// [scan]: the dialog is on the way to a room scan.
+  const factory ArEntryState.cameraDialog(
+    CameraDialog dialog, {
+    @Default(false) bool scan,
+  }) = ArEntryCameraDialog;
 
   /// Every step is done: the AR screen is to be opened.
   const factory ArEntryState.opening(GalleryItemKind kind) = ArEntryOpening;

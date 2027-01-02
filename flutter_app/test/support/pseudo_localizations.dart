@@ -112,6 +112,7 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'cameraContinue',
     'cameraSettingsTitle',
     'cameraSettingsMessage',
+    'cameraSettingsMessageScan',
     'cameraCancel',
     'cameraOpenSettings',
     'cameraSettingsFailedTitle',
@@ -268,6 +269,97 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
     'privacyOffNote',
     'privacySaveFailedOn',
     'privacySaveFailedOff',
+    'lengthMeters',
+    'lengthFeetInches',
+    'scanTipsTitle',
+    'scanTipLight',
+    'scanTipCloseDoors',
+    'scanTipCenter',
+    'scanStart',
+    'scanCancel',
+    'scanGetScan',
+    'scanFirstWall',
+    'scanTooClose',
+    'scanTooFar',
+    'scanStartFailedTitle',
+    'scanStartFailedMessage',
+    'scanInterruptedTitle',
+    'scanInterruptedMessage',
+    'scanProcessing',
+    'scanProcessingFailedTitle',
+    'scanProcessingFailedMessage',
+    'scanRestart',
+    'scanClose',
+    'scanPreviewTitle',
+    'scanDone',
+    'scanWallHeight',
+    'scanPlanLabel',
+    'scanPlanWalls',
+    'scanPlanDoors',
+    'scanPlanWindows',
+    'scanDiscardTitle',
+    'scanDiscardMessage',
+    'scanDiscard',
+    'scanNameTitle',
+    'scanNameMessage',
+    'scanNameClear',
+    'scanSave',
+    'scanNameLength',
+    'scanSaveNoSpace',
+    'scanSaveFailed',
+    'lengthInches',
+    'scanTipWalk',
+    'scanTipAim',
+    'scanCancelScan',
+    'scanCancelOpening',
+    'scanMarkCorner',
+    'scanCloseRoom',
+    'scanUndo',
+    'scanUndoCorner',
+    'scanStepFindFloor',
+    'scanStepCorner',
+    'scanStepClose',
+    'scanReadyToClose',
+    'scanStepDoor',
+    'scanStepWindow',
+    'scanStepOpening',
+    'scanStepOpposite',
+    'scanThreeCorners',
+    'scanWallsCross',
+    'scanNotOnWall',
+    'scanOpeningTooSmall',
+    'scanOpeningsRemoved',
+    'scanFloorFound',
+    'scanCornerMarked',
+    'scanWallLength',
+    'scanOutlineReady',
+    'scanHeightField',
+    'scanHeightRange',
+    'scanHeightLowerThanOpenings',
+    'scanAddOpening',
+    'scanFinish',
+    'scanDoor',
+    'scanWindow',
+    'scanOpening',
+    'scanOpeningRow',
+    'scanSizeMetric',
+    'scanSizeImperial',
+    'scanWidth',
+    'scanHeight',
+    'scanSillHeight',
+    'scanDelete',
+    'scanOpeningWrongSize',
+    'scanOpeningDoesNotFit',
+    'scanOpeningOverlaps',
+    'scanOpeningTooTall',
+    'scanDiscardCorners',
+    'scanKeepScanning',
+    'scanUnitMeters',
+    'scanUnitFeet',
+    'scanUnitInches',
+    'scanFieldMeters',
+    'scanFieldFeet',
+    'scanFieldInches',
   };
 
   @override
@@ -450,6 +542,9 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get cameraSettingsTitle => pseudo(super.cameraSettingsTitle);
   @override
   String get cameraSettingsMessage => pseudo(super.cameraSettingsMessage);
+  @override
+  String get cameraSettingsMessageScan =>
+      pseudo(super.cameraSettingsMessageScan);
   @override
   String get cameraCancel => pseudo(super.cameraCancel);
   @override
@@ -814,6 +909,201 @@ class PseudoAppLocalizations extends AppLocalizationsEn {
   String get editorTipNext => pseudo(super.editorTipNext);
   @override
   String get editorTipStart => pseudo(super.editorTipStart);
+  @override
+  String lengthMeters(String value) => pseudo(super.lengthMeters(value));
+  @override
+  String lengthFeetInches(String feet, String inches) =>
+      pseudo(super.lengthFeetInches(feet, inches));
+  @override
+  String get scanTipsTitle => pseudo(super.scanTipsTitle);
+  @override
+  String get scanTipLight => pseudo(super.scanTipLight);
+  @override
+  String get scanTipCloseDoors => pseudo(super.scanTipCloseDoors);
+  @override
+  String get scanTipCenter => pseudo(super.scanTipCenter);
+  @override
+  String get scanStart => pseudo(super.scanStart);
+  @override
+  String get scanCancel => pseudo(super.scanCancel);
+  @override
+  String get scanGetScan => pseudo(super.scanGetScan);
+  @override
+  String get scanFirstWall => pseudo(super.scanFirstWall);
+  @override
+  String get scanTooClose => pseudo(super.scanTooClose);
+  @override
+  String get scanTooFar => pseudo(super.scanTooFar);
+  @override
+  String get scanStartFailedTitle => pseudo(super.scanStartFailedTitle);
+  @override
+  String get scanStartFailedMessage => pseudo(super.scanStartFailedMessage);
+  @override
+  String get scanInterruptedTitle => pseudo(super.scanInterruptedTitle);
+  @override
+  String get scanInterruptedMessage => pseudo(super.scanInterruptedMessage);
+  @override
+  String get scanProcessing => pseudo(super.scanProcessing);
+  @override
+  String get scanProcessingFailedTitle =>
+      pseudo(super.scanProcessingFailedTitle);
+  @override
+  String get scanProcessingFailedMessage =>
+      pseudo(super.scanProcessingFailedMessage);
+  @override
+  String get scanRestart => pseudo(super.scanRestart);
+  @override
+  String get scanClose => pseudo(super.scanClose);
+  @override
+  String get scanPreviewTitle => pseudo(super.scanPreviewTitle);
+  @override
+  String get scanDone => pseudo(super.scanDone);
+  @override
+  String scanWallHeight(String height) => pseudo(super.scanWallHeight(height));
+  @override
+  String scanPlanLabel(String walls, String doors, String windows) =>
+      pseudo(super.scanPlanLabel(walls, doors, windows));
+  @override
+  String scanPlanWalls(int count, String number) =>
+      pseudo(super.scanPlanWalls(count, number));
+  @override
+  String scanPlanDoors(int count, String number) =>
+      pseudo(super.scanPlanDoors(count, number));
+  @override
+  String scanPlanWindows(int count, String number) =>
+      pseudo(super.scanPlanWindows(count, number));
+  @override
+  String get scanDiscardTitle => pseudo(super.scanDiscardTitle);
+  @override
+  String get scanDiscardMessage => pseudo(super.scanDiscardMessage);
+  @override
+  String get scanDiscard => pseudo(super.scanDiscard);
+  @override
+  String get scanNameTitle => pseudo(super.scanNameTitle);
+  @override
+  String get scanNameMessage => pseudo(super.scanNameMessage);
+  @override
+  String get scanNameClear => pseudo(super.scanNameClear);
+  @override
+  String get scanSave => pseudo(super.scanSave);
+  @override
+  String get scanNameLength => pseudo(super.scanNameLength);
+  @override
+  String get scanSaveNoSpace => pseudo(super.scanSaveNoSpace);
+  @override
+  String get scanSaveFailed => pseudo(super.scanSaveFailed);
+  @override
+  String lengthInches(String inches) => pseudo(super.lengthInches(inches));
+  @override
+  String get scanTipWalk => pseudo(super.scanTipWalk);
+  @override
+  String get scanTipAim => pseudo(super.scanTipAim);
+  @override
+  String get scanCancelScan => pseudo(super.scanCancelScan);
+  @override
+  String get scanCancelOpening => pseudo(super.scanCancelOpening);
+  @override
+  String get scanMarkCorner => pseudo(super.scanMarkCorner);
+  @override
+  String get scanCloseRoom => pseudo(super.scanCloseRoom);
+  @override
+  String get scanUndo => pseudo(super.scanUndo);
+  @override
+  String get scanUndoCorner => pseudo(super.scanUndoCorner);
+  @override
+  String get scanStepFindFloor => pseudo(super.scanStepFindFloor);
+  @override
+  String get scanStepCorner => pseudo(super.scanStepCorner);
+  @override
+  String get scanStepClose => pseudo(super.scanStepClose);
+  @override
+  String get scanReadyToClose => pseudo(super.scanReadyToClose);
+  @override
+  String get scanStepDoor => pseudo(super.scanStepDoor);
+  @override
+  String get scanStepWindow => pseudo(super.scanStepWindow);
+  @override
+  String get scanStepOpening => pseudo(super.scanStepOpening);
+  @override
+  String get scanStepOpposite => pseudo(super.scanStepOpposite);
+  @override
+  String get scanThreeCorners => pseudo(super.scanThreeCorners);
+  @override
+  String get scanWallsCross => pseudo(super.scanWallsCross);
+  @override
+  String get scanNotOnWall => pseudo(super.scanNotOnWall);
+  @override
+  String get scanOpeningTooSmall => pseudo(super.scanOpeningTooSmall);
+  @override
+  String get scanOpeningsRemoved => pseudo(super.scanOpeningsRemoved);
+  @override
+  String get scanFloorFound => pseudo(super.scanFloorFound);
+  @override
+  String scanCornerMarked(String number) =>
+      pseudo(super.scanCornerMarked(number));
+  @override
+  String scanWallLength(String length) => pseudo(super.scanWallLength(length));
+  @override
+  String get scanOutlineReady => pseudo(super.scanOutlineReady);
+  @override
+  String get scanHeightField => pseudo(super.scanHeightField);
+  @override
+  String scanHeightRange(String min, String max) =>
+      pseudo(super.scanHeightRange(min, max));
+  @override
+  String get scanHeightLowerThanOpenings =>
+      pseudo(super.scanHeightLowerThanOpenings);
+  @override
+  String get scanAddOpening => pseudo(super.scanAddOpening);
+  @override
+  String get scanFinish => pseudo(super.scanFinish);
+  @override
+  String get scanDoor => pseudo(super.scanDoor);
+  @override
+  String get scanWindow => pseudo(super.scanWindow);
+  @override
+  String get scanOpening => pseudo(super.scanOpening);
+  @override
+  String scanOpeningRow(String type, String size) =>
+      pseudo(super.scanOpeningRow(type, size));
+  @override
+  String scanSizeMetric(String width, String height) =>
+      pseudo(super.scanSizeMetric(width, height));
+  @override
+  String scanSizeImperial(String width, String height) =>
+      pseudo(super.scanSizeImperial(width, height));
+  @override
+  String get scanWidth => pseudo(super.scanWidth);
+  @override
+  String get scanHeight => pseudo(super.scanHeight);
+  @override
+  String get scanSillHeight => pseudo(super.scanSillHeight);
+  @override
+  String get scanDelete => pseudo(super.scanDelete);
+  @override
+  String get scanOpeningWrongSize => pseudo(super.scanOpeningWrongSize);
+  @override
+  String get scanOpeningDoesNotFit => pseudo(super.scanOpeningDoesNotFit);
+  @override
+  String get scanOpeningOverlaps => pseudo(super.scanOpeningOverlaps);
+  @override
+  String get scanOpeningTooTall => pseudo(super.scanOpeningTooTall);
+  @override
+  String get scanDiscardCorners => pseudo(super.scanDiscardCorners);
+  @override
+  String get scanKeepScanning => pseudo(super.scanKeepScanning);
+  @override
+  String get scanUnitMeters => pseudo(super.scanUnitMeters);
+  @override
+  String get scanUnitFeet => pseudo(super.scanUnitFeet);
+  @override
+  String get scanUnitInches => pseudo(super.scanUnitInches);
+  @override
+  String scanFieldMeters(String name) => pseudo(super.scanFieldMeters(name));
+  @override
+  String scanFieldFeet(String name) => pseudo(super.scanFieldFeet(name));
+  @override
+  String scanFieldInches(String name) => pseudo(super.scanFieldInches(name));
 }
 
 class PseudoLocalizationsDelegate

@@ -148,7 +148,8 @@ class ArSessionView extends StatelessWidget {
     final setup = state.setup;
     final cancel = (label: l10n.arCancel, onTap: onExit);
     return switch (setup) {
-      null => ArControls(left: cancel),
+      // The editor has its own controls and takes the place of these.
+      null || SetupReadyForPlacement() => ArControls(left: cancel),
       SetupStartPosition(:final actionsEnabled) => ArControls(
         left: cancel,
         center: ArCenterAction(l10n.arScan, actionsEnabled ? onScan : null),
@@ -168,8 +169,6 @@ class ArSessionView extends StatelessWidget {
         left: cancel,
         center: ArCenterAction(l10n.arEntryOk, onConfirm),
       ),
-      // The editor has its own controls.
-      SetupReadyForPlacement() => const ArControls(),
     };
   }
 

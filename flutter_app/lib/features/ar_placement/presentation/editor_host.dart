@@ -29,6 +29,9 @@ class _EditorHostState extends ConsumerState<EditorHost> {
   bool _inCatalog = false;
   bool _asking = false;
 
+  /// "Discard Changes", while it is open.
+  Route<bool>? _dialog;
+
   /// The state of the panel the tips are shown for; null hides them.
   Type? _tipPanel;
   int _tipStep = 0;
@@ -37,8 +40,37 @@ class _EditorHostState extends ConsumerState<EditorHost> {
   ArEditorController get _controller =>
       ref.read(arEditorControllerProvider.notifier);
 
-  /// A set that was not finished starts again with every new state.
-  EditorTip? _tip(EditorState editor) {
+  @override
+  void initState() {
+    super.initState();
+    _syncTip(ref.read(arEditorControllerProvider));
+    ref.listenManual(
+      arEditorControllerProvider,
+      (_, editor) => _syncTip(editor),
+    );
+  }
+
+  @override
+  void didUpdateWidget(EditorHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTip(ref.read(arEditorControllerProvider));
+  }
+
+  @override
+  void dispose() {
+    // The session failed under the question: there is nothing left to discard.
+    final dialog = _dialog;
+    if (dialog != null && dialog.isActive) {
+      // Not while the tree is being torn down.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (dialog.isActive) dialog.navigator?.removeRoute(dialog);
+      });
+    }
+    super.dispose();
+  }
+
+  /// The panel the tips belong to now, or null to show none.
+  Type? _panelOf(EditorState editor) {
     final mode = editor.scene.mode;
     final hidden =
         _inCatalog ||
@@ -46,15 +78,25 @@ class _EditorHostState extends ConsumerState<EditorHost> {
         widget.screen.readyNotice ||
         EditorView.limited(widget.screen, editor) ||
         mode is EditorLoading;
-    final panel = hidden ? null : mode.runtimeType;
-    if (panel != _tipPanel) {
-      _tipPanel = panel;
-      _tipStep = 0;
-      _tipDismissed = false;
-    }
+    return hidden ? null : mode.runtimeType;
+  }
+
+  /// A set that was not finished starts again with every new state. Called on
+  /// every change of what [_panelOf] reads.
+  void _syncTip(EditorState editor) {
+    final panel = _panelOf(editor);
+    if (panel == _tipPanel) return;
+    _tipPanel = panel;
+    _tipStep = 0;
+    _tipDismissed = false;
+  }
+
+  EditorTip? _tip(EditorState editor) {
     final completed = ref.watch(completedEditorTipsProvider).value;
-    if (panel == null || completed == null || _tipDismissed) return null;
-    final set = mode is EditorIdle ? EditorTipSet.basics : EditorTipSet.editing;
+    if (_tipPanel == null || completed == null || _tipDismissed) return null;
+    final set = editor.scene.mode is EditorIdle
+        ? EditorTipSet.basics
+        : EditorTipSet.editing;
     return completed.contains(set) ? null : (set: set, step: _tipStep);
   }
 
@@ -76,11 +118,17 @@ class _EditorHostState extends ConsumerState<EditorHost> {
     if (_inCatalog) return;
     // Kept: the editor may be gone for a moment when the catalog closes.
     final controller = _controller;
-    setState(() => _inCatalog = true);
+    _setCovered(() => _inCatalog = true);
     final ready = await openCatalog(context);
     if (ready != null) unawaited(controller.add(ready));
-    if (mounted) setState(() => _inCatalog = false);
+    if (mounted) _setCovered(() => _inCatalog = false);
   }
+
+  /// Something lies over the editor, or no longer does.
+  void _setCovered(VoidCallback change) => setState(() {
+    change();
+    _syncTip(ref.read(arEditorControllerProvider));
+  });
 
   /// "Leave the editor": with placed models only after "Discard".
   Future<void> _leave() async {
@@ -88,11 +136,17 @@ class _EditorHostState extends ConsumerState<EditorHost> {
     if (ref.read(arEditorControllerProvider).scene.placed.isEmpty) {
       return widget.onExit();
     }
-    setState(() => _asking = true);
-    final discard = await confirmDiscardChanges(context);
+    _setCovered(() => _asking = true);
+    final dialog = discardChangesRoute(context);
+    _dialog = dialog;
+    final discard = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(dialog);
     if (!mounted) return;
-    setState(() => _asking = false);
-    if (discard) widget.onExit();
+    _dialog = null;
+    _setCovered(() => _asking = false);
+    if (discard ?? false) widget.onExit();
   }
 
   /// The system "back" of Android; on iOS there is none here.
