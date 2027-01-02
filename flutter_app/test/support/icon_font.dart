@@ -13,3 +13,26 @@ Future<void> loadIconFont() async {
     ..addFont(file.readAsBytes().then(ByteData.sublistView));
   await icons.load();
 }
+
+/// The text in Roboto instead of the square test font, under the family names
+/// of both platforms. For screens whose layout depends on how wide a word is.
+Future<void> loadTextFont() async {
+  final fonts =
+      '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
+      'material_fonts';
+  for (final family in [
+    'Roboto',
+    'CupertinoSystemText',
+    'CupertinoSystemDisplay',
+  ]) {
+    final loader = FontLoader(family);
+    for (final weight in ['Regular', 'Medium', 'Bold']) {
+      loader.addFont(
+        File('$fonts/Roboto-$weight.ttf')
+            .readAsBytes()
+            .then(ByteData.sublistView),
+      );
+    }
+    await loader.load();
+  }
+}
