@@ -1,0 +1,51 @@
+{
+  "description": "Перетворення поз з contracts/saved-design/README.md, «Координати». sessions: поза моделі в AR-сесії (world) і відносно місця відліку (design), у обидва боки. plans: поза відносно місця відліку (design) і на плані скану (plan).",
+  "sessions": [
+    {
+      "name": "phone looks forward from the session origin",
+      "camera": {"position": {"x": 0, "y": 1.4, "z": 0}, "forward": {"x": 0, "y": 0, "z": -1}, "up": {"x": 0, "y": 1, "z": 0}},
+      "floorY": 0,
+      "startPlace": {"x": 0, "y": 0, "z": 0, "rotation": 0},
+      "world": {"x": 2, "y": 0.74, "z": -1, "rotation": 1.570796},
+      "design": {"x": 2, "y": 0.74, "z": -1, "rotation": 1.570796}
+    },
+    {
+      "name": "user walked and turned right, phone tilted down",
+      "camera": {"position": {"x": 1, "y": 0.2, "z": 2}, "forward": {"x": 0.8, "y": -0.6, "z": 0}, "up": {"x": 0.6, "y": 0.8, "z": 0}},
+      "floorY": -1.2,
+      "startPlace": {"x": 1, "y": -1.2, "z": 2, "rotation": -1.570796},
+      "world": {"x": 2, "y": -0.46, "z": -1, "rotation": 0},
+      "design": {"x": -3, "y": 0.74, "z": -1, "rotation": 1.570796}
+    },
+    {
+      "name": "phone looks straight down, the top of the screen gives the direction",
+      "camera": {"position": {"x": 0.5, "y": 1.5, "z": 0.5}, "forward": {"x": 0, "y": -1, "z": 0}, "up": {"x": -1, "y": 0, "z": 0}},
+      "floorY": 0.1,
+      "startPlace": {"x": 0.5, "y": 0.1, "z": 0.5, "rotation": 1.570796},
+      "world": {"x": 2, "y": 0.84, "z": -1, "rotation": 1.570796},
+      "design": {"x": 1.5, "y": 0.74, "z": 1.5, "rotation": 0}
+    },
+    {
+      "name": "phone looks straight up, rotation wraps over pi",
+      "camera": {"position": {"x": 0.5, "y": 1.5, "z": 0.5}, "forward": {"x": 0, "y": 1, "z": 0}, "up": {"x": -1, "y": 0, "z": 0}},
+      "floorY": 0.1,
+      "startPlace": {"x": 0.5, "y": 0.1, "z": 0.5, "rotation": -1.570796},
+      "world": {"x": 2, "y": 0.84, "z": -1, "rotation": 3},
+      "design": {"x": -1.5, "y": 0.74, "z": -1.5, "rotation": -1.712389}
+    }
+  ],
+  "plans": [
+    {
+      "name": "start place only moved",
+      "startPlace": {"x": 2, "z": 1.5, "rotation": 0},
+      "design": {"x": 1, "z": -1, "rotation": 0},
+      "plan": {"x": 3, "z": 0.5, "rotation": 0}
+    },
+    {
+      "name": "start place moved and turned",
+      "startPlace": {"x": 0.5, "z": 2.5, "rotation": -1.570796},
+      "design": {"x": 0.4, "z": -2, "rotation": 3},
+      "plan": {"x": 2.5, "z": 2.9, "rotation": 1.429204}
+    }
+  ]
+}
