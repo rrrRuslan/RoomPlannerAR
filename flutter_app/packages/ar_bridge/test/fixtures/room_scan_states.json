@@ -1,0 +1,19 @@
+{
+  "starting": {"scan": "starting"},
+  "ready": {"scan": "ready"},
+  "nothingFound": {"scan": "running", "capture": "automatic", "hasWall": false},
+  "firstWall": {"scan": "running", "capture": "automatic", "hasWall": true},
+  "lowLight": {"scan": "running", "capture": "automatic", "hasWall": false, "hint": "lowLight"},
+  "fastMotion": {"scan": "running", "capture": "automatic", "hasWall": false, "hint": "fastMotion"},
+  "lowTexture": {"scan": "running", "capture": "automatic", "hasWall": false, "hint": "lowTexture"},
+  "tooClose": {"scan": "running", "capture": "automatic", "hasWall": true, "hint": "tooClose"},
+  "tooFar": {"scan": "running", "capture": "automatic", "hasWall": true, "hint": "tooFar"},
+  "recoveringTracking": {"scan": "running", "capture": "automatic", "hasWall": true, "hint": "recoveringTracking"},
+  "processing": {"scan": "processing"},
+  "processingFailed": {"scan": "processingFailed"},
+  "interrupted": {"scan": "interrupted", "trackingLost": false},
+  "trackingLost": {"scan": "interrupted", "trackingLost": true},
+  "cameraUnavailable": {"scan": "startFailed", "error": "cameraUnavailable"},
+  "cameraPermissionDenied": {"scan": "startFailed", "error": "cameraPermissionDenied"},
+  "notSupported": {"scan": "startFailed", "error": "notSupported"}
+}
