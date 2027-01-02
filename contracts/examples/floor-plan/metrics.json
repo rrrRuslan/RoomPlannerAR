@@ -1,0 +1,18 @@
+{
+  "about": [
+    "Очікувані метрики плану (floor-plan «Floor plan metrics», «Closed wall outline») для вигаданих кімнат з ../room-model. Обидва клієнти читають цей файл у тестах.",
+    "Метри, м² і м³ без округлення; допустима різниця 1e-6. null — на екрані «—». Правила обчислення — contracts/room-model/README.md, «Метрики плану»."
+  ],
+  "cases": [
+    {"model": "android-guided-l-shape.json", "wallsClosed": true, "floorArea": 18, "wallArea": 46.43, "volume": 45, "perimeter": 20},
+    {"model": "android-rectangle-with-passage.json", "wallsClosed": true, "floorArea": 12, "wallArea": 33, "volume": 30, "perimeter": 14},
+    {"model": "ios-automatic-with-objects.json", "wallsClosed": true, "floorArea": 11.9979995, "wallArea": 30.3662103, "volume": 31.1262289, "perimeter": 13.9980078},
+    {"model": "ios-corner-gap-30-mm.json", "wallsClosed": false, "floorArea": null, "wallArea": 34.925, "volume": null, "perimeter": 13.97},
+    {"model": "ios-corner-gap-8-mm.json", "wallsClosed": true, "floorArea": 11.992, "wallArea": 34.98, "volume": 29.98, "perimeter": 13.992},
+    {"model": "ios-door-without-height.json", "wallsClosed": true, "floorArea": 12, "wallArea": null, "volume": 30, "perimeter": 14},
+    {"model": "ios-overlapping-openings.json", "wallsClosed": true, "floorArea": 12, "wallArea": 27.5, "volume": 30, "perimeter": 14},
+    {"model": "ios-two-walls-with-floor-outline.json", "wallsClosed": false, "floorArea": 12, "wallArea": 17.5, "volume": 30, "perimeter": 7},
+    {"model": "ios-two-walls.json", "wallsClosed": false, "floorArea": null, "wallArea": 17.5, "volume": null, "perimeter": 7},
+    {"model": "ios-walls-of-different-heights.json", "wallsClosed": true, "floorArea": 12, "wallArea": 34.8, "volume": 29.8285714, "perimeter": 14}
+  ]
+}

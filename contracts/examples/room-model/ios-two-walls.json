@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "scanMode": "automatic",
+  "walls": [
+    {"id": "f0000004-0000-4000-8000-000000000001", "start": {"x": 0, "z": 0}, "end": {"x": 3, "z": 0}, "height": 2.5},
+    {"id": "f0000004-0000-4000-8000-000000000002", "start": {"x": 3, "z": 0}, "end": {"x": 3, "z": 4}, "height": 2.5}
+  ],
+  "openings": [],
+  "objects": []
+}
