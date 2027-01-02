@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -25,6 +24,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.roomplannerar.core.ar.model.OpeningType
 import com.roomplannerar.core.ar.scan.CornerReticle
@@ -90,7 +90,19 @@ class RoomScanScreenTest {
 
     /** The whole screen: dialogs and sheets have windows of their own. */
     @OptIn(ExperimentalRoborazziApi::class)
-    private fun snapshot(name: String) = captureScreenRoboImage("src/test/snapshots/$name.png")
+    private fun snapshot(
+        name: String,
+        options: RoborazziOptions = RoborazziOptions(),
+    ) = captureScreenRoboImage("src/test/snapshots/$name.png", roborazziOptions = options)
+
+    /**
+     * For a snapshot right after a tap on a button only: one pixel may differ. The screen capture on macOS leaves a
+     * single fully transparent pixel in the middle of that button, and Linux (CI) paints it.
+     */
+    private val oneTransparentPixel =
+        RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(resultValidator = { it.pixelDifferences <= 1 }),
+        )
 
     private fun text(value: String) = compose.onNodeWithText(value)
 
@@ -98,14 +110,9 @@ class RoomScanScreenTest {
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasContentDescription(label))
 
-    /** Waits for the ripple to go: it would be in the snapshot. */
-    private fun SemanticsNodeInteraction.click() {
-        performClick()
-        settle()
-    }
-
     private fun press(value: String) {
-        text(value).click()
+        text(value).performClick()
+        settle()
     }
 
     // Start.
@@ -164,10 +171,10 @@ class RoomScanScreenTest {
         text("Undo").assertDoesNotExist()
         text("Finish").assertDoesNotExist()
         // It looks inactive, but a tap has to tell why.
-        button("Mark corner").assertIsNotEnabled().click()
+        button("Mark corner").assertIsNotEnabled().performClick()
 
         assertEquals(listOf<RoomScanAction>(RoomScanAction.Mark), actions)
-        snapshot("corners_no_floor")
+        snapshot("corners_no_floor", oneTransparentPixel)
     }
 
     @Test
@@ -175,11 +182,11 @@ class RoomScanScreenTest {
         show(scanning(corners(3)))
 
         text("Aim at a corner on the floor, then tap +").assertIsDisplayed()
-        button("Undo last corner").click()
-        button("Mark corner").assertIsEnabled().click()
+        button("Undo last corner").performClick()
+        button("Mark corner").assertIsEnabled().performClick()
 
         assertEquals(listOf(RoomScanAction.Undo, RoomScanAction.Mark), actions)
-        snapshot("corners")
+        snapshot("corners", oneTransparentPixel)
     }
 
     @Test
@@ -275,7 +282,7 @@ class RoomScanScreenTest {
         field("Wall height, meters").assertTextContains("2.50")
         text("Door · 0.90 × 2.10 m").assertIsDisplayed()
         press("Finish")
-        button("Undo last corner").click()
+        button("Undo last corner").performClick()
 
         assertEquals(listOf(RoomScanAction.Finish, RoomScanAction.Undo), actions)
         snapshot("outline")
@@ -357,8 +364,8 @@ class RoomScanScreenTest {
         settle()
         text("Aim at the opposite corner, then tap +").assertIsDisplayed()
         button("Mark corner").assertIsNotEnabled()
-        button("Undo last corner").click()
-        button("Cancel opening").click()
+        button("Undo last corner").performClick()
+        button("Cancel opening").performClick()
 
         assertEquals(listOf(RoomScanAction.Undo, RoomScanAction.Back), actions)
     }
@@ -402,7 +409,7 @@ class RoomScanScreenTest {
     fun roomScan_cancelScanning_closeAndSystemBackAreTheSame() {
         show(scanning(corners(2)))
 
-        button("Cancel scan").click()
+        button("Cancel scan").performClick()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
         assertEquals(listOf<RoomScanAction>(RoomScanAction.Back, RoomScanAction.Back), actions)
@@ -450,10 +457,10 @@ class RoomScanScreenTest {
         text("Wall height: 2.50 m").assertIsDisplayed()
         press("Restart")
         press("Done")
-        button("Close").click()
+        button("Close").performClick()
 
         assertEquals(listOf(RoomScanAction.Restart, NameAction.Open, RoomScanAction.Back), actions)
-        snapshot("preview")
+        snapshot("preview", oneTransparentPixel)
     }
 
     @Test
@@ -503,7 +510,7 @@ class RoomScanScreenTest {
         show(RoomScanUiState.Preview(room, naming = Naming("Kitchen")))
 
         snapshot("name")
-        button("Clear name").click()
+        button("Clear name").performClick()
         press("Cancel")
 
         assertEquals(listOf(NameAction.Change(""), RoomScanAction.Back), actions)
