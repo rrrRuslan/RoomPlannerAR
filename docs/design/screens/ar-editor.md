@@ -4,7 +4,7 @@
 
 ## Вимоги й обсяг
 - `ar-placement`: усі вимоги зрізу 7a; `ar-session-setup`: «Limited tracking in the editor»; `model-catalog`: «Catalog entry and exit»; `onboarding`: підказки редактора.
-- Не тут: предмет на предметі, заміна, оклюзія (7b); фото й відео (10); «Save», «Save as Copy» (11); «Re-align» (13).
+- Не тут: предмет на предметі (відкладено рішенням техліда 2027-01-02, `openspec/changes/add-item-stacking`); заміна, оклюзія (7b); фото й відео (10); «Save», «Save as Copy» (11); «Re-align» (13).
 
 ## Макети (лише орієнтир)
 Секція New session `489:13756` файла `jPfoqe0FIzbTQxkrOl3e4c`. Посилання: `https://www.figma.com/design/jPfoqe0FIzbTQxkrOl3e4c/PlannerAR?node-id=<вузол з "-">`.
@@ -117,10 +117,8 @@ M3 `AlertDialog` (Android) і `CupertinoAlertDialog` (iOS), як у `ar-session.
 | Діалог | Заголовок | Текст | Дії |
 |---|---|---|---|
 | Вихід зі змінами | Discard Changes | Are you sure you want to discard all changes? (з макета, **(П)**) | «Cancel»; «Discard» (`error`, iOS destructive) |
-| Видалення основи з предметами | Delete item? **(П)** | **(П)** one: «{count} item on it will be deleted too.» other: «{count} items on it will be deleted too.» | «Cancel»; «Delete» **(П)** (`error`) |
-
 - Тап поза діалогом і системне «назад» закривають його без дії (`dismiss`). iOS: тап поза діалогом нічого не робить.
-- Видалення моделі без предметів на ній відбувається одразу.
+- Видалення моделі завжди відбувається одразу, без підтвердження.
 - Обмежений трекінг не закриває відкритий діалог.
 
 **Коли «Discard Changes»:** після відкриття чи «Save» була дія з моделями (вставка, переміщення, обертання, видалення, заміна). Виняток **(П)**: новий дизайн без жодної розміщеної моделі закривається без діалогу.
@@ -204,4 +202,4 @@ M3 `AlertDialog` (Android) і `CupertinoAlertDialog` (iOS), як у `ar-session.
 
 Розкладка, тексти й іконки однакові. Відрізняються: діалоги (M3 / Cupertino), натискання (ripple / накладення), спінери, системне «назад» (розд. 8). Нових кольорових токенів немає.
 
-Golden / Roborazzi: три стани панелі (підтвердження доступне й ні), двоярусна розкладка на 200%, повідомлення, обидва діалоги, по одній підказці кожного набору, обмежений трекінг із знімком; Light і Dark.
+Golden / Roborazzi: три стани панелі (підтвердження доступне й ні), двоярусна розкладка на 200%, повідомлення, діалог «Discard Changes», по одній підказці кожного набору, обмежений трекінг із знімком; Light і Dark.

@@ -11,14 +11,13 @@
 - Нова можливість `ar-placement`: редактор дизайну від стану «Ready for placement» (`ar-session-setup`) до виходу.
 - Панель дій у трьох станах (без вибору, модель очікує вставки, модель вибрано) з точками входу «Save» (`design-persistence`), фото й відео (`media-capture`).
 - Вставка з каталогу на прицілі, тип поверхні за атрибутом моделі, підтвердження й скасування.
-- Вибір, переміщення, обертання, видалення (з підтвердженням для основи з предметами), заміна через каталог.
-- Предмет на предметі за атрибутами розміщення, привʼязка предметів до основи.
+- Вибір, переміщення, обертання, видалення, заміна через каталог.
 - Реальний масштаб, однаковий на iOS і Android; без фізики; оклюзія за `device-support`; вихід, переривання, доступність.
 
 ## Capabilities
 
 ### New Capabilities
-- `ar-placement`: редактор дизайну в AR — приціл, вставка, вибір, переміщення, обертання, видалення й заміна моделей, предмет на предметі, оклюзія, панель дій і вихід.
+- `ar-placement`: редактор дизайну в AR — приціл, вставка, вибір, переміщення, обертання, видалення й заміна моделей, оклюзія, панель дій і вихід.
 
 ### Modified Capabilities
 - Немає.
@@ -45,6 +44,7 @@
   1. Дія «Re-align» з'являється лише в дизайні на скані (`scan-design-link`, «Re-align with the plan») і доступна в тих самих станах, що й «Save». Повторне вирівнювання не вважається незбереженою зміною. Нова вимога «Editor actions for a design on a scan».
   2. Якщо редактор відкрито з плану скану, вихід веде на план цього скану (`scan-design-link`, «Return to the plan from the editor»), в інших випадках — як раніше. Нова вимога «Editor exit destination»; «Leave the editor» посилається на неї.
   3. За ревʼю PR #44 точні формулювання в «Leave the editor» і «Editor action panel» повернуто, а правила KAN-42 винесено в нові вимоги, щоб не скорочувати нормативний зміст.
+- **Оновлення 2027-01-02 (KAN-122):** предмет на предметі відкладено («Так, відкласти»), доки в каталозі не буде моделей, які можна ставити на інші. Вимоги «Item on item placement» і «Stacked items follow their base», а також видалення й заміна основи з предметами перенесено в `add-item-stacking`; рішення про них вище (2026-12-15, пункти 1 і 3; ревʼю PR #35, пункти 1–3) діють там. Тут видалення завжди без підтвердження, а розміщена модель не є поверхнею для інших («Placement surface by model type»).
 
 ## Рішення координатора
 
@@ -55,10 +55,10 @@
 
 Шляхи відносно `reference/ios-app/Room planner/` (тег `AppStore-2.0(9)`). Усе знайдено аналітиком у коді, на пристрої не перевірено.
 
-1. **Предмет на предметі лише в debug-збірці**: у `Helpers/FocusEntity/FocusEntity.swift` (`checkIsLocatedModel`) і `Managers/ModelsManager.swift` (`filterObjectsToAline`) — під `#if DEBUG`. Новий продукт підтримує це в релізі.
+1. **Предмет на предметі лише в debug-збірці**: у `Helpers/FocusEntity/FocusEntity.swift` (`checkIsLocatedModel`) і `Managers/ModelsManager.swift` (`filterObjectsToAline`) — під `#if DEBUG`. У першому релізі цього немає (`add-item-stacking`, KAN-122).
 2. **Жести не заблоковані під час вставки** (`RealityViewController+UIGestureRecognizerDelegate.swift`): довге натискання вмикає режим вибору, поки модель ще на прицілі.
 3. **Збій показу моделі мовчить**: `RealityViewController.swift` (`connectModelToFocusEntity`) лишає панель у режимі вставки без моделі, `ModelsManager.replaceModel` нічого не робить.
-4. **Видалення основи без підтвердження** (`SceneSettingsContainer.deleteModelAndClearRelations`), **предмети на старій висоті після заміни основи** (`replaceModel`), **вихід завжди з підтвердженням** (`popBack`). Новий продукт діє за рішеннями техліда 1, 3, 4.
+4. **Видалення основи без підтвердження** (`SceneSettingsContainer.deleteModelAndClearRelations`), **предмети на старій висоті після заміни основи** (`replaceModel`), **вихід завжди з підтвердженням** (`popBack`). Вихід — за рішенням техліда 4; основа з предметами — в `add-item-stacking`.
 5. **Підлогові моделі лише на класифіковану підлогу** (`FocusEntity.swift`). Новий продукт ставить їх на будь-яку поверхню, звернену вгору: так само працює ARCore, і так вирішив техлід.
 6. **Оклюзія людьми без LiDAR** (`RealityViewController.swift`, `personSegmentationWithDepth`). Новий продукт за `device-support` її не вмикає.
 7. Зміна кольору (`editModel`, з інтерфейсу не викликається) і вимкнений код фізики (`isPhysic`) поза обсягом (розділ 2, ADR-009). Тексти редактора — з ресурсів (`localization`).
@@ -70,10 +70,10 @@
 ## Межі й залежності
 
 - `ar-session-setup` (PR #32): «Ready for placement state», «Limited tracking in the editor», «Backgrounding and returning to the AR session», «AR session failure» (збій у редакторі — `ar_session_failed` з `error_code` = `ar_session_runtime_failed`, Retry відкидає моделі).
-- Каталог, завантаження, кеш, атрибути розміщення, вибір заміни — `model-catalog`. Умови вибору заміни для основи з предметами й для предмета на основі — KAN-40 (PR #33) в `add-model-catalog` «Model replacement selection».
+- Каталог, завантаження, кеш, атрибути розміщення, вибір заміни — `model-catalog`. Умови вибору заміни для основи з предметами й для предмета на основі вже є в «Model replacement selection» (KAN-40); редактор почне їх передавати в `add-item-stacking`.
 - Підказки редактора — `onboarding`. Оклюзія — `device-support`. Камера — `permissions`. Офлайн — `connectivity`. Тексти й множина — `localization`.
 - Збереження, відновлення дизайну — `design-persistence`; фото й відео — `media-capture` (хвиля 4); координати відносно плану скану — `scan-design-link` (хвиля 5).
-- Події — наявні в `analytics`: `screen_view` (`ar_editor`), «Model placement events», `ar_tracking_hint_shown` (`find_position`), «Dialog events» (`discard_changes`, `delete_item`), `design_discarded`. Нових подій не потрібно. Нефатальний звіт про збій показу моделі — лише `model_id`, версія й тип помилки, без шляхів до файлів, URL і даних пристрою.
+- Події — наявні в `analytics`: `screen_view` (`ar_editor`), «Model placement events», `ar_tracking_hint_shown` (`find_position`), «Dialog events» (`discard_changes`), `design_discarded`. Нових подій не потрібно. Нефатальний звіт про збій показу моделі — лише `model_id`, версія й тип помилки, без шляхів до файлів, URL і даних пристрою.
 - Поза обсягом: фізика, масштабування моделей користувачем, зміна кольору й матеріалу, відміна дій, перемикач оклюзії, вимірювання в сцені.
 
 ## Impact

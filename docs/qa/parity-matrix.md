@@ -6,7 +6,7 @@
 
 Пріоритет: `must` — обовʼязково для першого релізу (рішення техліда 2026-12-18: усі рядки `must`).
 
-Зріз: номер вертикального зрізу фази 3, у якому рядок має стати зеленим (`1`–`15`, зріз 7 поділено на `7a` і `7b`). Порядок зрізів, правило призначення рядків і правило закриття — [ADR-011](../adr/ADR-011-phase-3-slices.md). Зріз закрито, коли всі його рядки ✅ у всіх колонках, крім «—». Коли рядок отримує ✅ (ручна перевірка чи автотест) — там само, п. 3.
+Зріз: номер вертикального зрізу фази 3, у якому рядок має стати зеленим (`1`–`15`, зріз 7 поділено на `7a` і `7b`). Порядок зрізів, правило призначення рядків і правило закриття — [ADR-011](../adr/ADR-011-phase-3-slices.md). Зріз закрито, коли всі його рядки ✅ у всіх колонках, крім «—». Коли рядок отримує ✅ (ручна перевірка чи автотест) — там само, п. 3. Зріз «—» — рядок відкладено: він не належить до жодного зрізу й не блокує їх закриття (`item-stacking`, рішення техліда 2027-01-02).
 
 | Функція | Spec | Тікет | Пріоритет | Зріз | Бекенд | Android | Flutter iOS | Flutter Android |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -206,8 +206,11 @@
 | Select a placed model | ar-placement | KAN-32 | must | 7a | — | ❌ | ❌ | ❌ |
 | Move a placed model | ar-placement | KAN-32 | must | 7a | — | ❌ | ❌ | ❌ |
 | Rotate a placed model | ar-placement | KAN-32 | must | 7a | — | ❌ | ❌ | ❌ |
-| Item on item placement | ar-placement | KAN-32 | must | 7b | ❌ | ❌ | ❌ | ❌ |
-| Stacked items follow their base | ar-placement | KAN-32 | must | 7b | — | ❌ | ❌ | ❌ |
+| Item on item placement | item-stacking | — | must | — | ❌ | ❌ | ❌ | ❌ |
+| Stacked items follow their base | item-stacking | — | must | — | — | ❌ | ❌ | ❌ |
+| Delete a base with items | item-stacking | — | must | — | — | ❌ | ❌ | ❌ |
+| Replace a base or a stacked item | item-stacking | — | must | — | — | ❌ | ❌ | ❌ |
+| Stacked items are saved with the design | item-stacking | — | must | — | — | ❌ | ❌ | ❌ |
 | Delete a selected model | ar-placement | KAN-32 | must | 7a | — | ❌ | ❌ | ❌ |
 | Replace a selected model | ar-placement | KAN-32 | must | 7b | — | ❌ | ❌ | ❌ |
 | Models are shown at real-world scale | ar-placement | KAN-32 | must | 7a | ❌ | ❌ | ❌ | ❌ |
