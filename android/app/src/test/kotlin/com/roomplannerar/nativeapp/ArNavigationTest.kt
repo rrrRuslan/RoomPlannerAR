@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
@@ -19,8 +20,15 @@ import com.roomplannerar.core.ar.capability.ArSupport
 import com.roomplannerar.core.ar.capability.DepthSupport
 import com.roomplannerar.core.ar.capability.DeviceCapabilityChecker
 import com.roomplannerar.core.ar.capability.DeviceCapabilityProfile
+import com.roomplannerar.core.ar.placement.ReticleState
 import com.roomplannerar.core.ar.session.ArSessionFactory
 import com.roomplannerar.core.ar.session.FakeArSession
+import com.roomplannerar.core.ar.setup.SceneSetupState
+import com.roomplannerar.core.data.catalog.CatalogModel
+import com.roomplannerar.core.data.catalog.ModelFileSpec
+import com.roomplannerar.core.data.catalog.Placement
+import com.roomplannerar.core.data.catalog.ReadyModel
+import com.roomplannerar.core.data.catalog.Surface
 import com.roomplannerar.core.data.flags.LocalFlag
 import com.roomplannerar.core.data.launch.BusyRegistry
 import com.roomplannerar.core.data.model.GalleryItemKind
@@ -28,7 +36,9 @@ import com.roomplannerar.core.designsystem.theme.RoomPlannerTheme
 import com.roomplannerar.feature.arentry.ArEntryViewModel
 import com.roomplannerar.feature.arentry.CameraPermission
 import com.roomplannerar.feature.arsession.ArSessionViewModel
+import com.roomplannerar.feature.arsession.editor.EditorTipsStore
 import com.roomplannerar.nativeapp.navigation.RoomPlannerNavHost
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -38,6 +48,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -73,7 +84,8 @@ class ArNavigationTest {
             ArSessionFactory { FakeArSession().also { sessions += it } },
             busy,
             SavedStateHandle(),
-        )
+            EditorTipsStore(Flag(), Flag(), Dispatchers.Unconfined),
+        ) {}
 
     @Before
     fun show() {
@@ -84,6 +96,12 @@ class ArNavigationTest {
                 RoomPlannerNavHost(
                     arEntry = { viewModel { entry() } },
                     arSession = { viewModel { session() } },
+                    catalog = { target, close ->
+                        TextButton(onClick = {
+                            target.insert(chair())
+                            close()
+                        }) { Text(CHOOSE_CHAIR) }
+                    },
                     guide = { Text(GUIDE) },
                     gallery = { _, create, _, _, openGuide ->
                         Column {
@@ -156,6 +174,75 @@ class ArNavigationTest {
         assertEquals(true, sessions.last().isClosed)
     }
 
+    private fun chair() =
+        ReadyModel(
+            CatalogModel(
+                id = "chair",
+                name = "Oslo chair",
+                version = 1,
+                categoryId = "chairs",
+                tagIds = emptySet(),
+                previewUrl = null,
+                placement = Placement(Surface.Floor, canHoldItems = false, canBePlacedOnItem = false),
+                file = ModelFileSpec("https://example.com/chair.glb", 1, "0"),
+            ),
+            version = 1,
+            file = File("chair.glb"),
+        )
+
+    private fun openEditor(): FakeArSession {
+        press(NEW_DESIGN)
+        val session = sessions.single()
+        composeRule.runOnUiThread { session.emit(SceneSetupState.ReadyForPlacement) }
+        settle()
+        return session
+    }
+
+    private fun tap(description: String) {
+        composeRule.onNodeWithContentDescription(description).performClick()
+        settle()
+    }
+
+    @Test
+    fun modelCatalog_catalogEntryAndExit_addAModelFromTheEditorAndPlaceIt() {
+        val session = openEditor()
+        tap("Add item")
+
+        press(CHOOSE_CHAIR)
+        composeRule.runOnUiThread {
+            session.placement.finishLoading()
+            session.placement.aim(ReticleState.READY)
+        }
+        settle()
+        tap("Place item")
+
+        assertEquals(
+            listOf("chair"),
+            session.placement.state.value.items
+                .map { it.model.id },
+        )
+        assertEquals(1, sessions.size)
+        assertFalse(session.isClosed)
+
+        press("Cancel")
+        press("Discard")
+        composeRule.onNodeWithText(NEW_DESIGN).assertExists()
+        assertEquals(true, session.isClosed)
+        assertFalse(busy.isBusy.value)
+    }
+
+    @Test
+    fun modelCatalog_catalogEntryAndExit_leaveTheCatalogWithoutSelection() {
+        val session = openEditor()
+        tap("Add item")
+
+        back()
+
+        composeRule.onNodeWithText(CHOOSE_CHAIR).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Add item").assertExists()
+        assertEquals(emptyList<String>(), session.placement.commands)
+    }
+
     @Test
     fun arSessionSetup_newDesignOpensTheArSession_newScanStaysOnTheStub() {
         press(NEW_SCAN)
@@ -169,6 +256,7 @@ class ArNavigationTest {
         const val GUIDE = "Guide screen"
         const val NEW_DESIGN = "new design"
         const val NEW_SCAN = "new scan"
+        const val CHOOSE_CHAIR = "Choose the chair"
         const val ROUNDS = 10
         const val ROUND_MILLIS = 200L
     }

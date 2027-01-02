@@ -21,7 +21,8 @@
 - [x] 2.1 Інтро й екран порад, запис позначки завершення лише за «Continue», системна дія «Назад» на кожному кроці; перевірка: Compose UI-тести `onboarding_firstLaunchIntroScreen_*`, `onboarding_usageTipsConfirmationCompletesOnboarding_*`, `onboarding_onboardingCompletionIsRecordedOnlyOnFinish_*` зелені, зокрема `_guideContentIsUnavailable` і `_completionMarkCannotBeSaved`. Виконано: KAN-101, `feature:onboarding`; названі тести зелені.
 - [ ] 2.2 Вступне відео в режимі онбордингу на програвачі `user-guide`: одна тема без перемикання й автопереходу, одна дія «Skip» у кожному стані, «Назад» повертає до інтро; перевірка: UI-тести `onboarding_introVideoDuringOnboarding_*` зелені на емуляторі з вимкненою мережею (`_introVideoOffline`).
 - [ ] 2.3 Екран попередження в потоці входу в AR після перевірки ARCore й надання доступу до камери, перед AR-екраном (KAN-83); «Got it» продовжує дію, «Назад» скасовує її; діалог `lower_accuracy_warning` в аналітиці (KAN-39); перевірка: UI-тести `onboarding_lowerAccuracyWarningBeforeTheFirstArSession_*` з підробленим профілем зелені, ручний прогін на пристрої без Depth API (adb-mcp).
-- [ ] 2.4 Оверлей підказок редактора: два незалежні набори, показ лише у своєму стані, елементи керування доступні; перевірка: UI-тести `onboarding_editorBasicsTipsAreShownOnce_*`, `onboarding_modelEditingTipsAreShownOnce_*`, `onboarding_editorTipsDoNotBlockTheEditor_*` зелені.
+- [x] 2.4 Оверлей підказок редактора: два незалежні набори, показ лише у своєму стані, елементи керування доступні; перевірка: UI-тести `onboarding_editorBasicsTipsAreShownOnce_*`, `onboarding_modelEditingTipsAreShownOnce_*`, `onboarding_editorTipsDoNotBlockTheEditor_*` зелені.
+  - Виконано: KAN-109, `feature:ar-session-setup` (`editor`); названі тести зелені, на телефоні не перевірено.
 - [ ] 2.5 Найбільший системний шрифт; перевірка: UI-тести `onboarding_oneTimeScreensSupportLargeText_*` зелені.
 
 ## 3. flutter-dev — Flutter (iOS і Android)
