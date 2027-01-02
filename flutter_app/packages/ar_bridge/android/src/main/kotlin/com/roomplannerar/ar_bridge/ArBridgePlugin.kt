@@ -31,6 +31,7 @@ class ArBridgePlugin :
     private var arServices: ArServicesHandler? = null
     private var modelFiles: ModelFileHandler? = null
     private var arSession: ArSessionHandler? = null
+    private var arEditor: ArEditorHandler? = null
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -40,6 +41,8 @@ class ArBridgePlugin :
         val session =
             ArSessionHandler(::ArSessionModel, CoroutineScope(Dispatchers.Main.immediate)) { eventSink?.success(it) }
         arSession = session
+        arEditor =
+            ArEditorHandler(session.session, CoroutineScope(Dispatchers.Main.immediate)) { eventSink?.success(it) }
         methodChannel =
             MethodChannel(binding.binaryMessenger, METHOD_CHANNEL).also {
                 it.setMethodCallHandler(this)
@@ -57,11 +60,13 @@ class ArBridgePlugin :
         capabilityProfile?.cancel()
         arServices?.cancel()
         modelFiles?.cancel()
+        arEditor?.cancel()
         arSession?.close()
         capabilityProfile = null
         arServices = null
         modelFiles = null
         arSession = null
+        arEditor = null
         methodChannel = null
         eventChannel = null
         eventSink = null
@@ -88,6 +93,9 @@ class ArBridgePlugin :
             "getCapabilityProfile" -> capabilityProfile?.handle(result) ?: result.notImplemented()
             "installArServices" -> arServices?.handle(activity, result) ?: result.notImplemented()
             "checkModelFile" -> modelFiles?.handle(call.arguments, result) ?: result.notImplemented()
+            in ArEditorHandler.METHODS ->
+                arEditor?.handle(call.method, call.arguments, result)
+                    ?: result.notImplemented()
             else -> arSession?.handle(call.method, result) ?: result.notImplemented()
         }
     }

@@ -86,6 +86,16 @@ sealed interface ArPlacementEvent {
         val model: ArModel,
     ) : ArPlacementEvent
 
+    /** Once, when the finger is lifted, and only when the item stands in another place. */
+    data class Moved(
+        val item: ArItem,
+    ) : ArPlacementEvent
+
+    /** Once, when the fingers are lifted, and only when the item has turned. */
+    data class Rotated(
+        val item: ArItem,
+    ) : ArPlacementEvent
+
     data class Deleted(
         val item: ArItem,
     ) : ArPlacementEvent

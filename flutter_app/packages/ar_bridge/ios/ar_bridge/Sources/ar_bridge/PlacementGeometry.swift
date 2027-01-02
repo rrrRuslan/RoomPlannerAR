@@ -49,6 +49,9 @@ struct DetectedPlane {
   let extent: SIMD2<Double>
   /// The outline of the found part.
   let boundary: [SIMD3<Double>]
+  /// False for a horizontal plane that is not yet known to be a floor or a
+  /// ceiling: then it is a floor from above and a ceiling from below.
+  var isFacingKnown = true
 
   var isLargeEnough: Bool { extent.min() >= Self.minSide }
 
@@ -62,6 +65,12 @@ struct DetectedPlane {
   /// points to the user.
   func hit(_ ray: Ray) -> SurfaceHit? {
     guard let first = boundary.first else { return nil }
+    if !isFacingKnown {
+      let isSeenFromBehind = dot(ray.origin - first, normal) < 0
+      return DetectedPlane(
+        normal: isSeenFromBehind ? -normal : normal, extent: extent, boundary: boundary
+      ).hit(ray)
+    }
     let towards = dot(ray.direction, normal)
     guard towards < -1e-3 || (surface == .wall && towards > 1e-3) else { return nil }
     let distance = dot(first - ray.origin, normal) / towards
