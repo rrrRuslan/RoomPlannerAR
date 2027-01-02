@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestLogEvent
+
 plugins {
     alias(libs.plugins.roomplanner.android.library.compose)
     alias(libs.plugins.roomplanner.android.hilt)
@@ -27,4 +29,13 @@ dependencies {
     // Only for the Compose compiler, which runs on the test fixtures too.
     testFixturesImplementation(platform(libs.androidx.compose.bom))
     testFixturesImplementation(libs.androidx.compose.ui)
+}
+
+// RoomModelJsonTest reads the examples of the contract.
+tasks.withType<Test>().configureEach {
+    inputs
+        .dir(rootProject.file("../contracts/examples/room-model"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // RoomScanViewTest prints how much its snapshots differ on CI.
+    testLogging.events(TestLogEvent.STANDARD_OUT, TestLogEvent.FAILED)
 }
